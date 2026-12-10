@@ -6,3 +6,4 @@
 script = ExtResource("1_battle")
 random_only = true
 player_class = "mix"
+stage_choice = "mix"

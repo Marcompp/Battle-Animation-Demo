@@ -96,6 +96,11 @@ var caparison := false  # the horse wears a long cloth drape with gold trim and 
 var dragoon := false    # dragon-crested helm with a snouted visor, pauldron; a pennant on the lance
 var valkyrie := false  # winged helm with a nasal, two braids, a breastplate
 var shamshir := false  # turban and veil; a deeply curved shamshir and a round painted shield
+var janissary := false  # tall white bork cap with a back flap, mustache; a yatagan, and a matchlock
+                         # musket slung on the back (pose key "musket" brings it to the hands, "butt" reverses it)
+var musketeer := false  # plumed cavalier hat, tabard with a cross, cuffed boots; a rapier, and a musket
+                         # on the back ("musket" pose key brings it to the hands; "doff" lifts the hat off)
+var musket_away := false  # the musket has been left elsewhere (not drawn on the back)
 var hover := 6.0       # pegasus float height (drawn only; shadow stays down)
 var robe := false  # long skirt down to the ankles
 var broom := false      # sits side-saddle on a flying broom (hovers)
@@ -422,6 +427,10 @@ func _figure(p: Dictionary, off: Vector2, fc: int, col: Color, mono: bool) -> vo
 		back_hand = sh + fwd * (4.0 + bash * 5.0) + Vector2(0, 3.5 - bash * 2.0)
 	elif corsair and p.get("pistol", false):
 		back_hand = sh + fwd * 8.5 + up * 1.0  # flintlock levelled at the foe
+	elif musketeer and p.get("musket", false):
+		back_hand = hand + sw_d * 6.5  # free hand forward on the barrel
+	elif musketeer and p.get("doff", false):
+		back_hand = sh + fwd * 1.5 + up * 5.0  # the hat swept off and held up
 	elif weapon_type == "rapier":
 		back_hand = sh - fwd * 4.5 + up * 3.0  # free hand raised behind, en garde
 	elif psychic:
@@ -430,6 +439,8 @@ func _figure(p: Dictionary, off: Vector2, fc: int, col: Color, mono: bool) -> vo
 		back_hand = sh - fwd * 3.0 + up * 6.0  # free arm lifted high, palm to the sky
 	elif pirate and p.get("rope", false):
 		back_hand = sh + up * 6.5 + fwd * 0.6  # free hand up on the rope
+	elif janissary and p.get("musket", false):
+		back_hand = hand + sw_d * 6.5  # free hand forward on the barrel
 	elif jester:
 		# the off-hand knife, held reverse-grip; it follows the sword arm a little
 		back_hand = sh + fwd * 2.0 + (arm_d * 4.5 + Vector2(0, 3.0)).rotated(0.6)
@@ -487,6 +498,12 @@ func _figure(p: Dictionary, off: Vector2, fc: int, col: Color, mono: bool) -> vo
 		var tsw := sin(t * 4.0) * 1.2
 		_poly([hip - fwd * 1.5, hip - fwd * 5.0 + Vector2(-hf * 0.3, 2.0 + tsw), hip - fwd * 10.0 + Vector2(-hf, 5.0 + tsw),
 			hip - fwd * 8.5 + Vector2(-hf, 7.0 + tsw), hip - fwd * 3.0 + Vector2(0, 3.0)], _c("hair", col, mono))
+	if (janissary or (musketeer and not musket_away)) and not p.get("musket", false):
+		# the musket slung across the back, muzzle up over the shoulder
+		var mtop := sh - fwd * 1.8 + up * 7.5
+		var mbot := hip - fwd * 4.2 - up * 0.5
+		_line(mtop, mtop.lerp(mbot, 0.62), _c("barrel", col, mono), 1.1)
+		_line(mtop.lerp(mbot, 0.45), mbot, _c("stock", col, mono), 2.0)
 	if ninja:
 		# the empty scabbard slung across the back, its mouth over the shoulder
 		_line(sh - fwd * 3.5 + up * 3.5, hip + fwd * 2.0 - up * 0.5, _c("saya", col, mono), 1.6)
@@ -520,6 +537,9 @@ func _figure(p: Dictionary, off: Vector2, fc: int, col: Color, mono: bool) -> vo
 		_line(hip, bk, _c(bpk, col, mono), 2.6 + lw)
 		_line(bk, bf + Vector2(0, -1), _c(bpk, col, mono), 2.4 + lw)
 		_boot(bf, _c("boots", col, mono))
+		if musketeer:
+			_line(bk.lerp(bf, 0.3), bf + Vector2(0, -1), _c("boots", col, mono), 2.6)
+			_line(bk.lerp(bf, 0.3) - Vector2(1.7, 0), bk.lerp(bf, 0.3) + Vector2(1.7, 0), _c("boots", col, mono), 1.5)
 		if jester:
 			_curl_toe(bf, col, mono)
 		# coat skirt (a robe reaches the ankles and covers both legs)
@@ -555,6 +575,9 @@ func _figure(p: Dictionary, off: Vector2, fc: int, col: Color, mono: bool) -> vo
 			_circ(fk, 1.8, _c("helm", col, mono))  # knee cop
 		if not pirate:
 			_boot(ff, _c("boots", col, mono))
+		if musketeer:
+			_line(fk.lerp(ff, 0.3), ff + Vector2(0, -1), _c("boots", col, mono), 2.6)
+			_line(fk.lerp(ff, 0.3) - Vector2(1.7, 0), fk.lerp(ff, 0.3) + Vector2(1.7, 0), _c("boots", col, mono), 1.5)
 		if jester:
 			_curl_toe(ff, col, mono)
 		if robe:
@@ -575,6 +598,19 @@ func _figure(p: Dictionary, off: Vector2, fc: int, col: Color, mono: bool) -> vo
 		# a steel pauldron edged in gold
 		_circ(sh + fwd * 0.3 + up * 0.3, 2.9, _c("helm", col, mono))
 		_line(sh - fwd * 2.2 - up * 1.4, sh + fwd * 2.6 - up * 1.4, _c("gold", col, mono), 0.8)
+	if musketeer:
+		# the tabard: blue, hanging past the belt, a white cross on the front
+		var tb2 := _c("tabard", col, mono)
+		var cx2 := _c("cross", col, mono)
+		_poly_safe([sh - fwd * (2.4 + bw * 0.6) + up * 0.3, sh + fwd * (2.8 + bw), hip + fwd * (2.8 + bw * 0.6) - up * 4.0,
+			hip - fwd * (2.2 + bw * 0.5) - up * 4.5], tb2)
+		var cc3 := sh.lerp(hip, 0.45) + fwd * 0.4
+		_line(cc3 + up * 3.2, cc3 - up * 3.6, cx2, 1.0)
+		_line(cc3 - fwd * 2.2 + up * 0.6, cc3 + fwd * 2.4 + up * 0.6, cx2, 1.0)
+	if janissary:
+		# a wide sash wound round the waist
+		_line(hip - fwd * (3.0 + bw * 0.6) + up * 1.4, hip + fwd * (3.0 + bw * 0.6) + up * 1.4, _c("belt", col, mono), 2.4)
+		_line(hip - fwd * 1.5 + up * 1.2, hip - fwd * 3.2 + Vector2(-0.6 - hf * 0.2, 5.5), _c("belt", col, mono), 1.1)
 	if pirate:
 		# sailor's stripes across the shirt
 		for i in 3:
@@ -720,6 +756,30 @@ func _figure(p: Dictionary, off: Vector2, fc: int, col: Color, mono: bool) -> vo
 		_circ(H.call(Vector2(5.9, 3.2)), 1.0, _c("gold", col, mono))
 		_circ(H.call(Vector2(5.9, 3.2)), 0.45, _c("muzzle", col, mono))
 		_tip = _tp(H.call(fseg[3]))
+	elif musketeer and not p.get("doff", false):
+		# goatee and mustache, then the wide-brimmed hat with a sweeping plume
+		var mh2 := _c("hair", col, mono)
+		_line(head + Vector2(1.8, 1.3), head + Vector2(3.9, 2.0), mh2, 0.8)
+		_line(head + Vector2(2.4, 2.4), head + Vector2(2.8, 4.0), mh2, 0.9)
+		_musk_hat(head + Vector2(-0.2, -2.0), col, mono, hf)
+	elif musketeer:
+		_line(head + Vector2(1.8, 1.3), head + Vector2(3.9, 2.0), _c("hair", col, mono), 0.8)
+		_line(head + Vector2(2.4, 2.4), head + Vector2(2.8, 4.0), _c("hair", col, mono), 0.9)
+		_circ(head + Vector2(-0.9, -1.0), 3.0, _c("hair", col, mono))
+		_musk_hat(back_hand + Vector2(0, -1.0), col, mono, hf)
+	elif janissary:
+		# the bork: a tall white felt cap folding back into a long flap down the
+		# back, a gold band and a brass plume-holder at the brow; a mustache
+		var bk2 := _c("helm", col, mono)
+		_poly([head + Vector2(-0.8, -8.8), head + Vector2(-2.8, -9.0), head + Vector2(-6.4 - hf * 0.5, -2.0 + sin(t * 4.0) * 0.5),
+			head + Vector2(-5.8 - hf * 0.5, 3.4), head + Vector2(-3.4, 1.0), head + Vector2(-2.6, -4.0)], bk2.darkened(0.1))
+		_poly([head + Vector2(-3.2, -1.2), head + Vector2(3.0, -1.8), head + Vector2(2.4, -6.6), head + Vector2(0.4, -9.6),
+			head + Vector2(-2.2, -8.8), head + Vector2(-2.8, -4.0)], bk2)
+		_line(head + Vector2(-3.2, -1.5), head + Vector2(3.0, -2.1), _c("gold", col, mono), 1.3)
+		_poly([head + Vector2(1.2, -2.0), head + Vector2(2.6, -2.2), head + Vector2(2.3, -6.4), head + Vector2(1.6, -6.4)], _c("gold", col, mono))
+		var mh := _c("hair", col, mono)
+		_line(head + Vector2(1.8, 1.3), head + Vector2(4.4, 2.4), mh, 0.9)
+		_line(head + Vector2(1.8, 1.3), head + Vector2(0.0, 2.6), mh, 0.8)
 	elif valkyrie:
 		# two braids hanging behind, a silver cap with a nasal, and a white
 		# wing swept back off the side of the helm
@@ -920,7 +980,9 @@ func _figure(p: Dictionary, off: Vector2, fc: int, col: Color, mono: bool) -> vo
 		_line(head + Vector2(-2.8, 1.8), head + Vector2(-7.0 - hf, 4.5 + sin(t * 6.0 + 1.0)), mc, 1.0)
 	if not mono and not armored and not pirate and not dragoon:
 		draw_rect(Rect2(_tp(head + Vector2(1.6, -0.4)), Vector2(1, 1)), _c("eye", col, mono))
-	if p.get("noweapon", false):
+	if (janissary or musketeer) and p.get("musket", false):
+		_musket(hand, sw_d, perp, col, mono, bool(p.get("butt", false)), bool(p.get("match", false)))
+	elif p.get("noweapon", false):
 		_tip = _tp(hand)
 	elif weapon_type == "tome" and wand:
 		_wand(hand, bool(p.get("open", false)), col, mono)
@@ -1195,6 +1257,22 @@ func _sword(hand: Vector2, sw_d: Vector2, perp: Vector2, col: Color, mono: bool,
 				var ec: Color = pal["blade"]
 				ec.a = col.a * 0.45 / i
 				_line(hand, hand + ed * 16.0, ec, 2.0)
+	if janissary:
+		# a yatagan: the blade bows forward toward the edge; eared bone grip
+		var prev3 := hand
+		for i in range(1, 7):
+			var k := i / 6.0
+			var q := hand + sw_d * 15.0 * k + perp * (2.6 * k * k - 1.4 * k)
+			_line(prev3, q, _c("blade", col, mono), 1.8)
+			if not mono and i > 1:
+				_line(prev3 - perp * 0.5, q - perp * 0.5, _c("blade_hi", col, mono), 0.6)
+			prev3 = q
+		_line(hand - sw_d * 3.0, hand, _c("grip", col, mono), 1.7)
+		_line(hand - sw_d * 3.0, hand - sw_d * 4.0 + perp * 1.4, _c("grip", col, mono), 1.0)
+		_line(hand - sw_d * 3.0, hand - sw_d * 4.0 - perp * 1.4, _c("grip", col, mono), 1.0)
+		_line(hand + perp * 1.2, hand - perp * 1.2, _c("gold", col, mono), 1.3)
+		_tip = _tp(prev3)
+		return
 	if shamshir:
 		# a deeply curved shamshir: the curve grows toward the tip; down-turned
 		# quillons and a pistol grip
@@ -2087,6 +2165,19 @@ func _poly(pts: Array, col: Color) -> void:
 	draw_colored_polygon(pv, col)
 
 
+## Like _poly, but for shapes that can fold over in extreme poses: if the outline
+## crosses itself, its convex hull is drawn instead of failing triangulation.
+func _poly_safe(pts: Array, col: Color) -> void:
+	var pv := PackedVector2Array()
+	for v in pts:
+		pv.append(_tp(v))
+	if Geometry2D.triangulate_polygon(pv).is_empty():
+		pv = Geometry2D.convex_hull(pv)
+		if pv.size() < 4:
+			return
+	draw_colored_polygon(pv, col)
+
+
 func _line(a: Vector2, b: Vector2, col: Color, w: float) -> void:
 	var ta := _tp(a)
 	var tb := _tp(b)
@@ -2098,6 +2189,33 @@ func _line(a: Vector2, b: Vector2, col: Color, w: float) -> void:
 
 func _circ(c: Vector2, r: float, col: Color) -> void:
 	draw_circle(_tp(c), r, col)
+
+
+## The musketeer's hat, its brim centred on c: a wide brim tipped up a little
+## at the front, a low crown with a gold band, and a long two-colour plume.
+func _musk_hat(c: Vector2, col: Color, mono: bool, hf: float) -> void:
+	var hc7 := _c("helm", col, mono)
+	_poly_safe([c + Vector2(1.0, -3.4), c + Vector2(-3.2, -6.6), c + Vector2(-8.6 - hf, -4.6 + sin(t * 5.0) * 0.6),
+		c + Vector2(-6.4 - hf, -2.8), c + Vector2(-1.4, -3.0)], _c("plume2", col, mono))
+	_poly_safe([c + Vector2(1.4, -3.0), c + Vector2(-2.0, -5.6), c + Vector2(-7.0 - hf, -3.4 + sin(t * 5.0) * 0.6),
+		c + Vector2(-5.0 - hf, -1.6), c + Vector2(-0.6, -2.4)], _c("plume", col, mono))
+	_poly_safe([c + Vector2(-2.7, -0.4), c + Vector2(2.5, -0.9), c + Vector2(2.0, -4.0), c + Vector2(-2.2, -3.8)], hc7)
+	_line(c + Vector2(-2.6, -1.0), c + Vector2(2.4, -1.5), _c("gold", col, mono), 0.8)
+	_poly_safe([c + Vector2(-6.2, 0.4), c + Vector2(5.0, -0.6), c + Vector2(5.8, -2.2), c + Vector2(4.6, -0.2), c + Vector2(-5.8, 1.3)], hc7)
+
+
+## A matchlock musket held in both hands along sw_d (butt-first if "butt"):
+## wooden stock, long iron barrel, brass lock; "match" makes the slow match glow.
+func _musket(hand: Vector2, sw_d: Vector2, perp: Vector2, col: Color, mono: bool, butt: bool, lit: bool) -> void:
+	var md := -sw_d if butt else sw_d
+	var sc3 := _c("stock", col, mono)
+	_poly([hand - md * 5.0 + perp * 1.4, hand - md * 5.0 - perp * 0.6, hand + md * 3.5 - perp * 0.3, hand + md * 3.5 + perp * 0.8], sc3)
+	_line(hand + md * 3.0, hand + md * 14.0, sc3, 1.3)
+	_line(hand + md * 2.0 - perp * 0.5, hand + md * 22.0 - perp * 0.5, _c("barrel", col, mono), 1.1)
+	_circ(hand + md * 2.6 - perp * 0.2, 0.8, _c("gold", col, mono))
+	if lit and not mono:
+		_circ(hand + md * 2.2 - perp * 1.3, 0.7, Color(1.0, 0.55 + 0.3 * sin(t * 30.0), 0.1, col.a))
+	_tip = _tp(hand + md * 22.0 - perp * 0.5)
 
 
 ## A jester's shoe: the toe curls up into a point with a little bell on it.
