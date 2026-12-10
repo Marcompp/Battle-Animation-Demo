@@ -58,6 +58,11 @@ var helmet := false
 var hood := false
 var mounted := false   # rides a horse (drawn under the rider)
 var camel := false     # the mount is a camel: taller, one hump, long curved neck
+var drake := false     # the mount is a small flightless dragon running on two legs
+var bear := false      # not a person at all: a bear that fights with its fangs
+var mask := false      # a cloth mask over the lower face, its tail streaming behind
+var assassin := false  # has the assassin's own criticals
+var gryphon := false   # the flying mount is a gryphon: eagle front, lion hindquarters
 var front_pad := 0.0   # extra room attackers keep from this unit's body
 var winged := false    # the mount is a pegasus: wings, and it hovers
 var armored := false   # full plate: closed helm, tower shield, thick limbs
@@ -122,6 +127,33 @@ const RAPIER_POSES := {
 }
 
 
+## A bear reads the shared pose names as body language:
+## rise (rear up on the hind legs, 0..1), maw (jaw open, 0..1), lunge (px
+## forward), dip (head lowered, 0..1), paw (forepaw raised, 0..1),
+## gallop (bounding run), down (collapsed).
+const BEAR_POSES := {
+	"idle": {}, "ready": {"maw": 0.1},
+	"run": {"gallop": true}, "run2": {"gallop": true},
+	"windup": {"rise": 0.75, "maw": 0.6, "paw": 1.0},
+	"slash": {"lunge": 7, "maw": 1.0, "dip": 0.6},
+	"lowwind": {"lunge": -3, "dip": 1.0, "maw": 0.3},
+	"slash_up": {"lunge": 5, "maw": 1.0, "rise": 0.3},
+	"hurt": {"lunge": -3, "rise": 0.25, "maw": 0.3},
+	"dodge": {"lunge": -6, "rise": 0.15},
+	"crit_ready": {"rise": 1.0, "maw": 1.0, "paw": 1.0},
+	"crit_dash": {"gallop": true, "maw": 0.5},
+	"jump": {"rise": 0.5, "maw": 0.7, "paw": 1.0},
+	"plunge": {"lunge": 8, "maw": 1.0, "dip": 0.5},
+	"through": {"gallop": true, "maw": 1.0, "lunge": 4},
+	"flick": {"maw": 0.2},
+	"thrust_wind": {"lunge": -4, "maw": 0.4},
+	"thrust": {"lunge": 8, "maw": 1.0},
+	"charge": {"gallop": true, "maw": 0.7},
+	"crouch_low": {"lunge": -2, "dip": 1.0},
+	"fallen": {"down": 1.0},
+}
+
+
 ## Tome users hold the book in front; "open" spreads its pages while casting.
 const TOME_POSES := {
 	"idle":    {"lean": 2,  "crouch": 1, "stance": 4, "arm": 70,  "sword": 0},
@@ -152,6 +184,8 @@ func set_pose(n: String, extra: Dictionary = {}) -> void:
 		pose = SPEAR_POSES[n].duplicate()
 	else:
 		pose = POSES[n].duplicate()
+	if bear:
+		pose.merge(BEAR_POSES.get(n, {}), true)
 	pose.merge(extra, true)
 
 
@@ -172,7 +206,7 @@ func _draw() -> void:
 	# ground shadow stays on the floor during jumps
 	var gy := (ground_y - position.y) / S
 	draw_set_transform(Vector2(0, gy), 0.0, Vector2(1, 0.3))
-	draw_circle(Vector2.ZERO, 17.0 if mounted else (12.0 if broom else 9.0), Color(0, 0, 0, 0.28 * alpha))
+	draw_circle(Vector2.ZERO, 17.0 if mounted or bear else (12.0 if broom else 9.0), Color(0, 0, 0, 0.28 * alpha))
 
 	for g in ghosts:
 		var gc := ghost_col
@@ -211,6 +245,9 @@ func _figure(p: Dictionary, off: Vector2, fc: int, col: Color, mono: bool) -> vo
 		_rot += deg_to_rad(float(p.get("rear", 0.0)) * (0.55 if camel else 1.0))
 	if winged or broom:
 		_base.y -= hover + sin(t * 3.0) * 1.2 + (4.0 if p.get("gallop", false) else 0.0)
+	if bear:
+		_bear(p, col, mono)
+		return
 	var lean := deg_to_rad(float(p["lean"]))
 	var crouch := float(p["crouch"])
 	var st := float(p["stance"])
@@ -223,6 +260,8 @@ func _figure(p: Dictionary, off: Vector2, fc: int, col: Color, mono: bool) -> vo
 		hip = Vector2(0, -12 + crouch * 0.3)
 	elif camel:
 		hip = Vector2(-2, -35 + crouch * 0.3)  # perched on the hump
+	elif drake:
+		hip = Vector2(-4, -28 + crouch * 0.3)  # saddle behind the shoulders
 	var sh := hip + up * 8.0
 	var head := sh + up * 4.2 + fwd * 0.4
 	var ff := Vector2(st, 0)
@@ -240,7 +279,7 @@ func _figure(p: Dictionary, off: Vector2, fc: int, col: Color, mono: bool) -> vo
 		back_hand = hand - sw_d * (2.5 + float(p.get("draw", 0.0)) * 5.5)
 	var bw := bulk
 	var lw := 1.0 if armored else 0.0
-	if armored and weapon_type != "bow":
+	if armored and not weapon_type in ["bow", "tome"]:
 		back_hand = sh + fwd * 4.0 + Vector2(0, 3.5)  # shield arm held across the body
 	elif weapon_type == "rapier":
 		back_hand = sh - fwd * 4.5 + up * 3.0  # free hand raised behind, en garde
@@ -262,6 +301,10 @@ func _figure(p: Dictionary, off: Vector2, fc: int, col: Color, mono: bool) -> vo
 	if mounted:
 		if camel:
 			_camel(p, col, mono)
+		elif drake:
+			_drake(p, col, mono)
+		elif gryphon:
+			_gryphon(p, col, mono)
 		else:
 			_horse(p, col, mono)
 	elif broom:
@@ -270,7 +313,7 @@ func _figure(p: Dictionary, off: Vector2, fc: int, col: Color, mono: bool) -> vo
 	if long_hair:
 		_poly([head + Vector2(0.5, -3.4), head + Vector2(-3.4, -1.5), head + Vector2(-5.5 - hf, 6.5),
 			head + Vector2(-2.0 - hf * 0.5, 7.5), head + Vector2(-0.5, 1.5)], _c("hair", col, mono))
-	if armored and weapon_type == "bow":
+	if armored and weapon_type in ["bow", "tome"]:
 		# an archer in plate slings a smaller tower shield across the back
 		var bc := sh.lerp(hip, 0.4) - fwd * 4.0
 		var bv := up * 6.0
@@ -322,7 +365,7 @@ func _figure(p: Dictionary, off: Vector2, fc: int, col: Color, mono: bool) -> vo
 	if armored:
 		# pauldron, then the tower shield on the far arm, in front of the body
 		_circ(sh + fwd * 0.3, 3.2, _c("helm", col, mono))
-	if armored and weapon_type != "bow":
+	if armored and not weapon_type in ["bow", "tome"]:
 		var sc := back_hand
 		var sv := up * 7.0
 		var sx := fwd * 4.2
@@ -376,6 +419,12 @@ func _figure(p: Dictionary, off: Vector2, fc: int, col: Color, mono: bool) -> vo
 		_circ(head + Vector2(-0.9, -1.0), 3.0, _c("hair", col, mono))
 		_poly([head + Vector2(-1, -3.6), head + Vector2(2.8, -2.2), head + Vector2(1.2, -0.8)], _c("hair", col, mono))
 		_line(head + Vector2(-3.0, -1.6), head + Vector2(3.0, -1.6), _c("band", col, mono), 1.0)
+	if mask:
+		# mask over nose and mouth, knotted behind with two trailing ends
+		var mc := _c("mask" if pal.has("mask") else "band", col, mono)
+		_poly([head + Vector2(-2.6, 0.4), head + Vector2(3.6, 0.2), head + Vector2(3.2, 3.2), head + Vector2(-2.2, 3.4)], mc)
+		_line(head + Vector2(-2.8, 1.2), head + Vector2(-8.0 - hf, 2.5 + sin(t * 6.0)), mc, 1.2)
+		_line(head + Vector2(-2.8, 1.8), head + Vector2(-7.0 - hf, 4.5 + sin(t * 6.0 + 1.0)), mc, 1.0)
 	if not mono and not armored:
 		draw_rect(Rect2(_tp(head + Vector2(1.6, -0.4)), Vector2(1, 1)), _c("eye", col, mono))
 	if p.get("noweapon", false):
@@ -672,6 +721,218 @@ func _camel(p: Dictionary, col: Color, mono: bool) -> void:
 	# near-side legs
 	_hleg(Vector2(-10, -23), ph, gallop, false, hc, col, mono, 23.0)
 	_hleg(Vector2(5, -23), ph, gallop, false, hc, col, mono, 23.0)
+
+
+## The bear, drawn whole: hind legs stay planted while the forequarters rear up
+## around the hips; the lower jaw swings open to bite.
+func _bear(p: Dictionary, col: Color, mono: bool) -> void:
+	var gallop: bool = p.get("gallop", false)
+	var ph := t * 3.0 if gallop else 0.0
+	var rise := float(p.get("rise", 0.0))
+	var maw := float(p.get("maw", 0.0))
+	var dip := float(p.get("dip", 0.0))
+	var paw := float(p.get("paw", 0.0))
+	var down := float(p.get("down", 0.0))
+	var fur := _c("horse", col, mono)
+	var fur2 := _c("horse2", col, mono)
+	var muzzle := _c("belly", col, mono)
+	var dark := _c("mane", col, mono)
+	var breath := sin(t * 2.5) * 0.5
+	_base.x += float(p.get("lunge", 0.0))
+	_base.y += down * 4.0
+	var r0 := _rot
+	var leg := 10.0 - down * 6.0
+	# hind legs stay on the ground
+	_pivot = Vector2(-12, -8)
+	_bleg(Vector2(-10, -10), ph + 0.5, gallop, leg, fur2, col, mono)
+	# forequarters rear up around the hips
+	_rot = r0 - rise * deg_to_rad(50.0)
+	var raised := paw > 0.0 and rise > 0.3
+	if raised:
+		_line(Vector2(7, -14), Vector2(14, -18), fur2, 4.2)
+		_claws(Vector2(14, -18), col, mono)
+	else:
+		_bleg(Vector2(8, -10), ph, gallop, leg, fur2, col, mono)
+	# body with a shoulder hump, short tail
+	_circ(Vector2(-17, -18), 2.0, fur)
+	_poly([Vector2(-18, -14), Vector2(-15, -23), Vector2(-6, -26 + breath), Vector2(2, -29 + breath),
+		Vector2(9, -26), Vector2(12, -19), Vector2(11, -11), Vector2(3, -8), Vector2(-14, -8)], fur)
+	_poly([Vector2(-12, -9), Vector2(3, -9), Vector2(8, -12), Vector2(-4, -12.5)], fur2)
+	# head: skull, ears, snout, jaw
+	var h := Vector2(15, -21 + dip * 5.0)
+	_circ(h + Vector2(-1, 0), 5.5, fur)
+	_circ(h + Vector2(-4, -5), 1.8, fur)
+	_circ(h + Vector2(0, -5.5), 1.8, fur)
+	if not mono:
+		_circ(h + Vector2(-4, -5), 0.8, dark)
+	var hinge := h + Vector2(2, 1.5)
+	var jd := Vector2(1, 0).rotated(maw * 0.6)
+	var jp := Vector2(-jd.y, jd.x)
+	if maw > 0.15 and not mono:
+		# mouth interior and fangs show once the jaw drops
+		_poly([hinge, hinge + Vector2(8, 0.5), hinge + jd * 7.5 + jp * 1.0], Color(0.45, 0.08, 0.1, col.a))
+		for i in 2:
+			var tx := hinge + Vector2(4.5 + i * 2.5, 0.5)
+			_poly([tx, tx + Vector2(1.0, 0), tx + Vector2(0.5, 1.8)], Color(1, 0.98, 0.9, col.a))
+			var bx := hinge + jd * (4.0 + i * 2.5)
+			_poly([bx, bx + jd * 1.0, bx + jd * 0.5 - jp * 1.6], Color(1, 0.98, 0.9, col.a))
+	_poly([h + Vector2(2, -2.5), h + Vector2(10.5, -0.5), h + Vector2(10.5, 1.5), h + Vector2(2, 2)], muzzle)
+	_circ(h + Vector2(10.3, -0.3), 1.2, dark)
+	_poly([hinge, hinge + jd * 7.5, hinge + jd * 7.0 + jp * 2.2, hinge + jp * 2.5], muzzle)
+	if not mono:
+		draw_rect(Rect2(_tp(h + Vector2(2.5, -2.2)), Vector2(1, 1)), Color(0.05, 0.02, 0.02, col.a))
+	_tip = _tp(hinge + Vector2(7, 0))
+	# near forepaw
+	if raised:
+		_line(Vector2(5, -14), Vector2(13, -14), fur, 4.6)
+		_claws(Vector2(13, -14), col, mono)
+	else:
+		_bleg(Vector2(6, -10), ph + 0.5, gallop, leg, fur, col, mono)
+	# near hind leg, planted
+	_rot = r0
+	_pivot = Vector2(-12, -8)
+	_bleg(Vector2(-12, -10), ph, gallop, leg, fur, col, mono)
+
+
+func _bleg(top: Vector2, phase: float, gallop: bool, ln: float, c: Color, col: Color, mono: bool) -> void:
+	var sw := sin(phase * TAU) * 5.0 if gallop else 0.0
+	var lift := maxf(0.0, cos(phase * TAU)) * 3.0 if gallop else 0.0
+	var foot := top + Vector2(sw, ln - lift)
+	_line(top, foot, c, 4.4)
+	_poly([foot + Vector2(-2.2, -1.2), foot + Vector2(3.2, -1.2), foot + Vector2(3.6, 1.0), foot + Vector2(-2.2, 1.0)], c)
+	_claws(foot + Vector2(3.4, 0.3), col, mono)
+
+
+func _claws(at: Vector2, col: Color, mono: bool) -> void:
+	if mono:
+		return
+	var cc := Color(0.92, 0.88, 0.78, col.a)
+	for i in 3:
+		_line(at + Vector2(0, -1.2 + i * 1.1), at + Vector2(1.6, -0.8 + i * 1.1), cc, 0.8)
+
+
+## A gryphon: white-feathered eagle head, chest and taloned forelegs, a tawny
+## lion's body, hind legs and tufted tail, and broad brown wings.
+func _gryphon(p: Dictionary, col: Color, mono: bool) -> void:
+	var gallop: bool = p.get("gallop", false)
+	var ph := t * 3.2 if gallop else 0.0
+	var fly := gallop  # in the air the legs fold up
+	var lion := _c("horse", col, mono)
+	var lion2 := _c("horse2", col, mono)
+	var fe := _c("feather", col, mono)
+	var tal := _c("beak", col, mono)
+	var flap := sin(t * (16.0 if gallop else 5.0))
+	_wing(flap + 0.35, _c("wing2", col, mono))
+	# lion tail with a dark tuft
+	var sw := sin(t * 4.0) * 1.5
+	_line(Vector2(-12, -20), Vector2(-17, -15 + sw * 0.5), lion, 1.6)
+	_line(Vector2(-17, -15 + sw * 0.5), Vector2(-21, -18 + sw), lion, 1.3)
+	_circ(Vector2(-21.5, -18.5 + sw), 1.8, _c("mane", col, mono))
+	# far legs
+	if fly:
+		_hleg_trail(Vector2(-8, -15), lion2, col, mono)
+	else:
+		_hleg(Vector2(-8, -15), ph + 0.5, gallop, false, lion2, col, mono)
+	_tleg(Vector2(8, -15), ph, fly, tal.darkened(0.2), col, mono)
+	# lion body, feathered chest and neck
+	_poly([Vector2(-13, -17), Vector2(-11, -22), Vector2(-4, -24), Vector2(6, -24), Vector2(11, -21),
+		Vector2(12, -16), Vector2(6, -13), Vector2(-8, -13)], lion)
+	_poly([Vector2(3, -24), Vector2(10, -23), Vector2(12, -16), Vector2(7, -13.5), Vector2(4, -15)], fe)
+	_poly([Vector2(6, -22), Vector2(10, -31), Vector2(15, -31), Vector2(13, -19)], fe)
+	# eagle head: ear tufts, hooked beak, fierce eye
+	_poly([Vector2(10, -33), Vector2(6, -36.5), Vector2(11, -34.5)], fe)
+	_circ(Vector2(13.5, -31.5), 3.6, fe)
+	_poly([Vector2(15.5, -33.5), Vector2(20.5, -32.5), Vector2(20, -29.5), Vector2(18.5, -30.5), Vector2(15.5, -29.5)], tal)
+	if not mono:
+		draw_rect(Rect2(_tp(Vector2(14.5, -32.8)), Vector2(1, 1)), Color(0.05, 0.03, 0.03, col.a))
+		_line(Vector2(13, -33.8), Vector2(16, -33.6), lion2, 0.8)  # brow
+	_poly([Vector2(-6, -24.5), Vector2(4, -24.5), Vector2(4, -19), Vector2(-6, -19)], _c("coat", col, mono))
+	# near legs
+	if fly:
+		_hleg_trail(Vector2(-10, -15), lion, col, mono)
+	else:
+		_hleg(Vector2(-10, -15), ph, gallop, false, lion, col, mono)
+	_tleg(Vector2(6, -15), ph + 0.5, fly, tal, col, mono)
+	_wing(flap, _c("wing", col, mono))
+
+
+## An eagle's foreleg: scaly shin and three hooked talons (tucked in flight).
+func _tleg(top: Vector2, phase: float, tucked: bool, c: Color, col: Color, mono: bool) -> void:
+	var swing := sin(phase * TAU) * 4.0
+	var knee := top + Vector2(1.5 + swing * 0.3, 7)
+	var foot := top + Vector2(swing, 14.5)
+	if tucked:
+		knee = top + Vector2(4, 5)
+		foot = top + Vector2(2, 9)
+	_line(top, knee, _c("feather", col, mono), 2.6)
+	_line(knee, foot, c, 1.5)
+	for i in 3:
+		_line(foot, foot + Vector2(1.0 + i * 1.0, 1.2 - i * 0.2).rotated(-0.3 + i * 0.3) * 1.4, c, 0.9)
+
+
+## A drake: a small flightless dragon on two strong digitigrade legs, with
+## stubby forearms, a horned head, a spiked ridge and a long counterweight tail.
+## Pose key "tuck" pulls the legs up mid-leap.
+func _drake(p: Dictionary, col: Color, mono: bool) -> void:
+	var gallop: bool = p.get("gallop", false)
+	var tuck: bool = p.get("tuck", false)
+	var ph := t * 3.4 if gallop else 0.0
+	var sc := _c("horse", col, mono)
+	var sc2 := _c("horse2", col, mono)
+	var bone := _c("mane", col, mono)
+	var belly := _c("belly", col, mono)
+	var sway := sin(t * 4.0) * 1.2 + (2.0 if gallop else 0.0)
+	# tail: thick at the hips, tapering to a tip held off the ground
+	_poly([Vector2(-8, -25), Vector2(-17, -21 + sway * 0.4), Vector2(-27, -15 + sway), Vector2(-28, -13.5 + sway),
+		Vector2(-17, -16 + sway * 0.4), Vector2(-8, -17)], sc)
+	for i in 3:
+		var tp := Vector2(-11 - i * 5.5, -23.5 + i * 2.6 + sway * (0.2 + i * 0.25))
+		_poly([tp + Vector2(-1.8, 0.6), tp + Vector2(-0.5, -3.0), tp + Vector2(1.6, 0.4)], bone)
+	# far leg
+	_dleg(Vector2(-2, -20), ph + 0.5, gallop, tuck, sc2, col, mono)
+	# far forearm
+	_line(Vector2(8, -20), Vector2(10, -16), sc2, 1.4)
+	# body, belly, neck, head, jaw, horns, ridge
+	_poly([Vector2(-10, -22), Vector2(-7, -27), Vector2(2, -28), Vector2(9, -26), Vector2(11, -21),
+		Vector2(6, -16), Vector2(-6, -15.5)], sc)
+	_poly([Vector2(-5, -16.5), Vector2(6, -17), Vector2(10, -21), Vector2(7, -19.5), Vector2(-4, -18.5)], belly)
+	_poly([Vector2(6, -27), Vector2(11, -34), Vector2(15, -33.5), Vector2(12, -24), Vector2(9, -22)], sc)
+	_poly([Vector2(12, -38), Vector2(17, -38.5), Vector2(22.5, -35.5), Vector2(22, -33.5), Vector2(16, -32.5), Vector2(11, -33.5)], sc)
+	var open := float(p.get("maw", 0.0))  # jaw drops open to breathe fire
+	_poly([Vector2(14, -32.5), Vector2(21, -33 + open * 0.5), Vector2(20, -31 + open), Vector2(14, -31)], belly)
+	_poly([Vector2(12.5, -37.5), Vector2(8, -41.5), Vector2(10.5, -36.5)], bone)
+	_poly([Vector2(14.5, -38.2), Vector2(11.5, -42.5), Vector2(15.5, -38.0)], bone)
+	for i in 4:
+		var rp := Vector2(-6 + i * 4.0, -27.5 - (0.5 if i == 1 else 0.0))
+		if i == 3:
+			rp = Vector2(9.5, -31.0)
+		_poly([rp + Vector2(-1.6, 0.4), rp + Vector2(-0.6, -2.8), rp + Vector2(1.4, 0.3)], bone)
+	if not mono:
+		draw_rect(Rect2(_tp(Vector2(17, -36.5)), Vector2(1, 1)), Color(1.0, 0.8, 0.2, col.a))
+	# saddle with a girth strap, then the near leg and forearm
+	_poly([Vector2(-8, -28.5), Vector2(1, -28.5), Vector2(2, -25), Vector2(-8, -24.5)], _c("coat", col, mono))
+	_line(Vector2(-3, -25), Vector2(-2, -16.5), _c("belt", col, mono), 1.0)
+	_dleg(Vector2(-4, -20), ph, gallop, tuck, sc, col, mono)
+	_line(Vector2(7, -20), Vector2(10, -15.5), sc, 1.6)
+	_line(Vector2(10, -15.5), Vector2(11.5, -15.5), bone, 1.0)
+
+
+## A drake leg: thigh forward to the knee, shin back to the hock, then a long
+## clawed foot to the ground.
+func _dleg(top: Vector2, phase: float, gallop: bool, tuck: bool, c: Color, col: Color, mono: bool) -> void:
+	var sw := sin(phase * TAU) * 6.0 if gallop else 0.0
+	var lift := maxf(0.0, cos(phase * TAU)) * 4.0 if gallop else 0.0
+	var knee := top + Vector2(5 + sw * 0.5, 7)
+	var hock := top + Vector2(-1 + sw * 0.8, 14 - lift * 0.5)
+	var toe := top + Vector2(4 + sw, 20 - lift)
+	if tuck:
+		knee = top + Vector2(7, 3)
+		hock = top + Vector2(2, 8)
+		toe = top + Vector2(8, 10)
+	_line(top, knee, c, 3.4)
+	_line(knee, hock, c, 2.2)
+	_line(hock, toe, c, 1.6)
+	_line(toe, toe + Vector2(1.5, 0.3), col if mono else Color(0.9, 0.85, 0.7, col.a), 1.0)
 
 
 ## A feathered wing rooted at the withers; flap in -1..1 (up..down).
