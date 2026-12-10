@@ -22,10 +22,11 @@ const SKILL_COLORS := {
 	"adept": Color(1, 0.85, 0.3), "astra": Color(0.6, 0.85, 1.0),
 	"luna": Color(0.8, 0.8, 1.0), "sol": Color(1, 0.7, 0.3),
 	"pavise": Color(0.45, 0.85, 1.0), "wrath": Color(1.0, 0.35, 0.3),
-	"vengeance": Color(0.9, 0.45, 1.0),
+	"vengeance": Color(0.9, 0.45, 1.0), "parry": Color(0.85, 0.95, 1.0),
+	"miracle": Color(1.0, 0.95, 0.55),
 }
 
-const SCENES := ["chain", "dodge", "crit", "counter", "ranged", "random", "aftercut", "adept", "skills", "skills2"]
+const SCENES := ["chain", "dodge", "crit", "counter", "ranged", "random", "aftercut", "adept", "skills", "skills2", "skills3"]
 const TITLES := {
 	"chain": "1 HIT CHAIN",
 	"dodge": "2 DODGE AND RUN-UP",
@@ -37,6 +38,7 @@ const TITLES := {
 	"adept": "8 SKILL PROC - ADEPT",
 	"skills": "9 SKILLS - LUNA SOL ASTRA",
 	"skills2": "9 SKILLS - PAVISE WRATH VENGEANCE",
+	"skills3": "9 SKILLS - PARRY MIRACLE",
 }
 
 ## Random-only mode: loop random battles forever and skip the scripted demos.
@@ -50,18 +52,21 @@ static var random_override := -1  # -1 = use export/cmdline, 0/1 = set by the 0 
 
 ## Which fighter stands on the enemy side: "sword" (Vorn), "axe" (Brakk),
 ## "spear" (Halde), "bow" (Wynn), "staff" (Pell), "mage" (Serin), "horse"
-## (Brenn, a lance knight), "pegasus" (Skye), "armor" (Thorne), "rogue"
-## (Vex), "fencer" (Luce), "witch" (Hesper), "hero" (Corin) or "mix"
-## (random every battle). E cycles it.
-@export_enum("sword", "axe", "spear", "bow", "staff", "mage", "horse", "pegasus", "armor", "rogue", "fencer", "witch", "hero", "mix") var enemy_class := "mix"
+## (Brenn, a lance knight), "horsesword" (Kael), "horseaxe" (Rusk),
+## "horsebow" (Nessa), "horsestaff" (Tamsin), "camel" (Adeya, a staff-wielding
+## camel rider), "pegasus" (Skye), "armor" (Thorne), "rogue"
+## (Vex), "fencer" (Luce), "witch" (Hesper), "dancer" (Amara), "priest"
+## (Osric), "armoraxe" (Gorm), "armorbow" (Bastia), "hero" (Corin) or "mix" (random every
+## battle). E cycles it.
+@export_enum("sword", "axe", "spear", "bow", "staff", "mage", "horse", "horsesword", "horseaxe", "horsebow", "horsestaff", "camel", "pegasus", "armor", "rogue", "fencer", "witch", "dancer", "priest", "armoraxe", "armorbow", "hero", "mix") var enemy_class := "mix"
 static var enemy_override := ""
-const ENEMY_MODES := ["sword", "axe", "spear", "bow", "staff", "mage", "horse", "pegasus", "armor", "rogue", "fencer", "witch", "hero", "mix"]
+const ENEMY_MODES := ["sword", "axe", "spear", "bow", "staff", "mage", "horse", "horsesword", "horseaxe", "horsebow", "horsestaff", "camel", "pegasus", "armor", "rogue", "fencer", "witch", "dancer", "priest", "armoraxe", "armorbow", "hero", "mix"]
 ## Who the player controls (right side), same names as above; default Corin.
 ## P cycles it.
-@export_enum("hero", "sword", "axe", "spear", "bow", "staff", "mage", "horse", "pegasus", "armor", "rogue", "fencer", "witch", "mix") var player_class := "hero"
+@export_enum("hero", "sword", "axe", "spear", "bow", "staff", "mage", "horse", "horsesword", "horseaxe", "horsebow", "horsestaff", "camel", "pegasus", "armor", "rogue", "fencer", "witch", "dancer", "priest", "armoraxe", "armorbow", "mix") var player_class := "hero"
 static var player_override := ""
-const PLAYER_MODES := ["hero", "sword", "axe", "spear", "bow", "staff", "mage", "horse", "pegasus", "armor", "rogue", "fencer", "witch", "mix"]
-const CLASSES := ["hero", "sword", "axe", "spear", "bow", "staff", "mage", "horse", "pegasus", "armor", "rogue", "fencer", "witch"]
+const PLAYER_MODES := ["hero", "sword", "axe", "spear", "bow", "staff", "mage", "horse", "horsesword", "horseaxe", "horsebow", "horsestaff", "camel", "pegasus", "armor", "rogue", "fencer", "witch", "dancer", "priest", "armoraxe", "armorbow", "mix"]
+const CLASSES := ["hero", "sword", "axe", "spear", "bow", "staff", "mage", "horse", "horsesword", "horseaxe", "horsebow", "horsestaff", "camel", "pegasus", "armor", "rogue", "fencer", "witch", "dancer", "priest", "armoraxe", "armorbow"]
 var foes := {}
 var allies := {}
 
@@ -192,6 +197,77 @@ func _roster(x: float, fc: int) -> Dictionary:
 	brenn.long_hair = false
 	brenn.skills = {"adept": 10, "sol": 10}
 	brenn.def = 7
+	# cavalry for the other weapons: same horse build, own gear and coat
+	var kael := _make("KAEL", "STEEL BLADE", 34, 11, 80, 10, x, fc, Color(0.7, 0.8, 1.0), {
+		"hair": Color("#e0c070"), "skin": Color("#f0c098"), "tunic": Color("#2a5a9a"),
+		"tunic2": Color("#1e4272"), "coat": Color("#e0e0e8"), "pants": Color("#3a3a4a"),
+		"boots": Color("#2a2a30"), "belt": Color("#e0c060"), "blade": Color("#d8dce4"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#e0c060"), "grip": Color("#3a2a1a"),
+		"band": Color("#3060c0"), "eye": Color("#100808"),
+		"horse": Color("#b8b8c0"), "horse2": Color("#8a8a94"), "mane": Color("#4a4a52")})
+	kael.mounted = true
+	kael.reach = 47.0
+	kael.front_pad = 12.0
+	kael.skills = {"adept": 15, "parry": 15}
+	kael.def = 6
+	var rusk := _make("RUSK", "STEEL AXE", 40, 14, 68, 6, x, fc, Color(1.0, 0.7, 0.4), {
+		"hair": Color("#6a2a14"), "skin": Color("#c88a5a"), "arm": Color("#c88a5a"),
+		"arm2": Color("#a06c44"), "tunic": Color("#5a6a2a"), "tunic2": Color("#424e1e"),
+		"coat": Color("#8a5a2a"), "pants": Color("#3a3024"), "boots": Color("#2a2018"),
+		"belt": Color("#c0a040"), "blade": Color("#b8c0c8"), "blade_hi": Color("#f4f4f4"),
+		"gold": Color("#a08040"), "grip": Color("#7a4a22"), "band": Color("#c0a040"),
+		"eye": Color("#100808"),
+		"horse": Color("#2a2420"), "horse2": Color("#1a1612"), "mane": Color("#5a4a3a")})
+	rusk.weapon_type = "axe"
+	rusk.mounted = true
+	rusk.reach = 47.0
+	rusk.front_pad = 12.0
+	rusk.bulk = 1.2
+	rusk.long_hair = false
+	rusk.cape = false
+	rusk.skills = {"vengeance": 20, "luna": 10}
+	rusk.def = 6
+	var nessa := _make("NESSA", "SHORTBOW", 30, 10, 85, 10, x, fc, Color(0.8, 1.0, 0.6), {
+		"hair": Color("#1a1a22"), "skin": Color("#e0b088"), "tunic": Color("#8a3a5a"),
+		"tunic2": Color("#6a2a44"), "coat": Color("#c8a060"), "pants": Color("#4a3a2a"),
+		"boots": Color("#3a2a1a"), "belt": Color("#e0c060"), "blade": Color("#d8dde4"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#e0c060"), "grip": Color("#8a5a2a"),
+		"band": Color("#e0d070"), "eye": Color("#102010"),
+		"horse": Color("#c89a5a"), "horse2": Color("#a07840"), "mane": Color("#f0e0c0")})
+	nessa.weapon_type = "bow"
+	nessa.mounted = true
+	nessa.front_pad = 12.0
+	nessa.skills = {"adept": 20, "astra": 10}
+	nessa.def = 4
+	var tamsin := _make("TAMSIN", "IRON STAFF", 32, 10, 82, 12, x, fc, Color(1.0, 0.9, 0.6), {
+		"hair": Color("#8a5a2a"), "skin": Color("#e8b890"), "tunic": Color("#2a7a6a"),
+		"tunic2": Color("#1e5a4e"), "coat": Color("#a03a2a"), "pants": Color("#e0d0b0"),
+		"boots": Color("#4a3a2a"), "belt": Color("#a03a2a"), "blade": Color("#c0c8d0"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#c0c8d0"), "grip": Color("#6a6e78"),
+		"band": Color("#e0c060"), "eye": Color("#100808"),
+		"horse": Color("#7a3a22"), "horse2": Color("#5a2a18"), "mane": Color("#f0f0f0")})
+	tamsin.weapon_type = "staff"
+	tamsin.mounted = true
+	tamsin.reach = 49.0
+	tamsin.front_pad = 12.0
+	tamsin.skills = {"adept": 25, "pavise": 10}
+	tamsin.def = 5
+	var adeya := _make("ADEYA", "DUNE STAFF", 34, 10, 80, 12, x, fc, Color(1.0, 0.85, 0.5), {
+		"hair": Color("#1a1210"), "skin": Color("#b07a50"), "tunic": Color("#2a4a8a"),
+		"tunic2": Color("#1e3668"), "coat": Color("#b0402a"), "pants": Color("#e8dcc0"),
+		"boots": Color("#6a4a2a"), "belt": Color("#e0b040"), "blade": Color("#e0c070"),
+		"blade_hi": Color("#fff0c0"), "gold": Color("#e0b040"), "grip": Color("#7a5030"),
+		"band": Color("#e0b040"), "helm": Color("#e8e0d0"), "eye": Color("#100808"),
+		"horse": Color("#c8a070"), "horse2": Color("#a07c50"), "mane": Color("#7a5a38")})
+	adeya.weapon_type = "staff"
+	adeya.mounted = true
+	adeya.camel = true
+	adeya.hood = true  # desert head wrap
+	adeya.long_hair = false
+	adeya.reach = 54.0
+	adeya.front_pad = 16.0
+	adeya.skills = {"sol": 15, "adept": 15}
+	adeya.def = 5
 	var skye := _make("SKYE", "SLIM LANCE", 28, 9, 85, 12, x, fc, Color(0.7, 0.9, 1.0), {
 		"hair": Color("#e8c060"), "skin": Color("#f0c8a0"), "tunic": Color("#3a8a8a"),
 		"tunic2": Color("#286868"), "coat": Color("#e8e8f0"), "pants": Color("#e0e0e8"),
@@ -249,7 +325,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	luce.reach = 36.0
 	luce.cape = true
 	luce.bulk = 0.85
-	luce.skills = {"astra": 15, "adept": 15}
+	luce.skills = {"astra": 15, "adept": 15, "parry": 20}
 	luce.def = 4
 	var corin := _make("CORIN", "STEEL BLADE", 32, 10, 88, 18, x, fc, Color(0.6, 0.85, 1.0), {
 		"hair": Color("#6b3e26"), "skin": Color("#f2c79a"), "tunic": Color("#2b4c9a"),
@@ -278,8 +354,72 @@ func _roster(x: float, fc: int) -> Dictionary:
 	hesper.spells = ["hex", "fire"]
 	hesper.skills = {"luna": 12, "vengeance": 15}
 	hesper.def = 2
-	var r := {"hero": corin, "witch": hesper, "sword": vorn, "axe": brakk, "spear": halde, "bow": wynn, "staff": pell,
-		"mage": serin, "horse": brenn, "pegasus": skye, "armor": thorne, "rogue": vex, "fencer": luce}
+	var amara := _make("AMARA", "SILK SABRE", 25, 8, 92, 15, x, fc, Color(1.0, 0.7, 0.8), {
+		"hair": Color("#e8a040"), "skin": Color("#c89070"), "tunic": Color("#f0c040"),
+		"tunic2": Color("#c89a28"), "coat": Color("#e05a6a"), "pants": Color("#c89070"),
+		"boots": Color("#f0c040"), "belt": Color("#40b0a0"), "blade": Color("#e0e8f0"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#f0c040"), "grip": Color("#6a2a3a"),
+		"band": Color("#40b0a0"), "eye": Color("#201010"), "arm": Color("#c89070"),
+		"arm2": Color("#b07c60"), "ribbon": Color("#f080a0"), "ribbon2": Color("#40b0a0")})
+	amara.weapon_type = "sabre"
+	amara.dancer = true
+	amara.robe = true
+	amara.long_hair = true
+	amara.cape = false
+	amara.bulk = 0.75
+	amara.skills = {"adept": 30, "miracle": 25}
+	amara.def = 3
+	var osric := _make("OSRIC", "HOLY STAFF", 30, 9, 80, 6, x, fc, Color(1.0, 0.95, 0.6), {
+		"hair": Color("#8a6a4a"), "skin": Color("#e8c0a0"), "tunic": Color("#f0eee6"),
+		"tunic2": Color("#d0ccc0"), "coat": Color("#f0eee6"), "pants": Color("#d0ccc0"),
+		"boots": Color("#8a6a40"), "belt": Color("#e0c050"), "blade": Color("#f0f0f0"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#e8c048"), "grip": Color("#a07a48"),
+		"band": Color("#e8c048"), "helm": Color("#f4f2ea"), "eye": Color("#203040"),
+		"gem": Color("#50a0e0")})
+	osric.weapon_type = "holystaff"
+	osric.mitre = true
+	osric.robe = true
+	osric.long_hair = false
+	osric.cape = false
+	osric.reach = 38.0
+	osric.skills = {"sol": 25, "pavise": 10, "miracle": 30}
+	osric.def = 5
+	var gorm := _make("GORM", "WAR AXE", 42, 15, 62, 4, x, fc, Color(1.0, 0.6, 0.5), {
+		"hair": Color("#2a1a14"), "skin": Color("#c89070"), "tunic": Color("#5a5e68"),
+		"tunic2": Color("#3a3e48"), "coat": Color("#7a2a2a"), "pants": Color("#4a4e58"),
+		"boots": Color("#2a2a30"), "belt": Color("#8a6a3a"), "blade": Color("#c8ccd4"),
+		"blade_hi": Color("#f0f0f0"), "gold": Color("#9a7a40"), "grip": Color("#4a3020"),
+		"band": Color("#a02a2a"), "helm": Color("#6e7280"), "eye": Color("#100808"),
+		"arm": Color("#5a5e68"), "arm2": Color("#3a3e48"), "shield": Color("#7a2a2a"),
+		"horn": Color("#e8dcc0")})
+	gorm.weapon_type = "axe"
+	gorm.armored = true
+	gorm.horns = true
+	gorm.bulk = 1.7
+	gorm.reach = 36.0
+	gorm.front_pad = 3.0
+	gorm.long_hair = false
+	gorm.cape = false
+	gorm.skills = {"pavise": 15, "vengeance": 15}
+	gorm.def = 11
+	var bastia := _make("BASTIA", "GREATBOW", 40, 13, 60, 3, x, fc, Color(0.6, 0.85, 1.0), {
+		"hair": Color("#d8c8a0"), "skin": Color("#d8a888"), "tunic": Color("#6a7470"),
+		"tunic2": Color("#46504c"), "coat": Color("#2e5a46"), "pants": Color("#56605c"),
+		"boots": Color("#2a302e"), "belt": Color("#7a5a30"), "blade": Color("#d0d4d8"),
+		"blade_hi": Color("#f4f4f4"), "gold": Color("#b8943a"), "grip": Color("#6a4424"),
+		"band": Color("#2e7a56"), "helm": Color("#7c8884"), "eye": Color("#0c1010"),
+		"arm": Color("#6a7470"), "arm2": Color("#46504c"), "shield": Color("#2e5a46"),
+		"horn": Color("#e8dcc0")})
+	bastia.weapon_type = "bow"
+	bastia.armored = true
+	bastia.bulk = 1.6
+	bastia.front_pad = 3.0
+	bastia.long_hair = false
+	bastia.cape = false
+	bastia.skills = {"pavise": 15, "luna": 20}
+	bastia.def = 10
+	var r := {"hero": corin, "armoraxe": gorm, "armorbow": bastia, "witch": hesper, "dancer": amara, "priest": osric, "sword": vorn, "axe": brakk, "spear": halde, "bow": wynn, "staff": pell,
+		"mage": serin, "horse": brenn, "pegasus": skye, "horsesword": kael, "horseaxe": rusk, "horsebow": nessa, "horsestaff": tamsin, "camel": adeya, "armor": thorne, "rogue": vex, "fencer": luce}
 	for f in r.values():
 		f.base_skills = f.skills.duplicate()
 		f.visible = false
@@ -312,8 +452,12 @@ func _unhandled_input(e: InputEvent) -> void:
 		if k >= KEY_1 and k <= KEY_9:
 			random_override = 0
 			start_with = SCENES[k - KEY_1]
-			if k == KEY_9 and current == "skills" and not random_only:
-				start_with = "skills2"  # 9 again: the second skills demo
+			if k == KEY_9 and not random_only:
+				# 9 again steps through the skill demos
+				if current == "skills":
+					start_with = "skills2"
+				elif current == "skills2":
+					start_with = "skills3"
 			get_tree().reload_current_scene()
 		elif k == KEY_0:
 			random_override = 0 if random_only else 1
@@ -422,6 +566,8 @@ func reset() -> void:
 		f.stance = "neutral"
 		f.reacting = false
 		f.shielded = false
+		f.parried = false
+		f.miracled = false
 		f.skills = f.base_skills.duplicate()
 		f.set_pose("idle")
 		if not f.spells.is_empty():
@@ -490,6 +636,16 @@ func run_scene(sc: String) -> void:
 				[player, enemy, "melee", "hit", {"skill": "vengeance"}],
 				[enemy, player, "melee", "miss"],
 				[player, enemy, "melee", "hit", {"skill": "wrath"}]]
+		"skills3":
+			# Corin carries Parry + Miracle and starts low enough that a
+			# critical would kill: Parry halves a hit, then Miracle holds on
+			player.skills = {"parry": 20, "miracle": 30}
+			player.hp = mini(player.max_hp, maxi(4, enemy.dmg * 2))
+			player.shown_hp = player.hp
+			plan = [[enemy, player, "melee", "hit", {"parry": true}],
+				[player, enemy, "melee", "hit"],
+				[enemy, player, "melee", "crit", {"miracle": true}],
+				[player, enemy, "melee", "hit"]]
 		"random":
 			# trade blows until someone falls (the loop below stops on a death)
 			for i in 100:
@@ -508,14 +664,23 @@ func run_scene(sc: String) -> void:
 				"bow": {"crit": "3 ARCHER CRITICAL - CHARGED SHOT", "counter": "4 ARCHER CRITICAL - CHARGED SHOT"},
 				"staff": {"crit": "3 FAR STAFF CRITICAL - POLE VAULT", "counter": "4 CLOSE STAFF CRITICAL - SPIN FLURRY"},
 				"tome": {"crit": "3 MAGE CRITICAL - EMPOWERED SPELL", "counter": "4 MAGE CRITICAL - EMPOWERED SPELL"},
+				"holystaff": {"crit": "3 FAR PRIEST CRITICAL - BLESSED RUSH", "counter": "4 CLOSE PRIEST CRITICAL - PENANCE"},
+				"dancer": {"crit": "3 FAR DANCER CRITICAL - SWORD DANCE", "counter": "4 CLOSE DANCER CRITICAL - BLADE WALTZ"},
 				"witch": {"crit": "3 WITCH CRITICAL - EMPOWERED SPELL", "counter": "4 WITCH CRITICAL - EMPOWERED SPELL"},
 				"horse": {"crit": "3 FAR CAVALRY CRITICAL - CHARGE", "counter": "4 CLOSE CAVALRY CRITICAL - REARING STOMP"},
+				"horsesword": {"crit": "3 FAR CAVALIER CRITICAL - RIDING CROSS CUT", "counter": "4 CLOSE CAVALIER CRITICAL - SADDLE SLASH"},
+				"horseaxe": {"crit": "3 FAR AXE RIDER CRITICAL - TRAMPLING CLEAVE", "counter": "4 CLOSE AXE RIDER CRITICAL - REARING CLEAVE"},
+				"horsebow": {"crit": "3 HORSE ARCHER CRITICAL - RIDING VOLLEY", "counter": "4 HORSE ARCHER CRITICAL - RIDING VOLLEY"},
+				"camel": {"crit": "3 FAR CAMEL CRITICAL - SANDSTORM CHARGE", "counter": "4 CLOSE CAMEL CRITICAL - DUNE CYCLONE"},
+				"horsestaff": {"crit": "3 FAR STAFF RIDER CRITICAL - GALLOP SWEEP", "counter": "4 CLOSE STAFF RIDER CRITICAL - HOOF AND STAFF"},
 				"pegasus": {"crit": "3 FAR PEGASUS CRITICAL - SKY DIVE", "counter": "4 CLOSE PEGASUS CRITICAL - TRIPLE STRIKE"},
+				"armorbow": {"crit": "3 ARMOR ARCHER CRITICAL - SIEGE SHOT", "counter": "4 ARMOR ARCHER CRITICAL - SIEGE SHOT"},
+				"armoraxe": {"crit": "3 FAR ARMOR AXE CRITICAL - FORTRESS CLEAVE", "counter": "4 CLOSE ARMOR AXE CRITICAL - EARTHSPLITTER"},
 				"armor": {"crit": "3 FAR ARMOR CRITICAL - FORTRESS CHARGE", "counter": "4 CLOSE ARMOR CRITICAL - IRON CRUSH"},
 				"dagger": {"crit": "3 FAR ROGUE CRITICAL - VANISH STEP", "counter": "4 CLOSE ROGUE CRITICAL - DAGGER FLURRY"},
 				"rapier": {"crit": "3 FAR FENCER CRITICAL - FLECHE", "counter": "4 CLOSE FENCER CRITICAL - FLOURISH PIERCE"},
 			}[_cls(doer)][sc]
-		if sc == "crit" and doer.weapon_type in ["spear", "dagger", "rapier"]:
+		if sc == "crit" and (doer.weapon_type in ["spear", "dagger", "rapier", "sabre", "holystaff"] or ((doer.armored or doer.mounted) and doer.weapon_type != "bow")):
 			# after a dodge the units are still (nearly) "close" for these, so
 			# the far crit would barely travel: open with it straight
 			# from the starting positions instead
@@ -544,11 +709,15 @@ func run_scene(sc: String) -> void:
 ##    WRATH is not a roll: at half HP or less every hit becomes a critical.
 ##    PAVISE belongs to the defender: it can nullify any connecting blow
 ##    (rolled per strike, so also inside Astra and Adept).
+##    PARRY, also the defender's: the weapon catches the blow, half damage.
+##    MIRACLE, the defender's last resort: a blow that would kill leaves
+##    them on 1 HP instead (only if they have more than 1 HP left).
 ## 2. Afterwards ADEPT may grant one immediate extra attack (no re-proc).
 ## Random battles roll procs for real; scripted scenes only proc when the plan
 ## entry forces it through its options dictionary (5th element):
 ##   {"skill": "luna"}, {"skill": "astra", "astra": [outcomes...]}, {"adept": "hit"},
-##   {"skill": "wrath"} (still needs the HP condition), {"pavise": true}
+##   {"skill": "wrath"} (still needs the HP condition), {"pavise": true},
+##   {"parry": true}, {"miracle": true} (still needs a lethal blow)
 func _turn(s: Array) -> bool:
 	var a: Fighter = s[0]
 	var d: Fighter = s[1]
@@ -575,8 +744,9 @@ func _turn(s: Array) -> bool:
 		died = await _astra(a, d, kind, outcome, opts.get("astra", []))
 	else:
 		var mods := {skill: true} if skill != "" else {}
-		if opts.get("pavise", false):
-			mods["pavise"] = true
+		for k in ["pavise", "parry", "miracle"]:
+			if opts.get(k, false):
+				mods[k] = true
 		died = await exchange(a, d, kind, outcome, mods)
 	if died:
 		return true
@@ -658,6 +828,14 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 			or (current == "random" and rng.randi_range(0, 99) < int(d.skills["pavise"]))):
 		amount = 0
 		d.shielded = true
+	if amount > 0 and d.skills.has("parry") and (mods.has("parry")
+			or (current == "random" and rng.randi_range(0, 99) < int(d.skills["parry"]))):
+		amount = maxi(1, amount / 2)
+		d.parried = true
+	if amount >= d.hp and d.hp > 1 and d.skills.has("miracle") and (mods.has("miracle")
+			or (current == "random" and rng.randi_range(0, 99) < int(d.skills["miracle"]))):
+		amount = d.hp - 1
+		d.miracled = true
 	var dealt := mini(amount, d.hp)
 	d.hp = maxi(0, d.hp - amount)
 	await _face(a, d)
@@ -682,7 +860,17 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 		# the crit is chosen by distance (and weapon)
 		# a dagger's lunge is short: anything within sword range counts as close
 		var close := absf(d.position.x - a.position.x) <= maxf(_reach(a, d), REACH) + RUN_SLACK
-		if a.weapon_type == "rapier":
+		if a.weapon_type == "holystaff":
+			if close:
+				await anim_penance(a, d)
+			else:
+				await anim_blessed_rush(a, d)
+		elif a.dancer:
+			if close:
+				await anim_blade_waltz(a, d)
+			else:
+				await anim_sword_dance(a, d)
+		elif a.weapon_type == "rapier":
 			if close:
 				await anim_rapier_flourish(a, d)
 			else:
@@ -733,6 +921,10 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 	while d.shown_hp > d.hp or d.reacting:
 		await wait(1)
 	d.shielded = false
+	d.parried = false
+	if d.miracled:
+		d.miracled = false
+		await _miracle_glow(d)
 	if mods.has("sol") and dealt > 0 and a.hp < a.max_hp:
 		await _heal(a, dealt)
 	if d.hp <= 0:
@@ -809,6 +1001,9 @@ func _downstrike(a: Fighter, d: Fighter, outcome: String) -> void:
 		windup += 4  # axes are slower to lift
 	elif a.weapon_type == "dagger":
 		windup = maxi(2, windup - 3)  # daggers are quick
+	if a.dancer and a.stance != "high":
+		await _pirouette(a, 4)
+		windup = 3
 	if a.weapon_type == "staff" and a.stance != "high":
 		# signature double twirl before the overhead strike
 		for i in 8:
@@ -820,7 +1015,7 @@ func _downstrike(a: Fighter, d: Fighter, outcome: String) -> void:
 		_dodge(d, _away(a, d))
 	await wait(windup)
 	a.set_pose("slash")
-	_arc(a, -110, 75 if axe else 70, {"axe": 25, "staff": 24, "dagger": 14}.get(a.weapon_type, 20), Color.WHITE)
+	_arc(a, -110, 75 if axe else 70, {"axe": 25, "staff": 24, "dagger": 14, "holystaff": 25}.get(a.weapon_type, 20), Color.WHITE)
 	if outcome != "miss":
 		impact(a, d, false)
 	a.stance = "low"
@@ -855,7 +1050,7 @@ func _upstrike(a: Fighter, d: Fighter, outcome: String) -> void:
 		_dodge(d, _away(a, d))
 	await wait(7 if a.weapon_type == "axe" else 4)
 	a.set_pose("slash_up")
-	_arc(a, 80, -90, {"axe": 24, "spear": 27, "staff": 24, "dagger": 14}.get(a.weapon_type, 19), Color(0.9, 0.95, 1.0))
+	_arc(a, 80, -90, {"axe": 24, "spear": 27, "staff": 24, "dagger": 14, "holystaff": 25}.get(a.weapon_type, 19), Color(0.9, 0.95, 1.0))
 	if outcome != "miss":
 		impact(a, d, false)
 	a.stance = "high"
@@ -1077,6 +1272,159 @@ func anim_rapier_flourish(a: Fighter, d: Fighter) -> void:
 	await _tween_dim(0.0, 12)
 
 
+## Dancer pirouette: the facing flips every two frames (a turn seen from the
+## side), skirt flared and arm raised. Even counts end facing the same way.
+func _pirouette(a: Fighter, flips: int) -> void:
+	for i in flips:
+		a.facing = -a.facing
+		a.set_pose("ready", {"arm": -35, "sword": -100, "flare": 4.0, "hair": 5})
+		if i % 2 == 0:
+			_petals(a.position + Vector2(0, -14), 2)
+		await wait(2)
+
+
+func _petals(p: Vector2, n: int) -> void:
+	for i in n:
+		var c: Color = [Color("#f080a0"), Color("#ffd0e0"), Color("#40b0a0"), Color("#ffffff")][rng.randi_range(0, 3)]
+		fx.append({"type": "spark", "p": p + Vector2(rng.randf_range(-6, 6), rng.randf_range(-8, 8)),
+			"v": Vector2(rng.randf_range(-50, 50), -rng.randf_range(10, 60)), "col": c, "life": 1.0, "age": 0.0})
+
+
+## Dancer far-range critical: she spins across the field in a stream of
+## petals, then leaps into a turning slash.
+func anim_sword_dance(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	a.trail = true
+	var tx := d.position.x - dir * (_reach(a, d) + 14.0)
+	var k := 0
+	while absf(tx - a.position.x) > 0.5:
+		a.position.x = move_toward(a.position.x, tx, 5.0)
+		a.facing = dir if int(k / 2.0) % 2 == 0 else -dir
+		a.set_pose("ready", {"arm": -35, "sword": -100, "flare": 5.0, "hair": 6})
+		if k % 2 == 0:
+			_petals(a.position + Vector2(0, -14), 2)
+		k += 1
+		await wait(1)
+	a.facing = dir
+	var x0 := a.position.x
+	var tx2 := d.position.x - dir * (_reach(a, d) - 6.0)
+	var n := 16
+	for i in n:
+		var f := float(i + 1) / n
+		a.position.x = lerpf(x0, tx2, f)
+		a.position.y = GROUND - sin(f * PI) * 28.0
+		if f < 0.65:
+			a.set_pose("jump", {"rot": 360.0 * f / 0.65, "flare": 5.0, "echo": 1})
+		else:
+			a.set_pose("windup", {"flare": 4.0, "echo": 1})
+		await wait(1)
+	a.position.y = GROUND
+	a.set_pose("slash", {"echo": 2, "flare": 3.0})
+	_arc(a, -120, 75, 22, Color(1.0, 0.8, 0.9))
+	impact(a, d, true)
+	_petals(d.position + Vector2(0, -18), 16)
+	await wait(22)
+	a.trail = false
+	a.stance = "low"
+	await _tween_dim(0.0, 12)
+
+
+## Dancer close-range critical: three beats, each a full turn into a cut;
+## the last one lands heavy.
+func anim_blade_waltz(a: Fighter, d: Fighter) -> void:
+	await _crit_charge(a)
+	a.trail = true
+	for beat in 3:
+		await _pirouette(a, 4)
+		if beat % 2 == 0:
+			a.set_pose("slash", {"echo": 2, "flare": 3.0})
+			_arc(a, -120, 70, 20, Color(1.0, 0.8, 0.9))
+		else:
+			a.set_pose("slash_up", {"echo": 2, "flare": 3.0})
+			_arc(a, 80, -90, 20, Color(0.8, 1.0, 0.95))
+		_petals(d.position + Vector2(0, -18), 6)
+		if beat < 2:
+			_light_hit(a, d)
+			await wait(6)
+		else:
+			impact(a, d, true)
+	_petals(d.position + Vector2(0, -18), 14)
+	await wait(22)
+	a.trail = false
+	a.stance = "high"
+	await _tween_dim(0.0, 12)
+
+
+func _holy_sparks(p: Vector2, n: int) -> void:
+	for i in n:
+		fx.append({"type": "spark", "p": p + Vector2(rng.randf_range(-5, 5), rng.randf_range(-5, 5)),
+			"v": Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(30, 80),
+			"col": Color(1, 0.95, 0.6) if i % 2 == 0 else Color(1, 1, 1), "life": 1.0, "age": 0.0})
+
+
+## Priest far-range critical: the staff head kindles, he charges, and an
+## overhead smite cracks the ground in a fan of rays.
+func anim_blessed_rush(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	a.set_pose("crouch_low", {"arm": -60, "sword": -90})  # a brief prayer, staff upright
+	a.glint = 1.5
+	_holy_sparks(a.position + Vector2(dir * 6, -40), 10)
+	await wait(14)
+	a.trail = true
+	var tx := d.position.x - dir * _reach(a, d)
+	var k := 0
+	while absf(tx - a.position.x) > 0.5:
+		a.position.x = move_toward(a.position.x, tx, 9.0)
+		a.set_pose("run" if k % 2 == 0 else "run2", {"arm": -40, "sword": -110})
+		a.glint = 1.0
+		k += 1
+		await wait(2)
+	a.set_pose("windup", {"echo": 1})
+	await wait(8)
+	a.set_pose("slash", {"echo": 2, "crouch": 7})
+	_arc(a, -120, 80, 27, Color(1, 0.95, 0.7))
+	impact(a, d, true)
+	shake = 8.0
+	for i in 5:
+		fx.append({"type": "pillar", "x": d.position.x + (i - 2) * 9.0, "life": 1.0, "age": 0.0})
+	_dust(d.position + Vector2(-dir * 6, 0))
+	await wait(24)
+	a.trail = false
+	a.stance = "low"
+	await _tween_dim(0.0, 12)
+
+
+## Priest close-range critical: butt jab, rising swing, then an overhead
+## smite that leaves a blazing cross on the foe.
+func anim_penance(a: Fighter, d: Fighter) -> void:
+	await _crit_charge(a)
+	a.trail = true
+	a.set_pose("thrust_wind")
+	await wait(5)
+	a.set_pose("thrust", {"echo": 1})
+	_light_hit(a, d)
+	await wait(7)
+	a.set_pose("lowwind")
+	await wait(4)
+	a.set_pose("slash_up", {"echo": 2})
+	_arc(a, 80, -90, 25, Color(1, 0.95, 0.7))
+	_light_hit(a, d)
+	await wait(8)
+	a.set_pose("windup", {"echo": 1})
+	a.glint = 1.5
+	await wait(10)
+	a.set_pose("slash", {"echo": 2})
+	_arc(a, -120, 80, 27, Color(1, 0.95, 0.7))
+	fx.append({"type": "holycross", "p": d.position + Vector2(0, -20), "life": 1.0, "age": 0.0})
+	impact(a, d, true)
+	await wait(24)
+	a.trail = false
+	a.stance = "low"
+	await _tween_dim(0.0, 12)
+
+
 ## Puff of smoke for the rogue's vanish.
 func _smoke(p: Vector2) -> void:
 	for i in 40:
@@ -1178,16 +1526,35 @@ func _hand_axe(a: Fighter, d: Fighter, outcome: String) -> void:
 ## a glowing arrow with a streaking trail.
 func _shoot(a: Fighter, d: Fighter, outcome: String) -> void:
 	var crit := outcome == "crit"
+	var siege := crit and a.armored
+	if crit and a.mounted:
+		await _riding_volley(a, d, outcome)
+		return
+	if siege:
+		# armored archer: plants the feet with two heavy stomps first
+		for i in 2:
+			a.set_pose("ready")
+			await wait(8)
+			a.set_pose("aim", {"draw": 0.0})
+			shake = maxf(shake, 2.5)
+			_dust(a.position)
+			await wait(10)
 	a.set_pose("aim", {"draw": 0.35})
 	await wait(6)
 	a.set_pose("aim")
 	if crit:
 		a.glint = 1.0
-	await wait(22 if crit else 10)
+	await wait(40 if siege else (22 if crit else 10))
 	a.set_pose("aim", {"draw": 0.0, "nock": false})
-	var w := {"type": "arrow", "p": a.position + Vector2(a.facing * 18, -19), "v": Vector2(a.facing * (360.0 if crit else 280.0), 0),
-		"facing": float(a.facing), "power": crit, "pal": a.pal, "life": 1.0, "age": 0.0}
+	var w := {"type": "arrow", "p": a.position + Vector2(a.facing * 18, -19), "v": Vector2(a.facing * (420.0 if siege else (360.0 if crit else 280.0)), 0),
+		"facing": float(a.facing), "power": crit, "siege": siege, "pal": a.pal, "life": 1.0, "age": 0.0}
 	fx.append(w)
+	if siege:
+		# the release kicks like a ballista: recoil, a shockwave and a jolt
+		shake = maxf(shake, 3.0)
+		flash = maxf(flash, 0.4)
+		fx.append({"type": "wave", "p": a.position + Vector2(a.facing * 16, -19), "v": Vector2(a.facing * 120.0, 0), "facing": a.facing, "life": 1.0, "age": 0.0})
+		create_tween().tween_property(a, "position:x", a.position.x - a.facing * 6.0, 0.15)
 	var target := d.position.x
 	var dodged := false
 	while (target - w["p"].x) * a.facing > 6.0:
@@ -1200,6 +1567,8 @@ func _shoot(a: Fighter, d: Fighter, outcome: String) -> void:
 	if outcome != "miss":
 		w["life"] = 0.0
 		impact(a, d, crit)
+		if siege and not d.shielded:
+			_knock(d, a.facing, 14.0)
 	await wait(12)
 	a.set_pose("ready")
 	await wait(6)
@@ -1320,13 +1689,23 @@ func _javelin(a: Fighter, d: Fighter, outcome: String) -> void:
 
 
 func _cls(f: Fighter) -> String:
+	if f.armored and f.weapon_type == "axe":
+		return "armoraxe"
+	if f.armored and f.weapon_type == "bow":
+		return "armorbow"
+	if f.dancer:
+		return "dancer"
 	if f.broom:
 		return "witch"
 	if f.armored:
 		return "armor"
 	if f.winged:
 		return "pegasus"
-	return "horse" if f.mounted else f.weapon_type
+	if f.camel:
+		return "camel"
+	if f.mounted:
+		return "horse" if f.weapon_type == "spear" else "horse" + f.weapon_type
+	return f.weapon_type
 
 
 ## Armor far-range critical: an unstoppable march that speeds up step by
@@ -1351,11 +1730,21 @@ func anim_armor_charge(a: Fighter, d: Fighter) -> void:
 	_light_hit(a, d)
 	shake = 4.0
 	await wait(8)
-	a.set_pose("thrust_wind")
-	await wait(6)
-	a.set_pose("thrust", {"echo": 2})
-	_streak_fx(a.position + Vector2(dir * 30, -20), 50.0)
-	impact(a, d, true)
+	if a.weapon_type == "axe":
+		# fortress cleave: the axe comes down over the shield
+		a.set_pose("windup", {"echo": 1})
+		await wait(9)
+		a.set_pose("slash", {"echo": 2, "crouch": 6})
+		_arc(a, -120, 75, 28, Color(1, 0.9, 0.8))
+		impact(a, d, true)
+		shake = 9.0
+		_dust(d.position + Vector2(-dir * 6, 0))
+	else:
+		a.set_pose("thrust_wind")
+		await wait(6)
+		a.set_pose("thrust", {"echo": 2})
+		_streak_fx(a.position + Vector2(dir * 30, -20), 50.0)
+		impact(a, d, true)
 	await wait(22)
 	a.trail = false
 	a.stance = "low"
@@ -1478,20 +1867,148 @@ func anim_horse_charge(a: Fighter, d: Fighter) -> void:
 		a.set_pose("ready", {"rear": -38.0 + (i + 1) * 7.6})
 		await wait(1)
 	a.trail = true
-	var target_x := d.position.x - dir * (_reach(a, d) - 8.0)
+	if a.weapon_type == "sword":
+		await _ride_through(a, d)
+		return
+	# a lance drives in deep; shorter weapons pull up at their own reach
+	var target_x := d.position.x - dir * (_reach(a, d) - (8.0 if a.weapon_type == "spear" else 0.0))
+	var spin := 0
 	while absf(target_x - a.position.x) > 0.5:
 		var x0 := a.position.x
 		a.position.x = move_toward(a.position.x, target_x, 11.0)
-		a.set_pose("charge", {"gallop": true})
+		if a.weapon_type == "axe":
+			a.set_pose("windup", {"gallop": true})  # axe held high all the way in
+		elif a.weapon_type == "staff":
+			a.set_pose("ready", {"gallop": true, "sword": spin * 90 + 45, "arm": 30, "echo": 2})  # twirling
+			spin += 1
+		else:
+			a.set_pose("charge", {"gallop": true})
 		_streak_fx(Vector2((x0 + a.position.x) * 0.5, GROUND - 24), 16.0)
+		if a.camel and spin % 2 == 0:
+			_dust(a.position - Vector2(dir * 10, 0))  # a sandstorm kicked up behind
 		await wait(1)
-	a.set_pose("thrust", {"echo": 1})
-	_streak_fx(a.position + Vector2(dir * 34, -30), 60.0)
-	impact(a, d, true)
+	await _horse_finish(a, d, 1)
 	await wait(22)
 	a.trail = false
 	a.stance = "low"
 	await _tween_dim(0.0, 12)
+
+
+## The finishing blow of a cavalry critical, by weapon.
+func _horse_finish(a: Fighter, d: Fighter, echo: int) -> void:
+	var dir := a.facing
+	match a.weapon_type:
+		"axe":
+			a.set_pose("windup", {"echo": echo})
+			await wait(6)
+			a.set_pose("slash", {"echo": echo + 1})
+			fx.append({"type": "arc", "c": a.position + Vector2(dir * 8, -30), "facing": dir, "from": -110.0, "to": 70.0,
+				"r": 26.0, "col": Color.WHITE, "life": 1.0, "age": 0.0})
+			impact(a, d, true)
+			shake = 5.0
+			_dust(d.position)
+		"sword":
+			a.set_pose("windup")
+			await wait(3)
+			a.set_pose("slash", {"echo": echo})
+			fx.append({"type": "arc", "c": a.position + Vector2(dir * 8, -30), "facing": dir, "from": -100.0, "to": 70.0,
+				"r": 22.0, "col": Color.WHITE, "life": 1.0, "age": 0.0})
+			impact(a, d, true)
+		"staff":
+			a.set_pose("thrust_wind", {"echo": 1})
+			await wait(4)
+			a.set_pose("thrust", {"echo": echo})
+			_streak_fx(a.position + Vector2(dir * 30, -30), 48.0)
+			impact(a, d, true)
+		_:
+			if echo > 1:
+				a.set_pose("thrust_wind")
+				await wait(5)
+			a.set_pose("thrust", {"echo": echo})
+			_streak_fx(a.position + Vector2(dir * 34, -30), 60.0 if echo == 1 else 52.0)
+			impact(a, d, true)
+
+
+## Sword cavalry far critical: gallop straight through the target, cutting
+## on the way past, and pull up on the far side (turning later as needed).
+func _ride_through(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	var end_x := clampf(d.position.x + dir * 56.0, 24.0, W - 24.0)
+	var cut := false
+	while absf(end_x - a.position.x) > 0.5:
+		var x0 := a.position.x
+		a.position.x = move_toward(a.position.x, end_x, 13.0)
+		var past := (a.position.x - d.position.x) * dir > -14.0
+		a.set_pose("through" if past else "windup", {"gallop": true, "echo": 1 if past else 0})
+		_streak_fx(Vector2((x0 + a.position.x) * 0.5, GROUND - 24), 18.0)
+		if past and not cut:
+			cut = true
+			fx.append({"type": "arc", "c": d.position + Vector2(0, -22), "facing": dir, "from": -100.0, "to": 70.0,
+				"r": 22.0, "col": Color.WHITE, "life": 1.0, "age": 0.0})
+		await wait(1)
+	a.set_pose("ready")
+	await wait(4)
+	a.set_pose("flick")
+	await wait(22)
+	fx.append({"type": "cut", "p": d.position + Vector2(0, -18), "life": 1.0, "age": 0.0})
+	impact(a, d, true)
+	await wait(20)
+	a.trail = false
+	a.stance = "low"
+	await _tween_dim(0.0, 12)
+
+
+## Horse archer critical: rear, then gallop forward loosing three arrows on
+## the run; the last one is the charged shot.
+func _riding_volley(a: Fighter, d: Fighter, outcome: String) -> void:
+	var dir := a.facing
+	await _rear(a, 8, 6)
+	for i in 4:
+		a.set_pose("ready", {"rear": -38.0 + (i + 1) * 9.5})
+		await wait(1)
+	a.trail = true
+	var stop_x := d.position.x - dir * 90.0
+	var arrows: Array = []
+	for k in 3:
+		for f in 6:
+			var x0 := a.position.x
+			if (stop_x - a.position.x) * dir > 0.0:
+				a.position.x = move_toward(a.position.x, stop_x, 6.0)
+				_streak_fx(Vector2((x0 + a.position.x) * 0.5, GROUND - 24), 10.0)
+			a.set_pose("aim", {"gallop": true, "draw": 0.2 + f * 0.15})
+			await wait(1)
+		var last := k == 2
+		if last:
+			a.glint = 1.0
+			await wait(8)
+		a.set_pose("aim", {"gallop": true, "draw": 0.0, "nock": false})
+		var w := {"type": "arrow", "p": a.position + Vector2(dir * 18, -31), "v": Vector2(dir * (380.0 if last else 320.0), 0),
+			"facing": float(dir), "power": last, "pal": a.pal, "life": 1.0, "age": 0.0}
+		fx.append(w)
+		arrows.append(w)
+	a.set_pose("aim", {"draw": 0.0, "nock": false})
+	var dodged := false
+	while not arrows.is_empty():
+		for w in arrows.duplicate():
+			if outcome == "miss" and not dodged and absf(d.position.x - w["p"].x) < 60.0:
+				_dodge(d, _away(a, d))
+				dodged = true
+			if w["power"]:
+				_streak_fx(w["p"] - Vector2(dir * 10, 0), 22.0)
+			if (d.position.x - w["p"].x) * dir <= 6.0:
+				arrows.erase(w)
+				if outcome == "miss":
+					continue
+				w["life"] = 0.0
+				if w["power"]:
+					impact(a, d, true)
+				else:
+					_light_hit(a, d)
+		await wait(1)
+	a.trail = false
+	await wait(12)
+	a.set_pose("ready")
+	await wait(6)
 
 
 ## Cavalry close-range critical: rear up, slam the hooves down, then thrust.
@@ -1508,11 +2025,27 @@ func anim_horse_stomp(a: Fighter, d: Fighter) -> void:
 	_light_hit(a, d)
 	shake = 4.0
 	await wait(6)
-	a.set_pose("thrust_wind")
-	await wait(5)
-	a.set_pose("thrust", {"echo": 2})
-	_streak_fx(a.position + Vector2(dir * 34, -30), 52.0)
-	impact(a, d, true)
+	if a.weapon_type == "staff":
+		# the staff whirls from the saddle before the finishing jab
+		for k in 3:
+			for j in 4:
+				a.set_pose("ready", {"sword": j * 90 + 45, "arm": 30, "echo": 2})
+				await wait(1)
+			fx.append({"type": "arc", "c": a.position + Vector2(dir * 10, -36 if a.camel else -30), "facing": dir, "from": -170.0, "to": 170.0,
+				"r": 19.0, "col": Color.WHITE, "life": 1.0, "age": 0.0})
+			_light_hit(a, d)
+			if a.camel:
+				_dust(d.position)  # the whirl whips up the sand
+	elif a.weapon_type == "sword":
+		# a rising cut first, then the downward finisher
+		a.set_pose("lowwind")
+		await wait(3)
+		a.set_pose("slash_up", {"echo": 2})
+		fx.append({"type": "arc", "c": a.position + Vector2(dir * 8, -30), "facing": dir, "from": 70.0, "to": -80.0,
+			"r": 22.0, "col": Color.WHITE, "life": 1.0, "age": 0.0})
+		_light_hit(a, d)
+		await wait(5)
+	await _horse_finish(a, d, 2)
 	await wait(22)
 	a.trail = false
 	a.stance = "low"
@@ -1698,6 +2231,8 @@ func _dust(p: Vector2) -> void:
 
 
 func impact(a: Fighter, d: Fighter, heavy: bool) -> void:
+	if a.weapon_type == "holystaff" and not d.shielded:
+		_holy_sparks(d.position + Vector2(0, -18), 12 if heavy else 6)
 	if d.shielded:
 		# Pavise: a barrier takes the blow, nothing gets through
 		var away := _away(a, d)
@@ -1712,6 +2247,28 @@ func impact(a: Fighter, d: Fighter, heavy: bool) -> void:
 				"life": 1.0, "age": 0.0})
 		_knock(d, away, 2.0)
 		return
+	if d.parried and not d.reacting:
+		# Parry: the defender's weapon meets the blow; a ringing clash
+		var pa := _away(a, d)
+		var cp := d.position + Vector2(-pa * 9, -22 if not d.mounted else -32)
+		_proc_label(d, "parry")
+		d.set_pose("ready", {"sword": -60, "arm": -20})
+		d.glint = 1.0
+		d.flash = 0.5
+		flash = 0.35
+		shake = 2.5
+		fx.append({"type": "parry", "p": cp, "life": 1.0, "age": 0.0})
+		for i in 10:
+			fx.append({"type": "spark", "p": cp, "v": Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(50, 120),
+				"col": Color(1, 1, 0.8), "life": 1.0, "age": 0.0})
+		_knock(d, pa, 4.0)
+		_drain(d)
+		return
+	elif d.parried:
+		_light_hit(a, d)
+		return
+	if d.miracled:
+		_proc_label(d, "miracle")
 	d.flash = 1.0
 	flash = 1.0 if heavy else 0.55
 	var axe := a.weapon_type == "axe"
@@ -1720,6 +2277,22 @@ func impact(a: Fighter, d: Fighter, heavy: bool) -> void:
 	_sparks(d.position + Vector2(-away * 5, -18), away, 16 if heavy else 9)
 	_knock(d, away, 10.0 if heavy else (6.0 if axe else 4.0))
 	_drain(d)
+
+
+## Miracle: a halo and rising motes of light keep the defender on their feet.
+func _miracle_glow(d: Fighter) -> void:
+	var top := -46.0 if d.mounted else -36.0
+	fx.append({"type": "halo", "p": d.position + Vector2(0, top), "life": 1.0, "age": 0.0})
+	d.glint = 1.0
+	flash = 0.5
+	for i in 30:
+		fx.append({"type": "spark", "p": d.position + Vector2(rng.randf_range(-10, 10), rng.randf_range(-30, 0)),
+			"v": Vector2(rng.randf_range(-10, 10), -rng.randf_range(30, 80)), "col": Color(1, 0.95, 0.6),
+			"life": 1.0, "age": 0.0})
+	d.set_pose("idle")
+	await wait(30)
+	d.set_pose("ready")
+	await wait(8)
 
 
 func _light_hit(a: Fighter, d: Fighter) -> void:
@@ -1837,6 +2410,8 @@ func _update_fx(delta: float) -> void:
 				e["life"] -= delta * 1.8
 			"cut":
 				e["life"] -= delta * 2.0
+			"holycross":
+				e["life"] -= delta * 1.1
 			"text":
 				e["p"] += Vector2(0, -12.0 * delta)
 				e["life"] -= delta * 1.2
@@ -1844,6 +2419,10 @@ func _update_fx(delta: float) -> void:
 				e["p"] += e["v"] * delta
 			"pavise":
 				e["life"] -= delta * 1.4
+			"parry":
+				e["life"] -= delta * 2.2
+			"halo":
+				e["life"] -= delta * 1.6
 			"knife":
 				e["p"] += e["v"] * delta
 				if e["p"].x < -30 or e["p"].x > W + 30:
@@ -1924,6 +2503,15 @@ func _draw_fx() -> void:
 				L.draw_colored_polygon(PackedVector2Array([p + Vector2(-hl, 0), p + Vector2(0, -th), p + Vector2(hl, 0), p + Vector2(0, th)]),
 					Color(0.7, 0.85, 1.0, life))
 				L.draw_line(p + Vector2(-hl * 0.7, 0), p + Vector2(hl * 0.7, 0), Color(1, 1, 1, life), 1.0)
+			"holycross":
+				# a cross of light that swells and fades
+				var cp: Vector2 = e["p"]
+				var g := 1.0 + (1.0 - life) * 0.6
+				for pass_i in 2:
+					var wdt := (6.0 if pass_i == 0 else 3.0) * g
+					var cc := Color(1, 0.92, 0.55, 0.35 * life) if pass_i == 0 else Color(1, 1, 0.95, life)
+					L.draw_rect(Rect2(cp + Vector2(-wdt * 0.5, -16 * g), Vector2(wdt, 30 * g)), cc)
+					L.draw_rect(Rect2(cp + Vector2(-10 * g, -7 * g - wdt * 0.5), Vector2(20 * g, wdt)), cc)
 			"cut":
 				var p: Vector2 = e["p"]
 				var g := minf(1.0, e["age"] * 12.0) * 14.0
@@ -1943,6 +2531,21 @@ func _draw_fx() -> void:
 				L.draw_line(p - ad * 8.0, p + ad * 8.0, Color(0.07, 0.04, 0.1), 3.0)
 				L.draw_line(p - ad * 7.0, p + ad * 7.0, pal["grip"], 2.0)
 				L.draw_colored_polygon(PackedVector2Array([T - ad * 3.0 + ap, T + ad * 2.0 + ap, T + ad * 4.5 + ap * 7.0, T - ad * 5.5 + ap * 7.0]), pal["blade"])
+			"parry":
+				# crossed glints and a ring where the blades meet
+				var cp: Vector2 = e["p"]
+				var r := 3.0 + (1.0 - life) * 9.0
+				L.draw_arc(cp, r, 0.0, TAU, 16, Color(1, 1, 0.85, life), 1.0)
+				var ln := 4.0 + life * 5.0
+				L.draw_line(cp + Vector2(-ln, -ln), cp + Vector2(ln, ln), Color(1, 1, 1, life), 1.5)
+				L.draw_line(cp + Vector2(-ln, ln), cp + Vector2(ln, -ln), Color(1, 1, 1, life), 1.5)
+			"halo":
+				# a golden ring over the head with a soft column of light
+				var hp: Vector2 = e["p"]
+				var a := minf(1.0, life * 1.5)
+				L.draw_rect(Rect2(hp.x - 9, hp.y, 18, GROUND - hp.y), Color(1, 0.95, 0.6, 0.18 * a))
+				L.draw_arc(hp, 6.0, 0.0, TAU, 20, Color(1, 0.9, 0.4, a), 2.0)
+				L.draw_arc(hp, 6.0, 0.0, TAU, 20, Color(1, 1, 0.9, a * 0.8), 1.0)
 			"pavise":
 				# a tall shield of light that swells as it fades
 				var sp: Vector2 = e["p"]
@@ -1996,13 +2599,14 @@ func _draw_fx() -> void:
 				var p: Vector2 = e["p"]
 				var pal: Dictionary = e["pal"]
 				var fc: float = e["facing"]
+				var k: float = 1.7 if e.get("siege", false) else 1.0  # a greatbow's bolt is far heavier
 				if e["power"]:
-					L.draw_circle(p, 4.0, Color(1, 1, 0.7, 0.5))
-				L.draw_line(p - Vector2(fc * 14, 0), p, Color(0.07, 0.04, 0.1), 2.5)
-				L.draw_line(p - Vector2(fc * 13, 0), p, pal["grip"], 1.0)
-				L.draw_line(p - Vector2(fc * 13, 2), p - Vector2(fc * 10, 0), Color.WHITE, 1.0)
-				L.draw_line(p - Vector2(fc * 13, -2), p - Vector2(fc * 10, 0), Color.WHITE, 1.0)
-				L.draw_colored_polygon(PackedVector2Array([p + Vector2(0, -1.5), p + Vector2(fc * 4, 0), p + Vector2(0, 1.5)]), pal["blade"])
+					L.draw_circle(p, 4.0 * k, Color(1, 1, 0.7, 0.5))
+				L.draw_line(p - Vector2(fc * 14 * k, 0), p, Color(0.07, 0.04, 0.1), 2.5 * k)
+				L.draw_line(p - Vector2(fc * 13 * k, 0), p, pal["grip"], 1.0 * k)
+				L.draw_line(p - Vector2(fc * 13 * k, 2 * k), p - Vector2(fc * 10 * k, 0), Color.WHITE, 1.0)
+				L.draw_line(p - Vector2(fc * 13 * k, -2 * k), p - Vector2(fc * 10 * k, 0), Color.WHITE, 1.0)
+				L.draw_colored_polygon(PackedVector2Array([p + Vector2(0, -1.5 * k), p + Vector2(fc * 4 * k, 0), p + Vector2(0, 1.5 * k)]), pal["blade"])
 			"javelin":
 				var p: Vector2 = e["p"]
 				var pal: Dictionary = e["pal"]
