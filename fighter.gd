@@ -46,6 +46,8 @@ var dmg := 8
 var hit := 80
 var crt := 10
 var skills: Dictionary = {}  # skill name -> proc chance %
+var base_skills: Dictionary = {}  # restored on every reset (demo scenes may add skills)
+var shielded := false  # Pavise is blocking the current blow
 var proc_name := ""
 # body / weapon build
 var weapon_type := "sword"  # "sword", "axe", "spear", "bow", "staff" or "tome"
@@ -58,6 +60,9 @@ var winged := false    # the mount is a pegasus: wings, and it hovers
 var armored := false   # full plate: closed helm, tower shield, thick limbs
 var hover := 6.0       # pegasus float height (drawn only; shadow stays down)
 var robe := false  # long skirt down to the ankles
+var broom := false      # sits side-saddle on a flying broom (hovers)
+var witch_hat := false  # tall pointed hat with a wide brim
+var wand := false       # casts with a wand instead of a tome
 var spells: Array = []  # tome users cycle through these
 var spell_i := 0
 var long_hair := true
@@ -152,7 +157,7 @@ func _draw() -> void:
 	# ground shadow stays on the floor during jumps
 	var gy := (ground_y - position.y) / S
 	draw_set_transform(Vector2(0, gy), 0.0, Vector2(1, 0.3))
-	draw_circle(Vector2.ZERO, 17.0 if mounted else 9.0, Color(0, 0, 0, 0.28 * alpha))
+	draw_circle(Vector2.ZERO, 17.0 if mounted else (12.0 if broom else 9.0), Color(0, 0, 0, 0.28 * alpha))
 
 	for g in ghosts:
 		var gc := ghost_col
@@ -188,7 +193,7 @@ func _figure(p: Dictionary, off: Vector2, fc: int, col: Color, mono: bool) -> vo
 		# rearing tips horse and rider back around the hind hooves
 		_pivot = Vector2(-9, -2)
 		_rot += deg_to_rad(float(p.get("rear", 0.0)))
-	if winged:
+	if winged or broom:
 		_base.y -= hover + sin(t * 3.0) * 1.2 + (4.0 if p.get("gallop", false) else 0.0)
 	var lean := deg_to_rad(float(p["lean"]))
 	var crouch := float(p["crouch"])
@@ -198,6 +203,8 @@ func _figure(p: Dictionary, off: Vector2, fc: int, col: Color, mono: bool) -> vo
 	var up := Vector2(0, -1).rotated(lean)
 	var fwd := Vector2(1, 0).rotated(lean)
 	var hip := Vector2(-1, -25 + crouch * 0.3) if mounted else Vector2(0, -11 + crouch)
+	if broom:
+		hip = Vector2(0, -12 + crouch * 0.3)
 	var sh := hip + up * 8.0
 	var head := sh + up * 4.2 + fwd * 0.4
 	var ff := Vector2(st, 0)
@@ -222,6 +229,8 @@ func _figure(p: Dictionary, off: Vector2, fc: int, col: Color, mono: bool) -> vo
 
 	if mounted:
 		_horse(p, col, mono)
+	elif broom:
+		_broom(hip, p, col, mono)
 	# long hair flowing behind
 	if long_hair:
 		_poly([head + Vector2(0.5, -3.4), head + Vector2(-3.4, -1.5), head + Vector2(-5.5 - hf, 6.5),
@@ -230,12 +239,14 @@ func _figure(p: Dictionary, off: Vector2, fc: int, col: Color, mono: bool) -> vo
 	_line(sh - fwd * 1.5, back_hand, _c("arm2", col, mono), 2.0 + bw * 0.4)
 	if weapon_type == "bow":
 		_circ(back_hand, 1.2, _c("skin", col, mono))
-	if mounted:
+	if mounted or broom:
 		# seated: only the near leg shows, thigh forward, shin down the flank
 		var knee := hip + Vector2(4.5, 1.5)
 		var foot := hip + Vector2(3.5, 7.5)
 		_line(hip, knee, _c("pants", col, mono), 2.6)
 		_line(knee, foot, _c("pants", col, mono), 2.4)
+		if robe:
+			_poly([hip - fwd * 3.0, hip + fwd * 3.2, knee + Vector2(1.5, 3.5), hip + Vector2(-4.5 - cf, 7.0)], _c("coat", col, mono))
 		_boot(foot + Vector2(0, 1), _c("boots", col, mono))
 	else:
 		# back leg
@@ -278,6 +289,13 @@ func _figure(p: Dictionary, off: Vector2, fc: int, col: Color, mono: bool) -> vo
 		_circ(head + Vector2(-0.2, -0.3), 3.9, _c("helm", col, mono))
 		_poly([head + Vector2(-3.4, 0.0), head + Vector2(3.9, -0.6), head + Vector2(3.6, 3.6), head + Vector2(-2.8, 3.8)], _c("helm", col, mono))
 		_line(head + Vector2(0.3, 0.2), head + Vector2(3.8, -0.1), _c("eye", col, mono), 1.0)
+	elif witch_hat:
+		# hair, then a wide brim and a tall cone that bends back in the wind
+		_circ(head + Vector2(-0.9, -1.0), 3.0, _c("hair", col, mono))
+		_poly([head + Vector2(-3.6, -2.2), head + Vector2(3.4, -3.0), head + Vector2(-0.6, -6.0),
+			head + Vector2(-5.0 - hf * 0.6, -12.0), head + Vector2(-2.6, -5.5)], _c("helm", col, mono))
+		_line(head + Vector2(-3.3, -3.0), head + Vector2(3.0, -3.6), _c("band", col, mono), 1.2)
+		_line(head + Vector2(-6.5, -2.0), head + Vector2(6.2, -3.2), _c("helm", col, mono), 1.4)
 	elif hood:
 		# pointed hood falling back, face framed in front, a wisp of fringe
 		_circ(head + Vector2(-0.5, -0.6), 3.8, _c("helm", col, mono))
@@ -298,6 +316,8 @@ func _figure(p: Dictionary, off: Vector2, fc: int, col: Color, mono: bool) -> vo
 		draw_rect(Rect2(_tp(head + Vector2(1.6, -0.4)), Vector2(1, 1)), _c("eye", col, mono))
 	if p.get("noweapon", false):
 		_tip = _tp(hand)
+	elif weapon_type == "tome" and wand:
+		_wand(hand, bool(p.get("open", false)), col, mono)
 	elif weapon_type == "tome":
 		_tome(hand, bool(p.get("open", false)), col, mono)
 	elif weapon_type == "staff":
@@ -335,6 +355,32 @@ func _axe(hand: Vector2, sw_d: Vector2, perp: Vector2, col: Color, mono: bool, e
 	if not mono:
 		_line(T + sw_d * 3.2 + perp * 5.2, T - sw_d * 4.2 + perp * 5.2, _c("blade_hi", col, mono), 0.8)
 	_tip = _tp(T + perp * 3.0)
+
+
+func _wand(hand: Vector2, open: bool, col: Color, mono: bool) -> void:
+	var d := Vector2(1, -0.55).normalized()
+	_line(hand - d * 1.5, hand + d * 7.5, _c("grip", col, mono), 1.2)
+	var tip := hand + d * 8.0
+	if open and not mono:
+		draw_circle(_tp(tip), 3.5, Color(0.85, 0.5, 1.0, 0.35 * col.a))
+	_circ(tip, 1.0, _c("gold", col, mono))
+	_tip = _tp(tip)
+
+
+## A flying broom under the rider: the stick runs beneath the hip, the
+## bristles fan out behind and flutter faster in flight.
+func _broom(hip: Vector2, p: Dictionary, col: Color, mono: bool) -> void:
+	var fly: bool = p.get("gallop", false)
+	var fl := sin(t * (20.0 if fly else 6.0)) * (1.5 if fly else 0.6)
+	var a := hip + Vector2(13, -0.5)
+	var b := hip + Vector2(-12, 2.0)
+	_line(a, b, _c("grip", col, mono), 1.6)
+	var sc := _c("straw", col, mono)
+	_poly([b + Vector2(1, -1.5), b + Vector2(1, 1.5), b + Vector2(-8, 4.0 + fl), b + Vector2(-10, 1.0 + fl * 0.5),
+		b + Vector2(-9, -2.5 + fl * 0.3)], sc)
+	_line(b + Vector2(0.5, -1.8), b + Vector2(0.5, 1.8), _c("band", col, mono), 1.2)
+	if not mono:
+		_line(b + Vector2(-2, 0), b + Vector2(-8, 1.5 + fl * 0.5), sc.darkened(0.25), 0.8)
 
 
 func _tome(hand: Vector2, open: bool, col: Color, mono: bool) -> void:
