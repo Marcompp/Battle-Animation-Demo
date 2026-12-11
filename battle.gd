@@ -4,7 +4,8 @@ extends Node2D
 ## screen shake, HP that drains tick by tick, critical wind-ups with
 ## afterimages, a "go-through" critical counter, and a ranged wind blade.
 ##
-## Keys: 1-9 pick a scene, 0 toggles random-only mode, E cycles the foe, B cycles the stage, R replays, TAB toggles slow motion.
+## Keys: 1-9 pick a scene, 0 toggles random-only mode, E cycles the foe, P the player, B the stage, H the HP bar (hold Shift on
+## any of these, or on 9, to go backward), R replays, TAB toggles slow motion.
 
 signal tick
 
@@ -38,10 +39,13 @@ const SKILL_COLORS := {
 	"sidestep": Color(0.7, 0.95, 1.0), "veteran": Color(0.8, 0.7, 0.5),
 	"perfection": Color(1.0, 1.0, 0.75), "all-out": Color(1.0, 0.4, 0.55),
 	"echo": Color(0.65, 0.75, 1.0), "topple": Color(0.85, 0.6, 0.3),
-	"bravado": Color(1.0, 0.85, 0.5),
+	"bravado": Color(1.0, 0.85, 0.5), "regen": Color(0.45, 1.0, 0.6),
+	"bloodthirst": Color(0.85, 0.1, 0.2), "headshot": Color(1.0, 0.3, 0.2),
+	"pursuit": Color(0.6, 0.9, 1.0), "grit": Color(0.75, 0.6, 0.45),
+	"desperado": Color(1.0, 0.6, 0.15), "aether": Color(0.85, 0.85, 1.0),
 }
 
-const SCENES := ["chain", "dodge", "crit", "counter", "ranged", "random", "aftercut", "adept", "skills", "skills2", "skills3", "skills4", "skills5", "skills6", "skills7", "skills8", "skills9", "skills10", "skills11", "skills12"]
+const SCENES := ["chain", "dodge", "crit", "counter", "ranged", "random", "aftercut", "adept", "skills", "skills2", "skills3", "skills4", "skills5", "skills6", "skills7", "skills8", "skills9", "skills10", "skills11", "skills12", "skills13", "skills14"]
 const TITLES := {
 	"chain": "1 HIT CHAIN",
 	"dodge": "2 DODGE AND RUN-UP",
@@ -63,6 +67,8 @@ const TITLES := {
 	"skills10": "9 SKILLS - ENDURE VETERAN SIDESTEP",
 	"skills11": "9 SKILLS - ALL-OUT PERFECTION FAVOR",
 	"skills12": "9 SKILLS - BRAVADO TOPPLE ECHO",
+	"skills13": "9 SKILLS - HEADSHOT PURSUIT BLOODTHIRST",
+	"skills14": "9 SKILLS - GRIT DESPERADO AETHER",
 }
 
 ## Random-only mode: loop random battles forever and skip the scripted demos.
@@ -94,18 +100,18 @@ static var random_override := -1  # -1 = use export/cmdline, 0/1 = set by the 0 
 ## "minotaur" (Astera, who gores with her horns), "jester" (Jinx, juggling knives and acrobatics), "pirate" (Brannock, saber, peg leg and parrot), "horsemage" (Liora, a mage knight casting from
 ## horseback), "dragoon" (Draven, a lance on a drake), "valkyrie"
 ## (Hilde, a sword on a pegasus), "camelsword" (Tariq, shamshir and shield on a camel),
-## "janissary" (Kasim, yatagan and matchlock musket), "musketeer" (Gaspard, rapier and musket), "nightlady" (Selene, a lady of the night with a whip), "lizard" (Sserra, a lizardfolk who bites), "goblin" (Snik, a goblin with a rusty axe), "bearrider" (Bjorn, a spear from bearback), "crossbow" (Ulric, a crossbowman), "bayonet" (Holt, a fusilier with a fixed bayonet), "martial" (Lin, a martial artist with punches and kicks), "gunslinger" (Della, two revolvers), "birdrider" (Wren, a sword from the back of a giant running bird), "magigirl" (Mira, a magical girl with a star wand), "wolfrider" (Talla, a bow from wolfback), "bard" (Orla, a bard whose lute casts spells), "inquisitor" (Severin, sword and lantern; Ward halves magic), "artificer" (Brixa, a repeating crossbow on clockwork wings), "merchant" (Gilbert, an axe and a fat purse), "miko" (Sayo, a shrine maiden's bow; Ward and Miracle), "elder" (Old Tobias, a gnarled staff), "gnome" (Pip, a garden gnome with an axe), "birdarcher" (Iona, a bow from the back of a giant running bird), "zulu" (Themba, iklwa spear and cowhide shield), "mistress" (Cordelia, a bullwhip; Grace), "kunoichi" (Ayame, a kusarigama), "sohei" (Genkai, a warrior monk with a naginata), "deepcaller" (Nhala, an eldritch caster on an anglerfish), "plaguedoc" (Corvus, a plague doctor with a scythe), "witchhunter" (Mathilde, a crossbow; Ward), "ringmaster" (Augustus, a ringmaster with a whip), "yeti" (Kangri, a yeti who fights with his fists), "occultist" (Malachai, a grimoire of forbidden rites), "monk" (Brother Anselm, a brawling friar who fights with his fists), "gazer" (Vorloth, a floating eye that casts with its gaze), "landsknecht" (Jorg, a flamberge zweihander), "cowboy" (Dusty, a six-shooter and a lasso from horseback), "adventurer" (Vera, an explorer with a whip and a torch), "kobold" (Skrik, a kobold with a dagger), "lord" (Alaric, a young lord with a royal spear), "pharaoh" (Sethepra, a pharaoh with a was-sceptre), "brigand" (Grusk, axe), "corsair" (Morwen, cutlass and flintlock), "samurai" (Kaito,
+## "janissary" (Kasim, yatagan and matchlock musket), "musketeer" (Gaspard, rapier and musket), "nightlady" (Selene, a lady of the night with a whip), "lizard" (Sserra, a lizardfolk who bites), "goblin" (Snik, a goblin with a rusty axe), "bearrider" (Bjorn, a spear from bearback), "crossbow" (Ulric, a crossbowman), "bayonet" (Holt, a fusilier with a fixed bayonet), "martial" (Lin, a martial artist with punches and kicks), "gunslinger" (Della, two revolvers), "birdrider" (Wren, a sword from the back of a giant running bird), "magigirl" (Mira, a magical girl with a star wand), "wolfrider" (Talla, a bow from wolfback), "bard" (Orla, a bard whose lute casts spells), "inquisitor" (Severin, sword and lantern; Ward halves magic), "artificer" (Brixa, a repeating crossbow on clockwork wings), "merchant" (Gilbert, an axe and a fat purse), "miko" (Sayo, a shrine maiden's bow; Ward and Miracle), "elder" (Old Tobias, a gnarled staff), "gnome" (Pip, a garden gnome with an axe), "birdarcher" (Iona, a bow from the back of a giant running bird), "zulu" (Themba, iklwa spear and cowhide shield), "mistress" (Cordelia, a bullwhip; Grace), "kunoichi" (Ayame, a kusarigama), "sohei" (Genkai, a warrior monk with a naginata), "deepcaller" (Nhala, an eldritch caster on an anglerfish), "plaguedoc" (Corvus, a plague doctor with a scythe), "witchhunter" (Mathilde, a crossbow; Ward), "ringmaster" (Augustus, a ringmaster with a whip), "yeti" (Kangri, a yeti who fights with his fists), "occultist" (Malachai, a grimoire of forbidden rites), "monk" (Brother Anselm, a brawling friar who fights with his fists), "gazer" (Vorloth, a floating eye that casts with its gaze), "landsknecht" (Jorg, a flamberge zweihander), "cowboy" (Dusty, a six-shooter and a lasso from horseback), "adventurer" (Vera, an explorer with a whip and a torch), "kobold" (Skrik, a kobold with a dagger), "lord" (Alaric, a young lord with a royal spear), "pharaoh" (Sethepra, a pharaoh with a was-sceptre), "exorcist" (Ambrose, a priest who casts out spirits), "horsesamurai" (Munetaka, a mounted samurai with a tachi), "druid" (Caerwyn, a druid with an oak staff), "immortal" (Kaveh, a Persian Immortal with spear and wicker shield), "deathknight" (Valdrak, a death knight with a scythe), "blacksmith" (Brom, a blacksmith with a forge hammer), "farmer" (Hobb, a farmer with a pitchfork), "tiger" (Sunstripe, a tiger), "judge" (Aldous, a judge with a great gavel), "slime" (Gloop, a slime), "demon" (Azrath, a winged demon swordsman), "imp" (Fitch, a winged imp with a spear), "succubus" (Velvette, a succubus with a whip), "banshee" (Moira, a banshee who sings like the bard), "acrobat" (Anya, an acrobat with a balancing pole), "clown" (Boffo, a clown with a blunderbuss), "slimegirl" (Gella, a slime girl who casts), "harpy" (Kestra, a harpy archer), "angel" (Auriel, a white-winged angel with a sword), "fury" (Nemessa, a red-winged fury with a whip), "truevalkyrie" (Brynja, a gold-winged valkyrie with an axe), "necromancer" (Mordecai, a necromancer with a skull staff; Silencer), "merman" (Nerios, a merman with a trident), "lamia" (Zahira, a lamia with a shamshir), "brigand" (Grusk, axe), "corsair" (Morwen, cutlass and flintlock), "samurai" (Kaito,
 ## katana and quickdraw), "hero" (Corin) or "mix" (random every
 ## battle). E cycles it.
-@export_enum("sword", "axe", "spear", "bow", "staff", "mage", "horse", "horsesword", "horseaxe", "horsebow", "horsestaff", "camel", "drake", "pegasus", "armor", "rogue", "fencer", "witch", "dancer", "priest", "armoraxe", "armorbow", "armorsword", "armorstaff", "armormage", "bear", "assassin", "gryphon", "phantom", "elephant", "wolf", "viking", "brigand", "corsair", "dragon", "werewolf", "reaper", "psychic", "gladiator", "reindeer", "flail", "fishrider", "ninja", "minotaur", "jester", "pirate", "horsemage", "dragoon", "valkyrie", "camelsword", "janissary", "musketeer", "nightlady", "lizard", "goblin", "bearrider", "crossbow", "bayonet", "martial", "gunslinger", "birdrider", "magigirl", "wolfrider", "bard", "inquisitor", "artificer", "merchant", "miko", "elder", "gnome", "birdarcher", "zulu", "mistress", "kunoichi", "sohei", "deepcaller", "plaguedoc", "witchhunter", "ringmaster", "yeti", "occultist", "monk", "gazer", "landsknecht", "cowboy", "adventurer", "kobold", "lord", "pharaoh", "samurai", "hero", "mix") var enemy_class := "mix"
+@export_enum("sword", "axe", "spear", "bow", "staff", "mage", "horse", "horsesword", "horseaxe", "horsebow", "horsestaff", "camel", "drake", "pegasus", "armor", "rogue", "fencer", "witch", "dancer", "priest", "armoraxe", "armorbow", "armorsword", "armorstaff", "armormage", "bear", "assassin", "gryphon", "phantom", "elephant", "wolf", "viking", "brigand", "corsair", "dragon", "werewolf", "reaper", "psychic", "gladiator", "reindeer", "flail", "fishrider", "ninja", "minotaur", "jester", "pirate", "horsemage", "dragoon", "valkyrie", "camelsword", "janissary", "musketeer", "nightlady", "lizard", "goblin", "bearrider", "crossbow", "bayonet", "martial", "gunslinger", "birdrider", "magigirl", "wolfrider", "bard", "inquisitor", "artificer", "merchant", "miko", "elder", "gnome", "birdarcher", "zulu", "mistress", "kunoichi", "sohei", "deepcaller", "plaguedoc", "witchhunter", "ringmaster", "yeti", "occultist", "monk", "gazer", "landsknecht", "cowboy", "adventurer", "kobold", "lord", "pharaoh", "exorcist", "horsesamurai", "druid", "immortal", "deathknight", "blacksmith", "farmer", "tiger", "judge", "slime", "demon", "imp", "succubus", "banshee", "acrobat", "clown", "slimegirl", "harpy", "angel", "fury", "truevalkyrie", "necromancer", "merman", "lamia", "samurai", "hero", "mix") var enemy_class := "mix"
 static var enemy_override := ""
-const ENEMY_MODES := ["sword", "axe", "spear", "bow", "staff", "mage", "horse", "horsesword", "horseaxe", "horsebow", "horsestaff", "camel", "drake", "pegasus", "armor", "rogue", "fencer", "witch", "dancer", "priest", "armoraxe", "armorbow", "armorsword", "armorstaff", "armormage", "bear", "assassin", "gryphon", "phantom", "elephant", "wolf", "viking", "brigand", "corsair", "dragon", "werewolf", "reaper", "psychic", "gladiator", "reindeer", "flail", "fishrider", "ninja", "minotaur", "jester", "pirate", "horsemage", "dragoon", "valkyrie", "camelsword", "janissary", "musketeer", "nightlady", "lizard", "goblin", "bearrider", "crossbow", "bayonet", "martial", "gunslinger", "birdrider", "magigirl", "wolfrider", "bard", "inquisitor", "artificer", "merchant", "miko", "elder", "gnome", "birdarcher", "zulu", "mistress", "kunoichi", "sohei", "deepcaller", "plaguedoc", "witchhunter", "ringmaster", "yeti", "occultist", "monk", "gazer", "landsknecht", "cowboy", "adventurer", "kobold", "lord", "pharaoh", "samurai", "hero", "mix"]
+const ENEMY_MODES := ["sword", "axe", "spear", "bow", "staff", "mage", "horse", "horsesword", "horseaxe", "horsebow", "horsestaff", "camel", "drake", "pegasus", "armor", "rogue", "fencer", "witch", "dancer", "priest", "armoraxe", "armorbow", "armorsword", "armorstaff", "armormage", "bear", "assassin", "gryphon", "phantom", "elephant", "wolf", "viking", "brigand", "corsair", "dragon", "werewolf", "reaper", "psychic", "gladiator", "reindeer", "flail", "fishrider", "ninja", "minotaur", "jester", "pirate", "horsemage", "dragoon", "valkyrie", "camelsword", "janissary", "musketeer", "nightlady", "lizard", "goblin", "bearrider", "crossbow", "bayonet", "martial", "gunslinger", "birdrider", "magigirl", "wolfrider", "bard", "inquisitor", "artificer", "merchant", "miko", "elder", "gnome", "birdarcher", "zulu", "mistress", "kunoichi", "sohei", "deepcaller", "plaguedoc", "witchhunter", "ringmaster", "yeti", "occultist", "monk", "gazer", "landsknecht", "cowboy", "adventurer", "kobold", "lord", "pharaoh", "exorcist", "horsesamurai", "druid", "immortal", "deathknight", "blacksmith", "farmer", "tiger", "judge", "slime", "demon", "imp", "succubus", "banshee", "acrobat", "clown", "slimegirl", "harpy", "angel", "fury", "truevalkyrie", "necromancer", "merman", "lamia", "samurai", "hero", "mix"]
 ## Who the player controls (right side), same names as above; default Corin.
 ## P cycles it.
-@export_enum("hero", "sword", "axe", "spear", "bow", "staff", "mage", "horse", "horsesword", "horseaxe", "horsebow", "horsestaff", "camel", "drake", "pegasus", "armor", "rogue", "fencer", "witch", "dancer", "priest", "armoraxe", "armorbow", "armorsword", "armorstaff", "armormage", "bear", "assassin", "gryphon", "phantom", "elephant", "wolf", "viking", "brigand", "corsair", "dragon", "werewolf", "reaper", "psychic", "gladiator", "reindeer", "flail", "fishrider", "ninja", "minotaur", "jester", "pirate", "horsemage", "dragoon", "valkyrie", "camelsword", "janissary", "musketeer", "nightlady", "lizard", "goblin", "bearrider", "crossbow", "bayonet", "martial", "gunslinger", "birdrider", "magigirl", "wolfrider", "bard", "inquisitor", "artificer", "merchant", "miko", "elder", "gnome", "birdarcher", "zulu", "mistress", "kunoichi", "sohei", "deepcaller", "plaguedoc", "witchhunter", "ringmaster", "yeti", "occultist", "monk", "gazer", "landsknecht", "cowboy", "adventurer", "kobold", "lord", "pharaoh", "samurai", "mix") var player_class := "hero"
+@export_enum("hero", "sword", "axe", "spear", "bow", "staff", "mage", "horse", "horsesword", "horseaxe", "horsebow", "horsestaff", "camel", "drake", "pegasus", "armor", "rogue", "fencer", "witch", "dancer", "priest", "armoraxe", "armorbow", "armorsword", "armorstaff", "armormage", "bear", "assassin", "gryphon", "phantom", "elephant", "wolf", "viking", "brigand", "corsair", "dragon", "werewolf", "reaper", "psychic", "gladiator", "reindeer", "flail", "fishrider", "ninja", "minotaur", "jester", "pirate", "horsemage", "dragoon", "valkyrie", "camelsword", "janissary", "musketeer", "nightlady", "lizard", "goblin", "bearrider", "crossbow", "bayonet", "martial", "gunslinger", "birdrider", "magigirl", "wolfrider", "bard", "inquisitor", "artificer", "merchant", "miko", "elder", "gnome", "birdarcher", "zulu", "mistress", "kunoichi", "sohei", "deepcaller", "plaguedoc", "witchhunter", "ringmaster", "yeti", "occultist", "monk", "gazer", "landsknecht", "cowboy", "adventurer", "kobold", "lord", "pharaoh", "exorcist", "horsesamurai", "druid", "immortal", "deathknight", "blacksmith", "farmer", "tiger", "judge", "slime", "demon", "imp", "succubus", "banshee", "acrobat", "clown", "slimegirl", "harpy", "angel", "fury", "truevalkyrie", "necromancer", "merman", "lamia", "samurai", "mix") var player_class := "hero"
 static var player_override := ""
-const PLAYER_MODES := ["hero", "sword", "axe", "spear", "bow", "staff", "mage", "horse", "horsesword", "horseaxe", "horsebow", "horsestaff", "camel", "drake", "pegasus", "armor", "rogue", "fencer", "witch", "dancer", "priest", "armoraxe", "armorbow", "armorsword", "armorstaff", "armormage", "bear", "assassin", "gryphon", "phantom", "elephant", "wolf", "viking", "brigand", "corsair", "dragon", "werewolf", "reaper", "psychic", "gladiator", "reindeer", "flail", "fishrider", "ninja", "minotaur", "jester", "pirate", "horsemage", "dragoon", "valkyrie", "camelsword", "janissary", "musketeer", "nightlady", "lizard", "goblin", "bearrider", "crossbow", "bayonet", "martial", "gunslinger", "birdrider", "magigirl", "wolfrider", "bard", "inquisitor", "artificer", "merchant", "miko", "elder", "gnome", "birdarcher", "zulu", "mistress", "kunoichi", "sohei", "deepcaller", "plaguedoc", "witchhunter", "ringmaster", "yeti", "occultist", "monk", "gazer", "landsknecht", "cowboy", "adventurer", "kobold", "lord", "pharaoh", "samurai", "mix"]
-const CLASSES := ["hero", "sword", "axe", "spear", "bow", "staff", "mage", "horse", "horsesword", "horseaxe", "horsebow", "horsestaff", "camel", "drake", "pegasus", "armor", "rogue", "fencer", "witch", "dancer", "priest", "armoraxe", "armorbow", "armorsword", "armorstaff", "armormage", "bear", "assassin", "gryphon", "phantom", "elephant", "wolf", "viking", "brigand", "corsair", "dragon", "werewolf", "reaper", "psychic", "gladiator", "reindeer", "flail", "fishrider", "ninja", "minotaur", "jester", "pirate", "horsemage", "dragoon", "valkyrie", "camelsword", "janissary", "musketeer", "nightlady", "lizard", "goblin", "bearrider", "crossbow", "bayonet", "martial", "gunslinger", "birdrider", "magigirl", "wolfrider", "bard", "inquisitor", "artificer", "merchant", "miko", "elder", "gnome", "birdarcher", "zulu", "mistress", "kunoichi", "sohei", "deepcaller", "plaguedoc", "witchhunter", "ringmaster", "yeti", "occultist", "monk", "gazer", "landsknecht", "cowboy", "adventurer", "kobold", "lord", "pharaoh", "samurai"]
+const PLAYER_MODES := ["hero", "sword", "axe", "spear", "bow", "staff", "mage", "horse", "horsesword", "horseaxe", "horsebow", "horsestaff", "camel", "drake", "pegasus", "armor", "rogue", "fencer", "witch", "dancer", "priest", "armoraxe", "armorbow", "armorsword", "armorstaff", "armormage", "bear", "assassin", "gryphon", "phantom", "elephant", "wolf", "viking", "brigand", "corsair", "dragon", "werewolf", "reaper", "psychic", "gladiator", "reindeer", "flail", "fishrider", "ninja", "minotaur", "jester", "pirate", "horsemage", "dragoon", "valkyrie", "camelsword", "janissary", "musketeer", "nightlady", "lizard", "goblin", "bearrider", "crossbow", "bayonet", "martial", "gunslinger", "birdrider", "magigirl", "wolfrider", "bard", "inquisitor", "artificer", "merchant", "miko", "elder", "gnome", "birdarcher", "zulu", "mistress", "kunoichi", "sohei", "deepcaller", "plaguedoc", "witchhunter", "ringmaster", "yeti", "occultist", "monk", "gazer", "landsknecht", "cowboy", "adventurer", "kobold", "lord", "pharaoh", "exorcist", "horsesamurai", "druid", "immortal", "deathknight", "blacksmith", "farmer", "tiger", "judge", "slime", "demon", "imp", "succubus", "banshee", "acrobat", "clown", "slimegirl", "harpy", "angel", "fury", "truevalkyrie", "necromancer", "merman", "lamia", "samurai", "mix"]
+const CLASSES := ["hero", "sword", "axe", "spear", "bow", "staff", "mage", "horse", "horsesword", "horseaxe", "horsebow", "horsestaff", "camel", "drake", "pegasus", "armor", "rogue", "fencer", "witch", "dancer", "priest", "armoraxe", "armorbow", "armorsword", "armorstaff", "armormage", "bear", "assassin", "gryphon", "phantom", "elephant", "wolf", "viking", "brigand", "corsair", "dragon", "werewolf", "reaper", "psychic", "gladiator", "reindeer", "flail", "fishrider", "ninja", "minotaur", "jester", "pirate", "horsemage", "dragoon", "valkyrie", "camelsword", "janissary", "musketeer", "nightlady", "lizard", "goblin", "bearrider", "crossbow", "bayonet", "martial", "gunslinger", "birdrider", "magigirl", "wolfrider", "bard", "inquisitor", "artificer", "merchant", "miko", "elder", "gnome", "birdarcher", "zulu", "mistress", "kunoichi", "sohei", "deepcaller", "plaguedoc", "witchhunter", "ringmaster", "yeti", "occultist", "monk", "gazer", "landsknecht", "cowboy", "adventurer", "kobold", "lord", "pharaoh", "exorcist", "horsesamurai", "druid", "immortal", "deathknight", "blacksmith", "farmer", "tiger", "judge", "slime", "demon", "imp", "succubus", "banshee", "acrobat", "clown", "slimegirl", "harpy", "angel", "fury", "truevalkyrie", "necromancer", "merman", "lamia", "samurai"]
 ## Battle backdrop: "plains", "desert", "snow" (a snowy mountain pass),
 ## "forest", "colosseum", "castle" (a torch-lit hall), "cave", "volcano",
 ## "bridge" (a rope bridge over a canyon), "swamp", "throne" (the throne room),
@@ -134,12 +140,14 @@ const CLASSES := ["hero", "sword", "axe", "spear", "bow", "staff", "mage", "hors
 ## (inside a leviathan), "babel" (the tower of babel), "elvencity", "tundra"
 ## (a frozen tundra), "steamfactory" (a steampunk factory), "wizardtower",
 ## "hauntedlighthouse", "skyport" (a sky pirate port), "coralpalace", "ropebridge"
-## (over a misty ravine), "farmtown", "taiga" (taiga woods) or "mix" (random
-## every battle). B cycles it.
-@export_enum("plains", "desert", "snow", "forest", "colosseum", "castle", "cave", "volcano", "bridge", "swamp", "throne", "town", "beach", "ship", "garden", "foyer", "graveyard", "ruins", "skyisle", "frozenlake", "bamboo", "sakura", "autumn", "dungeon", "library", "tavern", "mine", "underwater", "airship", "crystal", "wheat", "pyramid", "crossroads", "western", "abyss", "battlefield", "ramparts", "tomb", "pineforest", "catacombs", "warzone", "bifrost", "valhalla", "dojo", "jungle", "icepalace", "haunted", "traintop", "alley", "spacestation", "coralreef", "clocktower", "cathedral", "starfountain", "faerie", "volcanofort", "oasis", "sunkenship", "arena", "hauntedforest", "skytemple", "glacier", "bazaar", "shaolin", "succubuscity", "piratecove", "mushroomforest", "canyon", "lighthouse", "fairykingdom", "ghostship", "volcanoisland", "skycastle", "circus", "underworldwastes", "hauntedcastle", "snowvillage", "swamptemple", "clifftop", "crystalcity", "gnometown", "dragonlair", "ancientlibrary", "nightbazaar", "sandpit", "leviathan", "babel", "elvencity", "tundra", "steamfactory", "wizardtower", "hauntedlighthouse", "skyport", "coralpalace", "ropebridge", "farmtown", "taiga", "mix") var stage_choice := "plains"
+## (over a misty ravine), "farmtown", "taiga" (taiga woods), "labyrinth" (the
+## minotaur's), "icecave", "burningtown", "sunkentemple", "tentaclepit",
+## "warroom", "ghoulwastes" (endless night over white sand), "necropolis" (a
+## ruined city overrun by the dead) or "mix" (random every battle). B cycles it.
+@export_enum("plains", "desert", "snow", "forest", "colosseum", "castle", "cave", "volcano", "bridge", "swamp", "throne", "town", "beach", "ship", "garden", "foyer", "graveyard", "ruins", "skyisle", "frozenlake", "bamboo", "sakura", "autumn", "dungeon", "library", "tavern", "mine", "underwater", "airship", "crystal", "wheat", "pyramid", "crossroads", "western", "abyss", "battlefield", "ramparts", "tomb", "pineforest", "catacombs", "warzone", "bifrost", "valhalla", "dojo", "jungle", "icepalace", "haunted", "traintop", "alley", "spacestation", "coralreef", "clocktower", "cathedral", "starfountain", "faerie", "volcanofort", "oasis", "sunkenship", "arena", "hauntedforest", "skytemple", "glacier", "bazaar", "shaolin", "succubuscity", "piratecove", "mushroomforest", "canyon", "lighthouse", "fairykingdom", "ghostship", "volcanoisland", "skycastle", "circus", "underworldwastes", "hauntedcastle", "snowvillage", "swamptemple", "clifftop", "crystalcity", "gnometown", "dragonlair", "ancientlibrary", "nightbazaar", "sandpit", "leviathan", "babel", "elvencity", "tundra", "steamfactory", "wizardtower", "hauntedlighthouse", "skyport", "coralpalace", "ropebridge", "farmtown", "taiga", "labyrinth", "icecave", "burningtown", "sunkentemple", "tentaclepit", "warroom", "ghoulwastes", "necropolis", "mix") var stage_choice := "plains"
 static var stage_override := ""
 static var hp_style := 0  # index into HP_STYLES
-const STAGE_MODES := ["plains", "desert", "snow", "forest", "colosseum", "castle", "cave", "volcano", "bridge", "swamp", "throne", "town", "beach", "ship", "garden", "foyer", "graveyard", "ruins", "skyisle", "frozenlake", "bamboo", "sakura", "autumn", "dungeon", "library", "tavern", "mine", "underwater", "airship", "crystal", "wheat", "pyramid", "crossroads", "western", "abyss", "battlefield", "ramparts", "tomb", "pineforest", "catacombs", "warzone", "bifrost", "valhalla", "dojo", "jungle", "icepalace", "haunted", "traintop", "alley", "spacestation", "coralreef", "clocktower", "cathedral", "starfountain", "faerie", "volcanofort", "oasis", "sunkenship", "arena", "hauntedforest", "skytemple", "glacier", "bazaar", "shaolin", "succubuscity", "piratecove", "mushroomforest", "canyon", "lighthouse", "fairykingdom", "ghostship", "volcanoisland", "skycastle", "circus", "underworldwastes", "hauntedcastle", "snowvillage", "swamptemple", "clifftop", "crystalcity", "gnometown", "dragonlair", "ancientlibrary", "nightbazaar", "sandpit", "leviathan", "babel", "elvencity", "tundra", "steamfactory", "wizardtower", "hauntedlighthouse", "skyport", "coralpalace", "ropebridge", "farmtown", "taiga", "mix"]
+const STAGE_MODES := ["plains", "desert", "snow", "forest", "colosseum", "castle", "cave", "volcano", "bridge", "swamp", "throne", "town", "beach", "ship", "garden", "foyer", "graveyard", "ruins", "skyisle", "frozenlake", "bamboo", "sakura", "autumn", "dungeon", "library", "tavern", "mine", "underwater", "airship", "crystal", "wheat", "pyramid", "crossroads", "western", "abyss", "battlefield", "ramparts", "tomb", "pineforest", "catacombs", "warzone", "bifrost", "valhalla", "dojo", "jungle", "icepalace", "haunted", "traintop", "alley", "spacestation", "coralreef", "clocktower", "cathedral", "starfountain", "faerie", "volcanofort", "oasis", "sunkenship", "arena", "hauntedforest", "skytemple", "glacier", "bazaar", "shaolin", "succubuscity", "piratecove", "mushroomforest", "canyon", "lighthouse", "fairykingdom", "ghostship", "volcanoisland", "skycastle", "circus", "underworldwastes", "hauntedcastle", "snowvillage", "swamptemple", "clifftop", "crystalcity", "gnometown", "dragonlair", "ancientlibrary", "nightbazaar", "sandpit", "leviathan", "babel", "elvencity", "tundra", "steamfactory", "wizardtower", "hauntedlighthouse", "skyport", "coralpalace", "ropebridge", "farmtown", "taiga", "labyrinth", "icecave", "burningtown", "sunkentemple", "tentaclepit", "warroom", "ghoulwastes", "necropolis", "mix"]
 var stage := "plains"
 var foes := {}
 var allies := {}
@@ -392,7 +400,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	galen.reach = 44.0
 	galen.front_pad = 12.0
 	galen.cape = false
-	galen.skills = {"adept": 15, "luna": 15}
+	galen.skills = {"adept": 15, "triforce": 15}
 	galen.def = 6
 	galen.eva = 0
 	var skye := _make("SKYE", "SLIM LANCE", 28, 15, 85, 12, x, fc, Color(0.7, 0.9, 1.0), {
@@ -409,7 +417,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	skye.reach = 46.0
 	skye.front_pad = 12.0
 	skye.cape = false
-	skye.skills = {"adept": 20, "astra": 12}
+	skye.skills = {"adept": 20, "astra": 12, "all-out": 0}
 	skye.def = 4
 	skye.eva = 3
 	var thorne := _make("THORNE", "HEAVY LANCE", 35, 19, 70, 3, x, fc, Color(0.8, 0.85, 1.0), {
@@ -441,7 +449,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	vex.long_hair = false
 	vex.cape = true
 	vex.bulk = 0.8
-	vex.skills = {"wrath": 0, "adept": 25, "luna": 12}
+	vex.skills = {"wrath": 0, "adept": 25, "luna": 12, "sidestep": 15}
 	vex.def = 3
 	vex.eva = 9
 	var luce := _make("LUCE", "RAPIER", 27, 15, 95, 18, x, fc, Color(1.0, 0.75, 0.85), {
@@ -533,7 +541,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	osric.long_hair = false
 	osric.cape = false
 	osric.reach = 38.0
-	osric.skills = {"sol": 30, "pavise": 15, "miracle": 35, "favor": 0}
+	osric.skills = {"sol": 20, "pavise": 10, "miracle": 30, "favor": 0}
 	osric.def = 5
 	osric.eva = -1
 	var gorm := _make("GORM", "WAR AXE", 42, 21, 62, 4, x, fc, Color(1.0, 0.6, 0.5), {
@@ -589,7 +597,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	odran.skills = {"pavise": 15, "parry": 20}
 	odran.def = 8
 	odran.eva = -9
-	var marek := _make("MAREK", "WARDEN STAFF", 37, 18, 76, 8, x, fc, Color(1.0, 0.85, 0.5), {
+	var marek := _make("MAREK", "WARDEN STAFF", 37, 17, 76, 8, x, fc, Color(1.0, 0.85, 0.5), {
 		"hair": Color("#5a3a1a"), "skin": Color("#c89070"), "tunic": Color("#9a7a48"),
 		"tunic2": Color("#6e5430"), "coat": Color("#2e5a3a"), "pants": Color("#7a6040"),
 		"boots": Color("#3a2e20"), "belt": Color("#5a3a1a"), "blade": Color("#c8b080"),
@@ -671,7 +679,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	roux.long_hair = false
 	roux.cape = true
 	roux.bulk = 0.6
-	roux.skills = {"adept": 25, "astra": 12, "bane": 8}
+	roux.skills = {"adept": 25, "astra": 12, "bane": 8, "sidestep":15}
 	roux.def = 4
 	roux.eva = 7
 	var kesh := _make("KESH", "TUSKS", 52, 21, 66, 5, x, fc, Color(1.0, 0.8, 0.55), {
@@ -704,7 +712,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	ashfang.wolf = true
 	ashfang.reach = 46.0
 	ashfang.front_pad = 14.0
-	ashfang.skills = {"adept": 25, "astra": 10, "leech": 0}
+	ashfang.skills = {"adept": 25, "triforce": 10, "leech": 0}
 	ashfang.def = 3
 	ashfang.eva = 6
 	var sigrun := _make("SIGRUN", "NORSE BLADE", 36, 18, 80, 10, x, fc, Color(1.0, 0.8, 0.5), {
@@ -748,7 +756,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	morwen.corsair = true
 	morwen.long_hair = false
 	morwen.cape = false
-	morwen.skills = {"adept": 20, "luna": 15}
+	morwen.skills = {"adept": 20, "triforce": 15}
 	morwen.def = 3
 	morwen.eva = 4
 	var vaernyx := _make("VAERNYX", "FANGS", 54, 21, 72, 10, x, fc, Color(1.0, 0.55, 0.3), {
@@ -778,7 +786,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	fenrik.long_hair = false
 	fenrik.cape = false
 	fenrik.bulk = 1.3
-	fenrik.skills = {"astra": 12, "leech": 0}
+	fenrik.skills = {"triforce": 12, "leech": 0}
 	fenrik.def = 4
 	fenrik.eva = 0
 	var morvain := _make("MORVAIN", "DEATH SCYTHE", 34, 19, 75, 12, x, fc, Color(0.6, 1.0, 0.95), {
@@ -815,7 +823,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	nyssa.cape = false
 	nyssa.long_hair = false
 	nyssa.reach = 40.0
-	nyssa.skills = {"grace": 0, "adept": 15, "cancel": 15}
+	nyssa.skills = {"sidestep": 20, "adept": 15, "cancel": 15, "bravado": 0}
 	nyssa.def = 2
 	nyssa.eva = 5
 	var cassian := _make("CASSIAN", "HASTA", 36, 15, 82, 14, x, fc, Color(1.0, 0.8, 0.5), {
@@ -888,7 +896,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	marel.reach = 48.0
 	marel.front_pad = 14.0
 	marel.cape = false
-	marel.skills = {"astra": 10, "adept": 15, "cancel": 12}
+	marel.skills = {"triforce": 20, "adept": 15, "cancel": 12}
 	marel.def = 5
 	marel.eva = 1
 	var hayate := _make("HAYATE", "NINJATO", 26, 14, 90, 22, x, fc, Color(0.55, 0.5, 0.75), {
@@ -948,7 +956,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	brannock.long_hair = false
 	brannock.cape = false
 	brannock.bulk = 0.6
-	brannock.skills = {"astra": 12, "vengeance": 15}
+	brannock.skills = {"triforce": 20, "vengeance": 15, "bravado": 0}
 	brannock.def = 5
 	brannock.eva = 1
 	var liora := _make("LIORA", "THUNDER TOME", 30, 17, 82, 10, x, fc, Color(0.85, 0.75, 1.0), {
@@ -1003,7 +1011,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	hilde.cape = false
 	hilde.reach = 44.0
 	hilde.front_pad = 12.0
-	hilde.skills = {"miracle":15, "astra": 10, "sol": 15}
+	hilde.skills = {"miracle":15, "astra": 10, "sol": 15, "favor": 0}
 	hilde.def = 5
 	hilde.eva = 2
 	var tariq := _make("TARIQ", "SHAMSHIR", 36, 17, 80, 12, x, fc, Color(1.0, 0.85, 0.55), {
@@ -1038,7 +1046,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	kasim.long_hair = false
 	kasim.cape = false
 	kasim.bulk = 0.5
-	kasim.skills = {"adept": 15, "luna": 12}
+	kasim.skills = {"adept": 15, "veteran": 0}
 	kasim.def = 5
 	kasim.eva = 1
 	var gaspard := _make("GASPARD", "RAPIER", 30, 15, 88, 16, x, fc, Color(0.6, 0.7, 1.0), {
@@ -1053,7 +1061,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	gaspard.musketeer = true
 	gaspard.long_hair = true
 	gaspard.cape = true
-	gaspard.skills = {"parry": 15, "adept": 15, "veteral": 0}
+	gaspard.skills = {"parry": 15, "adept": 15, "veteran": 0, "perfection": 0}
 	gaspard.def = 4
 	gaspard.eva = 5
 	var selene := _make("SELENE", "VELVET WHIP", 26, 15, 86, 18, x, fc, Color(0.85, 0.5, 0.9), {
@@ -1075,7 +1083,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	selene.skills = {"astra": 12, "eclipse": 12, "cancel": 15, "grace": 0}
 	selene.def = 3
 	selene.eva = 7
-	var sserra := _make("SSERRA", "FANGS", 32, 16, 80, 14, x, fc, Color(0.6, 1.0, 0.6), {
+	var sserra := _make("SSERRA", "FANGS", 33, 17, 80, 14, x, fc, Color(0.6, 1.0, 0.6), {
 		"hair": Color("#2e6a3a"), "skin": Color("#3e8a4a"), "arm": Color("#3e8a4a"),
 		"arm2": Color("#2e6a3a"), "tunic": Color("#3e8a4a"), "tunic2": Color("#2e6a3a"),
 		"coat": Color("#7a5a32"), "pants": Color("#3e8a4a"), "boots": Color("#2e6a3a"),
@@ -1089,7 +1097,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	sserra.bulk = 0.9
 	sserra.reach = 28.0
 	sserra.front_pad = 2.0
-	sserra.skills = {"sol": 15, "adept": 12}
+	sserra.skills = {"sol": 15, "adept": 12, "meteor": 10}
 	sserra.def = 5
 	sserra.eva = 1
 	var snik := _make("SNIK", "RUSTY AXE", 24, 13, 78, 20, x, fc, Color(0.75, 1.0, 0.4), {
@@ -1139,7 +1147,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	ulric.crossbow = true
 	ulric.long_hair = false
 	ulric.cape = false
-	ulric.skills = {"cancel": 12, "luna": 15}
+	ulric.skills = {"cancel": 12, "perfection": 0}
 	ulric.def = 5
 	ulric.eva = 2
 	var holt := _make("HOLT", "BAYONET", 32, 16, 82, 12, x, fc, Color(1.0, 0.6, 0.55), {
@@ -1219,7 +1227,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	mira.cape = false
 	mira.bulk = 0.8
 	mira.spells = ["starlight"]
-	mira.skills = {"meteor": 20, "sol": 12, "astra": 10, "miracle": 25}
+	mira.skills = {"miracle": 25, "favor": 0, "meteor": 20, "sol": 12, "astra": 10}
 	mira.def = 2
 	mira.eva = 8
 	var talla := _make("TALLA", "HUNTING BOW", 30, 16, 86, 14, x, fc, Color(0.75, 0.85, 1.0), {
@@ -1238,7 +1246,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	talla.cape = false
 	talla.reach = 40.0
 	talla.front_pad = 10.0
-	talla.skills = {"adept": 15, "vengeance": 12}
+	talla.skills = {"adept": 15, "all-out": 0, "echo": 0}
 	talla.def = 4
 	talla.eva = 6
 	var orla := _make("ORLA", "LUTE", 26, 14, 88, 12, x, fc, Color(0.9, 0.75, 1.0), {
@@ -1255,7 +1263,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	orla.cape = true
 	orla.bulk = 0.85
 	orla.spells = ["song"]
-	orla.skills = {"resolve": 20, "sol": 12, "cancel": 12}
+	orla.skills = {"echo": 0, "sol": 12, "cancel": 12, "bravado": 0}
 	orla.def = 2
 	orla.eva = 6
 	var severin := _make("SEVERIN", "OATH BLADE", 36, 16, 82, 10, x, fc, Color(1.0, 0.8, 0.55), {
@@ -1303,7 +1311,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	gilbert.cape = false
 	gilbert.bulk = 1.3
 	gilbert.reach = 32.0
-	gilbert.skills = {"adept": 12, "luna": 12}
+	gilbert.skills = {"adept": 12, "triforce": 12}
 	gilbert.def = 5
 	var sayo := _make("SAYO", "YUMI", 28, 15, 88, 12, x, fc, Color(1.0, 0.7, 0.7), {
 		"hair": Color("#14121a"), "skin": Color("#f4dcc8"), "tunic": Color("#f6f4f0"),
@@ -1333,7 +1341,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	tobias.cape = false
 	tobias.bulk = 0.75
 	tobias.reach = 38.0
-	tobias.skills = {"astra": 12, "miracle": 15}
+	tobias.skills = {"astra": 12, "miracle": 15, "veteran": 0}
 	tobias.def = 3
 	tobias.eva = 10
 	var pip := _make("PIP", "HATCHET", 26, 14, 82, 18, x, fc, Color(1.0, 0.55, 0.5), {
@@ -1405,7 +1413,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	cordelia.cape = false
 	cordelia.bulk = 0.75
 	cordelia.reach = 50.0
-	cordelia.skills = {"grace": 0, "luna": 12, "cancel": 15}
+	cordelia.skills = {"grace": 0, "luna": 12, "cancel": 15, "perfection": 0}
 	cordelia.def = 3
 	cordelia.eva = 10
 	var ayame := _make("AYAME", "KUSARIGAMA", 26, 14, 90, 20, x, fc, Color(0.75, 0.55, 0.95), {
@@ -1563,7 +1571,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	anselm.cape = false
 	anselm.bulk = 1.3
 	anselm.reach = 24.0
-	anselm.skills = {"miracle": 20, "astra": 12}
+	anselm.skills = {"miracle": 20, "triforce": 12, "favor": 0}
 	anselm.def = 5
 	anselm.eva = 4
 	var vorloth := _make("VORLOTH", "GAZE", 30, 17, 84, 12, x, fc, Color(1.0, 0.8, 0.3), {
@@ -1580,10 +1588,10 @@ func _roster(x: float, fc: int) -> Dictionary:
 	vorloth.hover = 5.0
 	vorloth.size = 1.15
 	vorloth.spells = ["gaze", "hex"]
-	vorloth.skills = {"luna": 15, "cancel": 10}
+	vorloth.skills = {"eclipse": 15, "cancel": 10}
 	vorloth.def = 3
 	vorloth.eva = 6
-	var jorg := _make("JORG", "ZWEIHANDER", 38, 19, 80, 12, x, fc, Color(1.0, 0.5, 0.35), {
+	var jorg := _make("JORG", "ZWEIHANDER", 38, 19, 70, 12, x, fc, Color(1.0, 0.5, 0.35), {
 		"hair": Color("#c0682a"), "skin": Color("#eebc98"), "tunic": Color("#c82828"), "tunic2": Color("#f0c830"),
 		"coat": Color("#c82828"), "pants": Color("#f0c830"), "pants2": Color("#c82828"), "arm": Color("#c82828"),
 		"arm2": Color("#9a1c1c"), "boots": Color("#3a2a1a"), "belt": Color("#3a2414"), "blade": Color("#d8dce4"),
@@ -1596,7 +1604,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	jorg.cape = false
 	jorg.bulk = 1.0
 	jorg.reach = 40.0
-	jorg.skills = {"wrath": 15, "astra": 10}
+	jorg.skills = {"veteran": 0, "wrath": 0}
 	jorg.def = 6
 	jorg.eva = 2
 	var dusty := _make("DUSTY", "SIX-SHOOTER", 32, 16, 86, 14, x, fc, Color(1.0, 0.8, 0.5), {
@@ -1630,7 +1638,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	vera.cape = false
 	vera.bulk = 0.6
 	vera.reach = 50.0
-	vera.skills = {"adept": 15, "resolve": 20}
+	vera.skills = {"adept": 15, "resolve": 20, "endure": 0}
 	vera.def = 3
 	vera.eva = 10
 	var skrik := _make("SKRIK", "SHIV", 22, 12, 86, 22, x, fc, Color(1.0, 0.6, 0.3), {
@@ -1646,7 +1654,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	skrik.cape = false
 	skrik.bulk = 0.4
 	skrik.reach = 24.0
-	skrik.skills = {"adept": 20, "echo": 0, "astra":12, "endure: 0"}
+	skrik.skills = {"adept": 20, "echo": 0, "astra":12, "endure": 0}
 	skrik.def = 2
 	skrik.eva = 20
 	var alaric := _make("ALARIC", "ROYAL SPEAR", 34, 17, 88, 12, x, fc, Color(0.6, 0.8, 1.0), {
@@ -1674,11 +1682,393 @@ func _roster(x: float, fc: int) -> Dictionary:
 	sethepra.robe = false
 	sethepra.long_hair = false
 	sethepra.cape = false
-	sethepra.skills = {"miracle": 15, "bane": 8}
+	sethepra.skills = {"miracle": 15, "sol": 15, "bane": 8, "favor": 0}
 	sethepra.def = 4
 	sethepra.eva = 6
+	var ambrose := _make("AMBROSE", "RITUALE", 30, 16, 86, 10, x, fc, Color(1.0, 0.92, 0.6), {
+		"hair": Color("#8a8a92"), "skin": Color("#f0c8a0"), "tunic": Color("#1c1c24"), "tunic2": Color("#2a2a34"),
+		"coat": Color("#1c1c24"), "pants": Color("#1c1c24"), "boots": Color("#101014"), "belt": Color("#2a2a34"),
+		"blade": Color("#f4ecd0"), "blade_hi": Color("#ffffff"), "gold": Color("#e0c050"), "grip": Color("#2a1418"),
+		"band": Color("#1c1c24"), "eye": Color("#100808"), "helm": Color("#141418"), "stole": Color("#7a2a9a"),
+		"collar": Color("#f4f4f0"), "silver": Color("#d8dce4"), "arm": Color("#1c1c24"), "arm2": Color("#14141a")})
+	ambrose.weapon_type = "tome"
+	ambrose.exorcist = true
+	ambrose.robe = true
+	ambrose.long_hair = false
+	ambrose.cape = false
+	ambrose.spells = ["purge", "thunder"]
+	ambrose.skills = {"ward": 0, "miracle": 25}
+	ambrose.def = 3
+	ambrose.eva = 5
+	var munetaka := _make("MUNETAKA", "TACHI", 34, 18, 84, 18, x, fc, Color(1.0, 0.55, 0.5), {
+		"hair": Color("#1a1418"), "skin": Color("#eec8a0"), "tunic": Color("#22202a"), "tunic2": Color("#16141c"),
+		"coat": Color("#8a1c1c"), "pants": Color("#3a2c3a"), "boots": Color("#22202a"), "belt": Color("#c8a040"),
+		"blade": Color("#e4e8f0"), "blade_hi": Color("#ffffff"), "gold": Color("#d8b040"), "grip": Color("#2a2028"),
+		"band": Color("#f0f0f0"), "eye": Color("#201010"), "saya": Color("#22202a"), "helm": Color("#1e1c24"),
+		"lace": Color("#c82828"), "menpo": Color("#6a1a1a"), "flag": Color("#f0ece0"), "mon": Color("#1e1c24"),
+		"arm": Color("#22202a"), "arm2": Color("#16141c"),
+		"horse": Color("#3a2a24"), "horse2": Color("#281c18"), "mane": Color("#100c0c"), "saddle": Color("#c8a040"),
+		"tassel": Color("#d02828")})
+	munetaka.weapon_type = "katana"
+	munetaka.mounted = true
+	munetaka.kiba = true
+	munetaka.long_hair = false
+	munetaka.cape = false
+	munetaka.bulk = 0.9
+	munetaka.reach = 46.0
+	munetaka.front_pad = 12.0
+	munetaka.skills = {"sever": 25, "parry": 10}
+	munetaka.def = 7
+	munetaka.eva = 2
+	var caerwyn := _make("CAERWYN", "OAKEN STAFF", 35, 15, 84, 12, x, fc, Color(0.6, 1.0, 0.5), {
+		"hair": Color("#e8e6e0"), "beard": Color("#f0eee8"), "skin": Color("#e8b890"), "tunic": Color("#3a6a32"),
+		"tunic2": Color("#4e7a3a"), "coat": Color("#3a6a32"), "pants": Color("#2e5228"), "boots": Color("#4a3420"),
+		"belt": Color("#8a6a40"), "blade": Color("#d8dce4"), "blade_hi": Color("#ffffff"), "gold": Color("#e0c050"),
+		"grip": Color("#6a4a2a"), "band": Color("#3a6a32"), "eye": Color("#100808"), "leaf": Color("#5aa040"),
+		"acorn": Color("#a07030"), "orb": Color("#90ff70"), "arm": Color("#3a6a32"), "arm2": Color("#2e5228"),
+		"horse": Color("#6a4a2e"), "horse2": Color("#4e341e"), "belly": Color("#a88a62"), "mane": Color("#1a1410")})
+	caerwyn.weapon_type = "staff"
+	caerwyn.druid = true
+	caerwyn.robe = true
+	caerwyn.long_hair = true
+	caerwyn.cape = false
+	caerwyn.skills = {"sol": 15, "pavise": 10, "veteran": 0, "regen": 5}
+	caerwyn.def = 4
+	caerwyn.eva = 6
+	var kaveh := _make("KAVEH", "IMMORTAL SPEAR", 35, 16, 88, 12, x, fc, Color(1.0, 0.85, 0.45), {
+		"hair": Color("#16100e"), "skin": Color("#c8946a"), "tunic": Color("#c88a2a"), "tunic2": Color("#a06a1e"),
+		"coat": Color("#c88a2a"), "pants": Color("#7a2a4a"), "boots": Color("#c8a050"), "belt": Color("#5a3a1e"),
+		"blade": Color("#d8dce4"), "blade_hi": Color("#ffffff"), "gold": Color("#e8c040"), "grip": Color("#8a6a42"),
+		"band": Color("#7a2a4a"), "eye": Color("#100808"), "trim": Color("#2a4a8a"), "scale": Color("#b88a40"),
+		"wicker": Color("#a8864a"), "wicker2": Color("#6a4a22"), "silver": Color("#e0e4ec"), "plume": Color("#e8e0c8"),
+		"arm": Color("#c88a2a"), "arm2": Color("#a06a1e")})
+	kaveh.weapon_type = "spear"
+	kaveh.immortal = true
+	kaveh.robe = true
+	kaveh.long_hair = false
+	kaveh.cape = false
+	kaveh.reach = 44.0
+	kaveh.skills = {"endure": 0, "pavise": 15}
+	kaveh.def = 8
+	kaveh.eva = 4
+	var valdrak := _make("VALDRAK", "SOUL SCYTHE", 36, 18, 78, 12, x, fc, Color(0.55, 1.0, 0.95), {
+		"hair": Color("#1a1620"), "skin": Color("#d8d0c8"), "tunic": Color("#24222c"), "tunic2": Color("#18161e"),
+		"coat": Color("#2a1830"), "pants": Color("#24222c"), "boots": Color("#121016"), "belt": Color("#3a3444"),
+		"blade": Color("#b8c4cc"), "blade_hi": Color("#e8ffff"), "gold": Color("#6a6478"), "grip": Color("#2a2026"),
+		"band": Color("#2a1830"), "eye": Color("#80fff0"), "helm": Color("#1e1c24"), "horn": Color("#b8b0a0"),
+		"mask": Color("#c8c4b8"), "plate": Color("#34323e"), "glow": Color("#70fff0"), "arm": Color("#2c2a34"),
+		"arm2": Color("#1e1c24")})
+	valdrak.weapon_type = "scythe"
+	valdrak.deathknight = true
+	valdrak.long_hair = false
+	valdrak.cape = false
+	valdrak.bulk = 0.9
+	valdrak.reach = 44.0
+	valdrak.skills = {"silencer": 6, "luna": 12}
+	valdrak.def = 7
+	valdrak.eva = 0
+	var brom := _make("BROM", "FORGE HAMMER", 40, 20, 74, 8, x, fc, Color(1.0, 0.6, 0.3), {
+		"hair": Color("#1a1210"), "beard": Color("#1a1210"), "skin": Color("#d89a70"), "arm": Color("#d89a70"),
+		"arm2": Color("#b87c56"), "tunic": Color("#8a8478"), "tunic2": Color("#6a6458"), "coat": Color("#4a3a2a"),
+		"pants": Color("#3a3028"), "boots": Color("#2a2018"), "belt": Color("#4a3220"), "apron": Color("#7a4a2a"),
+		"blade": Color("#8a8e96"), "blade_hi": Color("#ffffff"), "iron": Color("#5a5e66"), "grip": Color("#6a4a2a"),
+		"gold": Color("#c8a050"), "band": Color("#4a3220"), "eye": Color("#100808")})
+	brom.weapon_type = "axe"
+	brom.blacksmith = true
+	brom.long_hair = false
+	brom.cape = false
+	brom.bulk = 1.1
+	brom.reach = 34.0
+	brom.skills = {"counter": 15, "sol": 10, "ignis": 20}
+	brom.def = 6
+	brom.eva = -2
+	var hobb := _make("HOBB", "PITCHFORK", 34, 14, 82, 8, x, fc, Color(1.0, 0.9, 0.5), {
+		"hair": Color("#8a5a2a"), "skin": Color("#f0c098"), "tunic": Color("#c83a2a"), "tunic2": Color("#8a2418"),
+		"coat": Color("#3a5a8a"), "pants": Color("#3a5a8a"), "overall": Color("#3a5a8a"), "boots": Color("#4a3220"),
+		"belt": Color("#3a5a8a"), "straw": Color("#e8c860"), "band": Color("#c83a2a"), "grip": Color("#9a7448"),
+		"iron": Color("#8a8e96"), "blade": Color("#8a8e96"), "blade_hi": Color("#e0e4ec"), "gold": Color("#d8c070"),
+		"eye": Color("#100808"), "arm": Color("#c83a2a"), "arm2": Color("#8a2418")})
+	hobb.weapon_type = "spear"
+	hobb.farmer = true
+	hobb.long_hair = false
+	hobb.cape = false
+	hobb.reach = 44.0
+	hobb.skills = {"endure": 0, "adept": 10, "sol": 30, "resolve": 0}
+	hobb.def = 3
+	hobb.eva = 6
+	var sunstripe := _make("SUNSTRIPE", "FANGS", 36, 19, 82, 16, x, fc, Color(1.0, 0.7, 0.3), {
+		"hair": Color("#b85a14"), "skin": Color("#e07a20"), "tunic": Color("#e07a20"), "tunic2": Color("#b85a14"),
+		"coat": Color("#e07a20"), "pants": Color("#b85a14"), "boots": Color("#1a120e"), "belt": Color("#b85a14"),
+		"blade": Color("#f4ecdc"), "blade_hi": Color("#ffffff"), "gold": Color("#f4ecdc"), "grip": Color("#b85a14"),
+		"band": Color("#e07a20"), "eye": Color("#e8c040"),
+		"horse": Color("#e07a20"), "horse2": Color("#b85a14"), "belly": Color("#f4ecdc"), "mane": Color("#1a120e")})
+	sunstripe.weapon_type = "fang"
+	sunstripe.wolf = true
+	sunstripe.tiger = true
+	sunstripe.size = 1.1
+	sunstripe.reach = 48.0
+	sunstripe.front_pad = 16.0
+	sunstripe.skills = {"luna": 12, "adept": 15, "leech": 0}
+	sunstripe.def = 3
+	sunstripe.eva = 8
+	var aldous := _make("ALDOUS", "GREAT GAVEL", 36, 17, 80, 8, x, fc, Color(1.0, 0.85, 0.4), {
+		"hair": Color("#f0ece4"), "skin": Color("#f0c8a0"), "tunic": Color("#1c1a20"), "tunic2": Color("#121116"),
+		"coat": Color("#1c1a20"), "coat2": Color("#9a1c28"), "pants": Color("#1c1a20"), "boots": Color("#100e10"),
+		"belt": Color("#1c1a20"), "band": Color("#ffffff"), "blade": Color("#7a4a24"), "blade_hi": Color("#c08a50"),
+		"wood": Color("#7a4a24"), "grip": Color("#5a3418"), "gold": Color("#d8b050"), "eye": Color("#100808"),
+		"arm": Color("#1c1a20"), "arm2": Color("#121116")})
+	aldous.weapon_type = "axe"
+	aldous.judge = true
+	aldous.robe = true
+	aldous.long_hair = false
+	aldous.cape = false
+	aldous.reach = 34.0
+	aldous.skills = {"sol": 12, "cancel": 10, "bane": 6, "favor": 0}
+	aldous.def = 6
+	aldous.eva = 1
+	var gloop := _make("GLOOP", "ACID BODY", 40, 14, 78, 6, x, fc, Color(0.5, 1.0, 0.55), {
+		"hair": Color("#2e9a48"), "skin": Color("#5ad06a"), "tunic": Color("#5ad06a"), "tunic2": Color("#2e9a48"),
+		"coat": Color("#5ad06a"), "pants": Color("#2e9a48"), "boots": Color("#2e9a48"), "belt": Color("#2e9a48"),
+		"blade": Color("#9af0a0"), "blade_hi": Color("#ffffff"), "gold": Color("#9af0a0"), "grip": Color("#2e9a48"),
+		"band": Color("#5ad06a"), "eye": Color("#0c1a10"), "goo": Color("#5ad06a"), "goo2": Color("#2e9a48"),
+		"bone": Color("#e8e0c8"), "mouth": Color("#123a1e"),
+		"horse": Color("#5ad06a"), "horse2": Color("#2e9a48"), "belly": Color("#9af0a0"), "mane": Color("#2e9a48")})
+	gloop.weapon_type = "fang"
+	gloop.wolf = true
+	gloop.slime = true
+	gloop.size = 1.1
+	gloop.reach = 44.0
+	gloop.front_pad = 10.0
+	gloop.skills = {"leech": 0, "pavise": 12, "counter": 20, "regen": 5}
+	gloop.def = 2
+	gloop.eva = 4
+	var azrath := _make("AZRATH", "HELLBRAND", 36, 19, 84, 14, x, fc, Color(1.0, 0.35, 0.2), {
+		"hair": Color("#e8e4f0"), "skin": Color("#8a7a9a"), "tunic": Color("#2a1a24"), "tunic2": Color("#1a1018"),
+		"coat": Color("#8a1820"), "pants": Color("#1e161e"), "boots": Color("#141014"), "belt": Color("#5a1018"),
+		"blade": Color("#3a2a34"), "blade_hi": Color("#ff5a3a"), "gold": Color("#c03028"), "grip": Color("#2a1a1a"),
+		"band": Color("#5a1018"), "eye": Color("#ff4030"), "horn": Color("#5a5060"), "plate": Color("#2a2430"),
+		"glow": Color("#ff4a2a"), "wing": Color("#7a1c28"), "wing2": Color("#56121c"), "bone": Color("#2a0c12"),
+		"tail": Color("#8a7a9a"), "arm": Color("#2a2430"), "arm2": Color("#1e1a22")})
+	azrath.weapon_type = "sword"
+	azrath.demon = true
+	azrath.long_hair = false
+	azrath.cape = false
+	azrath.skills = {"vengeance": 12, "luna": 10}
+	azrath.def = 6
+	azrath.eva = 6
+	var fitch := _make("FITCH", "BARBED SPEAR", 24, 12, 82, 14, x, fc, Color(1.0, 0.55, 0.3), {
+		"hair": Color("#2a1010"), "skin": Color("#c8483a"), "arm": Color("#c8483a"), "arm2": Color("#9a3228"),
+		"tunic": Color("#3a2a2a"), "tunic2": Color("#2a1e1e"), "coat": Color("#3a2a2a"), "pants": Color("#2a1e1e"),
+		"boots": Color("#9a3228"), "belt": Color("#3a2a2a"), "blade": Color("#6a6a70"), "blade_hi": Color("#c8c8d0"),
+		"gold": Color("#8a6a3a"), "grip": Color("#3a2414"), "band": Color("#3a2a2a"), "eye": Color("#f0e040"),
+		"ear": Color("#e08070"), "rope": Color("#8a6a4a"), "horn": Color("#e8dcc0"), "wing": Color("#3e2036"),
+		"wing2": Color("#2a1426"), "bone": Color("#160a12"), "tail": Color("#c8483a")})
+	fitch.weapon_type = "spear"
+	fitch.goblin = true
+	fitch.imp = true
+	fitch.size = 0.75
+	fitch.hover = 5.0
+	fitch.long_hair = false
+	fitch.cape = false
+	fitch.bulk = 0.8
+	fitch.reach = 40.0
+	fitch.skills = {"echo": 0, "adept": 12, "endure": 0, "vengeance": 40}
+	fitch.def = 2
+	fitch.eva = 16
+	var velvette := _make("VELVETTE", "BARBED LASH", 30, 16, 86, 14, x, fc, Color(1.0, 0.4, 0.75), {
+		"hair": Color("#7a2a8a"), "skin": Color("#f2ccd6"), "arm": Color("#f2ccd6"), "arm2": Color("#d8aab8"),
+		"tunic": Color("#9a1a5a"), "tunic2": Color("#6a1040"), "coat": Color("#1a1018"), "pants": Color("#1a1018"),
+		"boots": Color("#100810"), "belt": Color("#1a1018"), "blade": Color("#e0e0e8"), "blade_hi": Color("#ffffff"),
+		"gold": Color("#e04a9a"), "grip": Color("#2a1418"), "band": Color("#e04a9a"), "eye": Color("#a0104a"),
+		"horn": Color("#e2ccd4"), "plate": Color("#1a1018"), "lace": Color("#ff5aa8"), "lips": Color("#b0103e"),
+		"wing": Color("#5a1440"), "wing2": Color("#3e0c2c"), "bone": Color("#24081a"), "tail": Color("#3e0c2c"),
+		"whip": Color("#2a1418")})
+	velvette.weapon_type = "whip"
+	velvette.succubus = true
+	velvette.long_hair = true
+	velvette.cape = false
+	velvette.bulk = 0.75
+	velvette.reach = 50.0
+	velvette.skills = {"cancel": 12, "wrath": 0, "endure": 0}
+	velvette.def = 4
+	velvette.eva = 12
+	var moira := _make("MOIRA", "LAMENT", 26, 15, 85, 10, x, fc, Color(0.6, 1.0, 0.9), {
+		"hair": Color("#eef4f2"), "skin": Color("#c4d6d6"), "arm": Color("#c4d6d6"), "arm2": Color("#a2b6b8"),
+		"tunic": Color("#8ea4a6"), "tunic2": Color("#6e8486"), "coat": Color("#8ea4a6"), "pants": Color("#8ea4a6"),
+		"boots": Color("#8ea4a6"), "belt": Color("#5e7476"), "blade": Color("#ffffff"), "blade_hi": Color("#ffffff"),
+		"gold": Color("#c8dcd8"), "grip": Color("#5e7476"), "band": Color("#5e7476"), "eye": Color("#0a1418"),
+		"shawl": Color("#5a6e70"), "glow": Color("#a0f4e0")})
+	moira.weapon_type = "tome"
+	moira.banshee = true
+	moira.robe = true
+	moira.hover = 7.0
+	moira.long_hair = false
+	moira.cape = false
+	moira.bulk = 0.7
+	moira.spells = ["song"]
+	moira.skills = {"echo": 0, "bane": 8}
+	moira.def = 1
+	moira.eva = 14
+	var anya := _make("ANYA", "BALANCE POLE", 28, 14, 88, 12, x, fc, Color(1.0, 0.6, 0.8), {
+		"hair": Color("#9a3a1a"), "skin": Color("#f0c8a0"), "arm": Color("#f0c8a0"), "arm2": Color("#d4a880"),
+		"tunic": Color("#1a7a8a"), "tunic2": Color("#f0c040"), "coat": Color("#1a7a8a"), "pants": Color("#f4eef4"),
+		"boots": Color("#e05080"), "belt": Color("#e05080"), "blade": Color("#f0f0f0"), "blade_hi": Color("#ffffff"),
+		"gold": Color("#d02838"), "grip": Color("#f2ece4"), "band": Color("#e05080"), "eye": Color("#102030")})
+	anya.weapon_type = "staff"
+	anya.acrobat = true
+	anya.long_hair = false
+	anya.cape = false
+	anya.bulk = 0.65
+	anya.skills = {"sidestep": 15, "adept": 15}
+	anya.def = 3
+	anya.eva = 20
+	var boffo := _make("BOFFO", "BLUNDERBUSS", 32, 15, 78, 15, x, fc, Color(1.0, 0.85, 0.3), {
+		"hair": Color("#ff7a1a"), "skin": Color("#f8f4f0"), "paint": Color("#fbf8f6"), "arm": Color("#7a3ab0"),
+		"arm2": Color("#5a2a8a"), "tunic": Color("#7a3ab0"), "tunic2": Color("#5a2a8a"), "coat": Color("#7a3ab0"),
+		"pants": Color("#7a3ab0"), "boots": Color("#e01818"), "belt": Color("#f0d020"), "blade": Color("#e0e0e8"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#f0d020"), "grip": Color("#6a4a2a"), "band": Color("#f0d020"),
+		"eye": Color("#102040"), "nose": Color("#e01818"), "lips": Color("#d01020"), "diamond": Color("#2a6ad0"),
+		"dot": Color("#f0d020"), "pom": Color("#f8f4f0"), "tie": Color("#1aa0e0"), "hat": Color("#1a1a22"),
+		"shoe": Color("#e01818"), "wood": Color("#f0d020"), "gun": Color("#e02828")})
+	boffo.weapon_type = "bow"
+	boffo.clown = true
+	boffo.long_hair = false
+	boffo.cape = false
+	boffo.bulk = 1.2
+	boffo.skills = {"bravado": 0, "deadeye": 0, "luna": 10}
+	boffo.def = 3
+	boffo.eva = 10
+	var gella := _make("GELLA", "OOZE", 30, 14, 84, 8, x, fc, Color(0.45, 0.95, 1.0), {
+		"hair": Color("#2ab4cc"), "skin": Color("#8ae4ee"), "arm": Color("#8ae4ee"), "arm2": Color("#62c2d2"),
+		"tunic": Color("#3ac8dc"), "tunic2": Color("#1a98b0"), "coat": Color("#3ac8dc"), "pants": Color("#3ac8dc"),
+		"boots": Color("#3ac8dc"), "belt": Color("#1a98b0"), "blade": Color("#ffffff"), "blade_hi": Color("#ffffff"),
+		"gold": Color("#9af0f8"), "grip": Color("#1a98b0"), "band": Color("#1a98b0"), "eye": Color("#0a2a40"),
+		"goo": Color("#4cd2e4"), "core": Color("#ff5aa0")})
+	gella.weapon_type = "tome"
+	gella.slimegirl = true
+	gella.robe = true
+	gella.long_hair = false
+	gella.cape = false
+	gella.bulk = 0.8
+	gella.spells = ["ooze"]
+	gella.skills = {"regen": 0, "pavise": 10}
+	gella.def = 2
+	gella.eva = 8
+	var kestra := _make("KESTRA", "TALON BOW", 26, 15, 88, 14, x, fc, Color(1.0, 0.8, 0.45), {
+		"hair": Color("#5a3a22"), "skin": Color("#e8c49a"), "arm": Color("#e8c49a"), "arm2": Color("#c8a27a"),
+		"tunic": Color("#6a4a2a"), "tunic2": Color("#4a321c"), "coat": Color("#7a5634"), "pants": Color("#8a6440"),
+		"boots": Color("#e0b030"), "belt": Color("#3a2614"), "blade": Color("#c8ccd4"), "blade_hi": Color("#ffffff"),
+		"gold": Color("#c09040"), "grip": Color("#5a3a20"), "band": Color("#3a2614"), "eye": Color("#c08a10"),
+		"wing": Color("#9a6a3a"), "wing2": Color("#6a4424"), "scale": Color("#e0b030"), "string": Color("#f0e8d8"),
+		"wood": Color("#7a5230")})
+	kestra.weapon_type = "bow"
+	kestra.harpy = true
+	kestra.hover = 6.0
+	kestra.long_hair = false
+	kestra.cape = false
+	kestra.bulk = 0.7
+	kestra.skills = {"all-out": 0, "meteor": 10, "deadeye": 0}
+	kestra.def = 2
+	kestra.eva = 18
+	var auriel := _make("AURIEL", "SERAPH BLADE", 32, 16, 90, 10, x, fc, Color(1.0, 0.95, 0.7), {
+		"hair": Color("#f0d070"), "skin": Color("#f4d6bc"), "arm": Color("#f8f6f0"), "arm2": Color("#dedad0"),
+		"tunic": Color("#f8f6f0"), "tunic2": Color("#dedad0"), "coat": Color("#f8f6f0"), "pants": Color("#f8f6f0"),
+		"boots": Color("#e8c040"), "belt": Color("#e8c040"), "blade": Color("#eef2f8"), "blade_hi": Color("#ffffff"),
+		"gold": Color("#e8c040"), "grip": Color("#e8c040"), "band": Color("#e8c040"), "eye": Color("#3060a0"),
+		"wing": Color("#fbfaf6"), "wing2": Color("#d8d6d0"), "scale": Color("#e8c040"), "halo": Color("#ffe880")})
+	auriel.weapon_type = "sword"
+	auriel.harpy = true
+	auriel.angel = true
+	auriel.robe = true
+	auriel.hover = 6.0
+	auriel.long_hair = true
+	auriel.cape = false
+	auriel.bulk = 0.75
+	auriel.skills = {"miracle": 20, "favor": 0}
+	auriel.def = 5
+	auriel.eva = 12
+	var nemessa := _make("NEMESSA", "SCOURGE", 30, 17, 84, 14, x, fc, Color(1.0, 0.3, 0.25), {
+		"hair": Color("#141016"), "skin": Color("#d8b8b0"), "arm": Color("#d8b8b0"), "arm2": Color("#b89890"),
+		"tunic": Color("#5a1418"), "tunic2": Color("#3a0c10"), "coat": Color("#3a0c10"), "pants": Color("#9a1c20"),
+		"boots": Color("#c8a040"), "belt": Color("#141016"), "blade": Color("#e0e0e8"), "blade_hi": Color("#ffffff"),
+		"gold": Color("#8a8a90"), "grip": Color("#2a1410"), "band": Color("#141016"), "eye": Color("#ff3020"),
+		"wing": Color("#b01c20"), "wing2": Color("#7a1016"), "scale": Color("#c8a040"), "snake": Color("#4a9a3a"),
+		"glow": Color("#ff4020"), "whip": Color("#1a0c0c")})
+	nemessa.weapon_type = "whip"
+	nemessa.harpy = true
+	nemessa.fury = true
+	nemessa.hover = 6.0
+	nemessa.long_hair = false
+	nemessa.cape = false
+	nemessa.bulk = 0.7
+	nemessa.reach = 50.0
+	nemessa.skills = {"wrath": 0, "vengeance": 15, "favor": 0}
+	nemessa.def = 3
+	nemessa.eva = 14
+	var brynja := _make("BRYNJA", "VALHALLA AXE", 36, 18, 80, 10, x, fc, Color(1.0, 0.85, 0.35), {
+		"hair": Color("#f0d890"), "skin": Color("#f0c8a8"), "arm": Color("#f0c8a8"), "arm2": Color("#d4a888"),
+		"tunic": Color("#3a5a9a"), "tunic2": Color("#2a4274"), "coat": Color("#3a5a9a"), "pants": Color("#d8a838"),
+		"boots": Color("#e0b838"), "belt": Color("#e0c060"), "blade": Color("#dce2ec"), "blade_hi": Color("#ffffff"),
+		"gold": Color("#e8c050"), "grip": Color("#5a3a20"), "band": Color("#e0c060"), "helm": Color("#e0c060"),
+		"eye": Color("#103050"), "plate": Color("#e8c860"), "wing": Color("#f4d060"), "wing2": Color("#c8a030"),
+		"scale": Color("#e0b838")})
+	brynja.weapon_type = "axe"
+	brynja.harpy = true
+	brynja.valkyrie = true
+	brynja.hover = 6.0
+	brynja.long_hair = false
+	brynja.cape = false
+	brynja.bulk = 0.8
+	brynja.skills = {"pavise": 15, "triforce": 10, "favor": 0}
+	brynja.def = 7
+	brynja.eva = 8
+	var mordecai := _make("MORDECAI", "BONE STAFF", 28, 16, 84, 8, x, fc, Color(0.5, 1.0, 0.55), {
+		"hair": Color("#141418"), "skin": Color("#a8aca0"), "arm": Color("#1e1e24"), "arm2": Color("#141418"),
+		"tunic": Color("#1e1e24"), "tunic2": Color("#141418"), "coat": Color("#1e1e24"), "pants": Color("#141418"),
+		"boots": Color("#0e0e10"), "belt": Color("#3a4a30"), "blade": Color("#e0e0e8"), "blade_hi": Color("#ffffff"),
+		"gold": Color("#6a7a50"), "grip": Color("#2a2420"), "band": Color("#3a4a30"), "eye": Color("#60ff80"),
+		"hood": Color("#121216"), "bone": Color("#e4dcc4"), "glow": Color("#60ff80")})
+	mordecai.weapon_type = "tome"
+	mordecai.necromancer = true
+	mordecai.robe = true
+	mordecai.long_hair = false
+	mordecai.cape = true
+	mordecai.bulk = 0.8
+	mordecai.spells = ["soul"]
+	mordecai.skills = {"silencer": 8, "leech": 0}
+	mordecai.def = 2
+	mordecai.eva = 6
+	var nerios := _make("NERIOS", "TRIDENT", 36, 17, 82, 10, x, fc, Color(0.4, 0.85, 1.0), {
+		"hair": Color("#2a8a78"), "skin": Color("#8ac4c0"), "arm": Color("#8ac4c0"), "arm2": Color("#6aa4a0"),
+		"tunic": Color("#8ac4c0"), "tunic2": Color("#6aa4a0"), "coat": Color("#2a6a8a"), "pants": Color("#2a6a8a"),
+		"boots": Color("#2a6a8a"), "belt": Color("#3a7a3a"), "blade": Color("#e0e6ee"), "blade_hi": Color("#ffffff"),
+		"gold": Color("#e0b850"), "grip": Color("#6a5a44"), "band": Color("#e0b850"), "eye": Color("#0a2030"),
+		"tail": Color("#2a7a9a"), "belly": Color("#a8e0d8"), "fin": Color("#60d8c8"), "shell": Color("#f0d0b8")})
+	nerios.weapon_type = "spear"
+	nerios.merman = true
+	nerios.long_hair = false
+	nerios.cape = false
+	nerios.bulk = 1.0
+	nerios.reach = 40.0
+	nerios.skills = {"sol": 10, "pavise": 12}
+	nerios.def = 5
+	nerios.eva = 6
+	var zahira := _make("ZAHIRA", "SHAMSHIR", 32, 17, 86, 14, x, fc, Color(0.55, 1.0, 0.45), {
+		"hair": Color("#141016"), "skin": Color("#d8a878"), "arm": Color("#d8a878"), "arm2": Color("#b88a5c"),
+		"tunic": Color("#e0b040"), "tunic2": Color("#d8a878"), "coat": Color("#3a8a4a"), "pants": Color("#3a8a4a"),
+		"boots": Color("#3a8a4a"), "belt": Color("#e0b040"), "blade": Color("#e0e6ee"), "blade_hi": Color("#ffffff"),
+		"gold": Color("#e8c050"), "grip": Color("#3a2414"), "band": Color("#e0b040"), "eye": Color("#e8c020"),
+		"tail": Color("#3a8a4a"), "belly": Color("#e0d090")})
+	zahira.weapon_type = "sword"
+	zahira.lamia = true
+	zahira.long_hair = false
+	zahira.cape = false
+	zahira.bulk = 0.7
+	zahira.skills = {"luna": 12, "vengeance": 10}
+	zahira.def = 4
+	zahira.eva = 12
 	wren.eva = 2
-	var r := {"hero": corin, "werewolf": fenrik, "reaper": morvain, "psychic": nyssa, "gladiator": cassian, "reindeer": tuva, "flail": baldric, "fishrider": marel, "ninja": hayate, "minotaur": astera, "jester": jinx, "pirate": brannock, "horsemage": liora, "dragoon": draven, "valkyrie": hilde, "janissary": kasim, "musketeer": gaspard, "nightlady": selene, "lizard": sserra, "goblin": snik, "bearrider": bjorn, "crossbow": ulric, "martial": lin, "gunslinger": della, "birdrider": wren, "magigirl": mira, "wolfrider": talla, "bard": orla, "inquisitor": severin, "artificer": brixa, "merchant": gilbert, "miko": sayo, "elder": tobias, "gnome": pip, "birdarcher": iona, "zulu": themba, "mistress": cordelia, "kunoichi": ayame, "sohei": genkai, "deepcaller": nhala, "plaguedoc": corvus, "witchhunter": mathilde, "ringmaster": augustus, "yeti": kangri, "occultist": malachai, "monk": anselm, "gazer": vorloth, "landsknecht": jorg, "cowboy": dusty, "adventurer": vera, "kobold": skrik, "lord": alaric, "pharaoh": sethepra, "bayonet": holt, "camelsword": tariq, "dragon": vaernyx, "brigand": grusk, "corsair": morwen, "viking": sigrun, "wolf": ashfang, "elephant": kesh, "phantom": roux, "assassin": shae, "bear": ursok, "armormage": isolde, "armoraxe": gorm, "armorbow": bastia, "armorsword": odran, "armorstaff": marek, "witch": hesper, "dancer": amara, "priest": osric, "sword": vorn, "axe": brakk, "spear": halde, "bow": wynn, "staff": pell,
+	var r := {"hero": corin, "werewolf": fenrik, "reaper": morvain, "psychic": nyssa, "gladiator": cassian, "reindeer": tuva, "flail": baldric, "fishrider": marel, "ninja": hayate, "minotaur": astera, "jester": jinx, "pirate": brannock, "horsemage": liora, "dragoon": draven, "valkyrie": hilde, "janissary": kasim, "musketeer": gaspard, "nightlady": selene, "lizard": sserra, "goblin": snik, "bearrider": bjorn, "crossbow": ulric, "martial": lin, "gunslinger": della, "birdrider": wren, "magigirl": mira, "wolfrider": talla, "bard": orla, "inquisitor": severin, "artificer": brixa, "merchant": gilbert, "miko": sayo, "elder": tobias, "gnome": pip, "birdarcher": iona, "zulu": themba, "mistress": cordelia, "kunoichi": ayame, "sohei": genkai, "deepcaller": nhala, "plaguedoc": corvus, "witchhunter": mathilde, "ringmaster": augustus, "yeti": kangri, "occultist": malachai, "monk": anselm, "gazer": vorloth, "landsknecht": jorg, "cowboy": dusty, "adventurer": vera, "kobold": skrik, "lord": alaric, "pharaoh": sethepra, "exorcist": ambrose, "horsesamurai": munetaka, "druid": caerwyn, "immortal": kaveh, "deathknight": valdrak, "blacksmith": brom, "farmer": hobb, "tiger": sunstripe, "judge": aldous, "slime": gloop, "demon": azrath, "imp": fitch, "succubus": velvette, "banshee": moira, "acrobat": anya, "clown": boffo, "slimegirl": gella, "harpy": kestra, "angel": auriel, "fury": nemessa, "truevalkyrie": brynja, "necromancer": mordecai, "merman": nerios, "lamia": zahira, "bayonet": holt, "camelsword": tariq, "dragon": vaernyx, "brigand": grusk, "corsair": morwen, "viking": sigrun, "wolf": ashfang, "elephant": kesh, "phantom": roux, "assassin": shae, "bear": ursok, "armormage": isolde, "armoraxe": gorm, "armorbow": bastia, "armorsword": odran, "armorstaff": marek, "witch": hesper, "dancer": amara, "priest": osric, "sword": vorn, "axe": brakk, "spear": halde, "bow": wynn, "staff": pell,
 		"mage": serin, "horse": brenn, "pegasus": skye, "horsesword": kael, "horseaxe": rusk, "horsebow": nessa, "horsestaff": tamsin, "camel": adeya, "drake": torvik, "gryphon": galen, "armor": thorne, "rogue": vex, "fencer": luce, "samurai": kaito}
 	for f in r.values():
 		f.base_skills = f.skills.duplicate()
@@ -1709,62 +2099,53 @@ func _make(n: String, wpn: String, hp: int, dmg: int, hit: int, crt: int, x: flo
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo:
 		var k: int = e.keycode
+		# Shift + a cycling key steps backward
+		var dir := -1 if e.shift_pressed else 1
 		if k >= KEY_1 and k <= KEY_9:
 			random_override = 0
 			start_with = SCENES[k - KEY_1]
 			if k == KEY_9 and not random_only:
-				# 9 again steps through the skill demos
-				if current == "skills":
-					start_with = "skills2"
-				elif current == "skills2":
-					start_with = "skills3"
-				elif current == "skills3":
-					start_with = "skills4"
-				elif current == "skills4":
-					start_with = "skills5"
-				elif current == "skills5":
-					start_with = "skills6"
-				elif current == "skills6":
-					start_with = "skills7"
-				elif current == "skills7":
-					start_with = "skills8"
-				elif current == "skills8":
-					start_with = "skills9"
-				elif current == "skills9":
-					start_with = "skills10"
-				elif current == "skills10":
-					start_with = "skills11"
-				elif current == "skills11":
-					start_with = "skills12"
+				# 9 again steps through the skill demos (SCENES from "skills" on)
+				var skill_scenes: Array = SCENES.slice(SCENES.find("skills"))
+				start_with = _cycle(skill_scenes, current, dir)
 			get_tree().reload_current_scene()
 		elif k == KEY_0:
 			random_override = 0 if random_only else 1
 			get_tree().reload_current_scene()
 		elif k == KEY_E:
 			var cur: String = enemy_override if enemy_override != "" else enemy_class
-			enemy_override = ENEMY_MODES[(ENEMY_MODES.find(cur) + 1) % ENEMY_MODES.size()]
+			enemy_override = _cycle(ENEMY_MODES, cur, dir)
 			start_with = current
 			get_tree().reload_current_scene()
 		elif k == KEY_P:
 			var cur: String = player_override if player_override != "" else player_class
-			player_override = PLAYER_MODES[(PLAYER_MODES.find(cur) + 1) % PLAYER_MODES.size()]
+			player_override = _cycle(PLAYER_MODES, cur, dir)
 			start_with = current
 			get_tree().reload_current_scene()
 		elif k == KEY_B:
 			var cur: String = _stage_mode()
-			stage_override = STAGE_MODES[(STAGE_MODES.find(cur) + 1) % STAGE_MODES.size()]
+			stage_override = _cycle(STAGE_MODES, cur, dir)
 			start_with = current
 			get_tree().reload_current_scene()
 		elif k == KEY_R:
 			start_with = current
 			get_tree().reload_current_scene()
 		elif k == KEY_H:
-			hp_style = (hp_style + 1) % HP_STYLES.size()
+			hp_style = posmod(hp_style + dir, HP_STYLES.size())
 			banner = "HP BAR %d HP / %dPX" % HP_STYLES[hp_style]
 			banner_t = 1.2
 		elif k == KEY_TAB:
 			slow = not slow
 			Engine.time_scale = 0.3 if slow else 1.0
+
+
+## Step through a list by dir (+1 forward, -1 back), wrapping at both ends.
+## An unknown cur starts at the first entry forward, or the last backward.
+func _cycle(list: Array, cur: String, dir: int) -> String:
+	var i := list.find(cur)
+	if i < 0:
+		i = -1 if dir > 0 else 0
+	return list[posmod(i + dir, list.size())]
 
 
 func _process(delta: float) -> void:
@@ -1871,13 +2252,15 @@ func reset() -> void:
 		f.shielded = false
 		f.parried = false
 		f.warded = false
+		f.gritted = false
 		f.miracled = false
 		f.endured = false
 		f.skills = f.base_skills.duplicate()
 		f.set_pose("idle")
 		if not f.spells.is_empty():
 			f.spell_i = 0
-			f.weapon = String(f.spells[0]).to_upper() + (" WAND" if f.wand else " TOME")
+			if not (f.banshee or f.slimegirl or f.necromancer):
+				f.weapon = String(f.spells[0]).to_upper() + (" WAND" if f.wand else " TOME")
 	dim = 0.0
 	active = null
 	cancelled.clear()
@@ -2051,6 +2434,27 @@ func run_scene(sc: String) -> void:
 				[player, enemy, "melee", "hit", {"echo": true}],
 				[enemy, player, "melee", "miss"],
 				[player, enemy, "melee", "hit", {"echo": true}]]
+		"skills13":
+			# Corin carries Headshot + Pursuit + Bloodthirst: a Headshot
+			# critical opens, then with the foe at half HP or less Pursuit
+			# saves a miss and Bloodthirst turns a hit into a critical
+			player.skills = {"headshot": 6, "pursuit": 0, "bloodthirst": 0}
+			plan = [[player, enemy, "melee", "hit", {"headshot": true}],
+				[enemy, player, "melee", "hit"],
+				[player, enemy, "melee", "miss", {"pursuit": true}],
+				[enemy, player, "melee", "miss"],
+				[player, enemy, "melee", "hit", {"bloodthirst": true}]]
+		"skills14":
+			# Corin starts at half HP with Grit + Desperado + Aether: Grit
+			# halves the foe's blow, Desperado adds half to Corin's, and Aether
+			# lands a Sol strike and then a Luna strike
+			player.skills = {"grit": 0, "desperado": 0, "aether": 10}
+			player.hp = player.max_hp / 2
+			player.shown_hp = player.hp
+			plan = [[enemy, player, "melee", "hit"],
+				[player, enemy, "melee", "hit"],
+				[enemy, player, "melee", "miss"],
+				[player, enemy, "melee", "hit", {"skill": "aether", "aether": ["hit", "hit"]}]]
 		"random":
 			# trade blows until someone falls (the loop below stops on a death)
 			for i in 100:
@@ -2109,6 +2513,30 @@ func run_scene(sc: String) -> void:
 				"kobold": {"crit": "3 FAR KOBOLD CRITICAL - KOBOLD SWARM", "counter": "4 CLOSE KOBOLD CRITICAL - DIRTY TRICK"},
 				"lord": {"crit": "3 FAR LORD CRITICAL - SOVEREIGN LANCE", "counter": "4 CLOSE LORD CRITICAL - ROYAL DECREE"},
 				"pharaoh": {"crit": "3 FAR PHARAOH CRITICAL - PLAGUE OF LOCUSTS", "counter": "4 CLOSE PHARAOH CRITICAL - ETERNAL REST"},
+				"exorcist": {"crit": "3 FAR EXORCIST CRITICAL - RITE OF BANISHMENT", "counter": "4 CLOSE EXORCIST CRITICAL - HOLY WATER"},
+				"horsesamurai": {"crit": "3 FAR MOUNTED SAMURAI CRITICAL - RIDING DRAW", "counter": "4 CLOSE MOUNTED SAMURAI CRITICAL - HOOF AND BLADE"},
+				"druid": {"crit": "3 FAR DRUID CRITICAL - GRASPING ROOTS", "counter": "4 CLOSE DRUID CRITICAL - BEAR FORM"},
+				"immortal": {"crit": "3 FAR IMMORTAL CRITICAL - TEN THOUSAND", "counter": "4 CLOSE IMMORTAL CRITICAL - COUNTERWEIGHT"},
+				"deathknight": {"crit": "3 FAR DEATH KNIGHT CRITICAL - GRASP OF THE GRAVE", "counter": "4 CLOSE DEATH KNIGHT CRITICAL - THE HARVEST"},
+				"blacksmith": {"crit": "3 FAR BLACKSMITH CRITICAL - STRIKE WHILE HOT", "counter": "4 CLOSE BLACKSMITH CRITICAL - THE TEMPERING"},
+				"farmer": {"crit": "3 FAR FARMER CRITICAL - MAKE HAY", "counter": "4 CLOSE FARMER CRITICAL - PITCH OVER"},
+				"tiger": {"crit": "3 FAR TIGER CRITICAL - STALK AND POUNCE", "counter": "4 CLOSE TIGER CRITICAL - RAKING CLAWS"},
+				"judge": {"crit": "3 FAR JUDGE CRITICAL - ORDER IN THE COURT", "counter": "4 CLOSE JUDGE CRITICAL - THE VERDICT"},
+				"slime": {"crit": "3 FAR SLIME CRITICAL - BIG BOUNCE", "counter": "4 CLOSE SLIME CRITICAL - ENGULF"},
+				"demon": {"crit": "3 FAR DEMON CRITICAL - INFERNAL DIVE", "counter": "4 CLOSE DEMON CRITICAL - HELLFIRE EDGE"},
+				"imp": {"crit": "3 FAR IMP CRITICAL - NOW YOU SEE ME", "counter": "4 CLOSE IMP CRITICAL - PESTER"},
+				"succubus": {"crit": "3 FAR SUCCUBUS CRITICAL - FATAL ATTRACTION", "counter": "4 CLOSE SUCCUBUS CRITICAL - HELL HATH NO FURY"},
+				"banshee": {"crit": "3 FAR BANSHEE CRITICAL - THE KEENING", "counter": "4 CLOSE BANSHEE CRITICAL - GRAVE CHILL"},
+				"acrobat": {"crit": "3 FAR ACROBAT CRITICAL - POLE VAULT", "counter": "4 CLOSE ACROBAT CRITICAL - CARTWHEEL CRASH"},
+				"clown": {"crit": "3 FAR CLOWN CRITICAL - BANG!", "counter": "4 CLOSE CLOWN CRITICAL - PIE IN THE FACE"},
+				"slimegirl": {"crit": "3 FAR SLIME GIRL CRITICAL - OOZE RAIN", "counter": "4 CLOSE SLIME GIRL CRITICAL - BUBBLE TRAP"},
+				"harpy": {"crit": "3 FAR HARPY CRITICAL - FEATHERSTORM", "counter": "4 CLOSE HARPY CRITICAL - TALON SNATCH"},
+				"angel": {"crit": "3 FAR ANGEL CRITICAL - JUDGMENT FROM ON HIGH", "counter": "4 CLOSE ANGEL CRITICAL - WINGS OF GRACE"},
+				"fury": {"crit": "3 FAR FURY CRITICAL - THE HUNT", "counter": "4 CLOSE FURY CRITICAL - SCOURGE"},
+				"truevalkyrie": {"crit": "3 FAR VALKYRIE CRITICAL - SKYBREAKER", "counter": "4 CLOSE VALKYRIE CRITICAL - CHOOSER OF THE SLAIN"},
+				"necromancer": {"crit": "3 FAR NECROMANCER CRITICAL - RAISE THE DEAD", "counter": "4 CLOSE NECROMANCER CRITICAL - SOUL REND"},
+				"merman": {"crit": "3 FAR MERMAN CRITICAL - TIDAL CHARGE", "counter": "4 CLOSE MERMAN CRITICAL - WHIRLPOOL"},
+				"lamia": {"crit": "3 FAR LAMIA CRITICAL - STRIKING COBRA", "counter": "4 CLOSE LAMIA CRITICAL - CONSTRICT"},
 				"deepcaller": {"crit": "3 FAR DEEP CALLER CRITICAL - CALL OF THE DEEP", "counter": "4 CLOSE DEEP CALLER CRITICAL - THE LURE"},
 				"kunoichi": {"crit": "3 FAR KUNOICHI CRITICAL - WHIRLWIND SNARE", "counter": "4 CLOSE KUNOICHI CRITICAL - SHADOW SICKLE"},
 				"sohei": {"crit": "3 FAR SOHEI CRITICAL - BELL OF THE MOUNTAIN", "counter": "4 CLOSE SOHEI CRITICAL - WATERWHEEL"},
@@ -2155,7 +2583,7 @@ func run_scene(sc: String) -> void:
 				"rapier": {"crit": "3 FAR FENCER CRITICAL - FLECHE", "counter": "4 CLOSE FENCER CRITICAL - FLOURISH PIERCE"},
 				"katana": {"crit": "3 FAR SAMURAI CRITICAL - QUICKDRAW", "counter": "4 CLOSE SAMURAI CRITICAL - SWALLOW RETURN"},
 			}[_cls(doer)][sc]
-		if sc == "crit" and (doer.weapon_type in ["spear", "dagger", "rapier", "katana", "sabre", "holystaff"] or doer.bear or doer.wolf or doer.dragon or doer.werewolf or doer.pirate or doer.janissary or doer.nightlady or doer.lizard or doer.goblin or doer.martial or doer.magigirl or doer.bard or doer.inquisitor or doer.merchant or doer.elder or doer.gnome or doer.zulu or doer.mistress or doer.kunoichi or doer.plaguedoc or doer.ringmaster or doer.yeti or doer.monk or doer.landsknecht or doer.adventurer or doer.pharaoh or ((doer.armored or doer.mounted) and doer.weapon_type != "bow")):
+		if sc == "crit" and (doer.weapon_type in ["spear", "dagger", "rapier", "katana", "sabre", "holystaff"] or doer.bear or doer.wolf or doer.dragon or doer.werewolf or doer.pirate or doer.janissary or doer.nightlady or doer.lizard or doer.goblin or doer.martial or doer.magigirl or doer.bard or doer.inquisitor or doer.merchant or doer.elder or doer.gnome or doer.zulu or doer.mistress or doer.kunoichi or doer.plaguedoc or doer.ringmaster or doer.yeti or doer.monk or doer.landsknecht or doer.adventurer or doer.pharaoh or doer.druid or doer.deathknight or doer.blacksmith or doer.judge or doer.demon or doer.succubus or doer.acrobat or doer.necromancer or doer.merman or doer.lamia or doer.angel or doer.fury or (doer.harpy and doer.valkyrie) or doer.banshee or doer.slimegirl or ((doer.armored or doer.mounted) and doer.weapon_type != "bow")):
 			# after a dodge the units are still (nearly) "close" for these, so
 			# the far crit would barely travel: open with it straight
 			# from the starting positions instead
@@ -2182,13 +2610,20 @@ func run_scene(sc: String) -> void:
 ##    the defender's VETERAN halves it (it does not stop Wrath).
 ##    FAVOR: at half HP or less, every %-chance skill rolls at double chance.
 ##    BRAVADO: the same, at full HP.
-## 1. Activation skills (Silencer > Astra > Triforce > Bane > Eclipse > Sever >
-##    Meteor > Topple > Luna > Ignis > Vengeance > Sol, at most one) are
+##    PURSUIT adds +30 HIT against a foe at half HP or less; BLOODTHIRST
+##    doubles CRT against one. Bonuses stack: Lock-In + Pursuit is +60 HIT,
+##    All-Out + Bloodthirst is 4x CRT.
+##    HEADSHOT rolls before all that, on any attack: the blow is a sure
+##    critical that no dodge skill can avoid and Veteran cannot soften
+##    (Pavise, Parry and Endure still apply). Not inside Astra/Triforce/Aether.
+## 1. Activation skills (Silencer > Astra > Aether > Triforce > Bane > Eclipse >
+##    Sever > Meteor > Topple > Luna > Ignis > Vengeance > Sol, at most one) are
 ##    checked when an attack that will connect begins. A skill that would do
 ##    nothing here does not roll at all, so the next one in line gets the
 ##    chance (see _wasted).
 ##      ASTRA: five strikes in a row, each rolled to hit and chaining stances.
 ##      TRIFORCE: like Astra, but three strikes.
+##      AETHER: two strikes, the first with Sol, the second with Luna.
 ##      BANE:  the blow leaves the defender on 1 HP. It never procs when a
 ##             normal blow would do as much, or would kill.
 ##      ECLIPSE: like Luna, and adds the defender's DEF on top.
@@ -2209,6 +2644,9 @@ func run_scene(sc: String) -> void:
 ##    aftershock of a quarter of it (at least 1). Pavise, Parry and Miracle
 ##    do not stop it, and it can kill.
 ##    WRATH is not a roll: at half HP or less every hit becomes a critical.
+##    DESPERADO, not a roll either: at half HP or less every blow does 1.5x.
+##    GRIT, the defender's, no roll: at half HP or less blows do half damage
+##    (after Pavise and Ward, before Parry; Silencer ignores it).
 ##    PAVISE belongs to the defender: it can nullify any connecting blow
 ##    (rolled per strike, so also inside Astra and Adept).
 ##    PARRY, also the defender's: the weapon catches the blow, half damage.
@@ -2223,6 +2661,8 @@ func run_scene(sc: String) -> void:
 ##    HP leaves them on 1 HP instead (Silencer ignores it, as it does Miracle).
 ##    COUNTER, the defender's: after a blow that hurts them (and they
 ##    survive), the same damage goes straight back to the attacker.
+##    REGEN, the defender's: after a blow that hurts them (and they
+##    survive, after any Counter), they may heal back to full HP.
 ## 2. Afterwards ADEPT may grant one immediate extra attack (no re-proc).
 ## 3. Finally, if any blow of the turn connected, CANCEL may seal the
 ##    defender's next attack: that turn is skipped. One pending Cancel at most.
@@ -2237,7 +2677,9 @@ func run_scene(sc: String) -> void:
 ##   {"perfection": true} (on a "miss"), {"all-out": true} (on a "hit"),
 ##   {"veteran": true} (on a "crit"), {"sidestep": true}, {"favor": true}
 ##   (pops Favor with the forced skill, still needs the HP condition),
-##   {"bravado": true} (likewise), {"echo": true}
+##   {"bravado": true} (likewise), {"echo": true}, {"regen": true},
+##   {"pursuit": true} (on a "miss"), {"bloodthirst": true} (on a "hit"),
+##   {"headshot": true}, {"skill": "aether", "aether": [outcomes...]}
 func _turn(s: Array) -> bool:
 	var a: Fighter = s[0]
 	var d: Fighter = s[1]
@@ -2267,6 +2709,15 @@ func _turn(s: Array) -> bool:
 	elif outcome == "miss" and opts.get("deadeye", false) and a.skills.has("deadeye"):
 		await _skill_proc(a, "deadeye")
 		outcome = "hit"
+	elif outcome == "miss" and opts.get("pursuit", false) and _pursuing(a, d):
+		await _skill_proc(a, "pursuit")
+		outcome = "hit"
+	elif outcome == "hit" and opts.get("bloodthirst", false) and _bloodthirsty(a, d):
+		await _skill_proc(a, "bloodthirst")
+		outcome = "crit"
+	if opts.get("headshot", false) and a.skills.has("headshot"):
+		await _skill_proc(a, "headshot")
+		outcome = "headshot"
 	var skill: String = opts.get("skill", "")
 	# Wrath: at half HP or less, every hit becomes a critical
 	if outcome == "hit" and a.skills.has("wrath") and a.hp * 2 <= a.max_hp and (rolling or skill == "wrath"):
@@ -2277,8 +2728,8 @@ func _turn(s: Array) -> bool:
 	if skill == "" and rolling and outcome != "miss":
 		# what this blow would do with no skill, to keep Bane / Sever from
 		# procing when they would do less, or turn a kill into a non-kill
-		var plain := _hit_dmg(a, d) * (2 if outcome == "crit" else 1)
-		for k in ["silencer", "astra", "triforce", "bane", "eclipse", "sever", "meteor", "topple", "luna", "ignis", "vengeance", "sol"]:
+		var plain := _hit_dmg(a, d) * (2 if outcome in ["crit", "headshot"] else 1)
+		for k in ["silencer", "astra", "aether", "triforce", "bane", "eclipse", "sever", "meteor", "topple", "luna", "ignis", "vengeance", "sol"]:
 			if a.skills.has(k) and not _wasted(a, d, k, plain) and _proc(a, k):
 				skill = k
 				break
@@ -2293,9 +2744,11 @@ func _turn(s: Array) -> bool:
 		died = await _astra(a, d, kind, outcome, opts.get("astra", []))
 	elif skill == "triforce":
 		died = await _astra(a, d, kind, outcome, opts.get("triforce", []), 3)
+	elif skill == "aether":
+		died = await _aether(a, d, kind, outcome, opts.get("aether", []))
 	else:
 		var mods := {skill: true} if skill != "" else {}
-		for k in ["pavise", "parry", "miracle", "resolve", "grace", "sidestep", "deadeye", "counter", "echo"]:
+		for k in ["pavise", "parry", "miracle", "resolve", "grace", "sidestep", "deadeye", "counter", "echo", "regen"]:
 			if opts.get(k, false):
 				mods[k] = true
 		died = await exchange(a, d, kind, outcome, mods)
@@ -2367,15 +2820,33 @@ func _astra(a: Fighter, d: Fighter, kind: String, first: String, plan: Array, co
 		elif i > 0 and current != "random":
 			out = "hit"
 		elif i > 0:
-			out = await _attack_roll(a, d)
+			out = await _attack_roll(a, d, false)
 		if out == "crit":
-			out = "hit"
+			out = "hit"  # (a Headshot that opened the turn stays a sure critical)
 		_text_pop(str(i + 1), a.position + Vector2(-3, -48), col)
 		if await exchange(a, d, kind, out):
 			a.trail = false
 			return true
 	a.trail = false
 	return false
+
+
+## Aether: two strikes, a Sol strike that heals, then a Luna strike.
+func _aether(a: Fighter, d: Fighter, kind: String, first: String, plan: Array) -> bool:
+	a.trail = true
+	_text_pop("1", a.position + Vector2(-3, -48), SKILL_COLORS["sol"])
+	if await exchange(a, d, kind, first, {"sol": true}):
+		a.trail = false
+		return true
+	var out := "hit"
+	if plan.size() > 1:
+		out = String(plan[1])
+	elif current == "random":
+		out = await _attack_roll(a, d, false)
+	_text_pop("2", a.position + Vector2(-3, -48), SKILL_COLORS["luna"])
+	var died := await exchange(a, d, kind, out, {"luna": true})
+	a.trail = false
+	return died
 
 
 func _skill_proc(a: Fighter, skill: String) -> void:
@@ -2430,32 +2901,68 @@ func _leech(a: Fighter, d: Fighter, amount: int) -> void:
 ## defender's evasion, and only a blow that hits can roll its CRT into a
 ## critical. A miss can still connect through Lock-In (+30 HIT at half HP
 ## or less) or Deadeye, and the skill that saved it pops up.
-func _attack_roll(a: Fighter, d: Fighter) -> String:
+## Returns "headshot" for a Headshot (a sure critical that ignores dodges).
+func _attack_roll(a: Fighter, d: Fighter, allow_headshot := true) -> String:
+	if allow_headshot and _proc(a, "headshot"):
+		await _skill_proc(a, "headshot")
+		return "headshot"
 	var r := rng.randi_range(0, 99)
 	var chance := _hit_chance(a, d)
 	if r >= chance:
-		if _locked_in(a) and r < chance + 30:
-			await _skill_proc(a, "lock-in")
-		elif _perfect(a) and r < chance + 30:
-			await _skill_proc(a, "perfection")
+		# +30 HIT from each of Lock-In, Perfection and Pursuit that applies
+		var aims: Array = []
+		if _locked_in(a):
+			aims.append("lock-in")
+		if _perfect(a):
+			aims.append("perfection")
+		if _pursuing(a, d):
+			aims.append("pursuit")
+		if r < chance + 30 * aims.size():
+			await _multi_proc(a, aims)
 		elif _proc(a, "deadeye"):
 			await _skill_proc(a, "deadeye")
 		else:
 			return "miss"
-	# CRT: All-Out doubles it, the defender's Veteran halves it; each pops up
-	# only on a roll it actually changed
-	var allout := _all_out(a)
+	# CRT: All-Out and Bloodthirst each double it, the defender's Veteran
+	# halves it; they pop up only on a roll they actually changed
+	var boosts: Array = []
+	if _all_out(a):
+		boosts.append("all-out")
+	if _bloodthirsty(a, d):
+		boosts.append("bloodthirst")
+	var mult := 1 << boosts.size()
 	var vet := d.skills.has("veteran")
 	var base := a.crt / (2 if vet else 1)
-	var crit := a.crt * (2 if allout else 1) / (2 if vet else 1)
+	var crit := a.crt * mult / (2 if vet else 1)
 	var rc := rng.randi_range(0, 99)
 	if rc < crit:
-		if allout and rc >= base:
-			await _skill_proc(a, "all-out")
+		if rc >= base:
+			await _multi_proc(a, boosts)
 		return "crit"
-	if vet and rc < a.crt * (2 if allout else 1):
+	if vet and rc < a.crt * mult:
 		await _veteran(d)
 	return "hit"
+
+
+## Several skills popping at once: their labels stack upward.
+func _multi_proc(a: Fighter, names: Array) -> void:
+	for i in names.size():
+		var label: String = String(names[i]).to_upper()
+		_text_pop(label, a.position + Vector2(-label.length() * 4 + 1, -58 - i * 10), SKILL_COLORS[names[i]])
+	a.proc_t = 1.2
+	a.proc_name = names[0]
+	a.glint = 1.0
+	a.flash = 0.7
+	await wait(26)
+
+
+## The foe is at half HP or less (Pursuit, Bloodthirst).
+func _pursuing(a: Fighter, d: Fighter) -> bool:
+	return a.skills.has("pursuit") and d.hp * 2 <= d.max_hp
+
+
+func _bloodthirsty(a: Fighter, d: Fighter) -> bool:
+	return a.skills.has("bloodthirst") and d.hp * 2 <= d.max_hp
 
 
 func _locked_in(a: Fighter) -> bool:
@@ -2556,6 +3063,11 @@ func _hit_dmg(a: Fighter, d: Fighter) -> int:
 ## as the HP has finished scrolling and the defender has finished reacting.
 func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dictionary = {}) -> bool:
 	active = a
+	if outcome == "headshot":
+		# a sure critical that no dodge skill avoids
+		outcome = "crit"
+		mods = mods.duplicate()
+		mods["headshot"] = true
 	# Resolve (half HP or less) / Grace (full HP): the defender dodges half
 	# the blows that land, unless the attacker's Deadeye answers it
 	# (Sidestep: a %-chance dodge at any HP)
@@ -2570,6 +3082,8 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 			evade = "grace"
 		elif d.skills.has("sidestep") and (mods.has("sidestep") or _proc(d, "sidestep")):
 			evade = "sidestep"
+	if mods.has("headshot"):
+		evade = ""
 	if evade != "":
 		if a.skills.has("deadeye") and (mods.has("deadeye") or _proc(a, "deadeye")):
 			_proc_label(a, "deadeye")
@@ -2597,6 +3111,9 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 		amount = base * 2 if outcome == "crit" else base
 		if mods.has("meteor"):
 			amount = amount * 3 / 2
+		if a.skills.has("desperado") and a.hp * 2 <= a.max_hp:
+			amount = amount * 3 / 2
+			_proc_label(a, "desperado")
 	if mods.has("vengeance") and amount > 0:
 		amount += (a.max_hp - a.hp) / 2
 	if amount > 0 and d.skills.has("pavise") and (mods.has("pavise") or _proc(d, "pavise")):
@@ -2607,6 +3124,9 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 	if amount > 0 and not mods.has("silencer") and d.skills.has("ward") and a.weapon_type == "tome":
 		amount = maxi(1, amount / 2)  # Ward: magic only ever does half
 		d.warded = true
+	if amount > 0 and not mods.has("silencer") and d.skills.has("grit") and d.hp * 2 <= d.max_hp:
+		amount = maxi(1, amount / 2)  # Grit: half damage at half HP or less
+		d.gritted = true
 	if amount > 0 and not mods.has("silencer") and d.skills.has("parry") and (mods.has("parry") or _proc(d, "parry")):
 		amount = maxi(1, amount / 2)
 		d.parried = true
@@ -2637,11 +3157,15 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 		kind = "melee"  # a bear has nothing to throw: it always closes in
 	if mods.has("silencer") and a.reaper:
 		await anim_reaper_silencer(a, d)
+	elif mods.has("silencer") and a.deathknight:
+		await anim_deathknight_silencer(a, d)
+	elif mods.has("silencer") and a.necromancer:
+		await anim_necromancer_silencer(a, d)
 	elif mods.has("silencer"):
 		await anim_silencer(a, d)
 	elif a.weapon_type == "tome":
 		# magic works at any range: cast from where you stand
-		if outcome == "crit" and not (a.magigirl or a.bard or a.deepcaller or a.occultist or a.gazer):
+		if outcome == "crit" and not (a.magigirl or a.bard or a.deepcaller or a.occultist or a.gazer or a.exorcist):
 			await _crit_charge(a)
 		if outcome == "crit" and a.bard:
 			if absf(d.position.x - a.position.x) <= maxf(_reach(a, d), REACH) + RUN_SLACK:
@@ -2653,6 +3177,11 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 				await anim_heart_burst(a, d)
 			else:
 				await anim_starfall_transformation(a, d)
+		elif outcome == "crit" and a.exorcist:
+			if absf(d.position.x - a.position.x) <= maxf(_reach(a, d), REACH) + RUN_SLACK:
+				await anim_asperges(a, d)
+			else:
+				await anim_rite_of_banishment(a, d)
 		elif outcome == "crit" and a.gazer:
 			if absf(d.position.x - a.position.x) <= maxf(_reach(a, d), REACH) + RUN_SLACK:
 				await anim_stare_down(a, d)
@@ -2663,6 +3192,21 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 				await anim_forbidden_page(a, d)
 			else:
 				await anim_the_summoning(a, d)
+		elif outcome == "crit" and a.necromancer:
+			if absf(d.position.x - a.position.x) <= maxf(_reach(a, d), REACH) + RUN_SLACK:
+				await anim_soul_rend(a, d)
+			else:
+				await anim_raise_the_dead(a, d)
+		elif outcome == "crit" and a.banshee:
+			if absf(d.position.x - a.position.x) <= maxf(_reach(a, d), REACH) + RUN_SLACK:
+				await anim_grave_chill(a, d)
+			else:
+				await anim_the_keening(a, d)
+		elif outcome == "crit" and a.slimegirl:
+			if absf(d.position.x - a.position.x) <= maxf(_reach(a, d), REACH) + RUN_SLACK:
+				await anim_bubble_trap(a, d)
+			else:
+				await anim_ooze_rain(a, d)
 		elif outcome == "crit" and a.deepcaller:
 			if absf(d.position.x - a.position.x) <= maxf(_reach(a, d), REACH) + RUN_SLACK:
 				await anim_the_lure(a, d)
@@ -2689,7 +3233,97 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 		# the crit is chosen by distance (and weapon)
 		# a dagger's lunge is short: anything within sword range counts as close
 		var close := absf(d.position.x - a.position.x) <= maxf(_reach(a, d), REACH) + RUN_SLACK
-		if a.kobold:
+		if a.merman:
+			if close:
+				await anim_whirlpool(a, d)
+			else:
+				await anim_tidal_charge(a, d)
+		elif a.lamia:
+			if close:
+				await anim_constrict(a, d)
+			else:
+				await anim_striking_cobra(a, d)
+		elif a.harpy and a.angel:
+			if close:
+				await anim_wings_of_grace(a, d)
+			else:
+				await anim_judgment_from_on_high(a, d)
+		elif a.harpy and a.fury:
+			if close:
+				await anim_scourge(a, d)
+			else:
+				await anim_the_hunt(a, d)
+		elif a.harpy and a.valkyrie:
+			if close:
+				await anim_chooser_of_the_slain(a, d)
+			else:
+				await anim_skybreaker(a, d)
+		elif a.succubus:
+			if close:
+				await anim_hell_hath_no_fury(a, d)
+			else:
+				await anim_fatal_attraction(a, d)
+		elif a.acrobat:
+			if close:
+				await anim_cartwheel_crash(a, d)
+			else:
+				await anim_pole_vault(a, d)
+		elif a.judge:
+			if close:
+				await anim_the_verdict(a, d)
+			else:
+				await anim_order_in_the_court(a, d)
+		elif a.slime:
+			if close:
+				await anim_engulf(a, d)
+			else:
+				await anim_big_bounce(a, d)
+		elif a.demon:
+			if close:
+				await anim_hellfire_edge(a, d)
+			else:
+				await anim_infernal_dive(a, d)
+		elif a.imp:
+			if close:
+				await anim_pester(a, d)
+			else:
+				await anim_now_you_see_me(a, d)
+		elif a.deathknight:
+			if close:
+				await anim_the_harvest(a, d)
+			else:
+				await anim_grasp_of_the_grave(a, d)
+		elif a.blacksmith:
+			if close:
+				await anim_the_tempering(a, d)
+			else:
+				await anim_strike_while_hot(a, d)
+		elif a.farmer:
+			if close:
+				await anim_pitch_over(a, d)
+			else:
+				await anim_make_hay(a, d)
+		elif a.tiger:
+			if close:
+				await anim_raking_claws(a, d)
+			else:
+				await anim_stalk_and_pounce(a, d)
+		elif a.kiba:
+			if close:
+				await anim_hoof_and_blade(a, d)
+			else:
+				await anim_riding_draw(a, d)
+		elif a.druid:
+			if close:
+				await anim_bear_form(a, d)
+			else:
+				await anim_grasping_roots(a, d)
+		elif a.immortal:
+			if close:
+				await anim_counterweight(a, d)
+			else:
+				await anim_ten_thousand(a, d)
+		elif a.kobold:
 			if close:
 				await anim_dirty_trick(a, d)
 			else:
@@ -3013,6 +3647,7 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 	d.shielded = false
 	d.parried = false
 	d.warded = false
+	d.gritted = false
 	if d.miracled:
 		d.miracled = false
 		await _miracle_glow(d, SKILL_COLORS["endure"] if d.endured else Color(1, 0.95, 0.6))
@@ -3030,6 +3665,10 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 	if dealt > 0 and d.hp > 0 and d.skills.has("counter") and (mods.has("counter") or _proc(d, "counter")):
 		if await _counter(d, a, dealt):
 			return true
+	# Regen: a hurt survivor may knit back to full HP
+	if dealt > 0 and d.hp > 0 and d.hp < d.max_hp and d.skills.has("regen") and (mods.has("regen") or _proc(d, "regen")):
+		_proc_label(d, "regen")
+		await _heal(d, d.max_hp - d.hp, SKILL_COLORS["regen"])
 	if d.hp <= 0:
 		await die(d)
 		return true
@@ -4000,6 +4639,21 @@ func _shoot(a: Fighter, d: Fighter, outcome: String) -> void:
 		else:
 			await anim_howling_hunt(a, d)
 		return
+	if a.harpy and outcome == "crit":
+		if current == "counter" or (current != "crit" and rng.randi_range(0, 1) == 1):
+			await anim_talon_snatch(a, d)
+		else:
+			await anim_featherstorm(a, d)
+		return
+	if a.clown:
+		if outcome == "crit":
+			if current == "counter" or (current != "crit" and rng.randi_range(0, 1) == 1):
+				await anim_pie_in_the_face(a, d)
+			else:
+				await anim_bang_flag(a, d)
+		else:
+			await _clown_shot(a, d, outcome)
+		return
 	if a.cowboy:
 		if outcome == "crit":
 			if current == "counter" or (current != "crit" and rng.randi_range(0, 1) == 1):
@@ -4090,8 +4744,8 @@ func _shoot(a: Fighter, d: Fighter, outcome: String) -> void:
 
 
 const SPELL_COLORS := {"fire": Color(1, 0.55, 0.2), "thunder": Color(1, 1, 0.5), "wind": Color(0.5, 1, 0.6),
-	"hex": Color(0.8, 0.4, 1.0), "starlight": Color(1.0, 0.6, 0.85), "song": Color(0.6, 0.9, 1.0),
-	"abyss": Color(0.3, 0.9, 0.7), "occult": Color(0.7, 0.35, 1.0), "gaze": Color(1.0, 0.75, 0.2)}
+	"hex": Color(0.8, 0.4, 1.0), "starlight": Color(1.0, 0.6, 0.85), "song": Color(0.6, 0.9, 1.0), "ooze": Color(0.4, 0.9, 0.95), "soul": Color(0.4, 1.0, 0.55),
+	"abyss": Color(0.3, 0.9, 0.7), "occult": Color(0.7, 0.35, 1.0), "gaze": Color(1.0, 0.75, 0.2), "purge": Color(1.0, 0.92, 0.55)}
 
 
 ## Armored mage critical: two heavy stomps to anchor the plate, then the tome
@@ -4138,7 +4792,8 @@ func _cast(a: Fighter, d: Fighter, outcome: String) -> void:
 	var crit := outcome == "crit"
 	var spell: String = a.spells[a.spell_i % a.spells.size()]
 	a.spell_i += 1
-	a.weapon = spell.to_upper() + (" WAND" if a.wand else ("" if a.gazer else " TOME"))
+	if not (a.banshee or a.slimegirl or a.necromancer):
+		a.weapon = spell.to_upper() + (" WAND" if a.wand else ("" if a.gazer else " TOME"))
 	a.set_pose("cast")
 	fx.append({"type": "circle", "p": a.position, "col": SPELL_COLORS[spell], "life": 1.0, "age": 0.0})
 	a.glint = 0.8
@@ -4160,12 +4815,18 @@ func _cast(a: Fighter, d: Fighter, outcome: String) -> void:
 			await _spell_starlight(a.position + Vector2(a.facing * 14, -32), tp, crit)
 		"song":
 			await _spell_song(a, tp, crit)
+		"ooze":
+			await _spell_ooze(a, tp, crit)
+		"soul":
+			await _spell_soul(a, tp, crit)
 		"abyss":
 			await _spell_abyss(tp, crit)
 		"occult":
 			await _spell_occult(tp, crit)
 		"gaze":
 			await _spell_gaze(a, tp, crit)
+		"purge":
+			await _spell_purge(tp, crit)
 	if outcome != "miss":
 		impact(a, d, crit)
 	await wait(16)
@@ -4253,6 +4914,54 @@ func _javelin(a: Fighter, d: Fighter, outcome: String) -> void:
 
 
 func _cls(f: Fighter) -> String:
+	if f.necromancer:
+		return "necromancer"
+	if f.merman:
+		return "merman"
+	if f.lamia:
+		return "lamia"
+	if f.harpy:
+		if f.angel:
+			return "angel"
+		if f.fury:
+			return "fury"
+		if f.valkyrie:
+			return "truevalkyrie"
+		return "harpy"
+	if f.succubus:
+		return "succubus"
+	if f.banshee:
+		return "banshee"
+	if f.acrobat:
+		return "acrobat"
+	if f.clown:
+		return "clown"
+	if f.slimegirl:
+		return "slimegirl"
+	if f.judge:
+		return "judge"
+	if f.slime:
+		return "slime"
+	if f.demon:
+		return "demon"
+	if f.imp:
+		return "imp"
+	if f.deathknight:
+		return "deathknight"
+	if f.blacksmith:
+		return "blacksmith"
+	if f.farmer:
+		return "farmer"
+	if f.tiger:
+		return "tiger"
+	if f.exorcist:
+		return "exorcist"
+	if f.kiba:
+		return "horsesamurai"
+	if f.druid:
+		return "druid"
+	if f.immortal:
+		return "immortal"
 	if f.kobold:
 		return "kobold"
 	if f.lord:
@@ -5535,6 +6244,57 @@ func _tumble_dodge(d: Fighter, away: int) -> void:
 	d.set_pose("crouch_low")
 	await wait(8)
 	d.set_pose("ready")
+	d.stance = "dodged"
+	d.reacting = false
+
+
+## Acrobat dodge: she plants the pole and vaults away backward, a high
+## double back somersault, and lands poised.
+func _pole_dodge(d: Fighter, away: int) -> void:
+	d.reacting = true
+	_text_pop("MISS", d.position + Vector2(-8, -48))
+	d.set_pose("thrust", {"lean": -10})
+	await wait(2)
+	var x0 := d.position.x
+	for i in 16:
+		var f := float(i + 1) / 16.0
+		d.position.x = clampf(x0 + away * 34.0 * f, 20.0, W - 20.0)
+		d.position.y = GROUND - sin(f * PI) * 24.0
+		d.set_pose("jump", {"rot": -720.0 * f, "stance": 4})
+		await wait(1)
+	d.position.y = GROUND
+	d.set_pose("crit_ready")
+	await wait(10)
+	d.set_pose("ready")
+	d.stance = "dodged"
+	d.reacting = false
+
+
+## Clown dodge: he trips over his own enormous shoes and goes flat on his
+## back, so the blow sails clean over him; then bounces up again. HONK!
+func _pratfall_dodge(d: Fighter, away: int) -> void:
+	d.reacting = true
+	_text_pop("WHOA!", d.position + Vector2(-12, -48), Color(1.0, 0.85, 0.4))
+	var x0 := d.position.x
+	for i in 5:
+		var f := float(i + 1) / 5.0
+		d.position.x = clampf(x0 + away * 8.0 * f, 20.0, W - 20.0)
+		d.set_pose("hurt", {"rot": -85.0 * f, "oy": 10.0 * f})
+		await wait(1)
+	_dust(d.position)
+	_text_pop("MISS", d.position + Vector2(-8, -36))
+	for i in 12:
+		d.set_pose("hurt", {"rot": -85.0 + sin(i * 0.9) * 4.0, "oy": 10.0})
+		await wait(1)
+	for i in 6:
+		var f := float(i + 1) / 6.0
+		d.position.y = GROUND - sin(f * PI) * 8.0
+		d.set_pose("jump", {"rot": -85.0 * (1.0 - f), "oy": 10.0 * (1.0 - f)})
+		await wait(1)
+	d.position.y = GROUND
+	_text_pop("HONK!", d.position + Vector2(-10, -50), Color(1.0, 0.85, 0.4))
+	d.set_pose("ready")
+	await wait(8)
 	d.stance = "dodged"
 	d.reacting = false
 
@@ -10615,6 +11375,2714 @@ func anim_eternal_rest(a: Fighter, d: Fighter) -> void:
 	await _tween_dim(0.0, 12)
 
 
+## Purge: a cross of light over the target and white pillars falling round it.
+func _spell_purge(p: Vector2, big: bool) -> void:
+	fx.append({"type": "holycross", "p": p + Vector2(0, -22), "life": 1.0, "age": 0.0})
+	for i in (3 if big else 2):
+		fx.append({"type": "pillar", "x": p.x + rng.randf_range(-7, 7), "life": 1.0, "age": 0.0})
+		await wait(3)
+	for i in (18 if big else 10):
+		fx.append({"type": "spark", "p": p + Vector2(rng.randf_range(-8, 8), -rng.randf_range(4, 30)),
+			"v": Vector2(rng.randf_range(-30, 30), -rng.randf_range(20, 60)), "col": Color(1.0, 0.92, 0.6), "life": 1.0, "age": 0.0})
+	flash = 0.4 if big else 0.2
+	await wait(8)
+
+
+## Exorcist far critical: the rituale opens ("IN NOMINE..."); the world
+## darkens and a gold seal writes itself under the foe. "BEGONE!" The thing
+## inside them is dragged out, a black wraith with burning eyes, shrieking;
+## a great cross of light falls on it and it bursts apart.
+func anim_rite_of_banishment(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	a.set_pose("cast")
+	a.glint = 1.0
+	_text_pop("IN NOMINE...", a.position + Vector2(dir * 4 - 24, -50), Color(1.0, 0.92, 0.6))
+	await _tween_dim(0.65, 16)
+	var seal := {"type": "groundseal", "p": d.position, "r": 2.0, "rot": 0.0, "col": Color(1.0, 0.85, 0.4),
+		"hold": true, "life": 1.0, "age": 0.0}
+	fx.append(seal)
+	for i in 22:
+		seal["r"] = lerpf(2.0, 20.0, (i + 1) / 22.0)
+		if i % 3 == 0:
+			fx.append({"type": "spark", "p": d.position + Vector2(rng.randf_range(-16, 16), 0),
+				"v": Vector2(0, -rng.randf_range(40, 80)), "col": Color(1.0, 0.9, 0.5), "life": 1.0, "age": 0.0})
+		await wait(1)
+	_text_pop("BEGONE!", a.position + Vector2(dir * 4 - 14, -58), Color(1.0, 0.95, 0.7))
+	a.set_pose("cast_up")
+	d.set_pose("hurt", {"lean": -24, "arm": -70})
+	d.flash = 0.6
+	shake = 3.0
+	var sd := {"type": "shade", "p": d.position + Vector2(0, -18), "rise": 0.0, "hold": true, "life": 1.0, "age": 0.0}
+	fx.append(sd)
+	for i in 30:
+		var f := float(i + 1) / 30.0
+		sd["rise"] = minf(1.0, f * 2.0)
+		sd["p"] = d.position + Vector2(sin(i * 0.7) * 2.0, -18.0 - f * 26.0)
+		if i % 6 == 0:
+			_light_hit(a, d)
+			d.set_pose("hurt" if (i / 6) % 2 == 0 else "dodge")
+		await wait(1)
+	_text_pop("SKREEEE!", sd["p"] + Vector2(-20, -26), Color(0.8, 0.5, 1.0))
+	await wait(10)
+	fx.append({"type": "holycross", "p": sd["p"] + Vector2(0, -4), "life": 1.0, "age": 0.0})
+	for i in 3:
+		fx.append({"type": "pillar", "x": d.position.x + (i - 1) * 9.0, "life": 1.0, "age": 0.0})
+	flash = 1.0
+	shake = 7.0
+	sd["hold"] = false
+	for i in 26:
+		fx.append({"type": "spark", "p": sd["p"], "v": Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(40, 140),
+			"col": Color(0.35, 0.12, 0.5) if i % 2 == 0 else Color(1.0, 0.92, 0.6), "life": 1.0, "age": 0.0})
+	impact(a, d, true)
+	seal["hold"] = false
+	await wait(26)
+	a.set_pose("ready")
+	await _tween_dim(0.0, 12)
+
+
+## Exorcist close critical: holy water flicked from the fingers three times
+## (it hisses and steams where it lands), then he steps in and presses the
+## open rituale to the foe's brow: "BEGONE!" A cross of light throws them back.
+func anim_asperges(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	a.set_pose("ready", {"arm": -40})
+	_text_pop("ASPERGES ME...", a.position + Vector2(dir * 4 - 28, -50), Color(0.75, 0.9, 1.0))
+	await wait(14)
+	for k in 3:
+		a.set_pose("cast", {"arm": -50.0 + k * 30.0, "open": false, "lean": 6})
+		var from := a.position + Vector2(dir * 10, -26)
+		for i in 7:
+			var to := d.position + Vector2(rng.randf_range(-6, 6), -rng.randf_range(12, 30))
+			fx.append({"type": "spark", "p": from, "v": (to - from) * rng.randf_range(2.4, 3.2), "col": Color(0.7, 0.9, 1.0), "life": 1.0, "age": 0.0})
+		await wait(4)
+		a.set_pose("ready", {"arm": -40})
+		await wait(3)
+	d.flash = 0.7
+	_light_hit(a, d)
+	d.set_pose("hurt", {"lean": -16})
+	_text_pop("HSSSS!", d.position + Vector2(-16, -50), Color(0.85, 0.95, 1.0))
+	for i in 16:
+		fx.append({"type": "spark", "p": d.position + Vector2(rng.randf_range(-7, 7), -rng.randf_range(8, 30)),
+			"v": Vector2(rng.randf_range(-10, 10), -rng.randf_range(20, 45)), "col": Color(0.9, 0.95, 1.0, 0.8), "life": 1.0, "age": 0.0})
+		if i % 2 == 0:
+			await wait(1)
+	await wait(8)
+	# in close, the book to the brow
+	var x0 := a.position.x
+	var tx := d.position.x - dir * 15.0
+	if (tx - x0) * dir > 0.0:
+		for i in 6:
+			a.position.x = lerpf(x0, tx, (i + 1) / 6.0)
+			a.set_pose("run" if i % 2 == 0 else "run2")
+			await wait(1)
+	a.set_pose("cast", {"arm": -25, "lean": 14, "stance": 10})
+	a.glint = 1.0
+	_text_pop("BEGONE!", a.position + Vector2(dir * 4 - 14, -58), Color(1.0, 0.95, 0.7))
+	await wait(12)
+	flash = 1.0
+	fx.append({"type": "holycross", "p": d.position + Vector2(0, -24), "life": 1.0, "age": 0.0})
+	impact(a, d, true)
+	shake = 6.0
+	var d0 := d.position.x
+	d.set_pose("hurt", {"lean": -26})
+	for i in 8:
+		d.position.x = lerpf(d0, d0 + dir * 14.0, sin((i + 1) / 8.0 * PI * 0.5))
+		await wait(1)
+	await wait(18)
+	for i in 8:
+		d.position.x = lerpf(d0 + dir * 14.0, d0, (i + 1) / 8.0)
+		await wait(1)
+	d.position.x = d0
+	a.set_pose("ready")
+	await wait(6)
+	await _tween_dim(0.0, 12)
+
+
+## Mounted samurai far critical: the tachi goes home in its scabbard, the
+## horse rears, and he gallops at the foe with his hand on the hilt. One white
+## frame and he is already past them with the blade out; he reins in, flicks
+## it clean and sheathes, and only when the guard clicks home does the cut open.
+func anim_riding_draw(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	await _sheathe(a, 2)
+	for i in 8:
+		a.set_pose("idle", {"rear": -38.0 * (i + 1) / 8.0})
+		await wait(1)
+	shake = 1.5
+	await wait(10)
+	for i in 5:
+		a.set_pose("idle", {"rear": -38.0 + (i + 1) * 7.6})
+		await wait(1)
+	a.trail = true
+	await _tween_dim(0.6, 6)
+	var stop := d.position.x - dir * 64.0
+	while (stop - a.position.x) * dir > 0.5:
+		var xp := a.position.x
+		a.position.x = move_toward(a.position.x, stop, 9.0)
+		a.set_pose("iai", {"gallop": true})
+		_streak_fx(Vector2((xp + a.position.x) * 0.5, GROUND - 24), 14.0)
+		await wait(1)
+	a.glint = 1.0
+	await wait(3)
+	var x0 := a.position.x
+	var x1 := clampf(d.position.x + dir * 58.0, 24.0, W - 24.0)
+	flash = 1.0
+	a.position.x = x1
+	a.set_pose("iai_cut", {"gallop": true})
+	fx.append({"type": "streak", "p": Vector2((x0 + x1) * 0.5, GROUND - 26), "len": absf(x1 - x0), "life": 1.0, "age": 0.0})
+	await wait(8)
+	for i in 10:
+		a.position.x = clampf(a.position.x + dir * (10 - i) * 0.5, 20.0, W - 20.0)
+		a.set_pose("iai_cut", {"rear": -i * 2.4})
+		await wait(1)
+	a.trail = false
+	a.set_pose("flick")
+	await wait(16)
+	await _sheathe(a, 6)
+	a.glint = 0.6
+	fx.append({"type": "slice", "p": d.position + Vector2(0, -19), "life": 1.0, "age": 0.0})
+	impact(a, d, true)
+	await wait(24)
+	a.set_pose("idle")
+	a.stance = "neutral"
+	await _tween_dim(0.0, 12)
+
+
+## Mounted samurai close critical: "HAAH!" The horse rears up over the foe
+## and its forehooves strike twice; it comes down with him cutting from high
+## overhead, then wheels round for a rising backhand cut.
+func anim_hoof_and_blade(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	_text_pop("HAAH!", a.position + Vector2(dir * 4 - 10, -66), Color(1.0, 0.7, 0.6))
+	for i in 8:
+		a.set_pose("ready", {"rear": -44.0 * (i + 1) / 8.0, "arm": -80, "sword": -110})
+		await wait(1)
+	shake = 1.5
+	for k in 2:
+		a.set_pose("ready", {"rear": -32.0, "arm": -80, "sword": -110})
+		_light_hit(a, d)
+		d.set_pose("hurt")
+		_dust(d.position)
+		await wait(6)
+		a.set_pose("ready", {"rear": -44.0, "arm": -80, "sword": -110})
+		await wait(5)
+	a.glint = 1.0
+	await wait(4)
+	for i in 4:
+		a.set_pose("ready", {"rear": -44.0 * (1.0 - (i + 1) / 4.0), "arm": -80, "sword": -110})
+		await wait(1)
+	a.set_pose("slash", {"echo": 2})
+	_arc(a, -110, 80, 26, Color.WHITE)
+	fx.append({"type": "cut", "p": d.position + Vector2(0, -20), "life": 1.0, "age": 0.0})
+	_light_hit(a, d)
+	shake = 3.0
+	_dust(a.position)
+	await wait(12)
+	# the horse wheels about
+	for k in 2:
+		a.facing = -dir
+		a.set_pose("ready", {"gallop": true})
+		await wait(3)
+		a.facing = dir
+		a.set_pose("ready", {"gallop": true})
+		await wait(3)
+	a.set_pose("slash_up", {"echo": 2})
+	_arc(a, 100, -100, 25, Color(0.85, 0.95, 1.0))
+	fx.append({"type": "slice", "p": d.position + Vector2(0, -19), "life": 1.0, "age": 0.0})
+	impact(a, d, true)
+	await wait(24)
+	await _sheathe(a, 5)
+	a.set_pose("idle")
+	a.stance = "neutral"
+	await _tween_dim(0.0, 12)
+
+
+## Druid far critical: the staff raised ("RISE!") and driven into the earth;
+## something ripples under the ground to the foe, and thorned roots burst up
+## round them, coil in and crush, then sink back.
+func anim_grasping_roots(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	a.set_pose("crit_ready", {"arm": -100, "sword": -90})
+	_text_pop("RISE!", a.position + Vector2(dir * 4 - 10, -62), Color(0.7, 1.0, 0.5))
+	await _tween_dim(0.55, 12)
+	a.set_pose("plunge", {"sword": 90, "arm": 60})
+	shake = 3.0
+	_dust(a.position + Vector2(dir * 8, 0))
+	await wait(6)
+	var x0 := a.position.x + dir * 10.0
+	for i in 16:
+		var xr := lerpf(x0, d.position.x, (i + 1) / 16.0)
+		if i % 2 == 0:
+			_dust(Vector2(xr, GROUND))
+		fx.append({"type": "spark", "p": Vector2(xr, GROUND - 1), "v": Vector2(rng.randf_range(-20, 20), -rng.randf_range(30, 70)),
+			"col": Color(0.45, 0.32, 0.18), "life": 0.8, "age": 0.0})
+		shake = maxf(shake, 1.0)
+		await wait(1)
+	var rt := {"type": "roots", "p": d.position, "grow": 0.0, "squeeze": 0.0, "life": 1.0, "age": 0.0}
+	fx.append(rt)
+	shake = 4.0
+	for i in 10:
+		var f := float(i + 1) / 10.0
+		rt["grow"] = 1.0 - (1.0 - f) * (1.0 - f)
+		await wait(1)
+	d.set_pose("hurt", {"arm": 80, "sword": 90})
+	_light_hit(a, d)
+	for i in 18:
+		rt["squeeze"] = (i + 1) / 18.0
+		if i % 6 == 5:
+			d.flash = 0.5
+			shake = 2.0
+			d.set_pose("hurt", {"arm": 80, "sword": 90, "lean": -6 if i % 12 == 5 else 6})
+		await wait(1)
+	impact(a, d, true)
+	for i in 12:
+		fx.append({"type": "spark", "p": d.position + Vector2(rng.randf_range(-10, 10), -rng.randf_range(6, 36)),
+			"v": Vector2(rng.randf_range(-50, 50), -rng.randf_range(10, 60)), "col": Color(0.4, 0.75, 0.3), "life": 1.0, "age": 0.0})
+	await wait(18)
+	for i in 12:
+		rt["grow"] = 1.0 - (i + 1) / 12.0
+		rt["squeeze"] = 1.0 - (i + 1) / 24.0
+		await wait(1)
+	rt["life"] = 0.0
+	a.set_pose("ready")
+	await wait(10)
+	await _tween_dim(0.0, 12)
+
+
+## A whirl of leaves round the druid, for the change and the change back.
+func _leaf_whirl(a: Fighter, frames: int) -> void:
+	for i in frames:
+		for k in 3:
+			var ang := (i * 0.5 + k * TAU / 3.0)
+			var lp := a.position + Vector2(cos(ang) * 12.0, -18.0 + sin(ang) * 14.0)
+			fx.append({"type": "spark", "p": lp, "v": Vector2(-sin(ang), cos(ang)) * 50.0 + Vector2(0, -10),
+				"col": Color(0.4, 0.75, 0.3) if (i + k) % 3 != 0 else Color(0.65, 0.45, 0.2), "life": 0.9, "age": 0.0})
+		await wait(1)
+
+
+## Druid close critical: the staff raised and a whirlwind of leaves closes
+## round him; a flash, and a great bear stands there instead (RRAWR!). It
+## mauls the foe, and the leaves take it back: the old man straightens his
+## beard ("...hrm.").
+func anim_bear_form(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	# the bear will need room: hop back first
+	var want := d.position.x - dir * 50.0
+	if (a.position.x - want) * dir > 0.5:
+		var hp0 := a.position
+		a.set_pose("jump")
+		for i in 8:
+			var f := float(i + 1) / 8.0
+			a.position = Vector2(lerpf(hp0.x, clampf(want, 16.0, W - 16.0), f), GROUND - sin(f * PI) * 10.0)
+			await wait(1)
+		a.position.y = GROUND
+	a.set_pose("crit_ready", {"arm": -100, "sword": -90})
+	await _leaf_whirl(a, 22)
+	flash = 0.8
+	a.bear = true
+	a.set_pose("crit_ready")
+	fx.append({"type": "circle", "p": a.position, "col": Color(0.5, 1.0, 0.45), "life": 1.0, "age": 0.0})
+	shake = 3.0
+	_text_pop("RRAWR!", a.position + Vector2(dir * 6 - 14, -60), Color(1.0, 0.85, 0.6))
+	for i in 3:
+		fx.append({"type": "roar", "p": a.position + Vector2(dir * 22, -34), "facing": dir, "life": 1.0, "age": 0.0})
+		await wait(5)
+	await wait(8)
+	var tx := d.position.x - dir * 46.0
+	if (tx - a.position.x) * dir > 0.5:
+		while (tx - a.position.x) * dir > 0.5:
+			a.position.x = move_toward(a.position.x, tx, 6.0)
+			a.set_pose("run")
+			await wait(1)
+	a.set_pose("windup")
+	await wait(8)
+	a.set_pose("slash")
+	_arc(a, -100, 70, 20, Color(1.0, 0.9, 0.8))
+	_light_hit(a, d)
+	d.set_pose("hurt")
+	await wait(7)
+	a.set_pose("lowwind")
+	await wait(4)
+	a.set_pose("slash_up")
+	_arc(a, 80, -90, 20, Color(1.0, 0.9, 0.8))
+	_light_hit(a, d)
+	d.set_pose("hurt", {"lean": -12})
+	await wait(7)
+	a.set_pose("jump")
+	await wait(5)
+	a.set_pose("plunge")
+	impact(a, d, true)
+	shake = 6.0
+	await wait(20)
+	await _leaf_whirl(a, 16)
+	flash = 0.6
+	a.bear = false
+	a.set_pose("ready")
+	await wait(10)
+	_text_pop("...HRM.", a.position + Vector2(dir * 4 - 14, -50), Color(0.8, 1.0, 0.7))
+	await wait(20)
+	await _tween_dim(0.0, 12)
+
+
+## Immortal far critical: "IMMORTALS!" A file of spearmen fills in behind
+## him out of the dust; "LOOSE!" A volley comes over their heads and rains
+## on the foe; then the whole line advances in step and the spears go in together.
+func anim_ten_thousand(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	a.set_pose("ready")
+	_text_pop("IMMORTALS!", a.position + Vector2(dir * 4 - 22, -56), Color(1.0, 0.85, 0.45))
+	var x0 := a.position.x
+	var cl := []
+	for k in 4:
+		var sp := Vector2(clampf(x0 - dir * (14.0 + k * 13.0), -10.0, W + 10.0), GROUND)
+		cl.append({"pos": sp, "pose": _pose_of(a, "ready"), "facing": dir, "a": 0.0})
+	a.clones = cl
+	for i in 14:
+		for k in 4:
+			cl[k]["a"] = clampf((i + 1 - k * 2) / 8.0, 0.0, 1.0) * 0.9
+			if i == k * 2:
+				_dust(cl[k]["pos"])
+		await wait(1)
+	await _tween_dim(0.55, 10)
+	_text_pop("LOOSE!", a.position + Vector2(dir * 4 - 14, -60), Color(1.0, 0.85, 0.45))
+	var arrows := []
+	for n in 14:
+		var from := Vector2(x0 - dir * rng.randf_range(30.0, 70.0), GROUND - rng.randf_range(30.0, 45.0))
+		var to := Vector2(d.position.x + rng.randf_range(-12, 12), GROUND - rng.randf_range(2.0, 30.0))
+		var w := {"type": "arrow", "p": from, "v": Vector2.ZERO, "facing": float(dir), "pal": a.pal, "power": false,
+			"dirv": Vector2(dir, 0), "life": 1.0, "age": 0.0}
+		arrows.append({"fx": w, "from": from, "to": to, "t0": n * 2, "done": false})
+	var hits := 0
+	for fr in 54:
+		for ar in arrows:
+			var f0: int = ar["t0"]
+			if ar["done"] or fr < f0:
+				continue
+			var w2: Dictionary = ar["fx"]
+			if fr == f0:
+				fx.append(w2)
+			var u := clampf((fr - f0) / 22.0, 0.0, 1.0)
+			var A: Vector2 = ar["from"]
+			var B: Vector2 = ar["to"]
+			var pos := A.lerp(B, u) - Vector2(0, sin(u * PI) * 50.0)
+			var nxt := A.lerp(B, minf(1.0, u + 0.05)) - Vector2(0, sin(minf(1.0, u + 0.05) * PI) * 50.0)
+			w2["p"] = pos
+			if nxt.distance_to(pos) > 0.01:
+				w2["dirv"] = (nxt - pos).normalized()
+			if u >= 1.0:
+				ar["done"] = true
+				w2["life"] = 0.0
+				_dust(Vector2(pos.x, GROUND))
+				hits += 1
+				if hits % 4 == 1:
+					_light_hit(a, d)
+					d.set_pose("hurt" if hits % 8 == 1 else "dodge")
+		await wait(1)
+	# the advance
+	_text_pop("ADVANCE!", a.position + Vector2(dir * 4 - 18, -60), Color(1.0, 0.85, 0.45))
+	var tx := d.position.x - dir * (_reach(a, d) - 6.0)
+	var dx := tx - a.position.x
+	var c0 := []
+	for k in 4:
+		c0.append(cl[k]["pos"])
+	var a0 := a.position
+	var steps := maxi(8, int(absf(dx) / 5.0))
+	for i in steps:
+		var f := float(i + 1) / steps
+		var rp := "run" if (i / 3) % 2 == 0 else "run2"
+		a.position = a0 + Vector2(dx * f, 0)
+		a.set_pose(rp)
+		for k in 4:
+			cl[k]["pos"] = (c0[k] as Vector2) + Vector2(dx * f, 0)
+			cl[k]["pose"] = _pose_of(a, rp)
+		if i % 4 == 0:
+			shake = maxf(shake, 1.0)
+		await wait(1)
+	a.set_pose("thrust_wind")
+	for k in 4:
+		cl[k]["pose"] = _pose_of(a, "thrust_wind")
+	await wait(8)
+	a.set_pose("thrust", {"echo": 2})
+	for k in 4:
+		cl[k]["pose"] = _pose_of(a, "thrust", {"echo": 1})
+	impact(a, d, true)
+	shake = 6.0
+	await wait(18)
+	for i in 12:
+		for k in 4:
+			cl[k]["a"] = 0.9 * (1.0 - (i + 1) / 12.0)
+		await wait(1)
+	a.clones = []
+	a.set_pose("ready")
+	await wait(8)
+	await _tween_dim(0.0, 12)
+
+
+## Immortal close critical: the wicker shield slammed into the foe, the spear
+## turned about and the silver pomegranate cracked up under their jaw
+## (CLONK!), then turned back and the point driven home.
+func anim_counterweight(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	a.set_pose("ready", {"bash": 0.0, "lean": 2})
+	await wait(8)
+	a.position.x += dir * 4.0
+	a.set_pose("ready", {"bash": 1.0, "lean": 16})
+	_light_hit(a, d)
+	d.set_pose("hurt", {"lean": -14})
+	shake = 2.0
+	for i in 8:
+		fx.append({"type": "spark", "p": d.position + Vector2(-dir * 6, -22), "v": Vector2(dir * rng.randf_range(20, 70), rng.randf_range(-60, 40)),
+			"col": Color(0.8, 0.66, 0.4), "life": 0.8, "age": 0.0})
+	await wait(12)
+	a.set_pose("lowwind", {"arm": 60, "sword": 120})
+	await wait(6)
+	a.set_pose("slash_up", {"arm": -30, "sword": 165, "lean": 12, "echo": 1})
+	a.glint = 1.0
+	_light_hit(a, d)
+	_text_pop("CLONK!", d.position + Vector2(-14, -54), Color(0.9, 0.95, 1.0))
+	for i in 10:
+		fx.append({"type": "spark", "p": d.position + Vector2(-dir * 4, -30), "v": Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(40, 100),
+			"col": Color(0.95, 0.97, 1.0), "life": 0.8, "age": 0.0})
+	d.set_pose("hurt", {"lean": -30})
+	await _toss_up(d, 8.0, 8)
+	await wait(6)
+	a.set_pose("thrust_wind")
+	await wait(8)
+	a.position.x += dir * 6.0
+	a.set_pose("thrust", {"echo": 2})
+	impact(a, d, true)
+	await wait(22)
+	a.set_pose("ready")
+	await wait(6)
+	await _tween_dim(0.0, 12)
+
+
+## Death knight far critical: "RISE." He grounds the scythe, and skeletal
+## hands claw up out of the earth round the foe and seize them; he glides in
+## and reaps them where they stand, their soul torn loose in pale motes.
+func anim_grasp_of_the_grave(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	a.set_pose("crit_ready")
+	_text_pop("RISE.", a.position + Vector2(dir * 4 - 10, -58), Color(0.6, 1.0, 0.95))
+	await _tween_dim(0.7, 14)
+	a.set_pose("lowwind")
+	shake = 2.0
+	_dust(a.position + Vector2(dir * 10, 0))
+	await wait(6)
+	var hands := []
+	for k in 4:
+		var hb := {"type": "bonehand", "p": Vector2(d.position.x + (k - 1.5) * 7.0, GROUND), "rise": 0.0, "grip": 0.0,
+			"lean": (1.5 - k) * 1.2, "life": 1.0, "age": 0.0}
+		hands.append(hb)
+		fx.append(hb)
+	for i in 12:
+		for k in 4:
+			hands[k]["rise"] = clampf((i + 1 - k) / 8.0, 0.0, 1.0)
+		if i % 3 == 0:
+			_dust(Vector2(d.position.x + rng.randf_range(-12, 12), GROUND))
+		await wait(1)
+	for i in 6:
+		for k in 4:
+			hands[k]["grip"] = (i + 1) / 6.0
+		await wait(1)
+	_light_hit(a, d)
+	d.set_pose("hurt", {"crouch": 4})
+	await wait(10)
+	# the glide in
+	a.trail = true
+	a.set_pose("windup")
+	var tx := d.position.x - dir * (_reach(a, d) - 4.0)
+	while (tx - a.position.x) * dir > 0.5:
+		a.position.x = move_toward(a.position.x, tx, 7.0)
+		await wait(1)
+	a.glint = 1.0
+	await wait(6)
+	a.set_pose("slash", {"echo": 3})
+	_reap_arc(a, -130, 85, 30.0)
+	_streak_fx(d.position + Vector2(0, -22), 46.0)
+	impact(a, d, true)
+	for k in 3:
+		_soul_wisps(d, 8)
+		await wait(4)
+	await wait(10)
+	for i in 8:
+		for k in 4:
+			hands[k]["rise"] = 1.0 - (i + 1) / 8.0
+		await wait(1)
+	for hb in hands:
+		hb["life"] = 0.0
+	a.trail = false
+	a.set_pose("ready")
+	await wait(10)
+	a.stance = "low"
+	await _tween_dim(0.0, 12)
+
+
+## Death knight close critical: the scythe blade hooked behind the foe and
+## a yank ("COME.") hauls them onto a spiked pauldron; then the blade comes
+## back round in a reverse reap.
+func anim_the_harvest(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	a.set_pose("windup")
+	await wait(10)
+	a.set_pose("slash", {"sword": 30, "arm": 10, "echo": 1})
+	_light_hit(a, d)
+	d.set_pose("hurt", {"lean": 22})
+	_text_pop("COME.", a.position + Vector2(dir * 4 - 10, -58), Color(0.6, 1.0, 0.95))
+	await wait(6)
+	var d0 := d.position.x
+	var dt := d.position.x - dir * 8.0
+	for i in 6:
+		d.position.x = lerpf(d0, dt, (i + 1) / 6.0)
+		await wait(1)
+	a.position.x += dir * 4.0
+	a.set_pose("ready", {"lean": 26})
+	_light_hit(a, d)
+	shake = 3.0
+	for i in 8:
+		fx.append({"type": "spark", "p": d.position + Vector2(-dir * 5, -26), "v": Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(30, 80),
+			"col": Color(0.85, 0.85, 0.9), "life": 0.8, "age": 0.0})
+	d.set_pose("hurt", {"lean": -20})
+	await wait(12)
+	a.set_pose("lowwind")
+	await wait(6)
+	a.set_pose("slash_up", {"echo": 3})
+	_reap_arc(a, 85, -120, 28.0)
+	impact(a, d, true)
+	_soul_wisps(d, 10)
+	for i in 8:
+		d.position.x = lerpf(dt, d0, (i + 1) / 8.0)
+		await wait(1)
+	d.position.x = d0
+	await wait(18)
+	a.set_pose("ready")
+	a.stance = "low"
+	await _tween_dim(0.0, 12)
+
+
+## The death knight's SILENCER: the world goes black. "IT IS TIME." A vast
+## spectral scythe swings across the whole field and through the foe; a
+## silent beat, and their soul streams up out of them as they fall.
+func anim_deathknight_silencer(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _tween_dim(0.95, 20)
+	a.glint = 1.0
+	a.set_pose("crit_ready")
+	_text_pop("IT IS TIME.", a.position + Vector2(dir * 4 - 22, -60), Color(0.6, 1.0, 0.95))
+	await wait(30)
+	var gs := {"type": "ghostscythe", "c": d.position + Vector2(-dir * 8.0, -74.0), "ang": deg_to_rad(90.0 - dir * 75.0),
+		"sweep": float(dir), "life": 1.0, "age": 0.0}
+	fx.append(gs)
+	a.set_pose("slash", {"echo": 3})
+	for i in 14:
+		var f := float(i + 1) / 14.0
+		f = f * f * (3.0 - 2.0 * f)
+		gs["ang"] = deg_to_rad(90.0 - dir * 75.0 + dir * 150.0 * f)
+		if i % 2 == 0:
+			var tipp: Vector2 = gs["c"] + Vector2.from_angle(float(gs["ang"])) * 64.0
+			fx.append({"type": "spark", "p": tipp, "v": Vector2(rng.randf_range(-20, 20), rng.randf_range(-20, 20)),
+				"col": Color(0.6, 1.0, 0.95), "life": 1.0, "age": 0.0})
+		await wait(1)
+	_streak_fx(d.position + Vector2(0, -20), 60.0)
+	gs["fade"] = true
+	await wait(30)
+	impact(a, d, true)
+	d.shown_hp = d.hp  # no countdown: the bar simply empties
+	flash = 1.0
+	for k in 6:
+		_soul_wisps(d, 12)
+		await wait(4)
+	await wait(14)
+	a.set_pose("ready")
+	a.stance = "low"
+	await _tween_dim(0.0, 12)
+
+
+## Blacksmith far critical: an anvil set down with a thud, a red-hot
+## horseshoe on it; three ringing blows (CLANG!), then the shoe flung
+## spinning at the foe; and he charges in with the glowing hammer.
+func anim_strike_while_hot(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	var av := {"type": "anvil", "p": a.position + Vector2(dir * 16, 0), "facing": float(dir), "hot": 1.0, "life": 1.0, "age": 0.0}
+	fx.append(av)
+	shake = 2.0
+	_dust(av["p"])
+	_text_pop("WHILE IT'S HOT!", Vector2(clampf(a.position.x - 40.0, 4.0, W - 110.0), a.position.y - 56.0), Color(1.0, 0.7, 0.35))
+	await wait(10)
+	for k in 3:
+		a.set_pose("windup")
+		await wait(6)
+		a.set_pose("slash", {"echo": 1})
+		shake = 1.5
+		for i in 8:
+			fx.append({"type": "spark", "p": av["p"] + Vector2(0, -13), "v": Vector2(rng.randf_range(-90, 90), -rng.randf_range(30, 120)),
+				"col": Color(1.0, 0.7, 0.25), "life": 0.8, "age": 0.0})
+		if k == 0:
+			_text_pop("CLANG!", av["p"] + Vector2(-14, -30), Color(1, 0.95, 0.8))
+		await wait(6)
+	# the shoe, flung
+	av["hot"] = 0.0
+	var hs := {"type": "shoe", "p": av["p"] + Vector2(0, -13), "spin": 0.0, "life": 1.0, "age": 0.0}
+	fx.append(hs)
+	a.set_pose("slash_up", {"echo": 2})
+	var s0: Vector2 = hs["p"]
+	var s1 := d.position + Vector2(0, -22)
+	for i in 12:
+		var f := float(i + 1) / 12.0
+		hs["p"] = s0.lerp(s1, f) - Vector2(0, sin(f * PI) * 14.0)
+		hs["spin"] = f * TAU * 2.0 * dir
+		await wait(1)
+	hs["life"] = 0.0
+	_light_hit(a, d)
+	d.flash = 0.7
+	d.set_pose("hurt", {"lean": -18})
+	for i in 10:
+		fx.append({"type": "spark", "p": s1, "v": Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(30, 90),
+			"col": Color(1.0, 0.6, 0.2), "life": 0.8, "age": 0.0})
+	av["fade"] = true
+	await wait(10)
+	# the charge
+	var tx := d.position.x - dir * _reach(a, d)
+	var k2 := 0
+	while (tx - a.position.x) * dir > 0.5:
+		a.position.x = move_toward(a.position.x, tx, 6.0)
+		a.set_pose("run" if (k2 / 3) % 2 == 0 else "run2", {"hot": true})
+		k2 += 1
+		await wait(1)
+	a.set_pose("windup", {"hot": true})
+	a.glint = 1.0
+	await wait(10)
+	a.set_pose("slash", {"hot": true, "echo": 2, "crouch": 5})
+	impact(a, d, true)
+	shake = 7.0
+	for i in 16:
+		fx.append({"type": "spark", "p": d.position + Vector2(0, -18), "v": Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(40, 130),
+			"col": Color(1.0, 0.65, 0.25), "life": 1.0, "age": 0.0})
+	await wait(24)
+	a.set_pose("ready")
+	await wait(6)
+	await _tween_dim(0.0, 12)
+
+
+## Blacksmith close critical: "HOLD STILL." He works the foe like iron on
+## the anvil: three ringing blows, harder each time, then the hammer raised
+## high and glowing and brought down with everything he has.
+func anim_the_tempering(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	_text_pop("HOLD STILL.", a.position + Vector2(dir * 4 - 20, -56), Color(1.0, 0.7, 0.35))
+	await wait(10)
+	for k in 3:
+		a.set_pose("windup")
+		await wait(8 - k * 2)
+		a.set_pose("slash", {"echo": 1})
+		_light_hit(a, d)
+		d.set_pose("hurt", {"crouch": 3 + k * 3})
+		shake = 2.0 + k
+		for i in 6 + k * 3:
+			fx.append({"type": "spark", "p": d.position + Vector2(-dir * 2, -26 + k * 2), "v": Vector2(rng.randf_range(-90, 90), -rng.randf_range(30, 110)),
+				"col": Color(1.0, 0.7, 0.25), "life": 0.8, "age": 0.0})
+		_text_pop("CLANG!", d.position + Vector2(-14, -50 - k * 9), Color(1, 0.95, 0.8))
+		await wait(6)
+	a.set_pose("crit_ready", {"hot": true})
+	a.glint = 1.0
+	await wait(16)
+	a.set_pose("slash", {"hot": true, "echo": 3, "crouch": 7})
+	impact(a, d, true)
+	shake = 9.0
+	flash = 0.5
+	fx.append({"type": "circle", "p": d.position, "col": Color(1.0, 0.6, 0.25), "life": 1.0, "age": 0.0})
+	_dust(d.position)
+	for i in 20:
+		fx.append({"type": "spark", "p": d.position + Vector2(0, -16), "v": Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(40, 140),
+			"col": Color(1.0, 0.65, 0.25), "life": 1.0, "age": 0.0})
+	await wait(26)
+	a.set_pose("ready")
+	await wait(6)
+	await _tween_dim(0.0, 12)
+
+
+## Farmer far critical: a bale of hay forked up overhead ("HUP!") and
+## hurled; it bursts all over the foe (FWUMP!), and he comes charging in
+## after it, fork first.
+func anim_make_hay(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	var bale := {"type": "hay", "p": a.position + Vector2(dir * 16, -5), "spin": 0.0, "life": 1.0, "age": 0.0}
+	fx.append(bale)
+	a.set_pose("lowwind")
+	await wait(10)
+	_text_pop("HUP!", a.position + Vector2(dir * 4 - 8, -56), Color(1.0, 0.9, 0.5))
+	a.set_pose("slash_up", {"sword": -70, "arm": -70})
+	var b0: Vector2 = bale["p"]
+	var b1 := a.position + Vector2(dir * 6, -42)
+	for i in 10:
+		bale["p"] = b0.lerp(b1, (i + 1) / 10.0)
+		await wait(1)
+	await wait(8)
+	a.set_pose("thrust", {"echo": 2})
+	var b2 := d.position + Vector2(0, -20)
+	for i in 14:
+		var f := float(i + 1) / 14.0
+		bale["p"] = b1.lerp(b2, f) - Vector2(0, sin(f * PI) * 22.0)
+		bale["spin"] = f * TAU * 0.75 * dir
+		await wait(1)
+	bale["life"] = 0.0
+	_light_hit(a, d)
+	d.set_pose("hurt", {"lean": -16})
+	_text_pop("FWUMP!", d.position + Vector2(-16, -52), Color(1.0, 0.9, 0.5))
+	for i in 30:
+		fx.append({"type": "spark", "p": b2 + Vector2(rng.randf_range(-6, 6), rng.randf_range(-4, 4)),
+			"v": Vector2(rng.randf_range(-90, 90), rng.randf_range(-110, 30)), "col": Color(0.95, 0.82, 0.4), "life": 1.0, "age": 0.0})
+	await wait(10)
+	var tx := d.position.x - dir * (_reach(a, d) - 6.0)
+	var k2 := 0
+	while (tx - a.position.x) * dir > 0.5:
+		a.position.x = move_toward(a.position.x, tx, 6.0)
+		a.set_pose("run" if (k2 / 3) % 2 == 0 else "run2")
+		k2 += 1
+		await wait(1)
+	a.set_pose("thrust_wind")
+	await wait(8)
+	a.set_pose("thrust", {"echo": 2})
+	impact(a, d, true)
+	await wait(24)
+	a.set_pose("ready")
+	await wait(6)
+	await _tween_dim(0.0, 12)
+
+
+## Farmer close critical: the fork driven in under the foe, and "HUP!" he
+## heaves them up and over his shoulder like a forkful of hay; they land in
+## a heap behind him (THUD!) and pick themselves up. A foe too big to lift
+## just gets the fork, twice.
+func anim_pitch_over(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	a.set_pose("thrust_wind")
+	await wait(8)
+	a.set_pose("thrust", {"echo": 1})
+	_light_hit(a, d)
+	d.set_pose("hurt")
+	await wait(8)
+	if _hefty(d):
+		_text_pop("...NOPE.", a.position + Vector2(dir * 4 - 14, -56), Color(1.0, 0.9, 0.5))
+		await wait(14)
+		a.set_pose("thrust_wind")
+		await wait(6)
+		a.set_pose("thrust", {"echo": 2})
+		impact(a, d, true)
+		await wait(24)
+	else:
+		_text_pop("HUP!", a.position + Vector2(dir * 4 - 8, -56), Color(1.0, 0.9, 0.5))
+		a.set_pose("slash_up", {"sword": -70, "arm": -70, "lean": -14})
+		var d0 := d.position
+		var dt := Vector2(clampf(a.position.x - dir * 32.0, 16.0, W - 16.0), GROUND)
+		for i in 18:
+			var f := float(i + 1) / 18.0
+			d.position = d0.lerp(dt, f) - Vector2(0, sin(f * PI) * 42.0)
+			d.set_pose("hurt", {"rot": -f * 300.0 * dir})
+			await wait(1)
+		d.position = dt
+		d.set_pose("hurt", {"crouch": 8})
+		impact(a, d, true)
+		shake = 6.0
+		_dust(dt)
+		_text_pop("THUD!", dt + Vector2(-12, -40), Color(1, 0.95, 0.8))
+		a.set_pose("ready")
+		await wait(26)
+		for i in 16:
+			d.position.x = lerpf(dt.x, d0.x, (i + 1) / 16.0)
+			d.set_pose("run" if (i / 3) % 2 == 0 else "run2")
+			await wait(1)
+		d.position = d0
+		d.set_pose("ready")
+		await wait(8)
+	a.set_pose("ready")
+	await _tween_dim(0.0, 12)
+
+
+## Tiger far critical: down low in the grass, it stalks forward a step at a
+## time; the hindquarters wiggle, and then the great pounce through the air,
+## landing on the foe claws first, and a roar over them.
+func anim_stalk_and_pounce(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	a.set_pose("lowwind", {"down": 0.5})
+	await _tween_dim(0.6, 10)
+	var x1 := d.position.x - dir * 90.0
+	var n := 0
+	while (x1 - a.position.x) * dir > 0.5 and n < 40:
+		a.position.x = move_toward(a.position.x, x1, 1.6)
+		a.set_pose("lowwind", {"down": 0.5, "gallop": n % 8 < 4})
+		n += 1
+		await wait(1)
+	for i in 8:
+		a.set_pose("lowwind", {"down": 0.55, "lunge": -2.0 + (i % 2) * 2.0})
+		await wait(2)
+	a.glint = 1.0
+	await wait(6)
+	var p0 := a.position
+	var p1 := Vector2(d.position.x - dir * (_reach(a, d) - 10.0), GROUND)
+	a.trail = true
+	a.set_pose("jump")
+	for i in 14:
+		var f := float(i + 1) / 14.0
+		a.position = p0.lerp(p1, f) - Vector2(0, sin(f * PI) * 34.0)
+		await wait(1)
+	a.position = p1
+	a.set_pose("plunge")
+	_light_hit(a, d)
+	_claw_fx(a, d, true)
+	d.set_pose("hurt", {"crouch": 8})
+	shake = 4.0
+	await wait(7)
+	a.set_pose("slash")
+	_light_hit(a, d)
+	_claw_fx(a, d, false)
+	await wait(7)
+	a.set_pose("slash", {"maw": 1.0, "dip": 1.0})
+	impact(a, d, true)
+	a.trail = false
+	await wait(8)
+	a.set_pose("ready", {"howl": 1.0, "maw": 1.0})
+	_text_pop("RRROAR!", a.position + Vector2(dir * 10 - 14, -58), Color(1.0, 0.75, 0.4))
+	for i in 3:
+		fx.append({"type": "roar", "p": a.position + Vector2(dir * 20, -40), "facing": dir, "life": 1.0, "age": 0.0})
+		await wait(5)
+	await wait(12)
+	a.set_pose("ready")
+	await _tween_dim(0.0, 12)
+
+
+## Tiger close critical: it rears up over the foe with a roar, rakes with
+## one paw and the other and the first again, then drops on them with a bite.
+func anim_raking_claws(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	a.set_pose("crit_ready")
+	_text_pop("RRRAWR!", a.position + Vector2(dir * 10 - 14, -64), Color(1.0, 0.75, 0.4))
+	for i in 3:
+		fx.append({"type": "roar", "p": a.position + Vector2(dir * 22, -46), "facing": dir, "life": 1.0, "age": 0.0})
+		await wait(5)
+	await wait(6)
+	for k in 3:
+		a.set_pose("windup")
+		await wait(4)
+		a.set_pose("slash", {"rise": 0.5, "paw": 1.0})
+		_claw_fx(a, d, k % 2 == 0)
+		_light_hit(a, d)
+		d.set_pose("hurt", {"lean": -8 - k * 4})
+		await wait(6)
+	a.set_pose("slash", {"maw": 1.0, "lunge": 8, "dip": 0.5})
+	impact(a, d, true)
+	shake = 6.0
+	await wait(24)
+	a.set_pose("ready")
+	await _tween_dim(0.0, 12)
+
+
+## An angle for a swing that mirrors with facing: from_deg..to_deg as drawn
+## facing right, reflected facing left.
+func _mirror_ang(dir: int, from_deg: float, to_deg: float, f: float) -> float:
+	var deg := lerpf(from_deg, to_deg, f)
+	return deg_to_rad(deg if dir > 0 else 180.0 - deg)
+
+
+## A puff of brimstone: yellow-grey smoke and a scatter of sparks.
+func _brimstone(p: Vector2) -> void:
+	for i in 6:
+		fx.append({"type": "puff", "p": p + Vector2(rng.randf_range(-6, 6), -rng.randf_range(4, 26)),
+			"v": Vector2(rng.randf_range(-20, 20), -rng.randf_range(4, 20)), "r": rng.randf_range(3.0, 5.0),
+			"col": Color(0.62, 0.55, 0.42), "life": 1.0, "age": 0.0})
+	for i in 6:
+		fx.append({"type": "ember", "p": p + Vector2(rng.randf_range(-6, 6), -rng.randf_range(4, 26)),
+			"v": Vector2(rng.randf_range(-40, 40), -rng.randf_range(10, 50)), "r": 1.6, "col": Color(1.0, 0.5, 0.15), "life": 1.0, "age": 0.0})
+
+
+## Judge far critical: two raps of the gavel ("ORDER!" ... "ORDER!"), then
+## he raises it, and a vast golden gavel swings down out of the sky onto the
+## foe's head.
+func anim_order_in_the_court(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	await _tween_dim(0.6, 10)
+	for k in 2:
+		a.set_pose("windup")
+		await wait(6)
+		a.set_pose("slash", {"echo": 1, "crouch": 3})
+		shake = 1.5 + k
+		_dust(a.position + Vector2(dir * 14, 0))
+		fx.append({"type": "circle", "p": a.position + Vector2(dir * 14, 0), "col": Color(1.0, 0.85, 0.4), "life": 1.0, "age": 0.0})
+		_text_pop("ORDER!", Vector2(clampf(a.position.x - 16.0, 4.0, W - 50.0), a.position.y - 54.0 - k * 9), Color(1.0, 0.88, 0.5))
+		await wait(12)
+	a.set_pose("crit_ready")
+	a.glint = 1.0
+	var g := {"type": "biggavel", "c": d.position + Vector2(-dir * 36.0, -46.0), "ang": _mirror_ang(dir, -100.0, 0.0, 0.0),
+		"life": 0.0, "age": 0.0}
+	fx.append(g)
+	for i in 12:
+		g["life"] = (i + 1) / 12.0
+		await wait(1)
+	await wait(8)
+	a.set_pose("slash", {"echo": 3, "crouch": 5})
+	for i in 8:
+		var f := float(i + 1) / 8.0
+		g["ang"] = _mirror_ang(dir, -100.0, 0.0, f * f)
+		await wait(1)
+	impact(a, d, true)
+	d.set_pose("hurt", {"crouch": 8})
+	shake = 8.0
+	flash = 0.4
+	_dust(d.position)
+	for i in 16:
+		fx.append({"type": "spark", "p": d.position + Vector2(0, -36), "v": Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(40, 120),
+			"col": Color(1.0, 0.85, 0.4), "life": 1.0, "age": 0.0})
+	await wait(16)
+	g["fade"] = true
+	await wait(12)
+	a.set_pose("ready")
+	await wait(6)
+	await _tween_dim(0.0, 12)
+
+
+## Judge close critical: "THE COURT FINDS..." The scales of justice appear
+## over the foe and waver, then one pan drops like a stone: "GUILTY." And
+## the gavel comes down.
+func anim_the_verdict(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	_text_pop("THE COURT FINDS...", Vector2(clampf(a.position.x - 50.0, 4.0, W - 130.0), a.position.y - 58.0), Color(1.0, 0.88, 0.5))
+	var sc := {"type": "scales", "p": d.position + Vector2(dir * 4.0, -80.0), "tilt": 0.0, "life": 0.0, "age": 0.0}
+	fx.append(sc)
+	for i in 10:
+		sc["life"] = (i + 1) / 10.0
+		await wait(1)
+	for i in 24:
+		sc["tilt"] = sin(i * 0.5) * 0.35 * (1.0 - i / 24.0)
+		await wait(1)
+	for i in 4:
+		sc["tilt"] = 0.6 * dir * (i + 1) / 4.0
+		await wait(1)
+	shake = 2.0
+	_text_pop("GUILTY.", Vector2(clampf(d.position.x - 14.0, 4.0, W - 50.0), d.position.y - 94.0), Color(1.0, 0.5, 0.4))
+	await wait(14)
+	a.set_pose("windup")
+	a.glint = 1.0
+	await wait(12)
+	a.set_pose("slash", {"echo": 3, "crouch": 7})
+	impact(a, d, true)
+	shake = 8.0
+	flash = 0.4
+	sc["fade"] = true
+	fx.append({"type": "circle", "p": d.position, "col": Color(1.0, 0.85, 0.4), "life": 1.0, "age": 0.0})
+	_dust(d.position)
+	for i in 14:
+		fx.append({"type": "spark", "p": d.position + Vector2(0, -20), "v": Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(40, 120),
+			"col": Color(1.0, 0.85, 0.4), "life": 1.0, "age": 0.0})
+	await wait(24)
+	a.set_pose("ready")
+	await wait(6)
+	await _tween_dim(0.0, 12)
+
+
+## Slime far critical: it squashes down and boings in on two little hops,
+## then one enormous leap that comes down on top of the foe (SPLAT!), and
+## it bounces back off.
+func anim_big_bounce(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	a.set_pose("lowwind")
+	await wait(10)
+	var x0 := a.position.x
+	var xt := d.position.x - dir * (_reach(a, d) + 16.0)
+	for k in 2:
+		var p0 := a.position
+		var p1 := Vector2(lerpf(x0, xt, (k + 1) / 2.0), GROUND)
+		a.set_pose("jump", {"rise": 0.6, "maw": 0.2, "paw": 0.0})
+		for i in 10:
+			var f := float(i + 1) / 10.0
+			a.position = p0.lerp(p1, f) - Vector2(0, sin(f * PI) * 16.0)
+			await wait(1)
+		a.position = p1
+		a.set_pose("lowwind")
+		_dust(p1)
+		await wait(5)
+	a.glint = 1.0
+	await wait(8)
+	var p2 := a.position
+	var p3 := Vector2(d.position.x - dir * 2.0, GROUND)
+	a.trail = true
+	a.set_pose("jump", {"rise": 1.0, "maw": 1.0, "paw": 0.0})
+	for i in 16:
+		var f := float(i + 1) / 16.0
+		a.position = p2.lerp(p3, f) - Vector2(0, sin(f * PI) * 48.0)
+		await wait(1)
+	a.position = p3
+	a.set_pose("plunge", {"dip": 1.0, "lunge": 0, "maw": 0.4})
+	impact(a, d, true)
+	d.set_pose("hurt", {"crouch": 10})
+	shake = 7.0
+	_text_pop("SPLAT!", Vector2(clampf(d.position.x - 14.0, 4.0, W - 50.0), d.position.y - 50.0), Color(0.6, 1.0, 0.6))
+	for i in 24:
+		fx.append({"type": "spark", "p": d.position + Vector2(rng.randf_range(-8, 8), -6), "v": Vector2(rng.randf_range(-110, 110), -rng.randf_range(20, 130)),
+			"col": Color(0.45, 0.95, 0.5), "life": 1.0, "age": 0.0})
+	await wait(18)
+	var p4 := Vector2(d.position.x - dir * _reach(a, d), GROUND)
+	a.set_pose("jump", {"rise": 0.6, "paw": 0.0})
+	for i in 12:
+		var f := float(i + 1) / 12.0
+		a.position = p3.lerp(p4, f) - Vector2(0, sin(f * PI) * 20.0)
+		await wait(1)
+	a.position = p4
+	a.set_pose("lowwind")
+	_dust(p4)
+	a.trail = false
+	await wait(6)
+	a.set_pose("ready")
+	await wait(10)
+	await _tween_dim(0.0, 12)
+
+
+## Slime close critical: "GLORP!" It rears up, surges forward and closes
+## right over the foe; they churn about inside it, then it spits them out.
+func anim_engulf(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	a.set_pose("crit_ready")
+	_text_pop("GLORP!", a.position + Vector2(dir * 4 - 12, -50), Color(0.6, 1.0, 0.6))
+	await wait(14)
+	var x0 := a.position.x
+	var x1 := d.position.x - dir * 10.0
+	a.set_pose("slash", {"lunge": 10, "rise": 0.8, "maw": 1.0, "paw": 0.0})
+	var g := {"type": "goo", "p": d.position, "r": 0.0, "life": 1.0, "age": 0.0}
+	fx.append(g)
+	for i in 10:
+		g["r"] = (i + 1) / 10.0
+		a.position.x = lerpf(x0, x1, (i + 1) / 10.0)
+		await wait(1)
+	_light_hit(a, d)
+	for k in 3:
+		d.set_pose("hurt", {"lean": -14 + (k % 2) * 28, "crouch": 2 + k * 2})
+		d.flash = 0.5
+		for i in 5:
+			fx.append({"type": "spark", "p": d.position + Vector2(rng.randf_range(-10, 10), -rng.randf_range(4, 36)), "v": Vector2(rng.randf_range(-10, 10), -rng.randf_range(20, 50)),
+				"col": Color(0.7, 1.0, 0.75), "life": 0.8, "age": 0.0})
+		await wait(10)
+	impact(a, d, true)
+	shake = 5.0
+	g["fade"] = true
+	_text_pop("PTOO!", a.position + Vector2(dir * 4 - 10, -50), Color(0.6, 1.0, 0.6))
+	d.set_pose("hurt", {"lean": -24})
+	for i in 18:
+		fx.append({"type": "spark", "p": d.position + Vector2(0, -20), "v": Vector2(dir * rng.randf_range(30, 120), -rng.randf_range(0, 100)),
+			"col": Color(0.45, 0.95, 0.5), "life": 1.0, "age": 0.0})
+	a.set_pose("ready")
+	for i in 8:
+		a.position.x = lerpf(x1, x0, (i + 1) / 8.0)
+		await wait(1)
+	await wait(18)
+	await _tween_dim(0.0, 12)
+
+
+## Demon far critical: the great wings beat and he rises clean out of
+## sight; a beat in the dark, then he falls on the foe out of the sky in a
+## streak of hellfire, and the ground bursts into flame round them.
+func anim_infernal_dive(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	a.set_pose("crit_ready", {"fly": true})
+	await wait(10)
+	var p0 := a.position
+	_dust(p0)
+	for i in 16:
+		var f := float(i + 1) / 16.0
+		a.position = p0 + Vector2(-dir * 10.0 * f, -f * f * 120.0)
+		a.set_pose("jump", {"fly": true})
+		await wait(1)
+	await _tween_dim(0.7, 12)
+	await wait(10)
+	var top := Vector2(d.position.x - dir * 70.0, GROUND - 110.0)
+	var land := Vector2(d.position.x - dir * (_reach(a, d) - 4.0), GROUND)
+	a.position = top
+	a.trail = true
+	a.glint = 1.0
+	a.set_pose("plunge", {"fly": true, "echo": 2})
+	for i in 10:
+		var f := float(i + 1) / 10.0
+		a.position = top.lerp(land, f * f)
+		fx.append({"type": "ember", "p": a.position + Vector2(rng.randf_range(-4, 4), -20 + rng.randf_range(-6, 6)),
+			"v": Vector2(rng.randf_range(-20, 20), -rng.randf_range(10, 40)), "r": 2.5, "col": Color(1.0, 0.35, 0.15), "life": 1.0, "age": 0.0})
+		await wait(1)
+	a.position = land
+	a.set_pose("slash", {"echo": 3, "crouch": 6, "fly": true})
+	_streak_fx(d.position + Vector2(0, -22), 50.0)
+	impact(a, d, true)
+	shake = 8.0
+	flash = 0.4
+	fx.append({"type": "circle", "p": d.position, "col": Color(1.0, 0.3, 0.15), "life": 1.0, "age": 0.0})
+	for i in 24:
+		fx.append({"type": "ember", "p": d.position + Vector2(rng.randf_range(-16, 16), -rng.randf_range(0, 6)),
+			"v": Vector2(rng.randf_range(-30, 30), -rng.randf_range(30, 90)), "r": rng.randf_range(1.5, 3.0), "col": Color(1.0, 0.35, 0.15), "life": 1.0, "age": 0.0})
+	await wait(26)
+	a.trail = false
+	a.set_pose("ready")
+	await wait(8)
+	await _tween_dim(0.0, 12)
+
+
+## Demon close critical: "BURN." Black fire runs up the blade; two cuts
+## that leave burning trails, then the last stroke lets the fire loose
+## all over the foe.
+func anim_hellfire_edge(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	a.set_pose("crit_ready", {"fly": true})
+	_text_pop("BURN.", a.position + Vector2(dir * 4 - 10, -60), Color(1.0, 0.4, 0.25))
+	for i in 14:
+		fx.append({"type": "ember", "p": a.position + Vector2(dir * rng.randf_range(0, 16), -rng.randf_range(20, 44)),
+			"v": Vector2(rng.randf_range(-10, 10), -rng.randf_range(20, 50)), "r": 1.8, "col": Color(1.0, 0.3, 0.12), "life": 1.0, "age": 0.0})
+		await wait(1)
+	for k in 2:
+		a.set_pose("windup" if k == 0 else "lowwind")
+		await wait(5)
+		a.set_pose("slash" if k == 0 else "slash_up", {"echo": 2})
+		if k == 0:
+			_arc(a, -110, 80, 26.0, Color(1.0, 0.35, 0.15))
+		else:
+			_arc(a, 80, -110, 26.0, Color(1.0, 0.35, 0.15))
+		_light_hit(a, d)
+		d.set_pose("hurt", {"lean": -10 - k * 6})
+		for i in 6:
+			fx.append({"type": "ember", "p": d.position + Vector2(rng.randf_range(-6, 6), -rng.randf_range(10, 34)),
+				"v": Vector2(rng.randf_range(-30, 30), -rng.randf_range(10, 50)), "r": 2.0, "col": Color(1.0, 0.35, 0.15), "life": 1.0, "age": 0.0})
+		await wait(7)
+	a.set_pose("windup", {"fly": true})
+	a.glint = 1.0
+	await wait(10)
+	a.set_pose("slash", {"echo": 3, "crouch": 5})
+	_arc(a, -130, 90, 30.0, Color(1.0, 0.3, 0.1))
+	impact(a, d, true)
+	shake = 7.0
+	fx.append({"type": "circle", "p": d.position, "col": Color(1.0, 0.3, 0.15), "life": 1.0, "age": 0.0})
+	for i in 6:
+		fx.append({"type": "puff", "p": d.position + Vector2(rng.randf_range(-8, 8), -rng.randf_range(8, 30)),
+			"v": Vector2(rng.randf_range(-20, 20), -rng.randf_range(10, 30)), "r": rng.randf_range(3.0, 5.0), "col": Color(0.35, 0.1, 0.1), "life": 1.0, "age": 0.0})
+	for i in 20:
+		fx.append({"type": "ember", "p": d.position + Vector2(rng.randf_range(-8, 8), -rng.randf_range(6, 34)),
+			"v": Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(30, 90), "r": rng.randf_range(1.5, 3.0), "col": Color(1.0, 0.35, 0.15), "life": 1.0, "age": 0.0})
+	await wait(26)
+	a.set_pose("ready")
+	await wait(6)
+	await _tween_dim(0.0, 12)
+
+
+## Imp far critical: "HEE HEE!" Gone in a puff of brimstone; it pops up
+## behind the foe for a jab in the back, vanishes again, drops on them
+## spear-first from above, and pops back home.
+func anim_now_you_see_me(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	var home := a.position
+	await _crit_charge(a)
+	_text_pop("HEE HEE!", Vector2(clampf(a.position.x - 16.0, 4.0, W - 50.0), a.position.y - 48.0), Color(1.0, 0.6, 0.3))
+	await wait(14)
+	_brimstone(a.position)
+	a.alpha = 0.0
+	await wait(14)
+	a.position = Vector2(clampf(d.position.x + dir * 26.0, 14.0, W - 14.0), GROUND)
+	a.facing = -dir
+	_brimstone(a.position)
+	a.alpha = 1.0
+	a.set_pose("thrust_wind")
+	await wait(8)
+	a.set_pose("thrust", {"echo": 1})
+	_light_hit(a, d)
+	d.set_pose("hurt", {"lean": 16})
+	await wait(12)
+	_brimstone(a.position)
+	a.alpha = 0.0
+	await wait(10)
+	var top := d.position + Vector2(-dir * 6.0, -60.0)
+	a.position = top
+	a.facing = dir
+	_brimstone(top)
+	a.alpha = 1.0
+	a.set_pose("crit_ready")
+	a.glint = 1.0
+	await wait(10)
+	a.trail = true
+	a.set_pose("thrust", {"echo": 2})
+	var land := Vector2(d.position.x - dir * 16.0, GROUND)
+	for i in 6:
+		a.position = top.lerp(land, (i + 1) / 6.0)
+		await wait(1)
+	a.position = land
+	impact(a, d, true)
+	d.set_pose("hurt", {"crouch": 8})
+	shake = 5.0
+	await wait(18)
+	a.trail = false
+	_brimstone(a.position)
+	a.alpha = 0.0
+	await wait(10)
+	a.position = home
+	_brimstone(home)
+	a.alpha = 1.0
+	a.set_pose("ready")
+	await wait(10)
+	await _tween_dim(0.0, 12)
+
+
+## Imp close critical: "NYAH NYAH!" It buzzes round and round the foe,
+## jabbing from the front, from behind, from above, then darts back in
+## front for the hardest jab of all.
+func anim_pester(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	_text_pop("NYAH NYAH!", Vector2(clampf(a.position.x - 24.0, 4.0, W - 70.0), a.position.y - 48.0), Color(1.0, 0.6, 0.3))
+	await wait(10)
+	var spots := [Vector2(-dir * 20.0, -30.0), Vector2(dir * 22.0, -10.0), Vector2(-dir * 4.0, -50.0), Vector2(-dir * 22.0, -6.0)]
+	a.trail = true
+	for k in spots.size():
+		var from := a.position
+		var to: Vector2 = d.position + spots[k]
+		to.x = clampf(to.x, 12.0, W - 12.0)
+		a.set_pose("jump")
+		for i in 6:
+			var f := float(i + 1) / 6.0
+			a.position = from.lerp(to, f) - Vector2(0, sin(f * PI) * 6.0)
+			await wait(1)
+		a.facing = 1 if d.position.x > a.position.x else -1
+		a.set_pose("thrust", {"echo": 1})
+		_light_hit(a, d)
+		d.set_pose("hurt", {"lean": -8 if k % 2 == 0 else 8})
+		await wait(6)
+	var from2 := a.position
+	var fin := Vector2(d.position.x - dir * _reach(a, d), GROUND)
+	a.set_pose("jump")
+	for i in 6:
+		a.position = from2.lerp(fin, (i + 1) / 6.0)
+		await wait(1)
+	a.position = fin
+	a.facing = dir
+	a.set_pose("thrust_wind")
+	a.glint = 1.0
+	await wait(8)
+	a.set_pose("thrust", {"echo": 3})
+	impact(a, d, true)
+	await wait(20)
+	a.trail = false
+	a.set_pose("ready")
+	await wait(6)
+	await _tween_dim(0.0, 12)
+
+
+## A burst of party confetti, mostly toward dir (0: all round).
+func _party_pop(p: Vector2, dir: int, n: int) -> void:
+	var cols := [Color("#ff4a4a"), Color("#ffd23a"), Color("#3ac8ff"), Color("#6ae06a"), Color("#ff7ae0"), Color("#ffffff")]
+	for i in n:
+		var v := Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(40, 120) + Vector2(dir * 60.0, -50.0)
+		fx.append({"type": "confetti", "p": p, "v": v, "col": cols[i % cols.size()], "spin": rng.randf_range(6, 14), "life": 1.0, "age": 0.0})
+
+
+## A splash of goo: droplets that fly out and drip down.
+func _goo_splat(p: Vector2, big: bool) -> void:
+	for i in (18 if big else 9):
+		fx.append({"type": "droplet", "p": p + Vector2(rng.randf_range(-3, 3), rng.randf_range(-3, 3)),
+			"v": Vector2(rng.randf_range(-90, 90), -rng.randf_range(20, 110)), "col": Color(0.35, 0.85, 0.95).lerp(Color(0.7, 1.0, 1.0), rng.randf()),
+			"life": 1.0, "age": 0.0})
+	fx.append({"type": "circle", "p": p + Vector2(0, 16), "col": Color(0.4, 0.9, 0.95), "life": 1.0, "age": 0.0})
+
+
+## Ooze: the slime girl lobs blobs of goo in high arcs that splat on the
+## target.
+func _spell_ooze(a: Fighter, p: Vector2, big: bool) -> void:
+	var from := a.position + Vector2(a.facing * 10, -34)
+	var to := p + Vector2(0, -16)
+	var n := 3 if big else 1
+	for i in n:
+		var c := to + Vector2(rng.randf_range(-4, 4), rng.randf_range(-4, 4))
+		fx.append({"type": "orb", "a": from, "b": (from + c) * 0.5 + Vector2(0, -50.0 - i * 10.0), "c": c, "dur": 0.35, "big": big,
+			"col": Color(0.4, 0.9, 0.95), "life": 1.0, "age": 0.0})
+		await wait(5)
+	await wait(18)
+	_goo_splat(to, big)
+
+
+## Clown's shot: the blunderbuss comes up, BLAM, and a puff of confetti.
+func _clown_shot(a: Fighter, d: Fighter, outcome: String) -> void:
+	a.set_pose("aim")
+	await wait(10)
+	if outcome == "miss":
+		_dodge(d, _away(a, d))
+	_bang(a, d, false, outcome != "miss")
+	_text_pop("BLAM!", a.position + Vector2(a.facing * 6 - 10, -44), Color(1.0, 0.85, 0.3))
+	_party_pop(a.position + Vector2(a.facing * 18, -20), a.facing, 8)
+	if outcome != "miss":
+		impact(a, d, false)
+	a.position.x -= a.facing * 2.0
+	await wait(14)
+	a.position.x += a.facing * 2.0
+	a.set_pose("ready")
+	a.stance = "neutral"
+	await wait(4)
+
+
+## Succubus far critical: "COME HERE..." She blows a kiss; a heart floats over
+## and the charmed foe drifts toward her in a daze, little hearts circling
+## their head; then the whip, three times, and the heart breaks.
+func anim_fatal_attraction(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	a.set_pose("crit_ready")
+	_text_pop("COME HERE...", Vector2(clampf(a.position.x - 30.0, 4.0, W - 80.0), a.position.y - 58.0), Color(1.0, 0.55, 0.8))
+	await wait(12)
+	var h := {"type": "heart", "p": a.position + Vector2(dir * 8, -32), "s": 3.2, "col": Color(1.0, 0.35, 0.65), "life": 1.0, "age": 0.0}
+	fx.append(h)
+	var h0: Vector2 = h["p"]
+	var h1 := d.position + Vector2(0, -30)
+	for i in 26:
+		var f := float(i + 1) / 26.0
+		h["p"] = h0.lerp(h1, f) + Vector2(0, -sin(f * PI) * 16.0 + sin(f * TAU * 2.0) * 3.0)
+		await wait(1)
+	d.flash = 0.6
+	fx.append({"type": "circle", "p": d.position, "col": Color(1.0, 0.45, 0.75), "life": 1.0, "age": 0.0})
+	h["fade"] = true
+	var orbit := []
+	for k in 3:
+		var oh := {"type": "heart", "p": d.position, "s": 1.5, "col": Color(1.0, 0.5, 0.75), "life": 1.0, "age": 0.0}
+		fx.append(oh)
+		orbit.append(oh)
+	var x0 := d.position.x
+	var x1 := x0
+	if absf(x0 - a.position.x) > 44.0:
+		x1 = a.position.x + dir * 44.0
+	var fr := 0
+	for i in 30:
+		fr += 1
+		d.position.x = lerpf(x0, x1, float(i + 1) / 30.0)
+		d.set_pose("idle", {"lean": sin(i * 0.35) * 8.0})
+		for k in 3:
+			var ang := fr * 0.25 + k * TAU / 3.0
+			orbit[k]["p"] = d.position + Vector2(cos(ang) * 9.0, -50.0 + sin(ang) * 3.0)
+		await wait(1)
+	for k in 3:
+		a.set_pose("windup" if k % 2 == 0 else "lowwind")
+		for j in 4:
+			fr += 1
+			for m in 3:
+				orbit[m]["p"] = d.position + Vector2(cos(fr * 0.25 + m * TAU / 3.0) * 9.0, -50.0 + sin(fr * 0.25 + m * TAU / 3.0) * 3.0)
+			await wait(1)
+		a.set_pose("slash" if k % 2 == 0 else "slash_up", {"echo": 1})
+		_light_hit(a, d)
+		d.set_pose("hurt", {"lean": -8 - k * 4})
+		for i in 4:
+			fx.append({"type": "ember", "p": d.position + Vector2(rng.randf_range(-6, 6), -rng.randf_range(10, 34)),
+				"v": Vector2(rng.randf_range(-30, 30), -rng.randf_range(10, 50)), "r": 2.0, "col": Color(1.0, 0.3, 0.6), "life": 1.0, "age": 0.0})
+		for j in 6:
+			fr += 1
+			for m in 3:
+				orbit[m]["p"] = d.position + Vector2(cos(fr * 0.25 + m * TAU / 3.0) * 9.0, -50.0 + sin(fr * 0.25 + m * TAU / 3.0) * 3.0)
+			await wait(1)
+	for oh in orbit:
+		oh["fade"] = true
+	var bh := {"type": "heart", "p": d.position + Vector2(0, -56), "s": 3.6, "col": Color(1.0, 0.3, 0.6), "life": 1.0, "age": 0.0}
+	fx.append(bh)
+	a.set_pose("crit_ready", {"lash": 0.7, "wang": -95.0})
+	a.glint = 1.0
+	await wait(10)
+	a.set_pose("windup")
+	await wait(5)
+	for i in 3:
+		a.set_pose("slash", {"lash": 0.45 + 0.18 * i, "echo": 2})
+		await wait(1)
+	a.set_pose("slash", {"lash": 1.0, "crack": true, "echo": 3})
+	_text_pop("HEARTBREAKER!", Vector2(clampf(d.position.x - 36.0, 4.0, W - 96.0), d.position.y - 78.0), Color(1.0, 0.45, 0.7))
+	impact(a, d, true)
+	shake = 6.0
+	flash = 0.3
+	for i in 18:
+		fx.append({"type": "ember", "p": d.position + Vector2(rng.randf_range(-8, 8), -rng.randf_range(6, 36)),
+			"v": Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(30, 90), "r": rng.randf_range(1.5, 3.0), "col": Color(1.0, 0.3, 0.55), "life": 1.0, "age": 0.0})
+	for i in 14:
+		bh["split"] = (i + 1) / 14.0
+		if i < 10:
+			d.position.x = lerpf(x1, x0, 1.0 - pow(1.0 - (i + 1) / 10.0, 2.0))
+		await wait(1)
+	d.position.x = x0
+	bh["fade"] = true
+	a.set_pose("slash", {"lash": 0.85})
+	await wait(14)
+	a.set_pose("ready")
+	await wait(6)
+	await _tween_dim(0.0, 12)
+
+
+## Succubus close critical: "HOW DARE YOU." Her wings beat and she rises
+## over the foe, lashing down at them three times in pink hellfire, then
+## swoops down for the last crack of the whip.
+func anim_hell_hath_no_fury(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	var home := a.position
+	await _crit_charge(a)
+	a.set_pose("crit_ready", {"fly": true})
+	_text_pop("HOW DARE YOU.", Vector2(clampf(a.position.x - 34.0, 4.0, W - 90.0), a.position.y - 58.0), Color(1.0, 0.4, 0.6))
+	await wait(14)
+	var top := Vector2(lerpf(home.x, d.position.x, 0.35), GROUND - 44.0)
+	_dust(home)
+	for i in 14:
+		var f := float(i + 1) / 14.0
+		a.position = home.lerp(top, f * (2.0 - f))
+		a.set_pose("jump", {"fly": true})
+		await wait(1)
+	for k in 3:
+		a.set_pose("windup", {"fly": true})
+		await wait(5)
+		a.set_pose("plunge", {"fly": true, "echo": 2, "wang": 38.0 + k * 6.0, "wlen": 46.0})
+		_light_hit(a, d)
+		d.set_pose("hurt", {"crouch": 3 + k * 2})
+		for i in 6:
+			fx.append({"type": "ember", "p": d.position + Vector2(rng.randf_range(-8, 8), -rng.randf_range(8, 36)),
+				"v": Vector2(rng.randf_range(-30, 30), -rng.randf_range(10, 60)), "r": 2.2, "col": Color(1.0, 0.3, 0.55), "life": 1.0, "age": 0.0})
+		await wait(7)
+	a.set_pose("crit_ready", {"fly": true, "lash": 0.7, "wang": -95.0})
+	a.glint = 1.0
+	await wait(10)
+	var land := Vector2(d.position.x - dir * minf(_reach(a, d), 40.0), GROUND)
+	a.trail = true
+	for i in 7:
+		var f := float(i + 1) / 7.0
+		a.position = top.lerp(land, f * f)
+		a.set_pose("windup", {"fly": true})
+		await wait(1)
+	a.position = land
+	a.set_pose("slash", {"lash": 1.0, "crack": true, "echo": 3, "fly": true})
+	impact(a, d, true)
+	shake = 7.0
+	flash = 0.4
+	fx.append({"type": "circle", "p": d.position, "col": Color(1.0, 0.3, 0.6), "life": 1.0, "age": 0.0})
+	for i in 20:
+		fx.append({"type": "ember", "p": d.position + Vector2(rng.randf_range(-12, 12), -rng.randf_range(0, 30)),
+			"v": Vector2(rng.randf_range(-40, 40), -rng.randf_range(30, 90)), "r": rng.randf_range(1.5, 3.0), "col": Color(1.0, 0.3, 0.55), "life": 1.0, "age": 0.0})
+	await wait(22)
+	a.trail = false
+	a.set_pose("ready")
+	await wait(6)
+	await _tween_dim(0.0, 12)
+
+
+## Banshee far critical: she rises, hair streaming, and keens: rings of
+## sound roll out across the field one after another while the foe
+## shudders, until the last of them bursts right over them.
+func anim_the_keening(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	var home := a.position
+	a.set_pose("cast_up", {"wail": true})
+	a.glint = 1.0
+	await _tween_dim(0.7, 10)
+	for i in 12:
+		a.position = home + Vector2(0, -12.0 * (i + 1) / 12.0)
+		await wait(1)
+	_text_pop("AAAAAAHHHH...", Vector2(clampf(a.position.x - 40.0, 4.0, W - 110.0), a.position.y - 72.0), Color(0.75, 1.0, 0.95))
+	var mouth := a.position + Vector2(dir * 8, -36)
+	for i in 40:
+		if i % 4 == 0:
+			_sound_ring(mouth, dir, 70.0, Color(0.7, 1.0, 0.92))
+		if i > 10 and i % 6 == 0:
+			d.set_pose("hurt", {"lean": -6 - (i % 12)})
+			d.flash = 0.4
+		shake = maxf(shake, 1.0)
+		await wait(1)
+	_sound_ring(d.position + Vector2(0, -24), 0, 90.0, Color(0.85, 1.0, 0.95))
+	_sound_ring(d.position + Vector2(0, -24), 0, 60.0, Color(0.6, 0.95, 0.9))
+	impact(a, d, true)
+	flash = 0.5
+	shake = 6.0
+	for i in 16:
+		fx.append({"type": "spark", "p": d.position + Vector2(0, -24), "v": Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(40, 120),
+			"col": Color(0.75, 1.0, 0.95), "life": 1.0, "age": 0.0})
+	await wait(24)
+	a.set_pose("ready")
+	var up := a.position
+	for i in 10:
+		a.position = up.lerp(home, (i + 1) / 10.0)
+		await wait(1)
+	a.position = home
+	await wait(6)
+	await _tween_dim(0.0, 12)
+
+
+## Banshee close critical: "...SO COLD..." She streams straight through the
+## foe, leaving them rimed with frost; turns, face to face, and shrieks;
+## then drifts back through them home.
+func anim_grave_chill(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	var home := a.position
+	a.set_pose("cast")
+	_text_pop("...SO COLD...", Vector2(clampf(a.position.x - 30.0, 4.0, W - 80.0), a.position.y - 64.0), Color(0.7, 0.95, 1.0))
+	await wait(16)
+	var far := Vector2(clampf(d.position.x + dir * 30.0, 12.0, W - 12.0), GROUND)
+	a.trail = true
+	a.alpha = 0.55
+	for i in 12:
+		a.position = home.lerp(far, (i + 1) / 12.0)
+		fx.append({"type": "puff", "p": a.position + Vector2(rng.randf_range(-4, 4), -rng.randf_range(8, 30)), "v": Vector2(-dir * 10, -6),
+			"r": rng.randf_range(2.5, 4.0), "col": Color(0.75, 0.92, 1.0), "life": 1.0, "age": 0.0})
+		if i == 6:
+			d.flash = 0.8
+			_light_hit(a, d)
+			d.set_pose("hurt", {"crouch": 4})
+		await wait(1)
+	a.alpha = 1.0
+	a.trail = false
+	for i in 14:
+		if i % 2 == 0:
+			fx.append({"type": "spark", "p": d.position + Vector2(rng.randf_range(-8, 8), -rng.randf_range(4, 36)), "v": Vector2(rng.randf_range(-8, 8), -rng.randf_range(4, 16)),
+				"col": Color(0.8, 0.96, 1.0), "life": 1.0, "age": 0.0})
+		await wait(1)
+	a.facing = -dir
+	a.set_pose("cast_up", {"wail": true})
+	a.glint = 1.0
+	await wait(8)
+	_text_pop("SHRIEEEK!", Vector2(clampf(a.position.x - 30.0, 4.0, W - 80.0), a.position.y - 66.0), Color(0.75, 1.0, 0.95))
+	for k in 3:
+		_sound_ring(a.position + Vector2(-dir * 8, -36), -dir, 80.0, Color(0.7, 1.0, 0.92))
+		await wait(3)
+	impact(a, d, true)
+	shake = 7.0
+	flash = 0.4
+	await wait(20)
+	a.set_pose("ready")
+	a.alpha = 0.55
+	for i in 12:
+		a.position = far.lerp(home, (i + 1) / 12.0)
+		await wait(1)
+	a.alpha = 1.0
+	a.position = home
+	a.facing = dir
+	await wait(6)
+	await _tween_dim(0.0, 12)
+
+
+## Acrobat far critical: "HUP!" A sprint in with the pole lowered, then she
+## vaults: a high somersault right over the gap that comes down pole-first
+## on the foe. "TA-DA!"
+func anim_pole_vault(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	_text_pop("HUP!", a.position + Vector2(dir * 4 - 8, -50), Color(1.0, 0.7, 0.85))
+	var x0 := a.position.x
+	var xp := d.position.x - dir * 64.0
+	if dir * (xp - x0) < 0.0:
+		xp = x0
+	for i in 14:
+		a.position.x = lerpf(x0, xp, float(i + 1) / 14.0)
+		a.set_pose("run" if (i / 3) % 2 == 0 else "run2")
+		if i % 4 == 0:
+			_dust(a.position)
+		await wait(1)
+	a.set_pose("thrust", {"echo": 1})
+	_dust(a.position + Vector2(dir * 14, 0))
+	await wait(4)
+	var p0 := a.position
+	var land := Vector2(d.position.x - dir * 20.0, GROUND)
+	a.trail = true
+	for i in 22:
+		var f := float(i + 1) / 22.0
+		a.position = p0.lerp(land, f) - Vector2(0, sin(f * PI) * 64.0)
+		if f < 0.75:
+			a.set_pose("jump", {"rot": 360.0 * f / 0.75, "echo": 1})
+		else:
+			a.set_pose("windup")
+		await wait(1)
+	a.position = land
+	a.set_pose("slash", {"echo": 3, "crouch": 6})
+	_arc(a, -120, 75, 28, Color(1.0, 0.7, 0.85))
+	impact(a, d, true)
+	shake = 7.0
+	_dust(d.position)
+	fx.append({"type": "circle", "p": d.position, "col": Color(1.0, 0.6, 0.8), "life": 1.0, "age": 0.0})
+	await wait(14)
+	a.trail = false
+	a.set_pose("crit_ready")
+	_text_pop("TA-DA!", a.position + Vector2(dir * 4 - 12, -54), Color(1.0, 0.85, 0.4))
+	await wait(18)
+	a.set_pose("ready")
+	await wait(6)
+	await _tween_dim(0.0, 12)
+
+
+## Acrobat close critical: "ALLEZ-OOP!" Two cartwheels in, the pole cracking
+## down at the end of each; it whirls; then she springs straight up off it
+## into a somersault and comes down with everything she has.
+func anim_cartwheel_crash(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	_text_pop("ALLEZ-OOP!", Vector2(clampf(a.position.x - 24.0, 4.0, W - 70.0), a.position.y - 54.0), Color(1.0, 0.7, 0.85))
+	await wait(8)
+	for k in 2:
+		var xs := a.position.x
+		var xe := xs + dir * 10.0
+		if dir * (d.position.x - xe) < 16.0:
+			xe = d.position.x - dir * 16.0
+		if dir * (xe - xs) < 0.0:
+			xe = xs
+		for i in 10:
+			var f := float(i + 1) / 10.0
+			a.position = Vector2(lerpf(xs, xe, f), GROUND - sin(f * PI) * 10.0)
+			a.set_pose("jump", {"rot": 360.0 * f, "echo": 1})
+			await wait(1)
+		a.position.y = GROUND
+		a.set_pose("slash", {"echo": 2})
+		_arc(a, -100, 70, 24, Color(1.0, 0.8, 0.9))
+		_light_hit(a, d)
+		d.set_pose("hurt", {"lean": -8 - k * 6})
+		await wait(6)
+	for w in 2:
+		for j in 4:
+			a.set_pose("ready", {"sword": j * 90 + 45, "arm": 30, "echo": 2, "lean": 10})
+			await wait(1)
+		_arc(a, -170, 170, 20, Color(1.0, 0.8, 0.9))
+		_light_hit(a, d)
+	var p0 := a.position
+	a.glint = 1.0
+	a.trail = true
+	for i in 18:
+		var f := float(i + 1) / 18.0
+		a.position = p0 - Vector2(0, sin(f * PI) * 40.0)
+		if f < 0.8:
+			a.set_pose("jump", {"rot": -360.0 * f / 0.8, "echo": 1})
+		else:
+			a.set_pose("windup")
+		await wait(1)
+	a.position = p0
+	a.set_pose("slash", {"echo": 3, "crouch": 6})
+	_arc(a, -130, 80, 30, Color(1.0, 0.7, 0.85))
+	impact(a, d, true)
+	shake = 7.0
+	flash = 0.3
+	_dust(d.position)
+	await wait(14)
+	a.trail = false
+	a.set_pose("crit_ready")
+	_text_pop("TA-DA!", a.position + Vector2(dir * 4 - 12, -54), Color(1.0, 0.85, 0.4))
+	await wait(18)
+	a.set_pose("ready")
+	await wait(6)
+	await _tween_dim(0.0, 12)
+
+
+## Clown far critical: he takes careful aim... click. Out pops a little
+## "BANG!" flag. "HONK HONK!" He doubles over laughing while the foe lowers
+## their guard; the flag springs back in, and this time it is real.
+func anim_bang_flag(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	a.set_pose("aim")
+	await wait(12)
+	a.glint = 1.0
+	await wait(8)
+	var mz := a.position + Vector2(dir * 18, -21)
+	var fl := {"type": "bangflag", "p": mz, "dir": dir, "ext": 0.0, "life": 1.0, "age": 0.0}
+	fx.append(fl)
+	for i in 6:
+		fl["ext"] = (i + 1) / 6.0
+		await wait(1)
+	_text_pop("BANG!", mz + Vector2(dir * 18 - 12, -14), Color(1.0, 0.3, 0.3))
+	await wait(14)
+	_text_pop("HONK HONK!", Vector2(clampf(a.position.x - 26.0, 4.0, W - 70.0), a.position.y - 58.0), Color(1.0, 0.85, 0.4))
+	d.set_pose("idle")
+	for i in 18:
+		a.set_pose("ready", {"lean": -4 - absf(sin(i * 0.7)) * 12.0})
+		await wait(1)
+	a.set_pose("aim", {"crouch": 4})
+	for i in 4:
+		fl["ext"] = 1.0 - (i + 1) / 4.0
+		await wait(1)
+	fl["life"] = 0.0
+	await wait(10)
+	_bang(a, d, false, true)
+	_bang(a, d, true, true)
+	_text_pop("KA-BOOM!", Vector2(clampf(d.position.x - 24.0, 4.0, W - 70.0), d.position.y - 64.0), Color(1.0, 0.6, 0.3))
+	flash = 0.5
+	shake = 7.0
+	for i in 3:
+		fx.append({"type": "puff", "p": mz + Vector2(dir * rng.randf_range(0, 10), rng.randf_range(-4, 4)), "v": Vector2(dir * rng.randf_range(10, 40), -rng.randf_range(4, 20)),
+			"r": rng.randf_range(1.6, 2.6), "life": 1.0, "age": 0.0})
+	_party_pop(d.position + Vector2(0, -24), 0, 30)
+	impact(a, d, true)
+	var x0 := a.position.x
+	for i in 6:
+		a.position.x = x0 - dir * 8.0 * sin((i + 1) / 6.0 * PI * 0.5)
+		a.set_pose("ready", {"lean": -14})
+		await wait(1)
+	await wait(14)
+	for i in 6:
+		a.position.x = lerpf(x0 - dir * 8.0, x0, (i + 1) / 6.0)
+		await wait(1)
+	a.position.x = x0
+	a.set_pose("ready")
+	await wait(6)
+	await _tween_dim(0.0, 12)
+
+
+## Clown close critical: "HEY! CATCH!" A cream pie out of nowhere, straight
+## in the face; and while the foe paws at the cream he levels the blunderbuss
+## right at them. "...AND BANG."
+func anim_pie_in_the_face(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	a.set_pose("ready")
+	_text_pop("HEY! CATCH!", Vector2(clampf(a.position.x - 26.0, 4.0, W - 70.0), a.position.y - 58.0), Color(1.0, 0.85, 0.4))
+	await wait(12)
+	var pie := {"type": "pie", "p": a.position + Vector2(dir * 8, -26), "dir": dir, "stuck": false, "life": 1.0, "age": 0.0}
+	fx.append(pie)
+	var p0: Vector2 = pie["p"]
+	a.set_pose("thrust_wind")
+	await wait(5)
+	a.set_pose("thrust")
+	var face := d.position + Vector2(-dir * 2.0, -34.0)
+	for i in 6:
+		pie["p"] = p0.lerp(face, (i + 1) / 6.0) - Vector2(0, sin((i + 1) / 6.0 * PI) * 6.0)
+		await wait(1)
+	pie["stuck"] = true
+	pie["p"] = face
+	_text_pop("SPLAT!", Vector2(clampf(d.position.x - 16.0, 4.0, W - 50.0), d.position.y - 64.0), Color(1.0, 0.95, 0.85))
+	_light_hit(a, d)
+	d.set_pose("hurt", {"lean": -14})
+	for i in 14:
+		fx.append({"type": "droplet", "p": face, "v": Vector2(rng.randf_range(-80, 80), -rng.randf_range(10, 90)),
+			"col": Color(1, 0.98, 0.92), "life": 1.0, "age": 0.0})
+	await wait(14)
+	a.set_pose("aim")
+	a.glint = 1.0
+	for i in 14:
+		d.set_pose("hurt", {"lean": sin(i * 0.7) * 10.0})
+		pie["p"] = d.position + Vector2(-dir * 2.0, -34.0)
+		await wait(1)
+	_text_pop("...AND BANG.", Vector2(clampf(a.position.x - 30.0, 4.0, W - 80.0), a.position.y - 58.0), Color(1.0, 0.6, 0.3))
+	await wait(8)
+	_bang(a, d, false, true)
+	flash = 0.5
+	shake = 7.0
+	pie["fade"] = true
+	_party_pop(d.position + Vector2(0, -24), dir, 28)
+	impact(a, d, true)
+	await wait(22)
+	a.set_pose("ready")
+	await wait(6)
+	await _tween_dim(0.0, 12)
+
+
+## Slime girl far critical: "DRIP DROP!" She flings blob after blob of goo
+## straight up out of sight... a beat... and it rains down on the foe, then
+## one great dollop on top. SPLOOSH!
+func anim_ooze_rain(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	var col := Color(0.4, 0.9, 0.95)
+	a.set_pose("cast_up")
+	a.glint = 1.0
+	_text_pop("DRIP DROP!", Vector2(clampf(a.position.x - 26.0, 4.0, W - 70.0), a.position.y - 60.0), Color(0.5, 0.95, 1.0))
+	var hand := a.position + Vector2(dir * 8, -40)
+	for k in 4:
+		fx.append({"type": "orb", "a": hand, "b": hand + Vector2(dir * 6, -60), "c": hand + Vector2(dir * 12, -150), "dur": 0.3, "big": false,
+			"col": col, "life": 1.0, "age": 0.0})
+		await wait(5)
+	await _tween_dim(0.5, 8)
+	await wait(10)
+	var lands := []
+	for fr in 44:
+		if fr % 4 == 0 and fr < 32:
+			var xx := d.position.x + rng.randf_range(-14, 14)
+			var hit := Vector2(xx, d.position.y - rng.randf_range(6, 30))
+			fx.append({"type": "orb", "a": Vector2(xx, -20), "b": Vector2(xx, hit.y * 0.5), "c": hit, "dur": 0.2, "big": false,
+				"col": col, "life": 1.0, "age": 0.0})
+			lands.append([fr + 12, hit])
+		for l in lands:
+			if l[0] == fr:
+				_goo_splat(l[1], false)
+				if fr % 8 == 0:
+					_light_hit(a, d)
+					d.set_pose("hurt", {"crouch": 3})
+		await wait(1)
+	a.set_pose("cast")
+	fx.append({"type": "orb", "a": Vector2(d.position.x, -40), "b": Vector2(d.position.x, d.position.y - 90), "c": d.position + Vector2(0, -20),
+		"dur": 0.3, "big": true, "col": col, "life": 1.0, "age": 0.0})
+	await wait(18)
+	_text_pop("SPLOOSH!", Vector2(clampf(d.position.x - 22.0, 4.0, W - 70.0), d.position.y - 62.0), Color(0.5, 0.95, 1.0))
+	impact(a, d, true)
+	shake = 6.0
+	_goo_splat(d.position + Vector2(0, -20), true)
+	_goo_splat(d.position + Vector2(0, -10), true)
+	await wait(24)
+	a.set_pose("ready")
+	await wait(6)
+	await _tween_dim(0.0, 12)
+
+
+## Slime girl close critical: "BLUB BLUB!" A bubble swells from her palm and
+## closes round the foe, lifting them off their feet; they bob about inside
+## it, helpless, until she snaps her fingers. POP! And down they come.
+func anim_bubble_trap(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	a.set_pose("cast")
+	_text_pop("BLUB BLUB!", Vector2(clampf(a.position.x - 26.0, 4.0, W - 70.0), a.position.y - 60.0), Color(0.5, 0.95, 1.0))
+	await wait(10)
+	var b := {"type": "bubble", "p": a.position + Vector2(dir * 10, -32), "r": 2.0, "life": 1.0, "age": 0.0}
+	fx.append(b)
+	var b0: Vector2 = b["p"]
+	var y0 := d.position.y
+	var tgt := d.position + Vector2(0, -22)
+	for i in 18:
+		var f := float(i + 1) / 18.0
+		b["p"] = b0.lerp(tgt, f)
+		b["r"] = lerpf(2.0, 24.0, f)
+		await wait(1)
+	_light_hit(a, d)
+	for i in 34:
+		var f := float(i + 1) / 34.0
+		d.position.y = y0 - sin(minf(f * 1.5, 1.0) * PI * 0.5) * 22.0 + sin(i * 0.3) * 2.0
+		b["p"] = d.position + Vector2(0, -22)
+		d.set_pose("hurt", {"lean": sin(i * 0.5) * 14.0})
+		await wait(1)
+	a.set_pose("cast_up")
+	a.glint = 1.0
+	await wait(10)
+	var bp: Vector2 = b["p"]
+	b["life"] = 0.0
+	_text_pop("POP!", Vector2(clampf(bp.x - 12.0, 4.0, W - 40.0), bp.y - 34.0), Color(0.7, 1.0, 1.0))
+	flash = 0.3
+	for i in 20:
+		var ang := TAU * i / 20.0
+		fx.append({"type": "droplet", "p": bp + Vector2.from_angle(ang) * 24.0, "v": Vector2.from_angle(ang) * rng.randf_range(30, 70),
+			"col": Color(0.55, 0.95, 1.0), "life": 1.0, "age": 0.0})
+	var yt := d.position.y
+	for i in 6:
+		var f := float(i + 1) / 6.0
+		d.position.y = lerpf(yt, y0, f * f)
+		await wait(1)
+	d.position.y = y0
+	impact(a, d, true)
+	shake = 6.0
+	_dust(d.position)
+	await wait(22)
+	a.set_pose("ready")
+	await wait(6)
+	await _tween_dim(0.0, 12)
+
+
+## An arrow loosed from any point (from the sky, say) straight at another.
+func _sky_arrow(a: Fighter, from: Vector2, to: Vector2, power: bool) -> void:
+	var w := {"type": "arrow", "p": from, "v": Vector2.ZERO, "facing": float(a.facing), "power": power, "pal": a.pal,
+		"dirv": (to - from).normalized(), "life": 1.0, "age": 0.0}
+	fx.append(w)
+	var n := maxi(3, int(from.distance_to(to) / 11.0))
+	for i in n:
+		w["p"] = from.lerp(to, float(i + 1) / n)
+		if power:
+			_streak_fx(w["p"], 18.0)
+		await wait(1)
+	w["life"] = 0.0
+
+
+## Harpy far critical: "SKREEEE!" She beats her wings and climbs high over
+## the field, then looses arrow after arrow down on the foe from above in a
+## storm of falling feathers, the last one a killing shot; and glides home.
+func anim_featherstorm(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	var home := a.position
+	_text_pop("SKREEEE!", Vector2(clampf(a.position.x - 22.0, 4.0, W - 60.0), a.position.y - 58.0), Color(1.0, 0.8, 0.45))
+	a.set_pose("ready", {"fly": true})
+	var top := Vector2(lerpf(home.x, d.position.x, 0.3), GROUND - 70.0)
+	for i in 16:
+		var f := float(i + 1) / 16.0
+		a.position = home.lerp(top, f * (2.0 - f))
+		a.set_pose("ready", {"fly": true})
+		if i % 4 == 0:
+			_feathers(a.position + Vector2(-dir * 6, -24), 1, a.pal["wing"])
+		await wait(1)
+	await _tween_dim(0.5, 8)
+	for k in 5:
+		a.set_pose("aim", {"fly": true, "sword": 30})
+		await wait(4)
+		a.set_pose("aim", {"fly": true, "sword": 30, "draw": 0.0, "nock": false})
+		var tgt := d.position + Vector2(rng.randf_range(-6, 6), -rng.randf_range(10, 30))
+		_sky_arrow(a, a.position + Vector2(dir * 14, -16), tgt, false)
+		_feathers(Vector2(d.position.x + rng.randf_range(-30, 30), 20.0), 2, a.pal["wing"])
+		await wait(6)
+		_light_hit(a, d)
+		d.set_pose("hurt", {"crouch": 2 + k})
+	a.set_pose("aim", {"fly": true, "sword": 32})
+	a.glint = 1.0
+	await wait(16)
+	a.set_pose("aim", {"fly": true, "sword": 32, "draw": 0.0, "nock": false})
+	await _sky_arrow(a, a.position + Vector2(dir * 14, -16), d.position + Vector2(0, -22), true)
+	impact(a, d, true)
+	shake = 6.0
+	_feathers(d.position + Vector2(0, -26), 10, a.pal["wing"])
+	await wait(16)
+	for i in 16:
+		var f := float(i + 1) / 16.0
+		a.position = top.lerp(home, f * f)
+		a.set_pose("ready", {"fly": f < 0.6})
+		await wait(1)
+	a.position = home
+	a.set_pose("ready")
+	await wait(8)
+	await _tween_dim(0.0, 12)
+
+
+## Harpy close critical: she swoops on the foe and seizes them in her
+## talons, hauls them up into the air and lets go; and as they fall she
+## looses an arrow straight down into them.
+func anim_talon_snatch(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	var home := a.position
+	var y0 := d.position.y
+	a.set_pose("jump", {"fly": true})
+	a.glint = 1.0
+	await wait(8)
+	var grab := Vector2(d.position.x, GROUND - 30.0)
+	a.trail = true
+	for i in 10:
+		var f := float(i + 1) / 10.0
+		a.position = home.lerp(grab, f) - Vector2(0, sin(f * PI) * 14.0)
+		a.set_pose("charge", {"fly": true})
+		await wait(1)
+	a.trail = false
+	_light_hit(a, d)
+	_text_pop("GOTCHA!", Vector2(clampf(d.position.x - 20.0, 4.0, W - 60.0), d.position.y - 76.0), Color(1.0, 0.8, 0.45))
+	_feathers(a.position + Vector2(0, -10), 6, a.pal["wing"])
+	for i in 22:
+		var f := float(i + 1) / 22.0
+		a.position.y = grab.y - f * 40.0 + sin(i * 0.9) * 1.0
+		d.position.y = a.position.y + 30.0
+		a.set_pose("ready", {"fly": true})
+		d.set_pose("hurt", {"lean": sin(i * 0.7) * 12.0})
+		await wait(1)
+	_text_pop("BYE!", Vector2(clampf(a.position.x - 10.0, 4.0, W - 40.0), a.position.y - 52.0), Color(1.0, 0.8, 0.45))
+	var drop_y := d.position.y
+	a.position += Vector2(-dir * 16.0, -10.0)
+	a.set_pose("aim", {"fly": true, "sword": 60})
+	for i in 4:
+		d.position.y = lerpf(drop_y, y0, pow((i + 1) / 10.0, 2.0))
+		await wait(1)
+	a.set_pose("aim", {"fly": true, "sword": 60, "draw": 0.0, "nock": false})
+	_sky_arrow(a, a.position + Vector2(dir * 12, -14), d.position + Vector2(0, -20), true)
+	for i in range(4, 10):
+		d.position.y = lerpf(drop_y, y0, pow((i + 1) / 10.0, 2.0))
+		await wait(1)
+	d.position.y = y0
+	impact(a, d, true)
+	shake = 7.0
+	_dust(d.position)
+	_feathers(d.position + Vector2(0, -20), 6, a.pal["wing"])
+	await wait(16)
+	var up := a.position
+	for i in 14:
+		var f := float(i + 1) / 14.0
+		a.position = up.lerp(home, f)
+		a.set_pose("ready", {"fly": true})
+		await wait(1)
+	a.position = home
+	a.set_pose("ready")
+	await wait(6)
+	await _tween_dim(0.0, 12)
+
+
+## Angel far critical: she rises out of sight; a ray of light falls from
+## heaven onto the foe, and she comes down it like a falling star, sword
+## first. A cross of light, and white feathers drifting down.
+func anim_judgment_from_on_high(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	a.set_pose("crit_ready", {"fly": true})
+	await wait(8)
+	var p0 := a.position
+	_feathers(p0 + Vector2(0, -20), 6, a.pal["wing"])
+	for i in 14:
+		var f := float(i + 1) / 14.0
+		a.position = p0 + Vector2(0, -f * f * 120.0)
+		a.set_pose("jump", {"fly": true})
+		await wait(1)
+	await _tween_dim(0.7, 10)
+	var beam := {"type": "beam", "a": Vector2(d.position.x, -10.0), "b": d.position + Vector2(0, 2), "w": 2.0, "col": Color(1.0, 0.92, 0.55),
+		"hold": true, "life": 1.0, "age": 0.0}
+	fx.append(beam)
+	for i in 14:
+		beam["w"] = 2.0 + i * 0.6
+		await wait(1)
+	var top := Vector2(d.position.x - dir * 10.0, GROUND - 110.0)
+	var land := Vector2(d.position.x - dir * (_reach(a, d) - 4.0), GROUND)
+	a.position = top
+	a.trail = true
+	a.glint = 1.0
+	a.set_pose("plunge", {"fly": true, "echo": 2})
+	for i in 10:
+		var f := float(i + 1) / 10.0
+		a.position = top.lerp(land, f * f)
+		_holy_sparks(a.position + Vector2(0, -20), 1)
+		await wait(1)
+	a.position = land
+	a.set_pose("slash", {"echo": 3, "crouch": 6})
+	impact(a, d, true)
+	shake = 7.0
+	flash = 0.6
+	beam["hold"] = false
+	fx.append({"type": "holycross", "p": d.position + Vector2(0, -20), "life": 1.0, "age": 0.0})
+	_holy_sparks(d.position + Vector2(0, -20), 16)
+	_feathers(Vector2(d.position.x, 10.0), 10, a.pal["wing"])
+	await wait(26)
+	a.trail = false
+	a.set_pose("ready")
+	await wait(6)
+	await _tween_dim(0.0, 12)
+
+
+## Angel close critical: her wings sweep forward in one great buffet that
+## staggers the foe in a blizzard of white feathers; three quick cuts in
+## gold, then the last stroke leaves a cross of light.
+func anim_wings_of_grace(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	a.set_pose("crit_ready", {"fly": true})
+	await wait(10)
+	a.set_pose("ready", {"fly": true, "lean": -12})
+	await wait(4)
+	_text_pop("BEGONE!", Vector2(clampf(a.position.x - 18.0, 4.0, W - 50.0), a.position.y - 60.0), Color(1.0, 0.95, 0.7))
+	for i in 16:
+		fx.append({"type": "feather", "p": a.position + Vector2(dir * rng.randf_range(0, 10), -rng.randf_range(10, 40)),
+			"v": Vector2(dir * rng.randf_range(80, 160), rng.randf_range(-40, 20)), "col": a.pal["wing"], "ph": rng.randf_range(0.0, TAU),
+			"life": 1.0, "age": 0.0})
+	_light_hit(a, d)
+	d.set_pose("hurt", {"lean": -18})
+	_knock(d, dir, 6.0)
+	await wait(12)
+	for k in 3:
+		a.set_pose("windup" if k % 2 == 0 else "lowwind", {"fly": true})
+		await wait(4)
+		a.set_pose("slash" if k % 2 == 0 else "slash_up", {"echo": 2, "fly": true})
+		_arc(a, -110 if k % 2 == 0 else 80, 80 if k % 2 == 0 else -110, 26.0, Color(1.0, 0.9, 0.5))
+		_light_hit(a, d)
+		d.set_pose("hurt", {"lean": -8 - k * 4})
+		await wait(6)
+	a.set_pose("windup", {"fly": true})
+	a.glint = 1.0
+	await wait(10)
+	a.set_pose("slash", {"echo": 3, "crouch": 5})
+	_arc(a, -130, 90, 30.0, Color(1.0, 0.95, 0.7))
+	impact(a, d, true)
+	shake = 6.0
+	flash = 0.5
+	fx.append({"type": "holycross", "p": d.position + Vector2(0, -20), "life": 1.0, "age": 0.0})
+	_holy_sparks(d.position + Vector2(0, -20), 14)
+	await wait(26)
+	a.set_pose("ready")
+	await wait(6)
+	await _tween_dim(0.0, 12)
+
+
+## Fury far critical: "SKRAAAH!" She takes wing and comes in low, raking the
+## foe with the whip as she screams past; wheels round for a second pass;
+## then hangs over them for the last, cruellest crack.
+func anim_the_hunt(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	var home := a.position
+	await _crit_charge(a)
+	_text_pop("SKRAAAH!", Vector2(clampf(a.position.x - 22.0, 4.0, W - 60.0), a.position.y - 58.0), Color(1.0, 0.4, 0.3))
+	a.set_pose("crit_ready", {"fly": true})
+	await wait(10)
+	var near_x := clampf(d.position.x - dir * 46.0, 14.0, W - 14.0)
+	var far_x := clampf(d.position.x + dir * 46.0, 14.0, W - 14.0)
+	var y := GROUND - 16.0
+	a.trail = true
+	for ps in 2:
+		var xs := a.position.x
+		var xe := far_x if ps == 0 else near_x
+		var sy := a.position.y
+		for i in 14:
+			var f := float(i + 1) / 14.0
+			a.position = Vector2(lerpf(xs, xe, f), lerpf(sy, y, minf(f * 3.0, 1.0)))
+			a.set_pose("slash" if i % 4 < 2 else "windup", {"fly": true, "echo": 1})
+			if i == 7:
+				_light_hit(a, d)
+				d.set_pose("hurt", {"lean": -12 if ps == 0 else 12})
+				_feathers(a.position + Vector2(0, -20), 3, a.pal["wing"])
+				for j in 5:
+					fx.append({"type": "spark", "p": d.position + Vector2(rng.randf_range(-6, 6), -rng.randf_range(10, 34)),
+						"v": Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(40, 100), "col": Color(1.0, 0.25, 0.2), "life": 1.0, "age": 0.0})
+			await wait(1)
+		a.facing = 1 if d.position.x > a.position.x else -1
+		await wait(4)
+	a.trail = false
+	var top := Vector2(d.position.x - a.facing * 30.0, GROUND - 40.0)
+	var p1 := a.position
+	for i in 8:
+		a.position = p1.lerp(top, (i + 1) / 8.0)
+		a.set_pose("jump", {"fly": true})
+		await wait(1)
+	a.set_pose("crit_ready", {"fly": true, "lash": 0.7, "wang": -95.0})
+	a.glint = 1.0
+	await wait(10)
+	a.set_pose("windup", {"fly": true})
+	await wait(5)
+	a.set_pose("plunge", {"fly": true, "lash": 1.0, "crack": true, "echo": 3, "wang": 45.0, "wlen": 46.0})
+	impact(a, d, true)
+	shake = 7.0
+	flash = 0.4
+	fx.append({"type": "circle", "p": d.position, "col": Color(1.0, 0.25, 0.2), "life": 1.0, "age": 0.0})
+	await wait(22)
+	var p2 := a.position
+	for i in 12:
+		a.position = p2.lerp(home, (i + 1) / 12.0)
+		a.set_pose("ready", {"fly": true})
+		await wait(1)
+	a.position = home
+	a.facing = dir
+	a.set_pose("ready")
+	await wait(6)
+	await _tween_dim(0.0, 12)
+
+
+## Fury close critical: she drops on the foe talons first and pins them,
+## then the whip falls again and again, faster and faster; "VENGEANCE!"
+## and the last crack.
+func anim_scourge(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	var home := a.position
+	await _crit_charge(a)
+	a.set_pose("jump", {"fly": true})
+	await wait(6)
+	var over := Vector2(d.position.x - dir * 6.0, GROUND - 30.0)
+	for i in 8:
+		var f := float(i + 1) / 8.0
+		a.position = home.lerp(over, f) - Vector2(0, sin(f * PI) * 16.0)
+		a.set_pose("jump", {"fly": true})
+		await wait(1)
+	_light_hit(a, d)
+	d.set_pose("hurt", {"crouch": 8})
+	shake = 3.0
+	_feathers(a.position + Vector2(0, -10), 5, a.pal["wing"])
+	await wait(6)
+	var side := Vector2(d.position.x - dir * 36.0, GROUND - 10.0)
+	for i in 6:
+		a.position = over.lerp(side, (i + 1) / 6.0)
+		await wait(1)
+	for k in 6:
+		a.set_pose("windup" if k % 2 == 0 else "lowwind", {"fly": true})
+		await wait(maxi(2, 5 - k))
+		a.set_pose("slash" if k % 2 == 0 else "slash_up", {"fly": true, "echo": 1})
+		_light_hit(a, d)
+		d.set_pose("hurt", {"crouch": 6, "lean": -6 - (k % 2) * 6})
+		for j in 3:
+			fx.append({"type": "spark", "p": d.position + Vector2(rng.randf_range(-6, 6), -rng.randf_range(10, 34)),
+				"v": Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(40, 90), "col": Color(1.0, 0.25, 0.2), "life": 1.0, "age": 0.0})
+		await wait(3)
+	_text_pop("VENGEANCE!", Vector2(clampf(a.position.x - 28.0, 4.0, W - 80.0), a.position.y - 60.0), Color(1.0, 0.35, 0.3))
+	a.set_pose("crit_ready", {"fly": true, "lash": 0.7, "wang": -95.0})
+	a.glint = 1.0
+	await wait(12)
+	a.set_pose("windup", {"fly": true})
+	await wait(4)
+	a.set_pose("slash", {"fly": true, "lash": 1.0, "crack": true, "echo": 3})
+	impact(a, d, true)
+	shake = 7.0
+	flash = 0.4
+	for i in 16:
+		fx.append({"type": "ember", "p": d.position + Vector2(rng.randf_range(-10, 10), -rng.randf_range(4, 34)),
+			"v": Vector2(rng.randf_range(-40, 40), -rng.randf_range(20, 80)), "r": rng.randf_range(1.5, 2.8), "col": Color(1.0, 0.25, 0.2), "life": 1.0, "age": 0.0})
+	await wait(20)
+	var p2 := a.position
+	var rest := Vector2(d.position.x - dir * minf(_reach(a, d), 44.0), GROUND)
+	for i in 8:
+		a.position = p2.lerp(rest, (i + 1) / 8.0)
+		await wait(1)
+	a.position = rest
+	a.set_pose("ready")
+	await wait(6)
+	await _tween_dim(0.0, 12)
+
+
+## Valkyrie far critical: "SKYBREAKER!" She hurls the axe; it wheels
+## through the air in a golden arc, bites the foe going out and again coming
+## back; she snatches it from the air and swoops in for the finishing chop.
+func anim_skybreaker(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	a.set_pose("windup", {"fly": true})
+	a.glint = 1.0
+	await wait(12)
+	_text_pop("SKYBREAKER!", Vector2(clampf(a.position.x - 30.0, 4.0, W - 80.0), a.position.y - 62.0), Color(1.0, 0.88, 0.45))
+	a.set_pose("slash", {"fly": true, "noweapon": true})
+	var from := a.position + Vector2(dir * 10, -26)
+	var hit := d.position + Vector2(0, -22)
+	var ax := {"type": "spinaxe", "p": from, "ang": 0.0, "pal": a.pal, "life": 1.0, "age": 0.0}
+	fx.append(ax)
+	for leg in 2:
+		var p0: Vector2 = ax["p"]
+		var p1 := hit if leg == 0 else from
+		var bow := -30.0 if leg == 0 else 22.0
+		for i in 14:
+			var f := float(i + 1) / 14.0
+			ax["p"] = p0.lerp(p1, f) + Vector2(0, sin(f * PI) * bow)
+			ax["ang"] = float(ax["ang"]) + dir * 0.7
+			if i % 2 == 0:
+				fx.append({"type": "spark", "p": ax["p"], "v": Vector2.ZERO, "col": Color(1.0, 0.85, 0.4), "life": 0.7, "age": 0.0})
+			if leg == 0 and i == 13:
+				_light_hit(a, d)
+				d.set_pose("hurt", {"lean": -14})
+				_holy_sparks(hit, 6)
+			if leg == 1 and i == 1:
+				_light_hit(a, d)
+				d.set_pose("hurt", {"lean": 10})
+			await wait(1)
+	ax["life"] = 0.0
+	a.set_pose("crit_ready", {"fly": true})
+	await wait(10)
+	var p0 := a.position
+	var land := Vector2(d.position.x - dir * (_reach(a, d) - 2.0), GROUND)
+	a.trail = true
+	a.set_pose("windup", {"fly": true, "echo": 1})
+	for i in 10:
+		var f := float(i + 1) / 10.0
+		a.position = p0.lerp(land, f) - Vector2(0, sin(f * PI) * 22.0)
+		await wait(1)
+	a.position = land
+	a.set_pose("slash", {"echo": 3, "crouch": 7, "fly": true})
+	_arc(a, -120, 75, 28, Color(1.0, 0.9, 0.5))
+	impact(a, d, true)
+	shake = 8.0
+	flash = 0.5
+	_dust(d.position)
+	fx.append({"type": "circle", "p": d.position, "col": Color(1.0, 0.85, 0.4), "life": 1.0, "age": 0.0})
+	_feathers(d.position + Vector2(0, -24), 8, a.pal["wing"])
+	await wait(24)
+	a.trail = false
+	a.set_pose("ready")
+	await wait(6)
+	await _tween_dim(0.0, 12)
+
+
+## Valkyrie close critical: the golden wings spread wide. "YOUR TIME HAS
+## COME." Three heavy blows; then she rises on her wings, blazing gold, and
+## brings the axe down in one final chop that bursts in golden light.
+func anim_chooser_of_the_slain(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	a.set_pose("crit_ready", {"fly": true})
+	_text_pop("YOUR TIME HAS COME.", Vector2(clampf(a.position.x - 50.0, 4.0, W - 140.0), a.position.y - 62.0), Color(1.0, 0.88, 0.45))
+	await wait(18)
+	for k in 3:
+		a.set_pose("windup" if k != 1 else "lowwind")
+		await wait(5)
+		a.set_pose("slash" if k != 1 else "slash_up", {"echo": 2})
+		_arc(a, -110 if k != 1 else 80, 80 if k != 1 else -110, 26.0, Color(1.0, 0.85, 0.4))
+		_light_hit(a, d)
+		d.set_pose("hurt", {"lean": -8 - k * 4})
+		shake = 2.0 + k
+		await wait(7)
+	var p0 := a.position
+	var top := p0 + Vector2(-dir * 4.0, -34.0)
+	a.glint = 1.0
+	for i in 12:
+		var f := float(i + 1) / 12.0
+		a.position = p0.lerp(top, f * (2.0 - f))
+		a.set_pose("windup", {"fly": true, "echo": 1})
+		if i % 3 == 0:
+			_feathers(a.position + Vector2(-dir * 6, -24), 1, a.pal["wing"])
+		await wait(1)
+	fx.append({"type": "circle", "p": a.position + Vector2(0, -20), "col": Color(1.0, 0.85, 0.4), "life": 1.0, "age": 0.0})
+	await wait(8)
+	a.trail = true
+	for i in 5:
+		a.position = top.lerp(p0, (i + 1) / 5.0)
+		a.set_pose("slash", {"fly": true, "echo": 3, "crouch": 4})
+		await wait(1)
+	a.position = p0
+	_arc(a, -140, 80, 32.0, Color(1.0, 0.9, 0.5))
+	impact(a, d, true)
+	shake = 9.0
+	flash = 0.6
+	fx.append({"type": "circle", "p": d.position, "col": Color(1.0, 0.85, 0.4), "life": 1.0, "age": 0.0})
+	_holy_sparks(d.position + Vector2(0, -20), 12)
+	_feathers(d.position + Vector2(0, -24), 10, a.pal["wing"])
+	_dust(d.position)
+	await wait(24)
+	a.trail = false
+	a.set_pose("ready")
+	await wait(6)
+	await _tween_dim(0.0, 12)
+
+
+## A skeletal hand clawing up out of the ground at x: it rises, clutches,
+## and sinks again. Returns the fx so the caller can hold or fade it.
+func _raise_hand(x: float, lean: float) -> Dictionary:
+	var hb := {"type": "bonehand", "p": Vector2(x, GROUND), "rise": 0.0, "grip": 0.0, "lean": lean, "life": 1.0, "age": 0.0}
+	fx.append(hb)
+	_dust(Vector2(x, GROUND))
+	return hb
+
+
+## Soul bolt: green wisps of soul-fire fly from the skull staff to the
+## target, and a bony hand snatches at them from the ground.
+func _spell_soul(a: Fighter, p: Vector2, big: bool) -> void:
+	var from := a.position + Vector2(a.facing * 6, -38)
+	var to := p + Vector2(0, -20)
+	var n := 3 if big else 2
+	for i in n:
+		fx.append({"type": "orb", "a": from, "b": (from + to) * 0.5 + Vector2(0, -20.0 + i * 14.0), "c": to, "dur": 0.3, "big": big,
+			"col": Color(0.4, 1.0, 0.55), "life": 1.0, "age": 0.0})
+		await wait(4)
+	var hb := _raise_hand(p.x + a.facing * -2.0, 0.0)
+	for i in 10:
+		hb["rise"] = minf(1.0, (i + 1) / 6.0)
+		hb["grip"] = clampf((i - 5) / 4.0, 0.0, 1.0)
+		await wait(1)
+	for i in 8:
+		fx.append({"type": "spark", "p": to, "v": Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(30, 80),
+			"col": Color(0.4, 1.0, 0.55), "life": 1.0, "age": 0.0})
+	hb["fade"] = true
+
+
+## Necromancer far critical: "RISE." He plants the staff; a ripple of
+## skeletal hands bursts up out of the earth one after another across the
+## field toward the foe, and a whole crowd of them seizes the foe at the end.
+func anim_raise_the_dead(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	a.set_pose("cast_up")
+	a.glint = 1.0
+	await _tween_dim(0.7, 10)
+	_text_pop("RISE.", Vector2(clampf(a.position.x - 12.0, 4.0, W - 40.0), a.position.y - 64.0), Color(0.5, 1.0, 0.6))
+	shake = 2.0
+	var hands := []
+	var x0 := a.position.x + dir * 16.0
+	var x1 := d.position.x - dir * 14.0
+	var n := maxi(2, int(absf(x1 - x0) / 12.0))
+	for i in n:
+		var hb := _raise_hand(lerpf(x0, x1, float(i) / maxf(1.0, n - 1.0)), rng.randf_range(-1.5, 1.5))
+		hands.append(hb)
+		for j in 3:
+			for h in hands:
+				if not h.get("fade", false):
+					h["rise"] = minf(1.0, float(h["rise"]) + 0.35)
+					h["grip"] = minf(1.0, float(h["grip"]) + 0.12)
+			await wait(1)
+		if i >= 2:
+			hands[i - 2]["fade"] = true
+	var grab := []
+	for k in 5:
+		var hb := _raise_hand(d.position.x + (k - 2) * 6.0, (2 - k) * 1.0)
+		grab.append(hb)
+	for i in 8:
+		for h in grab:
+			h["rise"] = minf(1.0, (i + 1) / 5.0)
+		await wait(1)
+	for h in hands:
+		h["fade"] = true
+	_light_hit(a, d)
+	d.set_pose("hurt", {"crouch": 8})
+	for i in 12:
+		for h in grab:
+			h["grip"] = minf(1.0, (i + 1) / 6.0)
+		d.set_pose("hurt", {"crouch": 8, "lean": sin(i * 0.9) * 8.0})
+		await wait(1)
+	impact(a, d, true)
+	shake = 6.0
+	flash = 0.4
+	fx.append({"type": "circle", "p": d.position, "col": Color(0.4, 1.0, 0.55), "life": 1.0, "age": 0.0})
+	for i in 16:
+		fx.append({"type": "spark", "p": d.position + Vector2(rng.randf_range(-10, 10), -rng.randf_range(0, 30)),
+			"v": Vector2(rng.randf_range(-30, 30), -rng.randf_range(30, 90)), "col": Color(0.4, 1.0, 0.55), "life": 1.0, "age": 0.0})
+	await wait(14)
+	for h in grab:
+		h["fade"] = true
+	await wait(10)
+	a.set_pose("ready")
+	await wait(6)
+	await _tween_dim(0.0, 12)
+
+
+## Necromancer close critical: he reaches out a clawed hand and a green
+## thread of light hooks into the foe; their soul is dragged out of them in
+## wisps and into the skull on his staff. Then he closes his fist.
+func anim_soul_rend(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	a.set_pose("cast")
+	a.glint = 1.0
+	await _tween_dim(0.6, 8)
+	var from := a.position + Vector2(dir * 10, -28)
+	var to := d.position + Vector2(0, -22)
+	var bm := {"type": "beam", "a": from, "b": to, "w": 1.0, "col": Color(0.4, 1.0, 0.55), "hold": true, "life": 1.0, "age": 0.0}
+	fx.append(bm)
+	_text_pop("YOUR SOUL IS MINE.", Vector2(clampf(a.position.x - 46.0, 4.0, W - 130.0), a.position.y - 62.0), Color(0.5, 1.0, 0.6))
+	var skull := a.position + Vector2(dir * 4, -46)
+	for i in 36:
+		bm["w"] = 1.0 + sin(i * 0.6) * 0.6
+		d.set_pose("hurt", {"lean": 10.0 * dir + sin(i * 1.1) * 6.0})
+		d.flash = 0.3 if i % 6 < 3 else 0.0
+		if i % 4 == 0:
+			fx.append({"type": "orb", "a": to + Vector2(rng.randf_range(-4, 4), rng.randf_range(-6, 6)), "b": (to + skull) * 0.5 + Vector2(0, -18), "c": skull,
+				"dur": 0.35, "big": false, "col": Color(0.6, 1.0, 0.7), "life": 1.0, "age": 0.0})
+		if i % 12 == 6:
+			_light_hit(a, d)
+		await wait(1)
+	bm["hold"] = false
+	a.set_pose("cast_up")
+	fx.append({"type": "circle", "p": a.position, "col": Color(0.4, 1.0, 0.55), "life": 1.0, "age": 0.0})
+	await wait(10)
+	impact(a, d, true)
+	shake = 6.0
+	flash = 0.4
+	for i in 16:
+		fx.append({"type": "spark", "p": to, "v": Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(40, 110),
+			"col": Color(0.4, 1.0, 0.55), "life": 1.0, "age": 0.0})
+	await wait(22)
+	a.set_pose("ready")
+	await wait(6)
+	await _tween_dim(0.0, 12)
+
+
+## The necromancer's SILENCER: the world goes black. "KNEEL." The ground
+## round the foe splits and a ring of skeletal hands claws up and drags them
+## down to their knees; a silent beat, and their soul is drawn out of them
+## and up into the skull on his staff.
+func anim_necromancer_silencer(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _tween_dim(0.9, 16)
+	a.set_pose("cast_up")
+	a.glint = 1.0
+	await wait(10)
+	_text_pop("KNEEL.", Vector2(clampf(d.position.x - 16.0, 4.0, W - 50.0), d.position.y - 64.0), Color(0.5, 1.0, 0.6))
+	var ring := []
+	for k in 6:
+		ring.append(_raise_hand(d.position.x + (k - 2.5) * 6.0, (2.5 - k) * 1.2))
+		for h in ring:
+			h["rise"] = minf(1.0, float(h["rise"]) + 0.3)
+		await wait(2)
+	for i in 10:
+		for h in ring:
+			h["rise"] = minf(1.0, float(h["rise"]) + 0.2)
+			h["grip"] = minf(1.0, (i + 1) / 8.0)
+		d.set_pose("hurt", {"crouch": 4.0 + i})
+		await wait(1)
+	shake = 3.0
+	await wait(30)
+	impact(a, d, true)
+	d.shown_hp = d.hp  # no countdown: the bar simply empties
+	flash = 1.0
+	var skull := a.position + Vector2(dir * 4, -46)
+	for k in 8:
+		fx.append({"type": "orb", "a": d.position + Vector2(rng.randf_range(-6, 6), -rng.randf_range(14, 30)), "b": (d.position + skull) * 0.5 + Vector2(0, -40),
+			"c": skull, "dur": 0.45, "big": false, "col": Color(0.6, 1.0, 0.7), "life": 1.0, "age": 0.0})
+		await wait(3)
+	for h in ring:
+		h["fade"] = true
+	await wait(20)
+	a.set_pose("ready")
+	await _tween_dim(0.0, 12)
+
+
+## Merman far critical: he lifts the trident and the sea answers: a great
+## wave rises behind him, he rides its crest across the field and it breaks
+## right over the foe with him coming down trident first.
+func anim_tidal_charge(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	a.set_pose("crit_ready")
+	_text_pop("RISE, O SEA!", Vector2(clampf(a.position.x - 30.0, 4.0, W - 80.0), a.position.y - 60.0), Color(0.6, 0.9, 1.0))
+	var tide := {"type": "tide", "x": a.position.x + dir * 2.0, "dir": dir, "h": 0.0, "life": 1.0, "age": 0.0}
+	fx.append(tide)
+	for i in 16:
+		var f := float(i + 1) / 16.0
+		tide["h"] = 40.0 * f
+		tide["x"] = a.position.x + dir * 2.0
+		a.position.y = GROUND - 40.0 * f * 0.85
+		await wait(1)
+	var x0 := a.position.x
+	var land := d.position.x - dir * (_reach(a, d) - 2.0)
+	a.set_pose("thrust_wind", {"echo": 1})
+	a.trail = true
+	var steps := 18
+	for i in steps:
+		var f := float(i + 1) / steps
+		a.position.x = lerpf(x0, land, f)
+		tide["x"] = a.position.x + dir * 2.0
+		if f > 0.7:
+			tide["h"] = 40.0 * (1.0 - (f - 0.7) / 0.3 * 0.5)
+		a.position.y = GROUND - float(tide["h"]) * 0.85 * (1.0 - pow(maxf(0.0, f - 0.6) / 0.4, 2.0))
+		if i % 2 == 0:
+			fx.append({"type": "spark", "p": Vector2(float(tide["x"]), GROUND - float(tide["h"])), "v": Vector2(dir * rng.randf_range(20, 70), -rng.randf_range(20, 60)),
+				"col": Color(0.85, 0.95, 1.0), "life": 1.0, "age": 0.0})
+		await wait(1)
+	a.position = Vector2(land, GROUND)
+	a.set_pose("thrust", {"echo": 3})
+	impact(a, d, true)
+	shake = 8.0
+	flash = 0.3
+	tide["fade"] = true
+	for i in 26:
+		fx.append({"type": "spark", "p": d.position + Vector2(rng.randf_range(-14, 14), -rng.randf_range(0, 20)),
+			"v": Vector2(rng.randf_range(-90, 90), -rng.randf_range(40, 140)), "col": Color(0.6, 0.85, 1.0) if i % 2 == 0 else Color(1, 1, 1),
+			"life": 1.0, "age": 0.0})
+	await wait(24)
+	a.trail = false
+	a.set_pose("ready")
+	await wait(6)
+	await _tween_dim(0.0, 12)
+
+
+## Merman close critical: he spins the trident and the water spins with it,
+## a whirlpool round the foe; three thrusts out of the spray, then one
+## upward heave and a geyser hurls them up.
+func anim_whirlpool(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	_text_pop("DROWN!", Vector2(clampf(a.position.x - 14.0, 4.0, W - 50.0), a.position.y - 60.0), Color(0.6, 0.9, 1.0))
+	for j in 8:
+		a.set_pose("ready", {"sword": j * 45 + 45, "arm": 30, "echo": 2, "lean": 6})
+		for k in 2:
+			var ang := (j * 2 + k) * 0.8
+			fx.append({"type": "spark", "p": d.position + Vector2(cos(ang) * 14.0, -6.0 + sin(ang) * 4.0),
+				"v": Vector2(-sin(ang) * 60.0, -20.0), "col": Color(0.6, 0.85, 1.0), "life": 1.0, "age": 0.0})
+		await wait(2)
+	for k in 3:
+		a.set_pose("thrust_wind")
+		await wait(4)
+		a.set_pose("thrust", {"echo": 2})
+		_light_hit(a, d)
+		d.set_pose("hurt", {"lean": -8 - k * 4})
+		for i in 5:
+			fx.append({"type": "spark", "p": d.position + Vector2(0, -20), "v": Vector2(dir * rng.randf_range(20, 80), -rng.randf_range(10, 60)),
+				"col": Color(0.85, 0.95, 1.0), "life": 1.0, "age": 0.0})
+		await wait(6)
+	a.set_pose("lowwind")
+	a.glint = 1.0
+	await wait(10)
+	a.set_pose("slash_up", {"echo": 3})
+	var gy := {"type": "beam", "a": Vector2(d.position.x, GROUND), "b": Vector2(d.position.x, GROUND - 90.0), "w": 6.0, "col": Color(0.45, 0.75, 1.0),
+		"hold": true, "life": 1.0, "age": 0.0}
+	fx.append(gy)
+	var y0 := d.position.y
+	impact(a, d, true)
+	shake = 7.0
+	for i in 16:
+		var f := float(i + 1) / 16.0
+		d.position.y = y0 - sin(f * PI) * 28.0
+		gy["w"] = 6.0 + sin(f * PI) * 3.0
+		fx.append({"type": "spark", "p": Vector2(d.position.x + rng.randf_range(-6, 6), GROUND - rng.randf_range(10, 80)),
+			"v": Vector2(rng.randf_range(-40, 40), -rng.randf_range(20, 80)), "col": Color(0.85, 0.95, 1.0), "life": 1.0, "age": 0.0})
+		await wait(1)
+	d.position.y = y0
+	gy["hold"] = false
+	_dust(d.position)
+	await wait(20)
+	a.set_pose("ready")
+	await wait(6)
+	await _tween_dim(0.0, 12)
+
+
+## Lamia far critical: the hood flares wide, "HSSSS...", and she draws
+## her coils back low; then she strikes like a cobra, the whole length of
+## her flung across the field in a blur, the shamshir first; venom spatters.
+func anim_striking_cobra(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	for i in 8:
+		a.set_pose("crit_ready", {"hood": (i + 1) / 8.0})
+		await wait(1)
+	_text_pop("HSSSSS...", Vector2(clampf(a.position.x - 24.0, 4.0, W - 70.0), a.position.y - 60.0), Color(0.6, 1.0, 0.5))
+	a.set_pose("lowwind", {"hood": 1.0, "crouch": 6, "lean": -14})
+	var x0 := a.position.x
+	for i in 10:
+		a.position.x = x0 - dir * 4.0 * (i + 1) / 10.0
+		await wait(1)
+	await wait(8)
+	a.glint = 1.0
+	var xs := a.position.x
+	var land := d.position.x - dir * (_reach(a, d) - 6.0)
+	a.trail = true
+	a.set_pose("thrust", {"hood": 1.0, "echo": 3, "lean": 30})
+	for i in 6:
+		var f := float(i + 1) / 6.0
+		a.position = Vector2(lerpf(xs, land, f), GROUND - sin(f * PI) * 8.0)
+		_streak_fx(a.position + Vector2(0, -18), 30.0)
+		await wait(1)
+	a.position = Vector2(land, GROUND)
+	a.set_pose("slash", {"hood": 1.0, "echo": 3, "crouch": 5})
+	_arc(a, -120, 75, 28, Color(0.6, 1.0, 0.5))
+	impact(a, d, true)
+	shake = 7.0
+	for i in 16:
+		fx.append({"type": "spark", "p": d.position + Vector2(0, -22), "v": Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(30, 100),
+			"col": Color(0.55, 1.0, 0.35), "life": 1.0, "age": 0.0})
+	await wait(22)
+	a.trail = false
+	for i in 8:
+		a.set_pose("ready", {"hood": 1.0 - (i + 1) / 8.0})
+		await wait(1)
+	await wait(6)
+	await _tween_dim(0.0, 12)
+
+
+## Lamia close critical: her tail whips round the foe and winds tight, loop
+## on loop; she squeezes ("HSSS..."), cuts twice with the shamshir while
+## they are held fast, then lets go with a last slash.
+func anim_constrict(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	a.set_pose("crit_ready", {"hood": 1.0})
+	await wait(8)
+	var x0 := a.position.x
+	var near := d.position.x - dir * 22.0
+	for i in 6:
+		a.position.x = lerpf(x0, near, (i + 1) / 6.0)
+		await wait(1)
+	var cl := {"type": "coil", "p": d.position, "pal": a.pal, "squeeze": 0.0, "life": 0.0, "age": 0.0}
+	fx.append(cl)
+	for i in 8:
+		cl["life"] = (i + 1) / 8.0
+		await wait(1)
+	_text_pop("HSSSSS...", Vector2(clampf(a.position.x - 24.0, 4.0, W - 70.0), a.position.y - 60.0), Color(0.6, 1.0, 0.5))
+	_light_hit(a, d)
+	for i in 20:
+		cl["squeeze"] = minf(1.0, (i + 1) / 14.0)
+		d.set_pose("hurt", {"lean": sin(i * 0.8) * 5.0})
+		if i % 7 == 6:
+			d.flash = 0.5
+		await wait(1)
+	for k in 2:
+		a.set_pose("windup" if k == 0 else "lowwind", {"hood": 1.0})
+		await wait(4)
+		a.set_pose("slash" if k == 0 else "slash_up", {"hood": 1.0, "echo": 2})
+		_arc(a, -110 if k == 0 else 80, 80 if k == 0 else -110, 24.0, Color(0.6, 1.0, 0.5))
+		_light_hit(a, d)
+		await wait(6)
+	cl["fade"] = true
+	a.set_pose("windup", {"hood": 1.0})
+	a.glint = 1.0
+	await wait(8)
+	a.set_pose("slash", {"hood": 1.0, "echo": 3, "crouch": 5})
+	_arc(a, -130, 90, 30.0, Color(0.6, 1.0, 0.5))
+	impact(a, d, true)
+	shake = 7.0
+	await wait(20)
+	for i in 6:
+		a.position.x = lerpf(near, x0, (i + 1) / 6.0)
+		await wait(1)
+	a.set_pose("ready")
+	await wait(6)
+	await _tween_dim(0.0, 12)
+
+
 ## Where the fist is on screen (from the last drawn frame).
 func _fist_pt(a: Fighter) -> Vector2:
 	return a.position + Vector2(a.facing * a._tip.x, a._tip.y) * Fighter.S * a.size
@@ -12348,6 +15816,10 @@ func _dust(p: Vector2) -> void:
 func impact(a: Fighter, d: Fighter, heavy: bool) -> void:
 	if a.weapon_type == "holystaff" and not d.shielded:
 		_holy_sparks(d.position + Vector2(0, -18), 12 if heavy else 6)
+	if d.gritted:
+		d.gritted = false
+		_proc_label(d, "grit")
+		d.glint = 1.0
 	if d.warded:
 		# Ward: a seal of runes flares up in front and the spell breaks on it;
 		# half of it still gets through (the hit itself plays on below)
@@ -12466,6 +15938,12 @@ func _dodge(d: Fighter, away: int) -> void:
 		return
 	if d.jester:
 		await _tumble_dodge(d, away)
+		return
+	if d.acrobat:
+		await _pole_dodge(d, away)
+		return
+	if d.clown:
+		await _pratfall_dodge(d, away)
 		return
 	d.reacting = true
 	d.set_pose("dodge")
@@ -12699,6 +16177,46 @@ func _update_fx(delta: float) -> void:
 				e["p"] = cpp
 				e["spin"] += delta * 14.0
 				e["life"] -= delta * 0.5
+			"tide", "coil":
+				if e.get("fade", false):
+					e["life"] -= delta * 2.5
+			"heart", "pie":
+				if e.get("fade", false):
+					e["life"] -= delta * 2.0
+			"droplet":
+				var cv7: Vector2 = e["v"]
+				e["p"] += cv7 * delta
+				cv7.y += 140.0 * delta
+				cv7.x *= 0.96
+				e["v"] = cv7
+				e["life"] -= delta * 0.8
+			"biggavel":
+				if e.get("fade", false):
+					e["life"] -= delta * 2.5
+			"scales":
+				if e.get("fade", false):
+					e["life"] -= delta * 2.0
+			"goo":
+				if e.get("fade", false):
+					e["life"] -= delta * 2.5
+			"bonehand":
+				if e.get("fade", false):
+					e["life"] -= delta * 3.0
+			"ghostscythe":
+				if e.get("fade", false):
+					e["life"] -= delta * 2.0
+			"anvil":
+				if e.get("fade", false):
+					e["life"] -= delta * 2.0
+			"shoe":
+				pass
+			"hay":
+				pass
+			"shade":
+				if not e.get("hold", false):
+					e["life"] -= delta * 2.5
+			"roots":
+				pass
 			"swarm":
 				if not e.get("hold", false):
 					e["life"] -= delta * 1.5
@@ -12809,6 +16327,17 @@ func _draw_fx() -> void:
 				L.draw_colored_polygon(PackedVector2Array([p + Vector2(-hl, 0), p + Vector2(0, -th), p + Vector2(hl, 0), p + Vector2(0, th)]),
 					Color(0.7, 0.85, 1.0, life))
 				L.draw_line(p + Vector2(-hl * 0.7, 0), p + Vector2(hl * 0.7, 0), Color(1, 1, 1, life), 1.0)
+			"spinaxe":
+				# a thrown axe wheeling end over end: haft and a crescent head
+				var sp8: Vector2 = e["p"]
+				var sd8 := Vector2.from_angle(float(e["ang"]))
+				var sq8 := sd8.orthogonal()
+				var pl8: Dictionary = e["pal"]
+				L.draw_line(sp8 - sd8 * 7.0, sp8 + sd8 * 7.0, pl8["grip"], 2.0)
+				var hc8: Vector2 = sp8 + sd8 * 5.0
+				L.draw_colored_polygon(PackedVector2Array([hc8 - sd8 * 2.0, hc8 + sq8 * 1.0 - sd8 * 3.0, hc8 + sq8 * 5.0 - sd8 * 4.0,
+					hc8 + sq8 * 5.5 + sd8 * 1.0, hc8 + sq8 * 4.5 + sd8 * 4.0, hc8 + sq8 * 1.0 + sd8 * 2.0]), pl8["blade"])
+				L.draw_circle(sp8, 9.0, Color(1.0, 0.85, 0.4, 0.15))
 			"holycross":
 				# a cross of light that swells and fades
 				var cp: Vector2 = e["p"]
@@ -13123,6 +16652,282 @@ func _draw_fx() -> void:
 					for i in 5:
 						var pfa: float = i * TAU / 5.0 + e["age"] * 6.0
 						L.draw_circle(pgp + Vector2.from_angle(pfa) * 3.6, 0.8 + pgb * 1.2, Color(0.8, 0.5, 1.0, 0.75 * pgb))
+			"tide":
+				# a breaking wave: a sloped back rising to a curling crest at "x"
+				# (facing "dir"), "h" tall, foam along its lip and spray
+				var tx: float = e["x"]
+				var tdir := float(e["dir"])
+				var th: float = e["h"]
+				var tl := clampf(life, 0.0, 1.0)
+				var gy := GROUND + 2.0
+				var wave := PackedVector2Array([Vector2(tx - tdir * 70.0, gy), Vector2(tx - tdir * 40.0, gy - th * 0.35), Vector2(tx - tdir * 16.0, gy - th * 0.8),
+					Vector2(tx - tdir * 4.0, gy - th), Vector2(tx + tdir * 6.0, gy - th * 0.92), Vector2(tx + tdir * 8.0, gy - th * 0.7),
+					Vector2(tx + tdir * 3.0, gy - th * 0.62), Vector2(tx + tdir * 4.0, gy)])
+				L.draw_colored_polygon(wave, Color(0.15, 0.45, 0.75, 0.8 * tl))
+				var inner := PackedVector2Array([Vector2(tx - tdir * 50.0, gy), Vector2(tx - tdir * 26.0, gy - th * 0.4), Vector2(tx - tdir * 8.0, gy - th * 0.7),
+					Vector2(tx, gy)])
+				L.draw_colored_polygon(inner, Color(0.3, 0.65, 0.9, 0.7 * tl))
+				L.draw_polyline(PackedVector2Array([Vector2(tx - tdir * 16.0, gy - th * 0.8), Vector2(tx - tdir * 4.0, gy - th), Vector2(tx + tdir * 6.0, gy - th * 0.92),
+					Vector2(tx + tdir * 8.0, gy - th * 0.7)]), Color(0.92, 0.98, 1.0, tl), 2.0)
+				for k in 4:
+					var fp := Vector2(tx + tdir * (2.0 + sin(e["age"] * 9.0 + k) * 4.0), gy - th - 2.0 - k * 1.5)
+					L.draw_circle(fp, 1.2, Color(0.92, 0.98, 1.0, 0.7 * tl))
+			"coil":
+				# the lamia's tail wound round the foe: three thick loops at
+				# body height, "squeeze" pulling them tight
+				var cp: Vector2 = e["p"]
+				var cl := clampf(life, 0.0, 1.0)
+				var cpal: Dictionary = e["pal"]
+				var ctc: Color = cpal["tail"]
+				var cbc: Color = cpal["belly"]
+				ctc.a = cl
+				cbc.a = cl
+				var sq := 1.0 - float(e.get("squeeze", 0.0)) * 0.25
+				for k in 3:
+					var cy := cp.y - 8.0 - k * 9.0
+					var rx := (10.0 - k * 0.8) * sq
+					L.draw_arc(Vector2(cp.x, cy), rx, deg_to_rad(-10), deg_to_rad(190), 14, ctc, 4.0)
+					L.draw_arc(Vector2(cp.x, cy + 1.0), rx, deg_to_rad(20), deg_to_rad(160), 10, cbc, 1.2)
+			"heart":
+				# a heart (the succubus's kiss); "split" breaks it in two halves
+				# that drift apart and fall
+				var hp7: Vector2 = e["p"]
+				var hs7: float = e["s"]
+				var hl7 := clampf(life, 0.0, 1.0)
+				var hc7: Color = e["col"]
+				var sp7 := float(e.get("split", 0.0))
+				L.draw_circle(hp7, hs7 * 1.7, Color(hc7.r, hc7.g, hc7.b, 0.15 * hl7))
+				hc7.a = hl7
+				for sd7 in [-1.0, 1.0]:
+					var o7: Vector2 = hp7 + Vector2(sd7 * sp7 * 6.0, sp7 * sp7 * 10.0)
+					L.draw_circle(o7 + Vector2(sd7 * hs7 * 0.5, -hs7 * 0.35), hs7 * 0.58, hc7)
+					L.draw_colored_polygon(PackedVector2Array([o7 + Vector2(sd7 * hs7 * 1.05, -hs7 * 0.15), o7 + Vector2(0, -hs7 * 0.45),
+						o7 + Vector2(0, hs7)]), hc7)
+			"droplet":
+				# a drop of goo (or cream) flying out and falling
+				var cc7: Color = e["col"]
+				cc7.a = clampf(life * 2.0, 0.0, 1.0)
+				L.draw_circle(e["p"], 1.3, cc7)
+			"bubble":
+				# a great soap-film bubble of goo: a pale skin, a rim, a shine
+				var bp7: Vector2 = e["p"]
+				var br7: float = e["r"]
+				var bw7 := 1.0 + sin(e["age"] * 7.0) * 0.03
+				L.draw_circle(bp7, br7 * bw7, Color(0.45, 0.9, 1.0, 0.22))
+				L.draw_arc(bp7, br7 * bw7, 0.0, TAU, 32, Color(0.6, 0.95, 1.0, 0.85), 1.0)
+				L.draw_arc(bp7, br7 * 0.75, deg_to_rad(200), deg_to_rad(250), 8, Color(1, 1, 1, 0.75), 1.5)
+			"bangflag":
+				# the joke flag: a stick out of the muzzle and a little white flag
+				var fp7: Vector2 = e["p"]
+				var fd7 := float(e["dir"])
+				var fe7 := clampf(float(e["ext"]), 0.0, 1.0)
+				var tip7 := fp7 + Vector2(fd7 * 10.0 * fe7, 0)
+				L.draw_line(fp7, tip7, Color(0.75, 0.75, 0.8), 1.0)
+				if fe7 > 0.3:
+					var fh7 := 9.0 * fe7
+					var q7 := PackedVector2Array([tip7, tip7 + Vector2(fd7 * 18.0 * fe7, 0), tip7 + Vector2(fd7 * 18.0 * fe7, fh7), tip7 + Vector2(0, fh7)])
+					L.draw_colored_polygon(q7, Color(1, 1, 1))
+					q7.append(q7[0])
+					L.draw_polyline(q7, Color(0.9, 0.15, 0.15), 1.0)
+					for k7 in 4:
+						var lx7 := tip7.x + fd7 * (3.0 + k7 * 4.0) * fe7
+						L.draw_line(Vector2(lx7, tip7.y + 2.0 * fe7), Vector2(lx7 + fd7 * 2.0 * fe7, tip7.y + 7.0 * fe7), Color(0.9, 0.15, 0.15), 1.0)
+			"pie":
+				# a cream pie: in flight a tin heaped with cream; "stuck", a
+				# dripping mess of cream over the foe's face
+				var pp7: Vector2 = e["p"]
+				var pa7 := clampf(life, 0.0, 1.0)
+				var pd7 := float(e["dir"])
+				if e.get("stuck", false):
+					L.draw_circle(pp7, 6.0, Color(1, 0.98, 0.92, pa7))
+					for k7 in 4:
+						L.draw_circle(pp7 + Vector2(-4.5 + k7 * 3.0, 5.0 + (k7 % 2) * 2.0), 1.4, Color(1, 0.98, 0.92, pa7))
+					L.draw_line(pp7 + Vector2(-pd7 * 6.0, -4.0), pp7 + Vector2(-pd7 * 7.0, 5.0), Color(0.7, 0.72, 0.78, pa7), 1.5)
+				else:
+					L.draw_line(pp7 + Vector2(pd7 * 2.0, -5.0), pp7 + Vector2(pd7 * 2.0, 5.0), Color(0.7, 0.72, 0.78, pa7), 2.0)
+					L.draw_circle(pp7 + Vector2(pd7 * 3.0, 0), 4.0, Color(1, 0.98, 0.92, pa7))
+					L.draw_circle(pp7 + Vector2(pd7 * 5.4, 0), 1.0, Color(0.85, 0.1, 0.2, pa7))
+			"biggavel":
+				# a vast spectral gavel: handle from "c" at angle "ang", the
+				# barrel head across its end
+				var gc5: Vector2 = e["c"]
+				var gd5 := Vector2.from_angle(float(e["ang"]))
+				var gq5 := Vector2(-gd5.y, gd5.x)
+				var gl5 := clampf(life, 0.0, 1.0)
+				var gh5 := gc5 + gd5 * 36.0
+				L.draw_line(gc5 - gd5 * 6.0, gh5, Color(1.0, 0.9, 0.55, 0.35 * gl5), 5.0)
+				L.draw_line(gc5 - gd5 * 6.0, gh5, Color(1.0, 0.85, 0.4, 0.8 * gl5), 2.0)
+				var q5 := PackedVector2Array([gh5 - gq5 * 11.0 - gd5 * 5.0, gh5 + gq5 * 11.0 - gd5 * 5.0, gh5 + gq5 * 11.0 + gd5 * 5.0,
+					gh5 - gq5 * 11.0 + gd5 * 5.0])
+				L.draw_colored_polygon(q5, Color(1.0, 0.85, 0.4, 0.45 * gl5))
+				q5.append(q5[0])
+				L.draw_polyline(q5, Color(1.0, 0.95, 0.75, 0.9 * gl5), 1.0)
+				for k5 in [-6.0, 6.0]:
+					L.draw_line(gh5 + gq5 * k5 - gd5 * 5.0, gh5 + gq5 * k5 + gd5 * 5.0, Color(1, 0.95, 0.75, 0.8 * gl5), 1.0)
+			"scales":
+				# the scales of justice: a post, a beam that tips by "tilt", two
+				# pans hung on cords
+				var sp5: Vector2 = e["p"]
+				var sl5 := clampf(life, 0.0, 1.0)
+				var sc5 := Color(1.0, 0.85, 0.4, 0.85 * sl5)
+				L.draw_circle(sp5 + Vector2(0, 8), 14.0, Color(1.0, 0.9, 0.5, 0.1 * sl5))
+				L.draw_line(sp5, sp5 + Vector2(0, 22), sc5, 1.0)
+				L.draw_line(sp5 + Vector2(-5, 22), sp5 + Vector2(5, 22), sc5, 1.0)
+				L.draw_circle(sp5, 1.4, sc5)
+				var bm5 := Vector2.from_angle(float(e["tilt"])) * 13.0
+				L.draw_line(sp5 - bm5, sp5 + bm5, sc5, 1.0)
+				for s5 in [-1.0, 1.0]:
+					var ep5: Vector2 = sp5 + bm5 * s5
+					var pc5 := ep5 + Vector2(0, 10)
+					L.draw_line(ep5, pc5 + Vector2(-3.5, 0), Color(sc5, 0.6 * sl5), 1.0)
+					L.draw_line(ep5, pc5 + Vector2(3.5, 0), Color(sc5, 0.6 * sl5), 1.0)
+					L.draw_colored_polygon(PackedVector2Array([pc5 + Vector2(-4, 0), pc5 + Vector2(4, 0), pc5 + Vector2(2.5, 2), pc5 + Vector2(-2.5, 2)]), sc5)
+			"goo":
+				# the slime's body closed over the foe: a quivering translucent
+				# dome with bubbles rising through it
+				var gp6: Vector2 = e["p"]
+				var gr6: float = e["r"]
+				var gl6 := clampf(life, 0.0, 1.0)
+				if gr6 > 0.05:
+					var ag6: float = e["age"]
+					var dome := PackedVector2Array()
+					for k6 in 17:
+						var aa6 := PI * k6 / 16.0
+						var wv6 := 1.0 + sin(ag6 * 9.0 + k6) * 0.04
+						dome.append(gp6 + Vector2(cos(aa6) * 17.0 * gr6 * wv6, -sin(aa6) * 44.0 * gr6 * wv6))
+					L.draw_colored_polygon(dome, Color(0.35, 0.85, 0.45, 0.45 * gl6))
+					dome.append(dome[0])
+					L.draw_polyline(dome, Color(0.6, 1.0, 0.65, 0.8 * gl6), 1.0)
+					for k6 in 5:
+						var bph6 := fmod(ag6 * 0.8 + k6 * 0.2, 1.0)
+						L.draw_circle(gp6 + Vector2(sin(k6 * 2.3) * 10.0 * gr6, -4.0 - bph6 * 36.0 * gr6), 1.0 + (k6 % 2) * 0.6,
+							Color(0.75, 1.0, 0.8, 0.6 * gl6 * (1.0 - bph6)))
+					L.draw_line(gp6 + Vector2(-10.0 * gr6, -34.0 * gr6), gp6 + Vector2(-5.0 * gr6, -40.0 * gr6), Color(1, 1, 1, 0.5 * gl6), 1.5)
+			"bonehand":
+				# a skeletal arm clawing up out of the ground; "rise" lifts it,
+				# "grip" curls the fingers shut
+				var bp: Vector2 = e["p"]
+				var br: float = e["rise"]
+				var bg: float = e["grip"]
+				var bl := clampf(life, 0.0, 1.0)
+				if br > 0.01:
+					var bc := Color(0.86, 0.83, 0.74, bl)
+					var lean2: float = e.get("lean", 0.0)
+					var wr := bp + Vector2(lean2 * br, -13.0 * br)
+					L.draw_line(bp + Vector2(-0.8, 0), wr + Vector2(-0.8, 0), bc, 1.0)
+					L.draw_line(bp + Vector2(0.8, 0), wr + Vector2(0.8, 0), bc, 1.0)
+					L.draw_circle(wr + Vector2(0, -1.0), 1.6, bc)
+					for k in 4:
+						var fa := deg_to_rad(-140.0 + k * 33.0)
+						var f1 := wr + Vector2(0, -1.0) + Vector2.from_angle(fa) * 2.4
+						var f2 := f1 + Vector2.from_angle(fa + bg * 1.6 * (1.0 if k < 2 else -1.0)) * 2.4
+						L.draw_line(wr + Vector2(0, -1.0), f1, bc, 0.8)
+						L.draw_line(f1, f2, bc, 0.8)
+					L.draw_line(bp + Vector2(-3, 1), bp + Vector2(3, 1), Color(0.2, 0.15, 0.12, bl), 2.0)
+			"ghostscythe":
+				# a vast spectral scythe swung across the field: a long pale snath
+				# from "c" at angle "ang", its crescent blade leading the sweep
+				var gc: Vector2 = e["c"]
+				var gd := Vector2.from_angle(float(e["ang"]))
+				var gp := Vector2(-gd.y, gd.x) * float(e["sweep"])
+				var gl := clampf(life, 0.0, 1.0)
+				var tip := gc + gd * 64.0
+				L.draw_line(gc, tip, Color(0.55, 1.0, 0.95, 0.3 * gl), 4.0)
+				L.draw_line(gc, tip, Color(0.85, 1.0, 1.0, 0.7 * gl), 1.0)
+				var outer := PackedVector2Array()
+				var inner := PackedVector2Array()
+				for k in 16:
+					var f := k / 15.0
+					outer.append(tip + gp * (f * 38.0) - gd * (sin(f * PI) * 11.0 + f * 8.0))
+					inner.append(tip + gp * (f * 33.0) - gd * (sin(f * PI) * 3.0 + f * 8.0))
+				for k in 16:
+					L.draw_line(outer[k], inner[k], Color(0.6, 1.0, 0.95, 0.4 * gl), 3.0)
+				L.draw_polyline(outer, Color(0.55, 1.0, 0.95, 0.45 * gl), 4.0)
+				L.draw_polyline(outer, Color(0.9, 1.0, 1.0, 0.9 * gl), 1.0)
+				L.draw_polyline(inner, Color(0.55, 1.0, 0.95, 0.35 * gl), 1.0)
+			"anvil":
+				# an iron anvil: a block base, a waist, a broad face and a horn;
+				# "hot" lays a glowing ingot on it
+				var ap2: Vector2 = e["p"]
+				var af: float = e["facing"]
+				var al := clampf(life, 0.0, 1.0)
+				var ic2 := Color(0.24, 0.25, 0.28, al)
+				L.draw_rect(Rect2(ap2 + Vector2(-5, -4), Vector2(10, 4)), ic2)
+				L.draw_rect(Rect2(ap2 + Vector2(-2.5, -8), Vector2(5, 4)), ic2)
+				L.draw_rect(Rect2(ap2 + Vector2(-6, -11), Vector2(12, 3)), ic2)
+				L.draw_colored_polygon(PackedVector2Array([ap2 + Vector2(af * 6, -11), ap2 + Vector2(af * 12, -10), ap2 + Vector2(af * 6, -8)]), ic2)
+				L.draw_line(ap2 + Vector2(-6, -11), ap2 + Vector2(6, -11), Color(0.5, 0.52, 0.56, al), 1.0)
+				var ht: float = e.get("hot", 0.0)
+				if ht > 0.01:
+					L.draw_circle(ap2 + Vector2(0, -12.5), 4.0, Color(1.0, 0.5, 0.15, 0.25 * ht * al))
+					L.draw_rect(Rect2(ap2 + Vector2(-3, -13), Vector2(6, 2)), Color(1.0, 0.55, 0.2, ht * al))
+			"shoe":
+				# a red-hot horseshoe, spinning
+				var sp4: Vector2 = e["p"]
+				var sa4: float = e["spin"]
+				L.draw_circle(sp4, 5.0, Color(1.0, 0.5, 0.15, 0.25))
+				L.draw_arc(sp4, 3.0, sa4 + 0.5, sa4 + TAU - 0.5, 10, Color(1.0, 0.55, 0.2), 1.6)
+				L.draw_arc(sp4, 3.0, sa4 + 0.9, sa4 + TAU - 0.9, 8, Color(1.0, 0.9, 0.5), 0.6)
+			"hay":
+				# a tumbling bale of hay bound with twine
+				var hp3: Vector2 = e["p"]
+				var hs3: float = e["spin"]
+				var hx := Vector2.from_angle(hs3) * 7.0
+				var hy := Vector2.from_angle(hs3 + PI / 2.0) * 4.5
+				L.draw_colored_polygon(PackedVector2Array([hp3 - hx - hy, hp3 + hx - hy, hp3 + hx + hy, hp3 - hx + hy]), Color(0.9, 0.76, 0.35))
+				L.draw_line(hp3 - hx * 0.4 - hy, hp3 - hx * 0.4 + hy, Color(0.55, 0.4, 0.2), 1.0)
+				L.draw_line(hp3 + hx * 0.4 - hy, hp3 + hx * 0.4 + hy, Color(0.55, 0.4, 0.2), 1.0)
+				for k in 4:
+					var sk2 := hp3 - hx + hx * (0.3 + k * 0.45) - hy
+					L.draw_line(sk2, sk2 + Vector2.from_angle(hs3 - 1.8 + k * 0.3) * 2.0, Color(1.0, 0.88, 0.5), 1.0)
+			"shade":
+				# a possessing spirit: a hooded black wraith with burning eyes,
+				# clawing arms, its ragged tail streaming down into the host
+				var hp2: Vector2 = e["p"]
+				var sa2 := clampf(life, 0.0, 1.0) * float(e.get("rise", 1.0))
+				var w0 := sin(float(e["age"]) * 9.0) * 1.5
+				var dk := Color(0.1, 0.03, 0.16, 0.85 * sa2)
+				var rimc := Color(0.55, 0.25, 0.8, 0.7 * sa2)
+				var up2 := PackedVector2Array([hp2 + Vector2(-6, -11), hp2 + Vector2(-3, -17), hp2 + Vector2(3, -17), hp2 + Vector2(6, -11),
+					hp2 + Vector2(7, 1), hp2 + Vector2(-7, 1)])
+				L.draw_colored_polygon(up2, dk)
+				for k in 3:
+					var tx2 := -5.0 + k * 5.0
+					var tail := PackedVector2Array([hp2 + Vector2(tx2 - 2.5, 0), hp2 + Vector2(tx2 + 2.5, 0),
+						hp2 + Vector2(tx2 + w0 * (1.0 if k % 2 == 0 else -1.0), 11.0 + k % 2 * 3.0)])
+					L.draw_colored_polygon(tail, dk)
+				L.draw_polyline(up2 + PackedVector2Array([up2[0]]), rimc, 1.0)
+				L.draw_line(hp2 + Vector2(-6, -6), hp2 + Vector2(-13, -12 + w0 * 2.0), dk, 2.0)
+				L.draw_line(hp2 + Vector2(6, -6), hp2 + Vector2(13, -12 - w0 * 2.0), dk, 2.0)
+				L.draw_rect(Rect2(hp2 + Vector2(-3, -12), Vector2(2, 1)), Color(1.0, 0.25, 0.2, sa2))
+				L.draw_rect(Rect2(hp2 + Vector2(1, -12), Vector2(2, 1)), Color(1.0, 0.25, 0.2, sa2))
+				L.draw_rect(Rect2(hp2 + Vector2(-1, -9), Vector2(2, 2.0 + absf(w0))), Color(0, 0, 0, sa2))
+			"roots":
+				# thorned roots bursting from the ground round the foe; "grow"
+				# raises them, "squeeze" bends them in to coil round the body
+				var rp3: Vector2 = e["p"]
+				var gr: float = e["grow"]
+				var sq: float = e["squeeze"]
+				var la3 := clampf(life, 0.0, 1.0)
+				if gr > 0.01:
+					for k in 6:
+						var side := -1.0 if k % 2 == 0 else 1.0
+						var bx := rp3.x + side * (7.0 + floorf(k * 0.5) * 4.0)
+						var hgt := (26.0 + k * 3.5) * gr
+						var prev3 := Vector2(bx, GROUND + 1)
+						for j in range(1, 9):
+							var f3 := j / 8.0
+							var curl := sin(f3 * PI * 1.5 + k) * 3.0 * (1.0 - sq * 0.6)
+							var tx3 := rp3.x + side * (2.0 + 2.0 * (1.0 - sq)) * (1.0 if j % 2 == 0 else -0.6 * sq)
+							var q3 := Vector2(lerpf(bx, tx3, f3 * (0.35 + sq * 0.65)) + curl, GROUND + 1 - hgt * f3)
+							var wdt := lerpf(4.0, 1.0, f3)
+							L.draw_line(prev3, q3, Color(0.3, 0.2, 0.11, la3), wdt)
+							L.draw_line(prev3 + Vector2(-0.5, 0), q3 + Vector2(-0.5, 0), Color(0.5, 0.36, 0.2, la3), maxf(1.0, wdt * 0.35))
+							if j % 3 == 1:
+								L.draw_line(q3, q3 + Vector2(side * 2.0, -1.5), Color(0.8, 0.75, 0.6, la3), 1.0)
+							if j == 5 or j == 8:
+								L.draw_circle(q3 + Vector2(-side * 1.8, 0), 1.6, Color(0.36, 0.7, 0.3, la3))
+							prev3 = q3
 			"swarm":
 				# a cloud of locusts: dark specks buzzing round a centre, wings flickering
 				var sc: Vector2 = e["p"]
@@ -13671,7 +17476,7 @@ const STAGE_NAMES := {"plains": "PLAINS", "desert": "DESERT", "snow": "SNOWY PEA
 	"hauntedcastle": "HAUNTED CASTLE", "snowvillage": "SNOWY VILLAGE", "swamptemple": "SWAMP TEMPLE", "clifftop": "CLIFF OVERLOOK", "crystalcity": "CRYSTAL UNDERCITY", "gnometown": "GNOME TOWN",
 	"dragonlair": "DRAGON LAIR", "ancientlibrary": "ANCIENT LIBRARY", "nightbazaar": "NIGHT BAZAAR", "sandpit": "SAND PIT", "leviathan": "LEVIATHAN BELLY", "babel": "TOWER OF BABEL",
 	"elvencity": "ELVEN CITY", "tundra": "FROZEN TUNDRA", "steamfactory": "STEAM FACTORY", "wizardtower": "WIZARD TOWER",
-	"hauntedlighthouse": "HAUNTED LIGHTHOUSE", "skyport": "SKY PIRATE PORT", "coralpalace": "CORAL PALACE", "ropebridge": "ROPE BRIDGE", "farmtown": "FARM TOWN", "taiga": "TAIGA WOODS", "mix": "MIX"}
+	"hauntedlighthouse": "HAUNTED LIGHTHOUSE", "skyport": "SKY PIRATE PORT", "coralpalace": "CORAL PALACE", "ropebridge": "ROPE BRIDGE", "farmtown": "FARM TOWN", "taiga": "TAIGA WOODS", "labyrinth": "MINOTAUR LABYRINTH", "icecave": "ICE CAVE", "burningtown": "BURNING TOWN", "sunkentemple": "SUNKEN TEMPLE", "tentaclepit": "TENTACLE PIT", "warroom": "WAR ROOM", "ghoulwastes": "GHOUL WASTES", "necropolis": "NECROPOLIS", "mix": "MIX"}
 
 
 func _draw() -> void:
@@ -13772,6 +17577,14 @@ func _draw() -> void:
 		"ropebridge": _bg_ropebridge()
 		"farmtown": _bg_farmtown()
 		"taiga": _bg_taiga()
+		"labyrinth": _bg_labyrinth()
+		"icecave": _bg_icecave()
+		"burningtown": _bg_burningtown()
+		"sunkentemple": _bg_sunkentemple()
+		"tentaclepit": _bg_tentaclepit()
+		"warroom": _bg_warroom()
+		"ghoulwastes": _bg_ghoulwastes()
+		"necropolis": _bg_necropolis()
 		_: _bg_plains()
 	if dim > 0.0:
 		draw_rect(Rect2(-8, -8, W + 16, H + 16), Color(0.02, 0.0, 0.08, dim))
@@ -21265,6 +25078,844 @@ func _bg_taiga() -> void:
 		var fx := fmod(i * 47.0 + t * (4.0 + (i % 3) * 2.0), W + 80.0) - 40.0
 		_ellipse(Vector2(fx, 96.0 + float((i * 19) % 70)), 36.0, 4.0, Color(0.85, 0.85, 0.9, 0.10))
 	draw_rect(Rect2(-8, GROUND - 3, W + 16, 7), Color(0.6, 0.6, 0.5, 0.06))
+
+
+# ---- minotaur labyrinth: torchlit maze walls, the beast prowling past the gaps
+
+func _bg_labyrinth() -> void:
+	_sky(["#0e0a0a", "#120e0c", "#16100e", "#1a1410", "#1e1612", "#221a14", "#261c16", "#2a2018"])
+	# far maze walls peeking over the near one
+	for i in 10:
+		var x := -8.0 + i * 29.0
+		var y := 20.0 + float((i * 5) % 7)
+		draw_rect(Rect2(x, y, 20 + float((i * 7) % 10), 12), Color("#2e2620"))
+		draw_rect(Rect2(x, y, 20 + float((i * 7) % 10), 1), Color("#3e342a"))
+	# the corridor beyond the gaps, a far wall faintly lit
+	draw_rect(Rect2(-8, 44, W + 16, 56), Color("#3a3028"))
+	for row in 6:
+		var y := 46.0 + row * 8.0
+		draw_rect(Rect2(-8, y, W + 16, 1), Color("#2a221c"))
+		for x in range(-8 + (row % 2) * 7, W + 8, 14):
+			draw_rect(Rect2(x, y, 1, 8), Color("#2a221c"))
+	draw_rect(Rect2(-8, 92, W + 16, 8), Color("#2a2420"))
+	# the minotaur pacing the far corridor, seen only through the gaps
+	var mx := 128.0 + sin(t * 0.22) * 140.0
+	var dir := 1.0 if cos(t * 0.22) > 0.0 else -1.0
+	var mc := Color("#1a1210")
+	var stp := roundf(sin(t * 3.0) * 2.0)
+	draw_rect(Rect2(mx - 5 + stp, 82, 4, 11), mc)
+	draw_rect(Rect2(mx + 1 - stp, 82, 4, 11), mc)
+	_ellipse(Vector2(mx, 73), 9.0, 10.0, mc)
+	draw_rect(Rect2(mx - 12, 67, 4, 12), mc)
+	draw_rect(Rect2(mx + 8, 67, 4, 12), mc)
+	var hx := mx + dir * 3.0
+	draw_rect(Rect2(hx - 4, 57, 8, 8), mc)
+	draw_rect(Rect2(hx + dir * 4.0 - 2.0, 61, 5, 4), mc)
+	_poly([Vector2(hx - 4, 59), Vector2(hx - 2, 57), Vector2(hx - 9, 51)], Color("#d8ccb0"))
+	_poly([Vector2(hx + 2, 57), Vector2(hx + 4, 59), Vector2(hx + 9, 51)], Color("#d8ccb0"))
+	var glare := 0.6 + 0.4 * sin(t * 4.0)
+	draw_rect(Rect2(hx - 2, 60, 1, 1), Color(1, 0.2, 0.1, glare))
+	draw_rect(Rect2(hx + 1, 60, 1, 1), Color(1, 0.2, 0.1, glare))
+	# its great double axe
+	var ax := mx + dir * 10.0
+	draw_rect(Rect2(ax, 54, 1, 26), Color("#4a3020"))
+	_poly([Vector2(ax, 56), Vector2(ax - 6, 53), Vector2(ax - 6, 63), Vector2(ax, 60)], Color("#8a8a90"))
+	_poly([Vector2(ax + 1, 56), Vector2(ax + 7, 53), Vector2(ax + 7, 63), Vector2(ax + 1, 60)], Color("#8a8a90"))
+	# the near wall, cut by three gaps
+	var wall := Color("#6a5a48")
+	var joint := Color("#4a3e32")
+	var gaps := [40.0, 128.0, 216.0]
+	var segs := [[-8.0, 27.0], [53.0, 115.0], [141.0, 203.0], [229.0, 264.0]]
+	draw_rect(Rect2(-8, 30, W + 16, 20), wall)
+	for s in segs:
+		var x0: float = s[0]
+		var x1: float = s[1]
+		draw_rect(Rect2(x0, 50, x1 - x0, 50), wall)
+	for row in 9:
+		var y := 31.0 + row * 8.0
+		var off := 0.0 if row % 2 == 0 else 8.0
+		if y + 7.0 < 50.0:
+			draw_rect(Rect2(-8, y + 7, W + 16, 1), joint)
+		else:
+			for s in segs:
+				var x0: float = s[0]
+				var x1: float = s[1]
+				draw_rect(Rect2(x0, y + 7, x1 - x0, 1), joint)
+		for x in range(-8, W + 8, 16):
+			var jx := float(x) + off
+			var inside := false
+			if y + 7.0 > 50.0:
+				for gi in 3:
+					var g: float = gaps[gi]
+					if absf(jx - g) < 14.0:
+						inside = true
+			if not inside:
+				draw_rect(Rect2(jx, y, 1, 7), joint)
+	draw_rect(Rect2(-8, 28, W + 16, 3), Color("#8a7a62"))
+	for gi in 3:
+		var g: float = gaps[gi]
+		draw_rect(Rect2(g - 16, 45, 32, 5), Color("#7a6a54"))
+		draw_rect(Rect2(g - 3, 42, 6, 8), Color("#8a7a62"))
+		draw_rect(Rect2(g - 13, 50, 3, 50), Color(0, 0, 0, 0.35))
+		draw_rect(Rect2(g + 10, 50, 3, 50), Color(1, 0.7, 0.4, 0.08))
+	# double-axe carvings and torches on the wall
+	for lx in [84.0, 172.0]:
+		draw_rect(Rect2(lx, 32, 1, 15), joint)
+		_poly([Vector2(lx, 34), Vector2(lx - 6, 31), Vector2(lx - 6, 41), Vector2(lx, 38)], Color("#56483a"))
+		_poly([Vector2(lx + 1, 34), Vector2(lx + 7, 31), Vector2(lx + 7, 41), Vector2(lx + 1, 38)], Color("#56483a"))
+		_torch(lx, 62)
+	# cobwebs in the gap corners
+	for gi in 3:
+		var g: float = gaps[gi]
+		draw_line(Vector2(g - 10, 50), Vector2(g - 4, 56), Color(0.8, 0.8, 0.8, 0.3), 1.0)
+		draw_line(Vector2(g - 10, 54), Vector2(g - 6, 50), Color(0.8, 0.8, 0.8, 0.3), 1.0)
+	# worn flagstones
+	_floor([["#4a3e32", 6], ["#463a2e", 8], ["#42362c", 10], ["#3e3228", 12], ["#3a2e26", 14], ["#362a22", 30]])
+	var fy := 100.0
+	for k in 6:
+		var hgt := 6.0 + k * 3.0
+		draw_rect(Rect2(-8, fy + hgt - 1, W + 16, 1), Color("#2a2018"))
+		var sp := 20.0 + k * 6.0
+		var x := -8.0 + (k % 2) * sp * 0.5
+		while x < W + 8:
+			draw_rect(Rect2(x, fy, 1, hgt), Color("#2a2018"))
+			x += sp
+		fy += hgt
+	# a red thread unspooling out of the maze
+	for x in range(40, W + 8):
+		var f := float(x - 40) / float(W - 32)
+		var y := 100.0 + f * 70.0 + sin(f * 9.0) * 6.0 * f
+		draw_rect(Rect2(x, roundf(y), 1, 1), Color("#c02828"))
+	# bones of those who never found the way out
+	for b in [[24.0, 166.0], [228.0, 124.0]]:
+		var bx: float = b[0]
+		var by: float = b[1]
+		draw_circle(Vector2(bx, by), 3.5, Color("#d8d0bc"))
+		draw_rect(Rect2(bx - 2, by + 2, 4, 2), Color("#d8d0bc"))
+		draw_rect(Rect2(bx - 2, by - 1, 1, 1), Color("#2a2018"))
+		draw_rect(Rect2(bx + 1, by - 1, 1, 1), Color("#2a2018"))
+		draw_rect(Rect2(bx + 6, by + 2, 9, 2), Color("#c8c0aa"))
+		draw_circle(Vector2(bx + 6, by + 3), 1.5, Color("#c8c0aa"))
+		draw_circle(Vector2(bx + 15, by + 3), 1.5, Color("#c8c0aa"))
+	# dust drifting in the torchlight
+	for i in 12:
+		var dx := 84.0 + (88.0 if i % 2 == 0 else 0.0) + sin(t * 0.7 + i) * 14.0
+		var dy := 90.0 - fmod(t * 4.0 + i * 9.0, 50.0)
+		draw_rect(Rect2(roundf(dx), roundf(dy), 1, 1), Color(1, 0.8, 0.5, 0.4))
+	draw_rect(Rect2(-8, GROUND - 3, W + 16, 7), Color(0.2, 0.12, 0.06, 0.2))
+
+
+# ---- ice cave: icicles, a frozen mammoth in the wall, a frozen waterfall
+
+func _bg_icecave() -> void:
+	_sky(["#0a1a2e", "#0e2236", "#122a40", "#16324a", "#1a3a54", "#1e425e", "#224a68", "#265272"])
+	# faceted back wall of blue ice
+	for i in 18:
+		var x := -8.0 + i * 16.0
+		var top := 26.0 + float((i * 17) % 18)
+		draw_rect(Rect2(x, top, 16, 100 - top), Color("#3a7ab0") if i % 2 == 0 else Color("#346ea2"))
+		draw_rect(Rect2(x + 3, top + 4, 2, 92 - top), Color(0.8, 0.95, 1.0, 0.12))
+		draw_rect(Rect2(x + 12, top + 2, 1, 96 - top), Color(0.1, 0.2, 0.4, 0.3))
+	# a mammoth frozen deep in the ice
+	var mc := Color(0.05, 0.12, 0.25, 0.55)
+	_ellipse(Vector2(60, 72), 16.0, 11.0, mc)
+	draw_circle(Vector2(76, 66), 7.0, mc)
+	draw_rect(Rect2(80, 68, 3, 14), mc)
+	draw_rect(Rect2(78, 80, 3, 2), mc)
+	for lx in [48.0, 56.0, 64.0, 70.0]:
+		draw_rect(Rect2(lx, 78, 4, 12), mc)
+	draw_arc(Vector2(84, 70), 6.0, 0.0, PI * 0.8, 8, Color(0.9, 0.95, 1.0, 0.5), 1.0)
+	draw_rect(Rect2(40, 56, 50, 36), Color(0.6, 0.85, 1.0, 0.12))
+	for k in 4:
+		draw_line(Vector2(42 + k * 12, 92), Vector2(54 + k * 12, 56), Color(1, 1, 1, 0.12), 1.0)
+	# a frozen waterfall pouring from a crack
+	for k in 7:
+		var wx := 198.0 + k * 4.0
+		draw_rect(Rect2(wx, 24 + (k % 3) * 2, 4, 76 - (k % 3) * 2), Color("#b8e4f4") if k % 2 == 0 else Color("#9ad4ec"))
+	for k in 3:
+		var sy := fmod(t * 20.0 + k * 26.0, 76.0) + 24.0
+		draw_rect(Rect2(200 + k * 8, sy, 2, 6), Color(1, 1, 1, 0.7))
+	_ellipse(Vector2(212, 100), 20.0, 5.0, Color("#c8ecf8"))
+	# a shaft of daylight through a hole in the roof
+	_poly([Vector2(140, -8), Vector2(164, -8), Vector2(190, 104), Vector2(118, 104)], Color(0.8, 0.95, 1.0, 0.10))
+	# the dark rock roof with icicles
+	draw_rect(Rect2(-8, -8, W + 16, 32), Color("#0e1a28"))
+	draw_rect(Rect2(142, -8, 20, 32), Color("#4a6a88"))
+	for i in 25:
+		var ix := float(i * 11) + float((i * 5) % 4)
+		var ln := 8.0 + float((i * 7) % 14)
+		_poly([Vector2(ix - 2, 23), Vector2(ix + 3, 23), Vector2(ix, 23 + ln)], Color("#a8d8f0"))
+		draw_rect(Rect2(ix - 1, 24, 1, ln * 0.5), Color(1, 1, 1, 0.6))
+		if i % 4 == 1:
+			var dy := 23.0 + ln + fmod(t * 50.0 + i * 13.0, 130.0)
+			if dy < 150.0:
+				draw_rect(Rect2(ix, roundf(dy), 1, 2), Color(0.85, 0.95, 1.0, 0.8))
+	# ice pillars where icicle met icy mound
+	for px in [18.0, 238.0]:
+		_poly([Vector2(px - 7, 20), Vector2(px + 7, 20), Vector2(px + 4, 62), Vector2(px - 4, 62)], Color("#7ab8e0"))
+		_poly([Vector2(px - 4, 62), Vector2(px + 4, 62), Vector2(px + 9, 106), Vector2(px - 9, 106)], Color("#7ab8e0"))
+		draw_rect(Rect2(px - 2, 22, 2, 84), Color(1, 1, 1, 0.3))
+		draw_rect(Rect2(px + 3, 30, 1, 70), Color(0.2, 0.4, 0.6, 0.4))
+	# glassy floor with reflections and snow patches
+	_floor([["#a8d4ec", 6], ["#9ccce8", 8], ["#90c4e2", 10], ["#84bad8", 12], ["#78b0d0", 14], ["#6ca6c8", 30]])
+	for k in 5:
+		draw_rect(Rect2(140 + k * 8, 100, 3, 80), Color(1, 1, 1, 0.08))
+	for x in range(198, 226, 4):
+		draw_rect(Rect2(x, 104, 4, 20), Color(0.8, 0.95, 1.0, 0.12))
+	for s in [[30.0, 140.0, 16.0], [226.0, 160.0, 20.0], [120.0, 172.0, 24.0], [60.0, 110.0, 10.0]]:
+		var sx: float = s[0]
+		var sy: float = s[1]
+		var sr: float = s[2]
+		_ellipse(Vector2(sx, sy), sr, 3.0, Color("#eef8fc"))
+	for i in 16:
+		var cx := float((i * 61) % W)
+		var cy := 106.0 + float((i * 29) % 66)
+		draw_rect(Rect2(cx, cy, 5, 1), Color(1, 1, 1, 0.3))
+	_crystal(44.0, 108.0, 12.0, Color("#a0e8ff"))
+	_crystal(50.0, 108.0, 8.0, Color("#a0e8ff"))
+	_crystal(206.0, 112.0, 14.0, Color("#a0e8ff"))
+	# glints twinkling in the ice
+	for i in 20:
+		var gx := float((i * 83) % W)
+		var gy := 26.0 + float((i * 47) % 150)
+		var tw := sin(t * 3.0 + i * 1.7)
+		if tw > 0.7:
+			draw_rect(Rect2(gx, gy, 1, 1), Color.WHITE)
+			draw_rect(Rect2(gx - 1, gy, 3, 1), Color(1, 1, 1, 0.4))
+			draw_rect(Rect2(gx, gy - 1, 1, 3), Color(1, 1, 1, 0.4))
+	# breath of cold mist
+	for i in 5:
+		var fx := fmod(i * 53.0 + t * 5.0, W + 80.0) - 40.0
+		_ellipse(Vector2(fx, 100.0 + float((i * 23) % 60)), 34.0, 4.0, Color(0.9, 0.97, 1.0, 0.10))
+	draw_rect(Rect2(-8, GROUND - 3, W + 16, 7), Color(0.3, 0.5, 0.7, 0.15))
+
+
+# ---- burning town: timber houses ablaze, smoke and embers, a cobbled square
+
+func _fire(x: float, base: float, h: float) -> void:
+	draw_circle(Vector2(x, base - h * 0.4), h * 0.9, Color(1, 0.5, 0.1, 0.10))
+	var cols := [Color("#b01c0c"), Color("#e04818"), Color("#f07820"), Color("#f8a830"), Color("#ffe070")]
+	for k in 5:
+		var fl := sin(t * (9.0 + k * 2.3) + x * 0.7 + k) * 0.5 + 0.5
+		var w := h * (0.42 - k * 0.07)
+		var hh := h * (0.65 + fl * 0.35) * (1.0 - k * 0.14)
+		var ox := sin(t * 6.0 + k + x) * 1.2
+		var c: Color = cols[k]
+		_poly([Vector2(x + ox - w, base), Vector2(x + ox + sin(t * 5.0 + k) * 2.0, base - hh), Vector2(x + ox + w, base)], c)
+		if k == 0:
+			var f2 := sin(t * 11.0 + x) * 0.5 + 0.5
+			_poly([Vector2(x - w * 1.2, base), Vector2(x - w * 0.8, base - h * (0.4 + f2 * 0.3)), Vector2(x - w * 0.2, base)], c)
+			_poly([Vector2(x + w * 0.2, base), Vector2(x + w * 0.8, base - h * (0.5 - f2 * 0.2)), Vector2(x + w * 1.2, base)], c)
+
+
+func _bg_burningtown() -> void:
+	_sky(["#1a0a0a", "#2a0e0a", "#3a140c", "#4e1a0e", "#622210", "#782c12", "#8e3614", "#a44216"])
+	# smoke columns rolling up and leaning in the wind
+	for i in 14:
+		var src: float = [30.0, 128.0, 220.0][i % 3]
+		var ph := fmod(t * 0.12 + i / 14.0, 1.0)
+		var sx := src + ph * 60.0 + sin(t * 0.8 + i) * 4.0
+		var sy := 60.0 - ph * 90.0
+		draw_circle(Vector2(sx, sy), 6.0 + ph * 16.0, Color(0.12, 0.08, 0.08, 0.45 * (1.0 - ph * 0.6)))
+	# far rooftops, a steeple ablaze
+	for i in 12:
+		var x := -8.0 + i * 23.0
+		var h := 14.0 + float((i * 11) % 14)
+		draw_rect(Rect2(x, 86 - h, 22, h + 14), Color("#24100c"))
+		_poly([Vector2(x - 1, 86 - h), Vector2(x + 11, 76 - h), Vector2(x + 23, 86 - h)], Color("#24100c"))
+		if i % 3 == 1:
+			draw_rect(Rect2(x + 8, 90 - h, 4, 4), Color("#f09030"))
+	draw_rect(Rect2(122, 34, 12, 60), Color("#1e0c0a"))
+	_poly([Vector2(120, 34), Vector2(128, 14), Vector2(136, 34)], Color("#1e0c0a"))
+	_fire(128.0, 36.0, 16.0)
+	# timber-framed houses burning
+	for hs in [[6.0, 46.0, 52.0], [196.0, 54.0, 48.0]]:
+		var x0: float = hs[0]
+		var w: float = hs[1]
+		var top: float = hs[2]
+		draw_rect(Rect2(x0, top, w, 100 - top), Color("#7a5a40"))
+		for k in 4:
+			draw_rect(Rect2(x0 + k * (w - 3) / 3.0, top, 3, 100 - top), Color("#2a1810"))
+		draw_rect(Rect2(x0, top + 16, w, 3), Color("#2a1810"))
+		draw_line(Vector2(x0 + 2, top + 16), Vector2(x0 + w / 3.0, top), Color("#2a1810"), 2.0)
+		_poly([Vector2(x0 - 4, top), Vector2(x0 + w * 0.5, top - 20), Vector2(x0 + w + 4, top)], Color("#3a1e14"))
+		for k in 2:
+			var wx := x0 + 8.0 + k * (w - 22.0)
+			var fl := 0.7 + 0.3 * sin(t * 13.0 + wx)
+			draw_rect(Rect2(wx, top + 24, 8, 9), Color(1, 0.6 * fl, 0.15, 1))
+			draw_rect(Rect2(wx + 3, top + 24, 1, 9), Color("#2a1810"))
+		draw_rect(Rect2(x0 + w * 0.5 - 4, 86, 9, 14), Color("#2a1810"))
+		_fire(x0 + w * 0.35, top - 6.0, 22.0)
+		_fire(x0 + w * 0.7, top - 2.0, 16.0)
+	# the house in the middle has fallen in: bare rafters over a blaze
+	draw_rect(Rect2(98, 62, 60, 38), Color("#5a4030"))
+	for k in 5:
+		draw_rect(Rect2(98 + k * 14, 62, 3, 38), Color("#2a1810"))
+	draw_line(Vector2(96, 62), Vector2(128, 42), Color("#2a1810"), 3.0)
+	draw_line(Vector2(128, 42), Vector2(144, 54), Color("#2a1810"), 3.0)
+	draw_line(Vector2(110, 62), Vector2(150, 50), Color("#2a1810"), 2.0)
+	_fire(114.0, 66.0, 26.0)
+	_fire(140.0, 64.0, 30.0)
+	_fire(128.0, 98.0, 14.0)
+	# the cobbled square, lit orange
+	_floor([["#5a3a2a", 6], ["#543628", 8], ["#4e3226", 10], ["#482e24", 12], ["#422a22", 14], ["#3c2620", 30]])
+	for i in 60:
+		var cx := float((i * 37) % (W + 8)) - 4.0
+		var cy := 102.0 + float((i * 23) % 74)
+		draw_rect(Rect2(cx, cy, 4, 2), Color("#6a4632") if i % 2 == 0 else Color("#38221a"))
+	# the town well in the middle
+	draw_rect(Rect2(118, 102, 20, 10), Color("#6a6a6a"))
+	draw_rect(Rect2(118, 102, 20, 2), Color("#8a8a8a"))
+	draw_rect(Rect2(120, 88, 2, 14), Color("#3a2418"))
+	draw_rect(Rect2(134, 88, 2, 14), Color("#3a2418"))
+	_poly([Vector2(116, 90), Vector2(128, 82), Vector2(140, 90)], Color("#4a2a1a"))
+	# a burning beam and an overturned cart
+	draw_line(Vector2(18, 132), Vector2(52, 124), Color("#2a1810"), 4.0)
+	_fire(36.0, 128.0, 12.0)
+	draw_rect(Rect2(214, 112, 28, 10), Color("#6a4428"))
+	draw_circle(Vector2(220, 112), 5.0, Color("#3a2418"))
+	draw_circle(Vector2(220, 112), 1.5, Color("#8a6a4a"))
+	draw_circle(Vector2(240, 124), 3.0, Color("#3a2418"))
+	_fire(228.0, 112.0, 10.0)
+	# rising embers and falling ash
+	for i in 30:
+		var ey := 170.0 - fmod(t * (20.0 + (i % 5) * 6.0) + i * 23.0, 180.0)
+		var ex := fmod(i * 47.0 + t * 8.0 + sin(t * 2.0 + i) * 8.0, W + 16.0) - 8.0
+		var a := 0.5 + 0.5 * sin(t * 9.0 + i)
+		draw_rect(Rect2(roundf(ex), roundf(ey), 1, 1), Color(1, 0.6 + a * 0.3, 0.2, 0.5 + a * 0.5))
+	_falling(10, [Color("#4a4440"), Color("#7a7068")], 175.0)
+	var glow := 0.06 + 0.02 * sin(t * 7.0)
+	draw_rect(Rect2(-8, -8, W + 16, H + 16), Color(1, 0.4, 0.1, glow))
+	draw_rect(Rect2(-8, GROUND - 3, W + 16, 7), Color(0.2, 0.08, 0.04, 0.3))
+
+
+# ---- sunken temple: a drowned step pyramid, a toppled stone head, an eel
+
+func _bg_sunkentemple() -> void:
+	_sky(["#062a2e", "#08323a", "#0a3a42", "#0c424a", "#0e4a52", "#10525a", "#125a60", "#146266"])
+	# light rays from the surface far above
+	for i in 5:
+		var rx := 20.0 + i * 52.0 + sin(t * 0.4 + i) * 10.0
+		_poly([Vector2(rx, -8), Vector2(rx + 12, -8), Vector2(rx - 16, 104), Vector2(rx - 34, 104)], Color(0.7, 1.0, 0.9, 0.05))
+	# the step pyramid, overgrown
+	var stone := Color("#3a5a52")
+	for k in 5:
+		var w := 168.0 - k * 30.0
+		var y := 88.0 - k * 12.0
+		draw_rect(Rect2(128 - w * 0.5, y, w, 12), stone.darkened(k * 0.04))
+		draw_rect(Rect2(128 - w * 0.5, y, w, 1), Color("#5a7a70"))
+		for x in range(int(128 - w * 0.5) + 6, int(128 + w * 0.5), 12):
+			draw_rect(Rect2(x, y + 1, 1, 11), Color("#2a4440"))
+		for j in 3:
+			var sx := 128.0 - w * 0.5 + float((j * 37 + k * 13) % int(w))
+			draw_rect(Rect2(sx, y + 1, 6, 3), Color("#3a7a4a"))
+	# the central stair
+	draw_rect(Rect2(120, 40, 16, 60), Color("#4a6a60"))
+	for y in range(40, 100, 3):
+		draw_rect(Rect2(120, y, 16, 1), Color("#2e4a44"))
+	# the shrine on top with a glowing door
+	draw_rect(Rect2(112, 24, 32, 18), Color("#34544c"))
+	_poly([Vector2(108, 25), Vector2(128, 16), Vector2(148, 25)], Color("#2e4a44"))
+	var pulse := 0.5 + 0.5 * sin(t * 1.5)
+	draw_circle(Vector2(128, 34), 14.0, Color(0.3, 1.0, 0.9, 0.08 + pulse * 0.06))
+	draw_rect(Rect2(123, 28, 10, 14), Color(0.4, 1.0, 0.9, 0.6 + pulse * 0.3))
+	# glowing glyphs on the tiers
+	for i in 8:
+		var gx: float = [70.0, 90.0, 160.0, 180.0, 100.0, 152.0, 82.0, 172.0][i]
+		var gy: float = [92.0, 92.0, 92.0, 92.0, 70.0, 70.0, 80.0, 80.0][i]
+		var a := 0.3 + 0.7 * maxf(0.0, sin(t * 1.2 + i * 0.8))
+		draw_rect(Rect2(gx, gy, 3, 1), Color(0.4, 1.0, 0.9, a))
+		draw_rect(Rect2(gx + 1, gy - 2, 1, 5), Color(0.4, 1.0, 0.9, a))
+	# a mossy column, broken, with an eel weaving out of it
+	draw_rect(Rect2(16, 48, 14, 56), Color("#4a6a5a"))
+	draw_rect(Rect2(18, 48, 2, 56), Color("#6a8a78"))
+	draw_rect(Rect2(26, 48, 4, 56), Color("#2e4a40"))
+	_poly([Vector2(16, 48), Vector2(20, 42), Vector2(24, 46), Vector2(30, 40), Vector2(30, 48)], Color("#4a6a5a"))
+	draw_rect(Rect2(13, 98, 20, 6), Color("#3e5e50"))
+	var ein := 0.5 + 0.5 * sin(t * 0.5)
+	var head := Vector2(30, 60)
+	for k in 14:
+		var f := float(k) / 14.0
+		var ex := 30.0 + f * 40.0 * ein + sin(t * 3.0 - k * 0.6) * 3.0
+		var ey := 60.0 + sin(t * 2.0 - k * 0.5) * 4.0 + f * 6.0
+		if ex > 30.0:
+			draw_circle(Vector2(ex, ey), 1.8 + f * 0.8, Color("#5a6a2a") if k % 3 != 0 else Color("#6a7a3a"))
+			head = Vector2(ex, ey)
+	if head.x > 34.0:
+		draw_rect(Rect2(roundf(head.x), roundf(head.y) - 1, 1, 1), Color("#f0e040"))
+	# a toppled stone head lying on its side
+	_ellipse(Vector2(222, 92), 22.0, 13.0, Color("#4a645a"))
+	_ellipse(Vector2(222, 92), 18.0, 10.0, Color("#56706a"))
+	draw_rect(Rect2(212, 84, 8, 2), Color("#24383a"))
+	draw_rect(Rect2(226, 84, 8, 2), Color("#24383a"))
+	draw_rect(Rect2(221, 87, 3, 7), Color("#3a5450"))
+	draw_rect(Rect2(214, 98, 16, 2), Color("#24383a"))
+	for k in 4:
+		draw_rect(Rect2(204 + k * 10, 80 + (k % 2) * 2, 3, 6 + k), Color("#3a7a4a"))
+	# sand floor with sunken paving
+	_floor([["#8a9a7a", 6], ["#829272", 8], ["#7a8a6c", 10], ["#728266", 12], ["#6a7a60", 14], ["#62725a", 30]])
+	for k in 6:
+		var y := 104.0 + k * 12.0
+		draw_rect(Rect2(60 - k * 6, y, 136 + k * 12, 1), Color("#5a6a52"))
+	for k in 7:
+		var x := 60.0 + k * 22.0
+		draw_line(Vector2(x, 104), Vector2(x + (x - 128.0) * 0.6, 176), Color("#5a6a52"), 1.0)
+	# caustic light dancing on the sand
+	for i in 16:
+		var cx := float((i * 53) % W) + sin(t * 1.3 + i) * 4.0
+		var cy := 106.0 + float((i * 31) % 64)
+		draw_rect(Rect2(roundf(cx), roundf(cy), 6, 1), Color(0.8, 1.0, 0.9, 0.15 + 0.1 * sin(t * 2.0 + i)))
+	# kelp swaying
+	for kx in [6.0, 46.0, 190.0, 250.0]:
+		for j in 16:
+			var sw := roundf(sin(t * 1.4 + kx + j * 0.3) * float(j) * 0.3)
+			draw_rect(Rect2(kx + sw, 120 - j * 4, 2, 4), Color("#2a6a3a") if j % 2 == 0 else Color("#3a7a40"))
+	# a school of fish and rising bubbles
+	for i in 7:
+		var fx := fmod(t * 14.0 + i * 9.0, W + 60.0) - 30.0
+		var fy := 50.0 + sin(t + i * 0.9) * 3.0 + float((i * 5) % 12)
+		draw_rect(Rect2(roundf(fx), roundf(fy), 4, 2), Color("#c0d8c0"))
+		draw_rect(Rect2(roundf(fx) - 2, roundf(fy), 2, 2), Color("#8ab0a0"))
+	for i in 10:
+		var by := 170.0 - fmod(t * 18.0 + i * 31.0, 170.0)
+		var bx := float((i * 71) % W) + sin(t * 2.0 + i) * 2.0
+		draw_arc(Vector2(bx, by), 1.5, 0.0, TAU, 8, Color(0.8, 1.0, 1.0, 0.5), 1.0)
+	draw_rect(Rect2(-8, GROUND - 3, W + 16, 7), Color(0.1, 0.25, 0.2, 0.2))
+
+
+# ---- tentacle pit: an abyssal maw ringed by rock, writhing tentacles
+
+func _tentacle(x: float, base: float, h: float, r: float, ph: float, col: Color) -> void:
+	var n := int(h / 2.0)
+	var pts: Array = []
+	for k in n:
+		var f := float(k) / float(n)
+		var px := x + sin(t * 1.3 + ph + f * 4.0) * f * h * 0.3
+		pts.append(Vector3(px, base - f * h, r * (1.0 - f * 0.85)))
+	for p in pts:
+		var v: Vector3 = p
+		draw_circle(Vector2(v.x, v.y), v.z + 1.0, col.darkened(0.5))
+	for p in pts:
+		var v: Vector3 = p
+		draw_circle(Vector2(v.x, v.y), v.z, col)
+	for k in range(2, n, 4):
+		var v: Vector3 = pts[k]
+		draw_circle(Vector2(v.x + v.z * 0.5, v.y), maxf(1.0, v.z * 0.35), Color("#e0b0d0"))
+
+
+func _bg_tentaclepit() -> void:
+	_sky(["#0e0612", "#140818", "#1a0a1e", "#200c24", "#260e2a", "#2c1030", "#321236", "#38143c"])
+	# cavern walls
+	for i in 20:
+		var rx := -8.0 + i * 14.0
+		var top := 20.0 + float((i * 23) % 40)
+		draw_rect(Rect2(rx, top, 14, 100 - top), Color("#1e1424") if i % 2 == 0 else Color("#22162a"))
+		draw_rect(Rect2(rx, top, 14, 2), Color("#2e2036"))
+	# eyes opening and closing in the dark
+	for i in 7:
+		var ex := 14.0 + float((i * 67) % 228)
+		var ey := 30.0 + float((i * 29) % 44)
+		var open := sin(t * 0.7 + i * 2.1)
+		if open > 0.2:
+			var hgt := 1.0 if open < 0.5 else 2.0
+			draw_rect(Rect2(ex, ey, 2, hgt), Color("#f0e040"))
+			draw_rect(Rect2(ex + 5, ey, 2, hgt), Color("#f0e040"))
+	# slime dripping from the roof
+	for i in 8:
+		var dx := 10.0 + i * 32.0 + float((i * 7) % 11)
+		var ln := 6.0 + float((i * 13) % 12)
+		draw_rect(Rect2(dx, 20, 2, ln), Color("#6aa040"))
+		var dy := 20.0 + ln + fmod(t * 30.0 + i * 19.0, 90.0)
+		draw_rect(Rect2(dx, roundf(dy), 2, 2), Color("#8ac050"))
+	# the pit: a glowing maw
+	_ellipse(Vector2(128, 98), 110.0, 16.0, Color("#3a5a2a"))
+	_ellipse(Vector2(128, 98), 104.0, 13.0, Color("#0a0410"))
+	var pulse := 0.5 + 0.5 * sin(t * 1.1)
+	_ellipse(Vector2(128, 100), 70.0, 6.0, Color(0.5, 1.0, 0.3, 0.08 + pulse * 0.08))
+	# tentacles rising out of it
+	_tentacle(40.0, 104.0, 56.0, 6.0, 0.0, Color("#6a2a6a"))
+	_tentacle(92.0, 104.0, 74.0, 7.0, 1.7, Color("#7a3070"))
+	_tentacle(132.0, 104.0, 84.0, 8.0, 3.1, Color("#6a2a6a"))
+	_tentacle(172.0, 104.0, 68.0, 7.0, 4.4, Color("#7a3070"))
+	_tentacle(222.0, 104.0, 52.0, 6.0, 5.5, Color("#6a2a6a"))
+	# the rock lip of the pit
+	for x in range(-8, W + 8, 4):
+		draw_rect(Rect2(x, 100 + float((x * 7) % 3), 4, 6), Color("#2e2432"))
+	# the slimy ledge
+	_floor([["#3a2e3a", 6], ["#362a36", 8], ["#322632", 10], ["#2e222e", 12], ["#2a1e2a", 14], ["#261a26", 30]])
+	# cracks glowing green
+	for c in [[30.0, 130.0], [150.0, 160.0], [210.0, 140.0]]:
+		var cx: float = c[0]
+		var cy: float = c[1]
+		var g := Color(0.5, 1.0, 0.3, 0.4 + pulse * 0.4)
+		draw_line(Vector2(cx, cy), Vector2(cx + 8, cy + 3), g, 1.0)
+		draw_line(Vector2(cx + 8, cy + 3), Vector2(cx + 14, cy + 1), g, 1.0)
+		draw_line(Vector2(cx + 8, cy + 3), Vector2(cx + 10, cy + 8), g, 1.0)
+	# bubbling slime pools
+	for p in [[60.0, 170.0], [200.0, 118.0]]:
+		var px: float = p[0]
+		var py: float = p[1]
+		_ellipse(Vector2(px, py), 14.0, 3.0, Color("#4a8a30"))
+		_ellipse(Vector2(px, py), 10.0, 2.0, Color("#6aaa40"))
+		var bph := fmod(t * 0.8 + px, 1.0)
+		draw_arc(Vector2(px - 4 + px * 0.01, py - 1), 1.0 + bph * 2.0, PI, TAU, 8, Color(0.6, 1.0, 0.4, 1.0 - bph), 1.0)
+	# bones and a broken sword
+	draw_circle(Vector2(236, 166), 3.5, Color("#c8c0b0"))
+	draw_rect(Rect2(234, 165, 1, 1), Color("#1a1020"))
+	draw_rect(Rect2(237, 165, 1, 1), Color("#1a1020"))
+	draw_line(Vector2(14, 150), Vector2(28, 146), Color("#9a9aa0"), 2.0)
+	draw_rect(Rect2(10, 149, 4, 3), Color("#5a3a20"))
+	# small tentacles bursting from cracks in the ledge
+	_tentacle(4.0, 182.0, 40.0, 5.0, 2.2, Color("#7a3070"))
+	_tentacle(252.0, 182.0, 46.0, 5.0, 0.9, Color("#6a2a6a"))
+	# spores rising from the depths
+	for i in 14:
+		var sy := 100.0 - fmod(t * (6.0 + i % 4) + i * 13.0, 90.0)
+		var sx := 40.0 + float((i * 41) % 176) + sin(t + i) * 4.0
+		draw_rect(Rect2(roundf(sx), roundf(sy), 1, 1), Color(0.6, 1.0, 0.4, 0.6))
+	draw_rect(Rect2(-8, GROUND - 3, W + 16, 7), Color(0.3, 0.5, 0.2, 0.08))
+
+
+# ---- war room: a wall map, banners, a strategy table, the army camped outside
+
+func _bg_warroom() -> void:
+	_sky(["#2a2026", "#2e2428", "#32262a", "#36282c", "#3a2c2e", "#3e2e30", "#423032", "#463434"])
+	# stone back wall
+	var wall := Color("#4a3a32")
+	draw_rect(Rect2(-8, 20, W + 16, 80), wall)
+	for row in 10:
+		var y := 20.0 + row * 8.0
+		draw_rect(Rect2(-8, y, W + 16, 1), Color("#3a2c26"))
+		for x in range(-8 + (row % 2) * 9, W + 8, 18):
+			draw_rect(Rect2(x, y, 1, 8), Color("#3a2c26"))
+	# arched windows onto the night camp
+	for wx in [30.0, 226.0]:
+		draw_rect(Rect2(wx - 14, 34, 28, 50), Color("#6a5a4a"))
+		draw_circle(Vector2(wx, 34), 14.0, Color("#6a5a4a"))
+		draw_rect(Rect2(wx - 11, 34, 22, 48), Color("#141a34"))
+		draw_circle(Vector2(wx, 34), 11.0, Color("#141a34"))
+		for k in 6:
+			draw_rect(Rect2(wx - 9 + float((k * 7) % 18), 26 + float((k * 11) % 20), 1, 1), Color(1, 1, 0.9, 0.7))
+		draw_rect(Rect2(wx - 11, 66, 22, 16), Color("#0e1222"))
+		for k in 3:
+			var tx: float = wx - 8.0 + k * 7.0
+			_poly([Vector2(tx - 3, 70), Vector2(tx, 65), Vector2(tx + 3, 70)], Color("#3a3428"))
+			var fl := 0.6 + 0.4 * sin(t * 11.0 + tx)
+			draw_rect(Rect2(tx + 1, 74 + (k % 2) * 3, 1, 1), Color(1, 0.6 * fl + 0.2, 0.2, 1))
+		draw_rect(Rect2(wx - 1, 22, 2, 60), Color("#3a2c26"))
+		draw_rect(Rect2(wx - 11, 50, 22, 2), Color("#3a2c26"))
+		draw_rect(Rect2(wx - 15, 82, 30, 4), Color("#7a6a58"))
+	# the great wall map of the realm
+	draw_rect(Rect2(84, 30, 88, 48), Color("#5a3a20"))
+	draw_rect(Rect2(87, 33, 82, 42), Color("#d8c090"))
+	_ellipse(Vector2(110, 52), 16.0, 12.0, Color("#a8b070"))
+	_ellipse(Vector2(146, 48), 18.0, 10.0, Color("#a8b070"))
+	_ellipse(Vector2(140, 64), 10.0, 6.0, Color("#a8b070"))
+	draw_line(Vector2(100, 46), Vector2(118, 58), Color("#6a90b0"), 1.0)
+	draw_line(Vector2(150, 42), Vector2(136, 54), Color("#6a90b0"), 1.0)
+	for m in [[106.0, 50.0], [140.0, 46.0], [150.0, 52.0], [138.0, 64.0]]:
+		var mx: float = m[0]
+		var my: float = m[1]
+		_poly([Vector2(mx - 2, my), Vector2(mx, my - 3), Vector2(mx + 2, my)], Color("#5a4a3a"))
+	var ap := fmod(t * 0.3, 1.0)
+	draw_line(Vector2(104, 60), Vector2(104 + ap * 30.0, 60 - ap * 10.0), Color("#c02020"), 2.0)
+	draw_line(Vector2(160, 66), Vector2(160 - ap * 18.0, 66 - ap * 12.0), Color("#2040a0"), 2.0)
+	draw_circle(Vector2(128, 50), 2.0, Color("#c02020"))
+	# banners either side of the map
+	for b in [[70.0, "#a02020"], [186.0, "#2040a0"]]:
+		var bx: float = b[0]
+		var bs: String = b[1]
+		var bc := Color(bs)
+		var sw := roundf(sin(t * 0.8 + bx) * 0.6)
+		draw_rect(Rect2(bx - 8, 24, 16, 2), Color("#8a7040"))
+		draw_rect(Rect2(bx - 6 + sw, 26, 12, 46), bc)
+		_poly([Vector2(bx - 6 + sw, 72), Vector2(bx + sw, 72), Vector2(bx - 6 + sw, 78)], bc)
+		_poly([Vector2(bx + sw, 72), Vector2(bx + 6 + sw, 72), Vector2(bx + 6 + sw, 78)], bc)
+		draw_circle(Vector2(bx + sw, 44), 4.0, Color("#e0c040"))
+		draw_rect(Rect2(bx - 1 + sw, 40, 2, 8), bc)
+	# the chandelier
+	draw_rect(Rect2(127, 20, 2, 4), Color("#3a3030"))
+	draw_rect(Rect2(116, 24, 24, 2), Color("#5a4a3a"))
+	for k in 4:
+		var cx := 118.0 + k * 6.0
+		var fl := sin(t * 17.0 + k) * 0.5
+		draw_circle(Vector2(cx, 21), 5.0, Color(1, 0.8, 0.4, 0.10))
+		draw_rect(Rect2(cx, 21, 1, 3), Color("#f0e8d0"))
+		draw_rect(Rect2(cx, 19 + fl, 1, 2), Color("#ffc040"))
+	_torch(54.0, 52.0)
+	_torch(202.0, 52.0)
+	# a weapon rack and an armour stand
+	draw_rect(Rect2(4, 60, 20, 2), Color("#5a3a20"))
+	draw_rect(Rect2(4, 92, 20, 2), Color("#5a3a20"))
+	for k in 3:
+		var sx := 7.0 + k * 6.0
+		draw_rect(Rect2(sx, 46, 1, 54), Color("#7a5a3a"))
+		_poly([Vector2(sx - 2, 47), Vector2(sx + 0.5, 40), Vector2(sx + 3, 47)], Color("#b0b0b8"))
+	draw_rect(Rect2(250, 60, 1, 40), Color("#5a3a20"))
+	draw_rect(Rect2(244, 64, 13, 16), Color("#8a8a94"))
+	draw_rect(Rect2(244, 64, 13, 2), Color("#a8a8b0"))
+	draw_rect(Rect2(246, 54, 9, 9), Color("#8a8a94"))
+	draw_rect(Rect2(247, 58, 7, 1), Color("#1a1a20"))
+	_ellipse(Vector2(240, 82), 6.0, 8.0, Color("#6a2020"))
+	draw_rect(Rect2(239, 76, 2, 12), Color("#d0b040"))
+	# plank floor and a red runner
+	_floor([["#5a3c26", 6], ["#563a24", 8], ["#523622", 10], ["#4c3220", 12], ["#462e1e", 14], ["#402a1c", 30]])
+	for k in 9:
+		var x := 128.0 + (k - 4) * 34.0
+		draw_line(Vector2(128 + (x - 128.0) * 0.7, 100), Vector2(128 + (x - 128.0) * 1.6, 180), Color("#3a2618"), 1.0)
+	_poly([Vector2(108, 100), Vector2(148, 100), Vector2(176, 180), Vector2(80, 180)], Color("#7a1e1e"))
+	_poly([Vector2(111, 100), Vector2(113, 100), Vector2(87, 180), Vector2(84, 180)], Color("#c0a040"))
+	_poly([Vector2(143, 100), Vector2(145, 100), Vector2(172, 180), Vector2(169, 180)], Color("#c0a040"))
+	# the strategy table with figurines being moved
+	draw_rect(Rect2(100, 104, 3, 12), Color("#3a2414"))
+	draw_rect(Rect2(153, 104, 3, 12), Color("#3a2414"))
+	_poly([Vector2(98, 96), Vector2(158, 96), Vector2(162, 104), Vector2(94, 104)], Color("#6a4428"))
+	_poly([Vector2(104, 97), Vector2(152, 97), Vector2(155, 102), Vector2(101, 102)], Color("#c8b080"))
+	draw_rect(Rect2(94, 104, 68, 2), Color("#4a2e18"))
+	for k in 5:
+		var fx := 108.0 + k * 9.0
+		draw_rect(Rect2(fx, 96 + (k % 2), 2, 3), Color("#c02020") if k < 3 else Color("#2040a0"))
+	var slide := roundf(sin(t * 0.6) * 4.0)
+	draw_rect(Rect2(130 + slide, 97, 2, 3), Color("#c02020"))
+	draw_rect(Rect2(150, 92, 1, 5), Color("#f0e8d0"))
+	draw_rect(Rect2(150, 90 + sin(t * 15.0) * 0.5, 1, 2), Color("#ffc040"))
+	draw_circle(Vector2(150, 91), 5.0, Color(1, 0.8, 0.4, 0.10))
+	draw_line(Vector2(118, 99), Vector2(120, 92), Color("#b0b0b8"), 1.0)
+	draw_rect(Rect2(119, 91, 3, 1), Color("#8a6a30"))
+	# dust motes in the candlelight
+	for i in 8:
+		var dx := 110.0 + sin(t * 0.5 + i * 1.3) * 30.0
+		var dy := 40.0 + fmod(t * 3.0 + i * 11.0, 60.0)
+		draw_rect(Rect2(roundf(dx), roundf(dy), 1, 1), Color(1, 0.9, 0.6, 0.3))
+	draw_rect(Rect2(-8, GROUND - 3, W + 16, 7), Color(0.2, 0.1, 0.05, 0.2))
+
+
+# ---- ghoul wastes: endless night over white sand, quartz trees, masked ghouls
+
+func _quartztree(x: float, base: float, h: float) -> void:
+	var c := Color("#e8f0f0")
+	var s := Color("#a8c0c8")
+	_poly([Vector2(x - 2, base), Vector2(x - 1, base - h), Vector2(x + 1, base - h), Vector2(x + 2, base)], c)
+	draw_rect(Rect2(x + 1, base - h, 1, h), s)
+	for j in 4:
+		var by := base - h * (0.4 + j * 0.15)
+		var dir := 1.0 if j % 2 == 0 else -1.0
+		var tip := Vector2(x + dir * h * (0.35 - j * 0.05), by - h * 0.2)
+		draw_line(Vector2(x, by), tip, c, 2.0 if j < 2 else 1.0)
+		draw_line(tip, tip + Vector2(dir * 2.0, -h * 0.12), c, 1.0)
+		draw_line(tip, tip + Vector2(-dir * 3.0, -h * 0.08), s, 1.0)
+
+
+func _bg_ghoulwastes() -> void:
+	_sky(["#04040a", "#06060e", "#080812", "#0a0a16", "#0c0c1a", "#0e0e1e", "#101022", "#121226"])
+	_stars(24, 80.0)
+	# a pale crescent moon that never sets
+	draw_circle(Vector2(200, 42), 24.0, Color(0.9, 0.9, 1.0, 0.06))
+	draw_circle(Vector2(200, 42), 14.0, Color("#f0f0e8"))
+	draw_circle(Vector2(206, 38), 13.0, Color("#0a0a16"))
+	# a rift tearing open in the sky, eyes in the dark
+	var open := clampf(sin(t * 0.4) * 1.4, 0.0, 1.0)
+	if open > 0.0:
+		for y in range(26, 62):
+			var f := float(y - 26) / 36.0
+			var w := open * (sin(f * PI) * 7.0 + float((y * 7) % 3))
+			var sk := sin(f * 5.0) * 3.0
+			draw_rect(Rect2(roundf(64 - w + sk) - 1, y, roundf(w * 2.0) + 2, 1), Color("#3a1a4a"))
+			draw_rect(Rect2(roundf(64 - w + sk), y, roundf(w * 2.0), 1), Color("#000000"))
+		if open > 0.7:
+			draw_rect(Rect2(61, 42, 2, 1), Color("#f04040"))
+			draw_rect(Rect2(66, 42, 2, 1), Color("#f04040"))
+	# a ruined white citadel on the horizon
+	var cit := Color("#5a5a68")
+	draw_rect(Rect2(140, 72, 90, 18), cit)
+	for tw in [[146.0, 50.0, 8.0], [170.0, 40.0, 10.0], [196.0, 56.0, 8.0], [218.0, 46.0, 7.0]]:
+		var tx: float = tw[0]
+		var ty: float = tw[1]
+		var tw_: float = tw[2]
+		draw_rect(Rect2(tx, ty, tw_, 90 - ty), cit)
+		_poly([Vector2(tx, ty), Vector2(tx + tw_ * 0.3, ty - 6), Vector2(tx + tw_ * 0.6, ty - 2), Vector2(tx + tw_, ty)], cit)
+	draw_rect(Rect2(140, 72, 90, 1), Color("#7a7a88"))
+	# white dunes
+	for layer in 2:
+		var pts: Array = [Vector2(-8, 106)]
+		var base := 88.0 + layer * 7.0
+		for x in range(-8, W + 16, 8):
+			pts.append(Vector2(x, base + sin(x * 0.03 + layer * 2.0) * 4.0 + sin(x * 0.08 + layer) * 1.5))
+		pts.append(Vector2(W + 8, 106))
+		_poly(pts, Color("#b8b8c4") if layer == 0 else Color("#cacad4"))
+	# a colossal ribcage and skull half-swallowed by sand
+	for k in 6:
+		var rx := 84.0 + k * 9.0
+		var rr := 16.0 - absf(k - 2.5) * 2.5
+		draw_arc(Vector2(rx, 98), rr, PI, TAU, 12, Color("#e0e0d8"), 2.0)
+	draw_rect(Rect2(76, 97, 58, 2), Color("#d0d0c8"))
+	_ellipse(Vector2(150, 92), 10.0, 8.0, Color("#e8e8e0"))
+	draw_rect(Rect2(144, 90, 4, 4), Color("#141418"))
+	draw_rect(Rect2(152, 90, 4, 4), Color("#141418"))
+	draw_rect(Rect2(143, 97, 14, 3), Color("#e8e8e0"))
+	for k in 4:
+		draw_rect(Rect2(144 + k * 3, 98, 1, 2), Color("#8a8a90"))
+	# masked ghouls prowling the dunes
+	for i in 3:
+		var gx := fmod(t * (4.0 + i * 1.5) + i * 97.0, W + 60.0) - 30.0
+		var gy := 96.0 + i * 2.0
+		var stp := roundf(sin(t * 3.0 + i) * 1.0)
+		var sc := 1.0 + i * 0.25
+		_ellipse(Vector2(gx, gy - 5 * sc), 6.0 * sc, 3.5 * sc, Color("#08080c"))
+		draw_rect(Rect2(gx - 5 * sc + stp, gy - 3 * sc, 2, 3 * sc), Color("#08080c"))
+		draw_rect(Rect2(gx + 3 * sc - stp, gy - 3 * sc, 2, 3 * sc), Color("#08080c"))
+		draw_rect(Rect2(gx + 4 * sc, gy - 9 * sc, 5 * sc, 4 * sc), Color("#f0f0e8"))
+		draw_rect(Rect2(gx + 5 * sc, gy - 8 * sc, 1, 1), Color("#d02020"))
+		draw_rect(Rect2(gx + 7 * sc, gy - 8 * sc, 1, 1), Color("#d02020"))
+		draw_rect(Rect2(gx + 5 * sc, gy - 6 * sc, 3 * sc, 1), Color("#3a3a40"))
+	# quartz trees
+	_quartztree(120.0, 90.0, 12.0)
+	_quartztree(24.0, 106.0, 42.0)
+	_quartztree(238.0, 104.0, 34.0)
+	# the white sand floor
+	_floor([["#d8d8e0", 6], ["#d2d2dc", 8], ["#cbcbd6", 10], ["#c4c4d0", 12], ["#bcbcca", 14], ["#b4b4c4", 30]])
+	for i in 26:
+		var rx := float((i * 61) % W)
+		var ry := 106.0 + float((i * 29) % 64)
+		draw_line(Vector2(rx, ry), Vector2(rx + 4, ry - 1), Color("#a4a4b8"), 1.0)
+		draw_line(Vector2(rx + 4, ry - 1), Vector2(rx + 8, ry), Color("#a4a4b8"), 1.0)
+	for b in [[40.0, 160.0], [200.0, 170.0], [140.0, 120.0]]:
+		var bx: float = b[0]
+		var by: float = b[1]
+		draw_rect(Rect2(bx, by, 7, 2), Color("#f0f0e8"))
+		draw_circle(Vector2(bx, by + 1), 1.5, Color("#f0f0e8"))
+		draw_circle(Vector2(bx + 7, by + 1), 1.5, Color("#f0f0e8"))
+	# pale sand blown on the wind
+	for i in 14:
+		var sx := fmod(i * 47.0 + t * (40.0 + i * 5.0), W + 40.0) - 20.0
+		var sy := 92.0 + float((i * 23) % 80) + sin(t * 2.0 + i) * 2.0
+		draw_line(Vector2(sx, sy), Vector2(sx + 6, sy), Color(1, 1, 1, 0.35), 1.0)
+	draw_rect(Rect2(-8, GROUND - 3, W + 16, 7), Color(0.3, 0.3, 0.45, 0.12))
+
+
+# ---- necropolis: a ruined city overrun by the dead, a green beacon on the tallest tower
+
+func _bg_necropolis() -> void:
+	_sky(["#0e1a12", "#142216", "#1a2a1a", "#22341e", "#2c3e22", "#384a26", "#46562a", "#566230"])
+	# a swirling green vortex over the city
+	for k in 10:
+		var a := t * 0.6 + k * TAU / 10.0
+		var rr := 18.0 + (k % 3) * 8.0
+		draw_circle(Vector2(128, 30) + Vector2(cos(a) * rr, sin(a) * rr * 0.3), 7.0, Color(0.3, 0.9, 0.4, 0.10))
+	# far skyline, jagged and broken
+	for i in 16:
+		var x := -8.0 + i * 17.0
+		var top := 44.0 + float((i * 19) % 26)
+		draw_rect(Rect2(x, top, 15, 100 - top), Color("#1a2420"))
+		_poly([Vector2(x, top), Vector2(x + 5, top - 4 - float(i % 3) * 2.0), Vector2(x + 9, top)], Color("#1a2420"))
+	# a toppled radio mast
+	for k in 10:
+		var f := float(k) / 10.0
+		var p := Vector2(20, 72).lerp(Vector2(62, 52), f)
+		var q := Vector2(20, 76).lerp(Vector2(62, 55), f)
+		draw_line(p, q + Vector2(4, 0), Color("#3a3a30"), 1.0)
+	draw_line(Vector2(20, 72), Vector2(62, 52), Color("#3a3a30"), 1.0)
+	draw_line(Vector2(20, 76), Vector2(62, 55), Color("#3a3a30"), 1.0)
+	# mid towers with dead and flickering windows
+	var bl := [[4.0, 46.0, 30.0], [42.0, 34.0, 26.0], [176.0, 40.0, 28.0], [214.0, 52.0, 34.0]]
+	for i in bl.size():
+		var b: Array = bl[i]
+		var bx: float = b[0]
+		var top: float = b[1]
+		var bw: float = b[2]
+		draw_rect(Rect2(bx, top, bw, 100 - top), Color("#2a3230"))
+		draw_rect(Rect2(bx + bw - 3, top, 3, 100 - top), Color("#1e2624"))
+		_poly([Vector2(bx, top), Vector2(bx + bw * 0.4, top - 8), Vector2(bx + bw * 0.6, top + 2), Vector2(bx + bw, top - 3), Vector2(bx + bw, top + 4), Vector2(bx, top + 4)], Color("#2a3230"))
+		for wy in range(int(top) + 6, 96, 7):
+			for wx in range(int(bx) + 3, int(bx + bw) - 4, 6):
+				var h := (wx * 7 + wy * 13 + i) % 11
+				var c := Color("#141a18")
+				if h == 0:
+					c = Color(0.5, 1.0, 0.5, 0.5 + 0.5 * sin(t * 9.0 + wx))
+				elif h == 1:
+					c = Color("#8a8a5a")
+				draw_rect(Rect2(wx, wy, 3, 4), c)
+		draw_line(Vector2(bx + 2, top + 12), Vector2(bx + bw * 0.5, top + 20), Color("#4a4a40"), 1.0)
+	# the tallest tower, crowned by a necromantic beacon
+	draw_rect(Rect2(112, 30, 32, 70), Color("#2e3634"))
+	draw_rect(Rect2(140, 30, 4, 70), Color("#20282a"))
+	for wy in range(36, 96, 8):
+		for wx in range(115, 138, 7):
+			draw_rect(Rect2(wx, wy, 4, 5), Color("#141a18") if (wx + wy) % 3 != 0 else Color("#3a6a40"))
+	_poly([Vector2(112, 30), Vector2(120, 24), Vector2(128, 28), Vector2(136, 21), Vector2(144, 30)], Color("#2e3634"))
+	var pulse := 0.5 + 0.5 * sin(t * 2.0)
+	_poly([Vector2(124, 24), Vector2(132, 24), Vector2(130, -8), Vector2(126, -8)], Color(0.4, 1.0, 0.5, 0.25 + pulse * 0.2))
+	draw_circle(Vector2(128, 24), 8.0 + pulse * 2.0, Color(0.4, 1.0, 0.5, 0.25))
+	draw_circle(Vector2(128, 24), 3.0, Color("#c0ffc8"))
+	# crows circling the beacon
+	for i in 4:
+		var a := t * 0.8 + i * TAU / 4.0
+		var cp := Vector2(128 + cos(a) * 44.0, 44.0 + sin(a) * 10.0)
+		var wf := 2.0 if sin(t * 8.0 + i) > 0.0 else -1.0
+		draw_line(cp + Vector2(-3, -wf), cp, Color("#0a0a0a"), 1.0)
+		draw_line(cp, cp + Vector2(3, -wf), Color("#0a0a0a"), 1.0)
+	# the dead shambling through the streets beyond
+	for i in 6:
+		var zx := fmod(i * 47.0 + t * (2.0 + (i % 3)) * (1.0 if i % 2 == 0 else -1.0), W + 20.0)
+		if zx < 0.0:
+			zx += W + 20.0
+		zx -= 10.0
+		var zy := 98.0 + float(i % 2) * 2.0
+		var sway := roundf(sin(t * 2.0 + i) * 1.0)
+		var zd := 1.0 if i % 2 == 0 else -1.0
+		var zc := Color("#2a3a2a")
+		draw_rect(Rect2(zx - 1 + sway, zy - 9, 3, 6), zc)
+		draw_circle(Vector2(zx + 0.5 + sway, zy - 11), 1.5, zc)
+		draw_rect(Rect2(zx - 1, zy - 3, 1, 3), zc)
+		draw_rect(Rect2(zx + 1, zy - 3, 1, 3), zc)
+		draw_rect(Rect2(zx + sway + (2.0 if zd > 0.0 else -4.0), zy - 8, 4, 1), zc)
+		draw_rect(Rect2(zx + 0.5 + sway + zd, zy - 12, 1, 1), Color("#80ff80"))
+	# a cracked street with lane markings
+	_floor([["#3a3e3a", 6], ["#363a36", 8], ["#323632", 10], ["#2e322e", 12], ["#2a2e2a", 14], ["#262a26", 30]])
+	for k in 5:
+		var y := 104.0 + k * 15.0
+		var w := 6.0 + k * 3.0
+		draw_rect(Rect2(126 - w * 0.5 + k, y, w, 2), Color("#a09040"))
+	draw_rect(Rect2(-8, 100, W + 16, 2), Color("#4a4e48"))
+	for c in [[40.0, 120.0], [180.0, 150.0], [96.0, 168.0], [220.0, 112.0]]:
+		var cx: float = c[0]
+		var cy: float = c[1]
+		draw_line(Vector2(cx, cy), Vector2(cx + 9, cy + 2), Color("#161816"), 1.0)
+		draw_line(Vector2(cx + 9, cy + 2), Vector2(cx + 14, cy - 1), Color("#161816"), 1.0)
+		draw_line(Vector2(cx + 9, cy + 2), Vector2(cx + 11, cy + 7), Color("#161816"), 1.0)
+		draw_rect(Rect2(cx + 4, cy - 2, 1, 2), Color("#4a6a30"))
+		draw_rect(Rect2(cx + 6, cy - 3, 1, 3), Color("#5a7a38"))
+	# a rusted car left in the road
+	draw_rect(Rect2(10, 112, 38, 10), Color("#6a3a24"))
+	_poly([Vector2(18, 112), Vector2(22, 104), Vector2(38, 104), Vector2(42, 112)], Color("#5a3220"))
+	draw_rect(Rect2(24, 106, 6, 5), Color("#1a2220"))
+	draw_rect(Rect2(32, 106, 6, 5), Color("#1a2220"))
+	draw_circle(Vector2(18, 122), 4.0, Color("#141414"))
+	draw_circle(Vector2(40, 122), 4.0, Color("#141414"))
+	draw_rect(Rect2(14, 114, 6, 2), Color("#8a5a3a"))
+	# a traffic light dangling, still blinking
+	draw_rect(Rect2(246, 40, 3, 84), Color("#3a3e3a"))
+	draw_rect(Rect2(226, 40, 22, 2), Color("#3a3e3a"))
+	var dang := roundf(sin(t * 1.1) * 1.0)
+	draw_rect(Rect2(229 + dang, 42, 1, 6), Color("#2a2a2a"))
+	draw_rect(Rect2(226 + dang, 48, 7, 14), Color("#1a1c1a"))
+	var blink := fmod(t, 1.2) < 0.6
+	draw_rect(Rect2(228 + dang, 50, 3, 3), Color("#f03020") if blink else Color("#401010"))
+	draw_rect(Rect2(228 + dang, 54, 3, 3), Color("#402a10"))
+	draw_rect(Rect2(228 + dang, 58, 3, 3), Color("#103010"))
+	# a concrete barricade with a skull on it
+	draw_rect(Rect2(196, 126, 30, 10), Color("#7a7a72"))
+	draw_rect(Rect2(196, 126, 30, 2), Color("#9a9a90"))
+	for k in 3:
+		draw_rect(Rect2(198 + k * 10, 130, 6, 2), Color("#c0a030") if k % 2 == 0 else Color("#2a2a2a"))
+	draw_circle(Vector2(212, 123), 3.0, Color("#d8d0bc"))
+	draw_rect(Rect2(210, 122, 1, 1), Color("#1a1a1a"))
+	draw_rect(Rect2(213, 122, 1, 1), Color("#1a1a1a"))
+	# creeping green fog
+	for i in 7:
+		var fx := fmod(i * 43.0 + t * (5.0 + (i % 3) * 2.0), W + 80.0) - 40.0
+		_ellipse(Vector2(fx, 98.0 + float((i * 21) % 70)), 38.0, 5.0, Color(0.4, 0.9, 0.5, 0.08))
+	draw_rect(Rect2(-8, GROUND - 3, W + 16, 7), Color(0.2, 0.4, 0.2, 0.1))
 
 
 # ---------------------------------------------------------------- UI
