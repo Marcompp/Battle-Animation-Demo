@@ -1,0 +1,206 @@
+import re, random, sys, json, copy, zlib
+from multiprocessing import Pool
+from collections import Counter
+
+ORDER = ["silencer", "astra", "triforce", "bane", "eclipse", "sever", "meteor", "topple", "luna", "ignis", "vengeance", "sol"]
+KNOWN = set(ORDER) | {"ward", "leech", "wrath", "adept", "pavise", "parry", "miracle", "resolve", "cancel",
+                      "grace", "deadeye", "lock-in", "counter",
+                      "perfection", "all-out", "veteran", "favor", "bravado", "sidestep", "endure", "echo", "regen",
+                      "headshot", "pursuit", "bloodthirst", "grit", "desperado"}
+
+IGNIS = lambda a, d, base: base + a.df
+
+def load(paths):
+    # The roster (roster.gd) and _pick_enemy (scenes.gd) live in separate layers; read them as one text.
+    src = "\n".join(open(p, encoding="utf-8").read() for p in paths)
+    head = src[:src.index("func _pick_enemy")]
+    F = {}
+    for m in re.finditer(r'var (\w+) := _make\("(\w+)", "([^"]+)", (\d+), (\d+), (\d+), (\d+)', head):
+        v, name, wpn, hp, dmg, hit, crt = m.groups()
+        F[v] = dict(name=name, hp=int(hp), dmg=int(dmg), hit=int(hit), crt=int(crt), skills={}, df=0, eva=0, wt="sword")
+    for m in re.finditer(r'\t(\w+)\.skills = \{([^}]*)\}', head):
+        if m.group(1) in F: F[m.group(1)]["skills"] = {k: int(x) for k, x in re.findall(r'"([\w-]+)":\s*(\d+)', m.group(2))}
+    for m in re.finditer(r'\t(\w+)\.def = (\d+)', head): F[m.group(1)]["df"] = int(m.group(2))
+    for m in re.finditer(r'\t(\w+)\.eva = (-?\d+)', head): F[m.group(1)]["eva"] = int(m.group(2))
+    for m in re.finditer(r'\t(\w+)\.weapon_type = "(\w+)"', head): F[m.group(1)]["wt"] = m.group(2)
+    cls = dict(re.findall(r'"(\w+)": (\w+)', re.search(r'var r := \{(.*?)\}\n', src, re.S).group(1)))
+    unk = {s for f in F.values() for s in f["skills"]} - KNOWN
+    assert not unk, f"unknown skills: {unk}"
+    return {k: F[v] for k, v in cls.items()}
+
+class U:
+    def __init__(s, d): s.__dict__.update(d); s.max = d["hp"]
+
+class Fight:
+    def __init__(s, p, e, R, procs): s.p, s.e = U(p), U(e); s.cancelled = set(); s.landed = False; s.R = R; s.procs = procs
+    def ri(s): return s.R.randint(0, 99)
+    def proc(s, who, k):
+        if s.procs is not None: s.procs[(who.name, k)] += 1
+    # a %-chance skill roll; Favor (half HP or less) / Bravado (full HP) double it
+    def ch(s, f, k):
+        if k not in f.skills: return False
+        p = f.skills[k]; r = s.ri()
+        if r < p: return True
+        if r < p * 2 and (("favor" in f.skills and f.hp * 2 <= f.max) or ("bravado" in f.skills and f.hp >= f.max)):
+            s.proc(f, "favor" if "favor" in f.skills and f.hp * 2 <= f.max else "bravado"); return True
+        return False
+    def hd(s, a, d): return a.dmg if a.wt == "tome" else max(1, a.dmg - d.df)
+    # _attack_roll: Headshot (a sure crit past hit, dodges and Veteran) only on a turn's
+    # opening blow or Adept's, not on Astra/Triforce follow-ups
+    def roll(s, a, hs=True):
+        d = s.e if a is s.p else s.p
+        if hs and s.ch(a, "headshot"): s.proc(a, "headshot"); return "headshot"
+        r = s.ri(); ch = max(0, min(100, a.hit - d.eva))
+        if r >= ch:
+            # +30 HIT from each of Lock-In, Perfection and Pursuit that applies
+            aims = [k for k, on in (("lock-in", a.hp * 2 <= a.max), ("perfection", a.hp >= a.max),
+                                    ("pursuit", d.hp * 2 <= d.max)) if on and k in a.skills]
+            if r < ch + 30 * len(aims):
+                for k in aims: s.proc(a, k)
+            elif s.ch(a, "deadeye"): s.proc(a, "deadeye")
+            else: return "miss"
+        # All-Out (own full HP) and Bloodthirst (foe at half HP or less) each double CRT
+        boosts = [k for k, on in (("all-out", a.hp >= a.max), ("bloodthirst", d.hp * 2 <= d.max)) if on and k in a.skills]
+        mult = 1 << len(boosts); vet = "veteran" in d.skills
+        base = a.crt // (2 if vet else 1); crit = a.crt * mult // (2 if vet else 1)
+        rc = s.ri()
+        if rc < crit:
+            if rc >= base:
+                for k in boosts: s.proc(a, k)
+            return "crit"
+        if vet and rc < a.crt * mult: s.proc(d, "veteran")
+        return "hit"
+    # returns True if someone died
+    def exchange(s, a, d, out, mods):
+        hs = out == "headshot"
+        if hs: out = "crit"
+        full = d.hp >= d.max; ev = ""
+        if out != "miss" and not hs:
+            if "resolve" in d.skills and d.hp * 2 <= d.max and s.ri() < 50: ev = "resolve"
+            elif "grace" in d.skills and full and s.ri() < 50: ev = "grace"
+            elif s.ch(d, "sidestep"): ev = "sidestep"
+        if ev:
+            if s.ch(a, "deadeye"): s.proc(a, "deadeye")
+            else: out = "miss"; mods = mods - {"silencer"}; s.proc(d, ev)
+        if out != "miss": s.landed = True
+        amt = 0
+        if out != "miss":
+            base = a.dmg if "luna" in mods else s.hd(a, d)
+            if "eclipse" in mods: base = a.dmg + d.df
+            if "ignis" in mods: base = IGNIS(a, d, base)
+            if "topple" in mods: base += max(0, d.max - a.max)
+            amt = base * 2 if out == "crit" else base
+            if "meteor" in mods: amt = amt * 3 // 2
+            if "desperado" in a.skills and a.hp * 2 <= a.max: amt = amt * 3 // 2; s.proc(a, "desperado")
+        if "vengeance" in mods and amt > 0: amt += (a.max - a.hp) // 2
+        if amt > 0 and s.ch(d, "pavise"): amt = 0; s.proc(d, "pavise")
+        if "silencer" in mods and amt > 0: amt = d.hp
+        if amt > 0 and "silencer" not in mods and "ward" in d.skills and a.wt == "tome": amt = max(1, amt // 2); s.proc(d, "ward")
+        if amt > 0 and "silencer" not in mods and "grit" in d.skills and d.hp * 2 <= d.max: amt = max(1, amt // 2); s.proc(d, "grit")
+        if amt > 0 and "silencer" not in mods and s.ch(d, "parry"): amt = max(1, amt // 2); s.proc(d, "parry")
+        if "bane" in mods and amt > 0 and d.hp > 1: amt = max(amt, d.hp - 1)
+        if "sever" in mods and amt > 0 and d.hp > 1: amt = max(amt, d.max // 2)
+        if amt >= d.hp and d.hp > 1 and "silencer" not in mods and "endure" in d.skills and full: amt = d.hp - 1; s.proc(d, "endure")
+        if amt >= d.hp and d.hp > 1 and "silencer" not in mods and s.ch(d, "miracle"): amt = d.hp - 1; s.proc(d, "miracle")
+        dealt = min(amt, d.hp); d.hp = max(0, d.hp - amt)
+        if "sol" in mods and dealt > 0 and a.hp < a.max: a.hp = min(a.max, a.hp + dealt)
+        if "leech" in a.skills and dealt > 0 and a.hp < a.max: a.hp = min(a.max, a.hp + max(1, dealt // 4)); s.proc(a, "leech")
+        if "echo" in a.skills and dealt > 0 and d.hp > 0: d.hp -= min(max(1, dealt // 4), d.hp); s.proc(a, "echo")
+        if dealt > 0 and d.hp > 0 and s.ch(d, "counter"):
+            s.proc(d, "counter"); a.hp -= min(dealt, a.hp)
+            if a.hp <= 0: return True
+        if dealt > 0 and d.hp > 0 and d.hp < d.max and s.ch(d, "regen"): d.hp = d.max; s.proc(d, "regen")
+        return d.hp <= 0
+    def turn(s, a, d):
+        if a in s.cancelled: s.cancelled.discard(a); return False
+        s.landed = False
+        out = s.roll(a)
+        if out == "hit" and "wrath" in a.skills and a.hp * 2 <= a.max: out = "crit"; s.proc(a, "wrath")
+        skill = ""
+        if out != "miss":
+            plain = s.hd(a, d) * (2 if out in ("crit", "headshot") else 1)
+            for k in ORDER:
+                if k == "bane" and plain >= d.hp - 1: continue
+                if k == "sever" and plain >= d.max // 2: continue
+                if k == "topple" and d.max <= a.max: continue
+                if k in ("vengeance", "sol") and a.hp >= a.max: continue
+                if k == "luna" and (d.df <= 0 or a.wt == "tome"): continue
+                if k == "eclipse" and d.df <= 0: continue
+                if k == "ignis" and a.df <= 0: continue
+                if s.ch(a, k): skill = k; break
+        if skill: s.proc(a, skill)
+        if skill in ("astra", "triforce"):
+            for i in range(5 if skill == "astra" else 3):
+                o = out if i == 0 else s.roll(a, False)
+                if o == "crit": o = "hit"  # an opening Headshot stays a sure crit
+                if s.exchange(a, d, o, set()): return True
+        elif s.exchange(a, d, out, {skill} if skill else set()): return True
+        if s.ch(a, "adept"):
+            s.proc(a, "adept")
+            if s.exchange(a, d, s.roll(a), set()): return True
+        if s.landed and "cancel" in a.skills and d not in s.cancelled and s.ch(a, "cancel"):
+            s.cancelled.add(d); s.proc(a, "cancel")
+        return False
+    def run(s):
+        p, e = s.p, s.e
+        for i in range(100):
+            a, d = (p, e) if i % 2 == 0 else (e, p)
+            if s.turn(a, d): return (0 if e.hp <= 0 else 1), i + 1
+        return 2, 100
+
+def tag(f, t): f = copy.deepcopy(f); f["name"] = t; return f
+
+# job: (x_dict, y_dict, n, seed, count_procs) -> x attacks first n times, then y first n times
+def job(args):
+    x, y, n, seed, cp = args
+    R = random.Random(seed); procs = Counter() if cp else None
+    xa = tag(x, "A"); yb = tag(y, "B")
+    wf = ws = 0; turns = 0
+    for _ in range(n):
+        r, t = Fight(xa, yb, R, procs).run(); turns += t; wf += r == 0
+    for _ in range(n):
+        r, t = Fight(yb, xa, R, procs).run(); turns += t; ws += r == 1
+    return wf, ws, turns, (dict(procs) if cp else None)
+
+if __name__ == "__main__":
+    # usage: python sim.py ../../scripts/battle/roster.gd ../../scripts/battle/scenes.gd results.json
+    paths, out = sys.argv[1:-1], sys.argv[-1]
+    # fights per side: the grid shows single pairings, so it keeps 500 (±1.6 pts a cell);
+    # skill/stat tests average over 114 opponents, so 125 is enough (±0.4 pts a value)
+    N_MATRIX, N_ABL = 500, 125
+    # fixed seeds (hash() of a str changes every run); every variant of a character meets
+    # each opponent with the same seed, so differences between variants share their luck
+    seed = lambda *k: zlib.crc32("|".join(map(str, k)).encode())
+    C = load(paths); keys = sorted(C)
+    res = {"chars": {k: C[k] for k in keys}}
+    with Pool(16) as pool:
+        # 1. matrix
+        pairs = [(x, y) for i, x in enumerate(keys) for y in keys[i + 1:]]
+        jobs = [(C[x], C[y], N_MATRIX, seed(x, y, 1), True) for x, y in pairs]
+        M = {}; procs = Counter(); turns = 0
+        for (x, y), (wf, ws, t, pr) in zip(pairs, pool.map(job, jobs, chunksize=8)):
+            M[f"{x}|{y}"] = [wf, ws]; turns += t
+            for (who, k), c in pr.items(): procs[f"{x if who == 'A' else y}|{k}"] += c
+        res["matrix"] = M; res["n_matrix"] = N_MATRIX; res["procs"] = dict(procs)
+        res["avg_turns"] = turns / (len(pairs) * 2 * N_MATRIX)
+        print("matrix done", flush=True)
+        # 2+3. variants: each is a modified copy of one character vs everyone else (unmodified)
+        variants = []
+        for k in keys:
+            variants.append((k, "base", C[k]))
+            for s in C[k]["skills"]:
+                v = copy.deepcopy(C[k]); del v["skills"][s]; variants.append((k, "-" + s, v))
+            for st, d in [("hp", 1), ("dmg", 1), ("df", 1), ("hit", 5), ("crt", 5), ("eva", 5)]:
+                v = copy.deepcopy(C[k]); v[st] += d; variants.append((k, f"+{d}{st}", v))
+        vjobs = []; idx = []
+        for vi, (k, lab, v) in enumerate(variants):
+            for y in keys:
+                if y == k: continue
+                vjobs.append((v, C[y], N_ABL, seed(k, y, 2), False)); idx.append(vi)
+        tot = Counter(); cnt = Counter()
+        for vi, (wf, ws, t, _) in zip(idx, pool.map(job, vjobs, chunksize=16)):
+            tot[vi] += wf + ws; cnt[vi] += 2 * N_ABL
+        res["variants"] = [[k, lab, tot[i] / cnt[i]] for i, (k, lab, v) in enumerate(variants)]
+        res["n_abl"] = N_ABL
+    json.dump(res, open(out, "w"))
+    print("done")
