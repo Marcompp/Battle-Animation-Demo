@@ -110,6 +110,40 @@ const CLASSES := ["hero", "sword", "axe", "spear", "bow", "staff", "mage", "hors
 ## lists must match it word for word (Godot needs them written out); battle.gd
 ## checks that at startup in debug builds.
 static var CLASS_MODES: Array = CLASSES + ["mix"]  # a var only because GDScript cannot add const arrays
+## The name each class goes by on screen ("VORN THE SWORDSMAN WINS!").
+## Font glyphs only: A-Z, 0-9, space and - : / ! .
+const CLASS_TITLES := {
+	"hero": "HERO", "sword": "SWORDSMAN", "axe": "FIGHTER", "spear": "SOLDIER", "bow": "ARCHER",
+	"staff": "CLERIC", "mage": "MAGE", "horse": "LANCE KNIGHT", "horsesword": "CAVALIER",
+	"horseaxe": "AXE KNIGHT", "horsebow": "HORSE ARCHER", "horsestaff": "TROUBADOUR",
+	"camel": "CAMEL RIDER", "drake": "DRAKE RIDER", "pegasus": "PEGASUS KNIGHT", "armor": "ARMOR KNIGHT",
+	"rogue": "ROGUE", "fencer": "FENCER", "witch": "WITCH", "dancer": "DANCER", "priest": "PRIEST",
+	"armoraxe": "AXE ARMOR", "armorbow": "ARMORED ARCHER", "armorsword": "SWORD ARMOR",
+	"armorstaff": "WAR CLERIC", "armormage": "BATTLE MAGE", "bear": "BEAR", "assassin": "ASSASSIN",
+	"gryphon": "GRYPHON KNIGHT", "phantom": "PHANTOM THIEF", "elephant": "ELEPHANT RIDER",
+	"wolf": "WOLF", "viking": "VIKING", "brigand": "BRIGAND", "corsair": "CORSAIR", "dragon": "DRAGON",
+	"werewolf": "WEREWOLF", "reaper": "REAPER", "psychic": "PSYCHIC", "gladiator": "GLADIATOR",
+	"reindeer": "REINDEER RIDER", "flail": "FLAIL KNIGHT", "fishrider": "FISH RIDER", "ninja": "NINJA",
+	"minotaur": "MINOTAUR", "jester": "JESTER", "pirate": "PIRATE", "horsemage": "MAGE KNIGHT",
+	"dragoon": "DRAGOON", "valkyrie": "SKY KNIGHT", "camelsword": "DESERT RIDER",
+	"janissary": "JANISSARY", "musketeer": "MUSKETEER", "nightlady": "LADY OF THE NIGHT",
+	"lizard": "LIZARDFOLK", "goblin": "GOBLIN", "bearrider": "BEAR RIDER", "crossbow": "CROSSBOWMAN",
+	"bayonet": "FUSILIER", "martial": "MARTIAL ARTIST", "gunslinger": "GUNSLINGER",
+	"birdrider": "BIRD RIDER", "magigirl": "MAGICAL GIRL", "wolfrider": "WOLF RIDER", "bard": "BARD",
+	"inquisitor": "INQUISITOR", "artificer": "ARTIFICER", "merchant": "MERCHANT",
+	"miko": "SHRINE MAIDEN", "elder": "ELDER", "gnome": "GNOME", "birdarcher": "BIRD ARCHER",
+	"zulu": "ZULU WARRIOR", "mistress": "WHIP MISTRESS", "kunoichi": "KUNOICHI", "sohei": "SOHEI",
+	"deepcaller": "DEEPCALLER", "plaguedoc": "PLAGUE DOCTOR", "witchhunter": "WITCH HUNTER",
+	"ringmaster": "RINGMASTER", "yeti": "YETI", "occultist": "OCCULTIST", "monk": "MONK",
+	"gazer": "GAZER", "landsknecht": "LANDSKNECHT", "cowboy": "COWBOY", "adventurer": "ADVENTURER",
+	"kobold": "KOBOLD", "lord": "LORD", "pharaoh": "PHARAOH", "exorcist": "EXORCIST",
+	"horsesamurai": "MOUNTED SAMURAI", "druid": "DRUID", "immortal": "IMMORTAL",
+	"deathknight": "DEATH KNIGHT", "blacksmith": "BLACKSMITH", "farmer": "FARMER", "tiger": "TIGER",
+	"judge": "JUDGE", "slime": "SLIME", "demon": "DEMON", "imp": "IMP", "succubus": "SUCCUBUS",
+	"banshee": "BANSHEE", "acrobat": "ACROBAT", "clown": "CLOWN", "slimegirl": "SLIME GIRL",
+	"harpy": "HARPY", "angel": "ANGEL", "fury": "FURY", "truevalkyrie": "VALKYRIE",
+	"necromancer": "NECROMANCER", "merman": "MERMAN", "lamia": "LAMIA", "samurai": "SAMURAI",
+}
 ## Who the player controls (right side), same names as above; default Corin.
 ## P cycles it.
 @export_enum("hero", "sword", "axe", "spear", "bow", "staff", "mage", "horse", "horsesword", "horseaxe", "horsebow", "horsestaff", "camel", "drake", "pegasus", "armor", "rogue", "fencer", "witch", "dancer", "priest", "armoraxe", "armorbow", "armorsword", "armorstaff", "armormage", "bear", "assassin", "gryphon", "phantom", "elephant", "wolf", "viking", "brigand", "corsair", "dragon", "werewolf", "reaper", "psychic", "gladiator", "reindeer", "flail", "fishrider", "ninja", "minotaur", "jester", "pirate", "horsemage", "dragoon", "valkyrie", "camelsword", "janissary", "musketeer", "nightlady", "lizard", "goblin", "bearrider", "crossbow", "bayonet", "martial", "gunslinger", "birdrider", "magigirl", "wolfrider", "bard", "inquisitor", "artificer", "merchant", "miko", "elder", "gnome", "birdarcher", "zulu", "mistress", "kunoichi", "sohei", "deepcaller", "plaguedoc", "witchhunter", "ringmaster", "yeti", "occultist", "monk", "gazer", "landsknecht", "cowboy", "adventurer", "kobold", "lord", "pharaoh", "exorcist", "horsesamurai", "druid", "immortal", "deathknight", "blacksmith", "farmer", "tiger", "judge", "slime", "demon", "imp", "succubus", "banshee", "acrobat", "clown", "slimegirl", "harpy", "angel", "fury", "truevalkyrie", "necromancer", "merman", "lamia", "samurai", "mix") var player_class := "hero"
@@ -202,8 +236,10 @@ const SFX_TUNING := {
 	"cast": {"db": -4.0, "gap": 0.3},
 	"thunder": {"gap": 0.5},
 	"roar": {"gap": 0.6},
-	"skill": {"db": -3.0, "gap": 0.2},
-	"heal": {"db": -3.0, "gap": 0.3},
+	"skill": {"db": -5.0, "gap": 0.2},
+	"heal": {"db": -6.0, "gap": 0.02},
+	"charge": {"db": -4.0},
+	"leech": {"db": -5.0},
 }
 var _sfx_streams := {}  # file name -> AudioStream (null if missing)
 var _sfx_voices: Array[AudioStreamPlayer] = []

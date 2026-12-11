@@ -498,7 +498,7 @@ func _throw_knives(a: Fighter, d: Fighter, outcome: String) -> void:
 	var knives: Array = []
 	for i in n:
 		var w := {"type": "card" if a.phantom else "knife", "p": a.position + Vector2(a.facing * 12, -22 + (i - (n - 1) * 0.5) * 3.0),
-			"v": Vector2(a.facing * 230.0, (i - (n - 1) * 0.5) * 6.0), "pal": a.pal, "life": 1.0, "age": 0.0}
+			"v": Vector2(a.facing * 360.0, (i - (n - 1) * 0.5) * 6.0), "pal": a.pal, "life": 1.0, "age": 0.0}
 		fx.append(w)
 		knives.append(w)
 		await wait(2)
@@ -506,7 +506,7 @@ func _throw_knives(a: Fighter, d: Fighter, outcome: String) -> void:
 	var target := d.position.x
 	var dodged := false
 	while (target - lead["p"].x) * a.facing > 8.0:
-		if outcome == "miss" and not dodged and absf(target - lead["p"].x) < 44.0:
+		if outcome == "miss" and not dodged and absf(target - lead["p"].x) < 68.0:
 			_dodge(d, _away(a, d))
 			dodged = true
 		await wait(1)
@@ -874,13 +874,13 @@ func _hand_axe(a: Fighter, d: Fighter, outcome: String) -> void:
 	await wait(12)
 	a.set_pose("slash", {"noweapon": true})
 	a.stance = "low"
-	var w := {"type": "handaxe", "p": a.position + Vector2(a.facing * 12, -22), "v": Vector2(a.facing * 170.0, 0),
+	var w := {"type": "handaxe", "p": a.position + Vector2(a.facing * 12, -22), "v": Vector2(a.facing * 320.0, 0),
 		"spin": float(a.facing), "pal": a.pal, "life": 1.0, "age": 0.0}
 	fx.append(w)
 	var target := d.position.x
 	var dodged := false
 	while (target - w["p"].x) * a.facing > 8.0:
-		if outcome == "miss" and not dodged and absf(target - w["p"].x) < 44.0:
+		if outcome == "miss" and not dodged and absf(target - w["p"].x) < 80.0:
 			_dodge(d, _away(a, d))
 			dodged = true
 		await wait(1)
@@ -998,7 +998,7 @@ func _shoot(a: Fighter, d: Fighter, outcome: String) -> void:
 		a.glint = 1.0
 	await wait(40 if siege else (22 if crit else 10))
 	a.set_pose("aim", {"draw": 0.0, "nock": false})
-	var w := {"type": "arrow", "p": a.position + Vector2(a.facing * 18, -54.0 if a.birdmount else (-40.0 if a.wolfmount else -19.0)), "v": Vector2(a.facing * (420.0 if siege else (360.0 if crit else 280.0)), 0),
+	var w := {"type": "arrow", "p": a.position + Vector2(a.facing * 18, -54.0 if a.birdmount else (-40.0 if a.wolfmount else -19.0)), "v": Vector2(a.facing * (600.0 if siege else (520.0 if crit else 420.0)), 0),
 		"facing": float(a.facing), "power": crit, "siege": siege, "pal": a.pal, "life": 1.0, "age": 0.0}
 	fx.append(w)
 	if siege:
@@ -1010,7 +1010,7 @@ func _shoot(a: Fighter, d: Fighter, outcome: String) -> void:
 	var target := d.position.x
 	var dodged := false
 	while (target - w["p"].x) * a.facing > 6.0:
-		if outcome == "miss" and not dodged and absf(target - w["p"].x) < 60.0:
+		if outcome == "miss" and not dodged and absf(target - w["p"].x) < 90.0:
 			_dodge(d, _away(a, d))
 			dodged = true
 		if crit:
@@ -1184,13 +1184,13 @@ func _javelin(a: Fighter, d: Fighter, outcome: String) -> void:
 	await wait(12)
 	a.set_pose("thrust", {"noweapon": true})
 	a.stance = "low"
-	var w := {"type": "javelin", "p": a.position + Vector2(a.facing * 14, -20), "v": Vector2(a.facing * 230.0, 0),
+	var w := {"type": "javelin", "p": a.position + Vector2(a.facing * 14, -20), "v": Vector2(a.facing * 360.0, 0),
 		"facing": float(a.facing), "pal": a.pal, "life": 1.0, "age": 0.0}
 	fx.append(w)
 	var target := d.position.x
 	var dodged := false
 	while (target - w["p"].x) * a.facing > 8.0:
-		if outcome == "miss" and not dodged and absf(target - w["p"].x) < 50.0:
+		if outcome == "miss" and not dodged and absf(target - w["p"].x) < 78.0:
 			_dodge(d, _away(a, d))
 			dodged = true
 		await wait(1)
@@ -2040,7 +2040,7 @@ func anim_hurl_and_hack(a: Fighter, d: Fighter) -> void:
 	a.set_pose("windup", {"lean": -10})
 	await wait(10)
 	a.set_pose("slash", {"noweapon": true})
-	var w := {"type": "handaxe", "p": a.position + Vector2(dir * 12, -22), "v": Vector2(dir * 220.0, 0),
+	var w := {"type": "handaxe", "p": a.position + Vector2(dir * 12, -22), "v": Vector2(dir * 360.0, 0),
 		"spin": float(dir), "pal": a.pal, "life": 1.0, "age": 0.0}
 	fx.append(w)
 	while (d.position.x - w["p"].x) * dir > 6.0:
@@ -2390,7 +2390,7 @@ func _log_dodge(d: Fighter, away: int) -> void:
 
 ## A shuriken flung from one point to another; it hits when it arrives.
 func _shuriken(a: Fighter, d: Fighter, from: Vector2, to: Vector2) -> void:
-	var ttl := maxf(0.08, from.distance_to(to) / 320.0)
+	var ttl := maxf(0.08, from.distance_to(to) / 450.0)
 	fx.append({"type": "shuriken", "p": from, "v": (to - from) / ttl, "ttl": ttl, "life": 1.0, "age": 0.0})
 	await wait(ttl * 60.0)
 	_light_hit(a, d)
@@ -2591,7 +2591,7 @@ func _pratfall_dodge(d: Fighter, away: int) -> void:
 
 ## A single knife thrown from one point to another; it hits when it arrives.
 func _thrown_knife(a: Fighter, d: Fighter, from: Vector2, to: Vector2) -> void:
-	var ttl := maxf(0.08, from.distance_to(to) / 300.0)
+	var ttl := maxf(0.08, from.distance_to(to) / 450.0)
 	var w := {"type": "knife", "p": from, "v": (to - from) / ttl, "pal": a.pal, "life": 1.0, "age": 0.0}
 	fx.append(w)
 	await wait(ttl * 60.0)
@@ -6316,12 +6316,12 @@ func _crossbow_shot(a: Fighter, d: Fighter, outcome: String, no_reload: bool = f
 	a.set_pose("aim", {"spanned": false, "loaded": false})
 	shake = maxf(shake, 1.2)
 	a.position.x -= dir * 1.5
-	var w := {"type": "arrow", "p": a.position + Vector2(dir * 20, -19.0 - (a.hover * 1.35 if a.artificer else 0.0)), "v": Vector2(dir * 380.0, 0),
+	var w := {"type": "arrow", "p": a.position + Vector2(dir * 20, -19.0 - (a.hover * 1.35 if a.artificer else 0.0)), "v": Vector2(dir * 475.0, 0),
 		"facing": float(dir), "power": false, "siege": false, "pal": a.pal, "life": 1.0, "age": 0.0}
 	fx.append(w)
 	var dodged := false
 	while (d.position.x - w["p"].x) * dir > 6.0:
-		if outcome == "miss" and not dodged and absf(d.position.x - w["p"].x) < 60.0:
+		if outcome == "miss" and not dodged and absf(d.position.x - w["p"].x) < 75.0:
 			_dodge(d, _away(a, d))
 			dodged = true
 		await wait(1)
@@ -6380,7 +6380,7 @@ func anim_pavise_shot(a: Fighter, d: Fighter) -> void:
 	a.set_pose("aim", {"crouch": 8, "stance": 10, "sword": -4, "spanned": false, "loaded": false})
 	shake = 4.0
 	flash = 0.5
-	var w := {"type": "arrow", "p": a.position + Vector2(dir * 22, -19), "v": Vector2(dir * 460.0, 0),
+	var w := {"type": "arrow", "p": a.position + Vector2(dir * 22, -19), "v": Vector2(dir * 575.0, 0),
 		"facing": float(dir), "power": true, "siege": true, "pal": a.pal, "life": 1.0, "age": 0.0}
 	fx.append(w)
 	fx.append({"type": "wave", "p": a.position + Vector2(dir * 20, -15), "v": Vector2(dir * 120.0, 0), "facing": dir, "life": 1.0, "age": 0.0})
@@ -6422,7 +6422,7 @@ func anim_fire_quarrel(a: Fighter, d: Fighter) -> void:
 	# loose
 	a.set_pose("aim", {"spanned": false, "loaded": false})
 	shake = 2.5
-	var w := {"type": "arrow", "p": a.position + Vector2(dir * 20, -19), "v": Vector2(dir * 340.0, 0),
+	var w := {"type": "arrow", "p": a.position + Vector2(dir * 20, -19), "v": Vector2(dir * 425.0, 0),
 		"facing": float(dir), "power": true, "siege": false, "pal": a.pal, "life": 1.0, "age": 0.0}
 	fx.append(w)
 	while (d.position.x - w["p"].x) * dir > 6.0:
@@ -7464,7 +7464,7 @@ func anim_sovereign_lance(a: Fighter, d: Fighter) -> void:
 	await wait(10)
 	a.set_pose("thrust", {"noweapon": true, "echo": 2})
 	shake = 2.0
-	var w := {"type": "javelin", "p": a.position + Vector2(dir * 16, -22), "v": Vector2(dir * 330.0, 0), "facing": float(dir), "pal": a.pal, "life": 1.0, "age": 0.0}
+	var w := {"type": "javelin", "p": a.position + Vector2(dir * 16, -22), "v": Vector2(dir * 410.0, 0), "facing": float(dir), "pal": a.pal, "life": 1.0, "age": 0.0}
 	fx.append(w)
 	while (d.position.x - w["p"].x) * dir > 6.0:
 		fx.append({"type": "spark", "p": w["p"] - Vector2(dir * 14, rng.randf_range(-1, 1)), "v": Vector2(-dir * 20, rng.randf_range(-15, 15)),
@@ -11859,7 +11859,7 @@ func _riding_volley(a: Fighter, d: Fighter, outcome: String) -> void:
 			a.glint = 1.0
 			await wait(8)
 		a.set_pose("aim", {"gallop": true, "draw": 0.0, "nock": false})
-		var w := {"type": "arrow", "p": a.position + Vector2(dir * 18, -31), "v": Vector2(dir * (380.0 if last else 320.0), 0),
+		var w := {"type": "arrow", "p": a.position + Vector2(dir * 18, -31), "v": Vector2(dir * (470.0 if last else 400.0), 0),
 			"facing": float(dir), "power": last, "pal": a.pal, "life": 1.0, "age": 0.0}
 		fx.append(w)
 		arrows.append(w)
@@ -11867,7 +11867,7 @@ func _riding_volley(a: Fighter, d: Fighter, outcome: String) -> void:
 	var dodged := false
 	while not arrows.is_empty():
 		for w in arrows.duplicate():
-			if outcome == "miss" and not dodged and absf(d.position.x - w["p"].x) < 60.0:
+			if outcome == "miss" and not dodged and absf(d.position.x - w["p"].x) < 75.0:
 				_dodge(d, _away(a, d))
 				dodged = true
 			if w["power"]:
@@ -12317,7 +12317,10 @@ func die(d: Fighter) -> void:
 		d.flash = 0.6
 		await wait(1)
 	d.alpha = 0.0
-	banner = d.display_name + " DEFEATED"
+	var w: Fighter = enemy if d == player else player
+	banner = w.display_name + " THE " + w.class_title + " WINS!"
+	if banner.length() * 8 - 2 > W - 8:  # too wide for one line at scale 2
+		banner = w.display_name + " THE " + w.class_title + "\nWINS!"
 	banner_t = 2.2
 	await wait(40)
 

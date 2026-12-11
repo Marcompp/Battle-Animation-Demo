@@ -59,16 +59,10 @@ class Fight:
                 for k in aims: s.proc(a, k)
             elif s.ch(a, "deadeye"): s.proc(a, "deadeye")
             else: return "miss"
-        # All-Out (own full HP) and Bloodthirst (foe at half HP or less) each double CRT
-        boosts = [k for k, on in (("all-out", a.hp >= a.max), ("bloodthirst", d.hp * 2 <= d.max)) if on and k in a.skills]
-        mult = 1 << len(boosts); vet = "veteran" in d.skills
-        base = a.crt // (2 if vet else 1); crit = a.crt * mult // (2 if vet else 1)
+        vet = "veteran" in d.skills
         rc = s.ri()
-        if rc < crit:
-            if rc >= base:
-                for k in boosts: s.proc(a, k)
-            return "crit"
-        if vet and rc < a.crt * mult: s.proc(d, "veteran")
+        if rc < a.crt // (2 if vet else 1): return "crit"
+        if vet and rc < a.crt: s.proc(d, "veteran")
         return "hit"
     # returns True if someone died
     def exchange(s, a, d, out, mods):
@@ -116,6 +110,9 @@ class Fight:
         s.landed = False
         out = s.roll(a)
         if out == "hit" and "wrath" in a.skills and a.hp * 2 <= a.max: out = "crit"; s.proc(a, "wrath")
+        # All-Out (own full HP) / Bloodthirst (foe at half HP or less): the same, like Wrath
+        elif out == "hit" and "all-out" in a.skills and a.hp >= a.max: out = "crit"; s.proc(a, "all-out")
+        elif out == "hit" and "bloodthirst" in a.skills and d.hp * 2 <= d.max: out = "crit"; s.proc(a, "bloodthirst")
         skill = ""
         if out != "miss":
             plain = s.hd(a, d) * (2 if out in ("crit", "headshot") else 1)

@@ -38,6 +38,7 @@ var ground_y := 150.0
 var pose: Dictionary = {}
 var pal: Dictionary = {}
 var display_name := ""
+var class_title := ""  # from CLASS_TITLES, set by _roster()
 var weapon := ""
 var max_hp := 30
 var hp := 30

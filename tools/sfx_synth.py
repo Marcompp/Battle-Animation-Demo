@@ -155,14 +155,17 @@ def crunch(d, cut, curve=3.0):
 
 
 def r_hit(f0, cut, tail_at):
-    # the blow's crunch over a falling thump, then a smaller second burst as
-    # the target takes it
+    # a game cut, not a slap: the blade's bright zip, a square "chk" dropping
+    # in pitch for the body, a thump and a darker crunch under it, then a
+    # smaller second burst as the target takes it
     d = 0.34
-    thump = osc(expo(f0, 45, 0.2), 0.2) * env(0.2, 0.001, curve=2.5) * 0.9
-    main = crunch(0.2, cut, 2.5)
-    tail = crunch(0.1, cut * 0.7, 2.0) * 0.5
-    click = noise(0.004) * 1.5
-    return np.tanh(at(d, (0, main), (0, thump), (0, click), (tail_at, tail)) * 1.4)
+    zip_ = osc(expo(2600, 700, 0.035), 0.035, "saw") * env(0.035, 0.0005, curve=1.5) * 0.6
+    chk = svf(osc(expo(f0 * 4, f0 * 0.6, 0.09), 0.09, "square"), 2500, 0.7) * env(0.09, 0.0005, curve=2) * 0.8
+    thump = osc(expo(f0, 45, 0.2), 0.2) * env(0.2, 0.001, curve=2) * 1.1
+    main = svf(crunch(0.16, cut, 2.5), 3500, 0.7) * 0.8
+    tail = svf(crunch(0.1, cut * 0.7, 2.0), 2500, 0.7) * 0.45
+    hit = 0.008
+    return np.tanh(at(d, (0, zip_), (hit, chk), (hit, thump), (hit, main), (tail_at, tail)) * 1.5)
 
 
 def r_crit(shift):
@@ -235,20 +238,22 @@ def sound_armor():
 
 
 def sound_death():
-    # a slow fall of a hollow tone, with breath of noise fading under it
-    d = 1.0
-    tone = osc(expo(440, 80, d), d, "square", 0.5) * env(d, 0.01, curve=1.5)
-    tone = svf(tone, expo(2400, 400, d), 1.0)
-    vib = 1 + 0.03 * np.sin(2 * np.pi * 7 * t_(d))
-    air = svf(noise(d), 900, 0.8) * env(d, 0.1, curve=2) * 0.4
-    return echo((tone * vib * 0.7 + air), 0.12, 0.35, 0.35, 0.5)
+    # a fall eased in, not struck: a soft hollow tone swells up from below,
+    # then sinks away with a breath of noise under it
+    d = 1.1
+    tone = osc(expo(330, 70, d), d, "square", 0.5) * env(d, 0.18, curve=1.6)
+    tone = svf(tone, expo(700, 300, d), 0.9)
+    vib = 1 + 0.03 * np.sin(2 * np.pi * 6 * t_(d))
+    air = svf(noise(d), 700, 0.8) * env(d, 0.25, curve=2) * 0.35
+    return echo(tone * vib * 0.8 + air, 0.12, 0.35, 0.35, 0.5)
 
 
 def sound_heal():
-    # a rising major arpeggio with a sparkle on top
-    arp = notes(["C5", "E5", "G5", "C6", "E6", "G6"], 0.06, 0.35, "tri", vol=0.8, curve=2)
-    spark = notes(["G6", "C7", "E7"], 0.05, 0.2, "sine", vol=0.35, curve=3)
-    return echo(at(0.75, (0, arp), (0.3, spark)), 0.11, 0.4, 0.4, 0.5)
+    # one tick of the HP bar filling; _heal plays it per point, each a little
+    # higher, so it climbs as the bar does
+    d = 0.05
+    s = osc(1000, d, "square", 0.25) * 0.5 + osc(2000, d, "sine") * 0.3
+    return svf(s, 3500, 0.7) * env(d, 0.001, curve=2.5)
 
 
 def sound_thud():
@@ -286,13 +291,27 @@ def sound_roar():
     return np.tanh((mouth * 1.6 + grit) * bell(d, 0.15) ** 0.5 * 1.4)
 
 
+def pluck(f, d, decay=0.995):
+    """A plucked string (Karplus-Strong): a burst of noise, looped and smoothed."""
+    n, p = int(d * SR), int(SR / f)
+    buf = rng.uniform(-1, 1, p)
+    out = np.empty(n)
+    for i in range(n):
+        k = i % p
+        out[i] = buf[k]
+        buf[k] = decay * 0.5 * (buf[k] + buf[(k + 1) % p])
+    return out
+
+
 def sound_arrow():
-    # the bowstring's twang and the arrow's hiss leaving
-    d = 0.35
-    twang = osc(expo(260, 180, d), d, "square", 0.3) * env(d, 0.001, curve=6)
-    twang = svf(twang, expo(3000, 600, d), 2.0) * 0.8
-    hiss = swoosh(0.22, 3000, 7000, 2.0, 0.2, 0.7)
-    return at(d, (0, twang), (0.01, hiss))
+    # loosed: the string's snap, a taut twang driven hard, the bow's thunk
+    # and the arrow ripping away
+    d = 0.45
+    snap = svf(noise(0.012), 3000, 0.8, "hp") * env(0.012, 0.0003, curve=2) * 1.2
+    twang = np.tanh(pluck(140, 0.35) * env(0.35, 0.001, curve=1.5) * 2.5) * 0.6
+    thunk = osc(expo(220, 90, 0.07), 0.07) * env(0.07, 0.0005, curve=2) * 0.8
+    rip = svf(noise(0.18), expo(1500, 7000, 0.18), 1.8, "bp") * bell(0.18, 0.25) * 0.9
+    return np.tanh(at(d, (0, snap), (0, thunk), (0.002, twang), (0.02, rip)) * 1.3)
 
 
 def sound_handaxe():
@@ -308,20 +327,24 @@ def sound_throw():
 
 
 def sound_skill():
-    # a skill fires: two bright rising notes with a shimmer
-    s = notes(["E6", "B6"], 0.07, 0.3, "square", 0.25, vol=0.5, curve=2)
-    s += notes(["E7", "B7"], 0.07, 0.3, "sine", vol=0.2, curve=3)
-    return echo(s, 0.08, 0.4, 0.4, 0.45)
+    # a skill takes hold, without fanfare: a soft airy rise, a faint glint on top
+    d = 0.4
+    air = svf(noise(d), expo(1200, 5000, d), 2.5, "bp") * bell(d, 0.7) * 0.7
+    hum = osc(expo(500, 1000, d), d, "tri") * bell(d, 0.7) * 0.15
+    glint = osc(hz("E7"), 0.12, "sine") * env(0.12, 0.002, curve=3) * 0.12
+    return echo(at(0.45, (0, air + hum), (0.27, glint)), 0.08, 0.25, 0.25, 0.25)
 
 
 def sound_charge():
-    # gathering power: a rising tone with a quickening tremolo, then a glint
-    d = 0.8
-    tone = osc(expo(180, 1400, d), d, "square", 0.25) * 0.4 + osc(expo(181, 1405, d) * 2, d, "tri") * 0.25
-    trem = 0.6 + 0.4 * np.sin(2 * np.pi * np.cumsum(np.linspace(8, 30, int(d * SR))) / SR)
-    rise = svf(tone, expo(800, 5000, d), 1.2) * trem * ramp(0.2, 1, d, 0.6)
-    glint = notes(["B6", "E7"], 0.04, 0.15, "sine", vol=0.4)
-    return echo(at(1.0, (0, rise), (0.8, glint)), 0.07, 0.3, 0.3, 0.3)
+    # gathering power under the action: a low hum rising with a soft shimmer,
+    # and a small glint as it peaks
+    d = 0.7
+    f = expo(150, 600, d)
+    hum = (osc(f, d, "tri") + 0.4 * osc(f * 2.005, d, "sine")) * 0.5
+    shim = svf(noise(d), expo(2000, 7000, d), 3.0, "bp") * 0.25
+    rise = (hum + shim) * ramp(0.1, 1, d, 0.7) * bell(d, 0.85)
+    glint = osc(hz("B6"), 0.12, "sine") * env(0.12, 0.002, curve=3) * 0.2
+    return at(0.85, (0, rise), (0.62, glint))
 
 
 def r_pad(names, d, wave="tri", vib=0.006, a=0.15):
@@ -347,14 +370,13 @@ def sound_miracle():
 
 
 def sound_leech():
-    # life drawn out: a wobbling tone sliding down, then a small swallow up
-    d = 0.9
-    f = expo(900, 220, 0.7)
-    f = np.concatenate([f, expo(220, 500, d - 0.7)])
-    wob = 1 + 0.06 * np.sin(2 * np.pi * 11 * t_(d))
-    s = osc(f * wob, d, "sine") + 0.4 * osc(f * wob * 2.01, d, "tri")
-    s = s * env(d, 0.05, curve=1.2) * 0.6
-    return echo(s, 0.1, 0.35, 0.3, 0.4)
+    # life drawn out, quietly: a soft falling slurp and a small swallow
+    d = 0.5
+    f = np.concatenate([expo(700, 260, 0.35), expo(260, 420, d - 0.35)])
+    tone = osc(f, d, "sine") * env(d, 0.04, curve=1.5) * 0.5
+    cut = np.concatenate([expo(2500, 600, 0.35), expo(600, 1200, d - 0.35)])
+    slurp = svf(noise(d), cut, 4.0, "bp") * bell(d, 0.4) * 0.35
+    return tone + slurp
 
 
 def sound_cast():
@@ -470,7 +492,7 @@ def sound_click():
 
 
 SOUNDS = {name[6:]: f for name, f in globals().items() if name.startswith("sound_")}
-PEAKS = {"swing": 0.6, "miss": 0.65, "hit": 0.85, "crit": 0.9, "final": 0.9, "click": 0.5, "coin": 0.6}
+PEAKS = {"heal": 0.5, "skill": 0.6, "charge": 0.6, "leech": 0.6, "swing": 0.6, "miss": 0.65, "hit": 0.85, "crit": 0.9, "final": 0.9, "click": 0.5, "coin": 0.6}
 
 
 def lofi(x, rate=13379, bits=8):

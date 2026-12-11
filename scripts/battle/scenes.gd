@@ -436,13 +436,15 @@ func run_scene(sc: String) -> void:
 ## 0. In random battles the to-hit roll happens as the turn starts. A miss
 ##    can still become a hit: LOCK-IN (passive) adds +30 HIT at half HP or
 ##    less, PERFECTION the same at full HP, then DEADEYE may roll to make it
-##    connect anyway. A hit then rolls CRT: ALL-OUT doubles it at full HP,
-##    the defender's VETERAN halves it (it does not stop Wrath).
+##    connect anyway. A hit then rolls CRT: the defender's VETERAN halves it
+##    (it does not stop Wrath, All-Out or Bloodthirst).
+##    WRATH: at half HP or less, a hit that did not crit becomes a critical.
+##    ALL-OUT: the same, at full HP. BLOODTHIRST: the same, against a foe at
+##    half HP or less. Only the turn's first blow; not Adept or follow-ups.
 ##    FAVOR: at half HP or less, every %-chance skill rolls at double chance.
 ##    BRAVADO: the same, at full HP.
-##    PURSUIT adds +30 HIT against a foe at half HP or less; BLOODTHIRST
-##    doubles CRT against one. Bonuses stack: Lock-In + Pursuit is +60 HIT,
-##    All-Out + Bloodthirst is 4x CRT.
+##    PURSUIT adds +30 HIT against a foe at half HP or less. HIT bonuses
+##    stack: Lock-In + Pursuit is +60 HIT.
 ##    HEADSHOT rolls before all that, on any attack: the blow is a sure
 ##    critical that no dodge skill can avoid and Veteran cannot soften
 ##    (Pavise, Parry and Endure still apply). Not inside Astra/Triforce/Aether.
@@ -552,6 +554,14 @@ func _turn(s: Array) -> bool:
 	# Wrath: at half HP or less, every hit becomes a critical
 	if outcome == "hit" and a.skills.has("wrath") and a.hp * 2 <= a.max_hp and (rolling or skill == "wrath"):
 		await _skill_proc(a, "wrath")
+		outcome = "crit"
+	# All-Out (at full HP) and Bloodthirst (foe at half HP or less) do the same
+	# (scripted scenes force them with their opts above)
+	elif outcome == "hit" and rolling and _all_out(a):
+		await _skill_proc(a, "all-out")
+		outcome = "crit"
+	elif outcome == "hit" and rolling and _bloodthirsty(a, d):
+		await _skill_proc(a, "bloodthirst")
 		outcome = "crit"
 	if skill == "wrath":
 		skill = ""
@@ -695,15 +705,18 @@ func _skill_proc(a: Fighter, skill: String) -> void:
 func _heal(a: Fighter, amount: int, col: Color = Color(1, 0.9, 0.4)) -> void:
 	var gained := mini(a.max_hp, a.hp + amount) - a.hp
 	a.hp += gained
-	sfx("heal")
 	if gained > 0:
 		_number_pop(a, str(gained), Color(0.45, 1.0, 0.5))
 	a.glint = 0.8
 	for i in 12:
 		fx.append({"type": "spark", "p": a.position + Vector2(rng.randf_range(-8, 8), rng.randf_range(-24, 0)),
 			"v": Vector2(0, -rng.randf_range(30, 70)), "col": col, "life": 1.0, "age": 0.0})
+	var ticks := 0
 	while a.shown_hp < a.hp:
 		a.shown_hp += 1
+		# the bar ticks up audibly, each tick a little higher
+		sfx("heal", 1.0 + minf(ticks * 0.025, 0.6))
+		ticks += 1
 		a.flash = 0.35
 		await wait(2)
 
@@ -748,23 +761,13 @@ func _attack_roll(a: Fighter, d: Fighter, allow_headshot := true) -> String:
 			await _skill_proc(a, "deadeye")
 		else:
 			return "miss"
-	# CRT: All-Out and Bloodthirst each double it, the defender's Veteran
-	# halves it; they pop up only on a roll they actually changed
-	var boosts: Array = []
-	if _all_out(a):
-		boosts.append("all-out")
-	if _bloodthirsty(a, d):
-		boosts.append("bloodthirst")
-	var mult := 1 << boosts.size()
+	# CRT: the defender's Veteran halves it (All-Out and Bloodthirst turn
+	# the hit into a critical afterwards, in the turn itself, like Wrath)
 	var vet := d.skills.has("veteran")
-	var base := a.crt / (2 if vet else 1)
-	var crit := a.crt * mult / (2 if vet else 1)
 	var rc := rng.randi_range(0, 99)
-	if rc < crit:
-		if rc >= base:
-			await _multi_proc(a, boosts)
+	if rc < a.crt / (2 if vet else 1):
 		return "crit"
-	if vet and rc < a.crt * mult:
+	if vet and rc < a.crt:
 		await _veteran(d)
 	return "hit"
 

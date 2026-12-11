@@ -16,8 +16,10 @@ func _draw_ui() -> void:
 	_window(L, enemy, Rect2(2, PANEL_Y + 2, 124, 52), Color("#702030"), Color("#e07070"))
 	_window(L, player, Rect2(130, PANEL_Y + 2, 124, 52), Color("#203a78"), Color("#80a8f0"))
 	if banner_t > 0.0 and fmod(banner_t, 0.25) > 0.06:
-		var bw := banner.length() * 8 - 2
-		_text(L, banner, Vector2(roundf((W - bw) * 0.5), 60), 2, Color(1, 0.9, 0.4), true)
+		var lines := banner.split("\n")
+		for i in lines.size():
+			var bw := lines[i].length() * 8 - 2
+			_text(L, lines[i], Vector2(roundf((W - bw) * 0.5), 60 + i * 14), 2, Color(1, 0.9, 0.4), true)
 	if fade > 0.0:
 		L.draw_rect(Rect2(-8, -8, W + 16, H + 16), Color(0, 0, 0, fade))
 
