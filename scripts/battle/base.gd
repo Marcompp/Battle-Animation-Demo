@@ -1,0 +1,213 @@
+extends Node2D
+## Battle-scene director in the style of 16-bit tactics-RPG battle animations:
+## snappy key-frame poses, dash-in melee, slash arcs, white hit flashes,
+## screen shake, HP that drains tick by tick, critical wind-ups with
+## afterimages, a "go-through" critical counter, and a ranged wind blade.
+##
+## Keys: 1-9 pick a scene, 0 toggles random-only mode, E cycles the foe, P the player, B the stage, H the HP bar (hold Shift on
+## any of these, or on 9, to go backward), R replays, TAB toggles slow motion.
+
+signal tick
+
+const Fighter = preload("res://scripts/fighter.gd")
+
+const W := 256
+const H := 224
+const GROUND := 150.0
+const PANEL_Y := 168.0
+# health bar presets to compare: [HP in one full bar, bar pixels per HP]; H cycles
+const HP_STYLES := [[35, 2], [30, 3], [40, 2]]
+
+const REACH := 34.0      # default striking distance (each fighter has .reach)
+const RUN_SLACK := 8.0   # farther than reach + this -> run up first
+
+const SKILL_COLORS := {
+	"adept": Color(1, 0.85, 0.3), "astra": Color(0.6, 0.85, 1.0),
+	"luna": Color(0.8, 0.8, 1.0), "sol": Color(1, 0.7, 0.3),
+	"pavise": Color(0.45, 0.85, 1.0), "wrath": Color(1.0, 0.35, 0.3),
+	"vengeance": Color(0.9, 0.45, 1.0), "parry": Color(0.85, 0.95, 1.0),
+	"miracle": Color(1.0, 0.95, 0.55), "silencer": Color(0.75, 0.55, 1.0),
+	"ignis": Color(1.0, 0.5, 0.2), "leech": Color(0.95, 0.3, 0.4),
+	"bane": Color(0.6, 0.35, 0.8), "triforce": Color(1.0, 0.9, 0.4),
+	"resolve": Color(0.55, 1.0, 0.5), "cancel": Color(0.3, 0.95, 0.9),
+	"ward": Color(0.75, 0.65, 1.0),
+	"sever": Color(0.9, 0.2, 0.35), "deadeye": Color(1.0, 0.55, 0.55),
+	"grace": Color(1.0, 0.8, 0.95), "meteor": Color(1.0, 0.45, 0.1),
+	"eclipse": Color(0.45, 0.4, 0.8), "counter": Color(0.4, 0.6, 1.0),
+	"lock-in": Color(0.9, 1.0, 0.4),
+	"endure": Color(1.0, 0.7, 0.45), "favor": Color(0.5, 1.0, 0.85),
+	"sidestep": Color(0.7, 0.95, 1.0), "veteran": Color(0.8, 0.7, 0.5),
+	"perfection": Color(1.0, 1.0, 0.75), "all-out": Color(1.0, 0.4, 0.55),
+	"echo": Color(0.65, 0.75, 1.0), "topple": Color(0.85, 0.6, 0.3),
+	"bravado": Color(1.0, 0.85, 0.5), "regen": Color(0.45, 1.0, 0.6),
+	"bloodthirst": Color(0.85, 0.1, 0.2), "headshot": Color(1.0, 0.3, 0.2),
+	"pursuit": Color(0.6, 0.9, 1.0), "grit": Color(0.75, 0.6, 0.45),
+	"desperado": Color(1.0, 0.6, 0.15), "aether": Color(0.85, 0.85, 1.0),
+}
+
+const SCENES := ["chain", "dodge", "crit", "counter", "ranged", "random", "aftercut", "adept", "skills", "skills2", "skills3", "skills4", "skills5", "skills6", "skills7", "skills8", "skills9", "skills10", "skills11", "skills12", "skills13", "skills14"]
+const TITLES := {
+	"chain": "1 HIT CHAIN",
+	"dodge": "2 DODGE AND RUN-UP",
+	"crit": "3 FAR CRITICAL - DASH",
+	"counter": "4 CLOSE CRITICAL - CROSS CUT",
+	"ranged": "5 RANGED",
+	"random": "6 RANDOM BATTLE",
+	"aftercut": "7 CROSS CUT - BATTLE GOES ON",
+	"adept": "8 SKILL PROC - ADEPT",
+	"skills": "9 SKILLS - LUNA SOL ASTRA",
+	"skills2": "9 SKILLS - PAVISE WRATH VENGEANCE",
+	"skills3": "9 SKILLS - PARRY MIRACLE",
+	"skills4": "9 SKILLS - SILENCER",
+	"skills5": "9 SKILLS - IGNIS LEECH BANE TRIFORCE",
+	"skills6": "9 SKILLS - RESOLVE CANCEL",
+	"skills7": "9 SKILLS - WARD",
+	"skills8": "9 SKILLS - GRACE DEADEYE SEVER METEOR",
+	"skills9": "9 SKILLS - LOCK-IN COUNTER ECLIPSE",
+	"skills10": "9 SKILLS - ENDURE VETERAN SIDESTEP",
+	"skills11": "9 SKILLS - ALL-OUT PERFECTION FAVOR",
+	"skills12": "9 SKILLS - BRAVADO TOPPLE ECHO",
+	"skills13": "9 SKILLS - HEADSHOT PURSUIT BLOODTHIRST",
+	"skills14": "9 SKILLS - GRIT DESPERADO AETHER",
+}
+
+## Random-only mode: loop random battles forever and skip the scripted demos.
+## Turn it on with the "Random Only" checkbox on the Battle node (Inspector),
+## the 0 key at runtime, or by launching with `godot -- --random`.
+@export var random_only := false
+
+static var start_with := ""
+static var slow := false
+static var random_override := -1  # -1 = use export/cmdline, 0/1 = set by the 0 key
+
+## Which fighter stands on the enemy side: "sword" (Vorn), "axe" (Brakk),
+## "spear" (Halde), "bow" (Wynn), "staff" (Pell), "mage" (Serin), "horse"
+## (Brenn, a lance knight), "horsesword" (Kael), "horseaxe" (Rusk),
+## "horsebow" (Nessa), "horsestaff" (Tamsin), "camel" (Adeya, a staff-wielding
+## camel rider), "drake" (Torvik, an axe rider on a flightless drake), "pegasus" (Skye), "armor" (Thorne), "rogue"
+## (Vex), "fencer" (Luce), "witch" (Hesper), "dancer" (Amara), "priest"
+## (Osric), "armoraxe" (Gorm), "armorbow" (Bastia), "armorsword" (Odran), "armorstaff" (Marek), "armormage" (Isolde), "bear" (Ursok,
+## a bear that bites), "assassin" (Shae), "gryphon" (Galen, a sword
+## knight on a gryphon), "phantom" (Roux, a phantom thief),
+## "elephant" (Kesh, whose elephant gores with its tusks),
+## "wolf" (Ashfang), "viking" (Sigrun, sword and round shield),
+## "dragon" (Vaernyx, fangs and fire), "werewolf" (Fenrik, claws), "reaper" (Morvain, a scythe
+## on a thestral; a 3% Silencer and Leech), "psychic" (Nyssa, an axe
+## wielded by telekinesis), "gladiator" (Cassian, spear and round shield),
+## "reindeer" (Tuva, whose reindeer fights with its antlers), "flail" (Baldric,
+## a plate knight with a flail), "fishrider" (Marel, a harpoon from the back
+## of a giant flying fish), "ninja" (Hayate, ninjato, shuriken and shadow clones),
+## "minotaur" (Astera, who gores with her horns), "jester" (Jinx, juggling knives and acrobatics), "pirate" (Brannock, saber, peg leg and parrot), "horsemage" (Liora, a mage knight casting from
+## horseback), "dragoon" (Draven, a lance on a drake), "valkyrie"
+## (Hilde, a sword on a pegasus), "camelsword" (Tariq, shamshir and shield on a camel),
+## "janissary" (Kasim, yatagan and matchlock musket), "musketeer" (Gaspard, rapier and musket), "nightlady" (Selene, a lady of the night with a whip), "lizard" (Sserra, a lizardfolk who bites), "goblin" (Snik, a goblin with a rusty axe), "bearrider" (Bjorn, a spear from bearback), "crossbow" (Ulric, a crossbowman), "bayonet" (Holt, a fusilier with a fixed bayonet), "martial" (Lin, a martial artist with punches and kicks), "gunslinger" (Della, two revolvers), "birdrider" (Wren, a sword from the back of a giant running bird), "magigirl" (Mira, a magical girl with a star wand), "wolfrider" (Talla, a bow from wolfback), "bard" (Orla, a bard whose lute casts spells), "inquisitor" (Severin, sword and lantern; Ward halves magic), "artificer" (Brixa, a repeating crossbow on clockwork wings), "merchant" (Gilbert, an axe and a fat purse), "miko" (Sayo, a shrine maiden's bow; Ward and Miracle), "elder" (Old Tobias, a gnarled staff), "gnome" (Pip, a garden gnome with an axe), "birdarcher" (Iona, a bow from the back of a giant running bird), "zulu" (Themba, iklwa spear and cowhide shield), "mistress" (Cordelia, a bullwhip; Grace), "kunoichi" (Ayame, a kusarigama), "sohei" (Genkai, a warrior monk with a naginata), "deepcaller" (Nhala, an eldritch caster on an anglerfish), "plaguedoc" (Corvus, a plague doctor with a scythe), "witchhunter" (Mathilde, a crossbow; Ward), "ringmaster" (Augustus, a ringmaster with a whip), "yeti" (Kangri, a yeti who fights with his fists), "occultist" (Malachai, a grimoire of forbidden rites), "monk" (Brother Anselm, a brawling friar who fights with his fists), "gazer" (Vorloth, a floating eye that casts with its gaze), "landsknecht" (Jorg, a flamberge zweihander), "cowboy" (Dusty, a six-shooter and a lasso from horseback), "adventurer" (Vera, an explorer with a whip and a torch), "kobold" (Skrik, a kobold with a dagger), "lord" (Alaric, a young lord with a royal spear), "pharaoh" (Sethepra, a pharaoh with a was-sceptre), "exorcist" (Ambrose, a priest who casts out spirits), "horsesamurai" (Munetaka, a mounted samurai with a tachi), "druid" (Caerwyn, a druid with an oak staff), "immortal" (Kaveh, a Persian Immortal with spear and wicker shield), "deathknight" (Valdrak, a death knight with a scythe), "blacksmith" (Brom, a blacksmith with a forge hammer), "farmer" (Hobb, a farmer with a pitchfork), "tiger" (Sunstripe, a tiger), "judge" (Aldous, a judge with a great gavel), "slime" (Gloop, a slime), "demon" (Azrath, a winged demon swordsman), "imp" (Fitch, a winged imp with a spear), "succubus" (Velvette, a succubus with a whip), "banshee" (Moira, a banshee who sings like the bard), "acrobat" (Anya, an acrobat with a balancing pole), "clown" (Boffo, a clown with a blunderbuss), "slimegirl" (Gella, a slime girl who casts), "harpy" (Kestra, a harpy archer), "angel" (Auriel, a white-winged angel with a sword), "fury" (Nemessa, a red-winged fury with a whip), "truevalkyrie" (Brynja, a gold-winged valkyrie with an axe), "necromancer" (Mordecai, a necromancer with a skull staff; Silencer), "merman" (Nerios, a merman with a trident), "lamia" (Zahira, a lamia with a shamshir), "brigand" (Grusk, axe), "corsair" (Morwen, cutlass and flintlock), "samurai" (Kaito,
+## katana and quickdraw), "hero" (Corin) or "mix" (random every
+## battle). E cycles it.
+@export_enum("sword", "axe", "spear", "bow", "staff", "mage", "horse", "horsesword", "horseaxe", "horsebow", "horsestaff", "camel", "drake", "pegasus", "armor", "rogue", "fencer", "witch", "dancer", "priest", "armoraxe", "armorbow", "armorsword", "armorstaff", "armormage", "bear", "assassin", "gryphon", "phantom", "elephant", "wolf", "viking", "brigand", "corsair", "dragon", "werewolf", "reaper", "psychic", "gladiator", "reindeer", "flail", "fishrider", "ninja", "minotaur", "jester", "pirate", "horsemage", "dragoon", "valkyrie", "camelsword", "janissary", "musketeer", "nightlady", "lizard", "goblin", "bearrider", "crossbow", "bayonet", "martial", "gunslinger", "birdrider", "magigirl", "wolfrider", "bard", "inquisitor", "artificer", "merchant", "miko", "elder", "gnome", "birdarcher", "zulu", "mistress", "kunoichi", "sohei", "deepcaller", "plaguedoc", "witchhunter", "ringmaster", "yeti", "occultist", "monk", "gazer", "landsknecht", "cowboy", "adventurer", "kobold", "lord", "pharaoh", "exorcist", "horsesamurai", "druid", "immortal", "deathknight", "blacksmith", "farmer", "tiger", "judge", "slime", "demon", "imp", "succubus", "banshee", "acrobat", "clown", "slimegirl", "harpy", "angel", "fury", "truevalkyrie", "necromancer", "merman", "lamia", "samurai", "hero", "mix") var enemy_class := "mix"
+static var enemy_override := ""
+const ENEMY_MODES := ["sword", "axe", "spear", "bow", "staff", "mage", "horse", "horsesword", "horseaxe", "horsebow", "horsestaff", "camel", "drake", "pegasus", "armor", "rogue", "fencer", "witch", "dancer", "priest", "armoraxe", "armorbow", "armorsword", "armorstaff", "armormage", "bear", "assassin", "gryphon", "phantom", "elephant", "wolf", "viking", "brigand", "corsair", "dragon", "werewolf", "reaper", "psychic", "gladiator", "reindeer", "flail", "fishrider", "ninja", "minotaur", "jester", "pirate", "horsemage", "dragoon", "valkyrie", "camelsword", "janissary", "musketeer", "nightlady", "lizard", "goblin", "bearrider", "crossbow", "bayonet", "martial", "gunslinger", "birdrider", "magigirl", "wolfrider", "bard", "inquisitor", "artificer", "merchant", "miko", "elder", "gnome", "birdarcher", "zulu", "mistress", "kunoichi", "sohei", "deepcaller", "plaguedoc", "witchhunter", "ringmaster", "yeti", "occultist", "monk", "gazer", "landsknecht", "cowboy", "adventurer", "kobold", "lord", "pharaoh", "exorcist", "horsesamurai", "druid", "immortal", "deathknight", "blacksmith", "farmer", "tiger", "judge", "slime", "demon", "imp", "succubus", "banshee", "acrobat", "clown", "slimegirl", "harpy", "angel", "fury", "truevalkyrie", "necromancer", "merman", "lamia", "samurai", "hero", "mix"]
+## Who the player controls (right side), same names as above; default Corin.
+## P cycles it.
+@export_enum("hero", "sword", "axe", "spear", "bow", "staff", "mage", "horse", "horsesword", "horseaxe", "horsebow", "horsestaff", "camel", "drake", "pegasus", "armor", "rogue", "fencer", "witch", "dancer", "priest", "armoraxe", "armorbow", "armorsword", "armorstaff", "armormage", "bear", "assassin", "gryphon", "phantom", "elephant", "wolf", "viking", "brigand", "corsair", "dragon", "werewolf", "reaper", "psychic", "gladiator", "reindeer", "flail", "fishrider", "ninja", "minotaur", "jester", "pirate", "horsemage", "dragoon", "valkyrie", "camelsword", "janissary", "musketeer", "nightlady", "lizard", "goblin", "bearrider", "crossbow", "bayonet", "martial", "gunslinger", "birdrider", "magigirl", "wolfrider", "bard", "inquisitor", "artificer", "merchant", "miko", "elder", "gnome", "birdarcher", "zulu", "mistress", "kunoichi", "sohei", "deepcaller", "plaguedoc", "witchhunter", "ringmaster", "yeti", "occultist", "monk", "gazer", "landsknecht", "cowboy", "adventurer", "kobold", "lord", "pharaoh", "exorcist", "horsesamurai", "druid", "immortal", "deathknight", "blacksmith", "farmer", "tiger", "judge", "slime", "demon", "imp", "succubus", "banshee", "acrobat", "clown", "slimegirl", "harpy", "angel", "fury", "truevalkyrie", "necromancer", "merman", "lamia", "samurai", "mix") var player_class := "hero"
+static var player_override := ""
+const PLAYER_MODES := ["hero", "sword", "axe", "spear", "bow", "staff", "mage", "horse", "horsesword", "horseaxe", "horsebow", "horsestaff", "camel", "drake", "pegasus", "armor", "rogue", "fencer", "witch", "dancer", "priest", "armoraxe", "armorbow", "armorsword", "armorstaff", "armormage", "bear", "assassin", "gryphon", "phantom", "elephant", "wolf", "viking", "brigand", "corsair", "dragon", "werewolf", "reaper", "psychic", "gladiator", "reindeer", "flail", "fishrider", "ninja", "minotaur", "jester", "pirate", "horsemage", "dragoon", "valkyrie", "camelsword", "janissary", "musketeer", "nightlady", "lizard", "goblin", "bearrider", "crossbow", "bayonet", "martial", "gunslinger", "birdrider", "magigirl", "wolfrider", "bard", "inquisitor", "artificer", "merchant", "miko", "elder", "gnome", "birdarcher", "zulu", "mistress", "kunoichi", "sohei", "deepcaller", "plaguedoc", "witchhunter", "ringmaster", "yeti", "occultist", "monk", "gazer", "landsknecht", "cowboy", "adventurer", "kobold", "lord", "pharaoh", "exorcist", "horsesamurai", "druid", "immortal", "deathknight", "blacksmith", "farmer", "tiger", "judge", "slime", "demon", "imp", "succubus", "banshee", "acrobat", "clown", "slimegirl", "harpy", "angel", "fury", "truevalkyrie", "necromancer", "merman", "lamia", "samurai", "mix"]
+const CLASSES := ["hero", "sword", "axe", "spear", "bow", "staff", "mage", "horse", "horsesword", "horseaxe", "horsebow", "horsestaff", "camel", "drake", "pegasus", "armor", "rogue", "fencer", "witch", "dancer", "priest", "armoraxe", "armorbow", "armorsword", "armorstaff", "armormage", "bear", "assassin", "gryphon", "phantom", "elephant", "wolf", "viking", "brigand", "corsair", "dragon", "werewolf", "reaper", "psychic", "gladiator", "reindeer", "flail", "fishrider", "ninja", "minotaur", "jester", "pirate", "horsemage", "dragoon", "valkyrie", "camelsword", "janissary", "musketeer", "nightlady", "lizard", "goblin", "bearrider", "crossbow", "bayonet", "martial", "gunslinger", "birdrider", "magigirl", "wolfrider", "bard", "inquisitor", "artificer", "merchant", "miko", "elder", "gnome", "birdarcher", "zulu", "mistress", "kunoichi", "sohei", "deepcaller", "plaguedoc", "witchhunter", "ringmaster", "yeti", "occultist", "monk", "gazer", "landsknecht", "cowboy", "adventurer", "kobold", "lord", "pharaoh", "exorcist", "horsesamurai", "druid", "immortal", "deathknight", "blacksmith", "farmer", "tiger", "judge", "slime", "demon", "imp", "succubus", "banshee", "acrobat", "clown", "slimegirl", "harpy", "angel", "fury", "truevalkyrie", "necromancer", "merman", "lamia", "samurai"]
+## Battle backdrop: "plains", "desert", "snow" (a snowy mountain pass),
+## "forest", "colosseum", "castle" (a torch-lit hall), "cave", "volcano",
+## "bridge" (a rope bridge over a canyon), "swamp", "throne" (the throne room),
+## "town", "beach", "ship" (the deck of a ship at sea), "garden" (a hedge
+## garden), "foyer" (a mansion foyer), "graveyard", "ruins" (temple ruins),
+## "skyisle" (a floating island), "frozenlake" (under the aurora), "bamboo",
+## "sakura" (cherry blossoms), "autumn", "dungeon", "library", "tavern", "mine",
+## "underwater", "airship", "crystal" (a crystal cave), "wheat", "pyramid",
+## "crossroads", "western", "abyss", "battlefield" (an old battlefield),
+## "ramparts" (castle ramparts), "tomb" (a pharaoh's tomb), "pineforest",
+## "catacombs", "warzone" (a battle in full swing), "bifrost" (the rainbow
+## bridge), "valhalla", "dojo", "jungle", "icepalace", "haunted" (a haunted
+## mansion), "traintop" (on a speeding train), "alley", "spacestation",
+## "coralreef", "clocktower" (inside the clockwork), "cathedral", "starfountain"
+## (a fountain under the stars), "faerie" (a faerie glade), "volcanofort"
+## (a volcano fortress), "oasis" (a desert oasis), "sunkenship", "arena" (a
+## night tournament ring), "hauntedforest", "skytemple", "glacier", "bazaar"
+## (a market bazaar), "shaolin" (a shaolin temple courtyard),
+## "succubuscity" (a neon cyberpunk city in the underworld), "piratecove",
+## "mushroomforest", "canyon" (a desert canyon), "lighthouse", "fairykingdom",
+## "ghostship" (a haunted pirate ship), "volcanoisland", "skycastle", "circus",
+## "underworldwastes", "hauntedcastle", "snowvillage", "swamptemple",
+## "clifftop" (a cliff overlook), "crystalcity" (an underworld city of crystal
+## towers), "gnometown", "dragonlair", "ancientlibrary", "nightbazaar" (a
+## desert bazaar at night), "sandpit" (a cave pit under the desert), "leviathan"
+## (inside a leviathan), "babel" (the tower of babel), "elvencity", "tundra"
+## (a frozen tundra), "steamfactory" (a steampunk factory), "wizardtower",
+## "hauntedlighthouse", "skyport" (a sky pirate port), "coralpalace", "ropebridge"
+## (over a misty ravine), "farmtown", "taiga" (taiga woods), "labyrinth" (the
+## minotaur's), "icecave", "burningtown", "sunkentemple", "tentaclepit",
+## "warroom", "ghoulwastes" (endless night over white sand), "necropolis" (a
+## ruined city overrun by the dead) or "mix" (random every battle). B cycles it.
+@export_enum("plains", "desert", "snow", "forest", "colosseum", "castle", "cave", "volcano", "bridge", "swamp", "throne", "town", "beach", "ship", "garden", "foyer", "graveyard", "ruins", "skyisle", "frozenlake", "bamboo", "sakura", "autumn", "dungeon", "library", "tavern", "mine", "underwater", "airship", "crystal", "wheat", "pyramid", "crossroads", "western", "abyss", "battlefield", "ramparts", "tomb", "pineforest", "catacombs", "warzone", "bifrost", "valhalla", "dojo", "jungle", "icepalace", "haunted", "traintop", "alley", "spacestation", "coralreef", "clocktower", "cathedral", "starfountain", "faerie", "volcanofort", "oasis", "sunkenship", "arena", "hauntedforest", "skytemple", "glacier", "bazaar", "shaolin", "succubuscity", "piratecove", "mushroomforest", "canyon", "lighthouse", "fairykingdom", "ghostship", "volcanoisland", "skycastle", "circus", "underworldwastes", "hauntedcastle", "snowvillage", "swamptemple", "clifftop", "crystalcity", "gnometown", "dragonlair", "ancientlibrary", "nightbazaar", "sandpit", "leviathan", "babel", "elvencity", "tundra", "steamfactory", "wizardtower", "hauntedlighthouse", "skyport", "coralpalace", "ropebridge", "farmtown", "taiga", "labyrinth", "icecave", "burningtown", "sunkentemple", "tentaclepit", "warroom", "ghoulwastes", "necropolis", "mix") var stage_choice := "plains"
+static var stage_override := ""
+static var hp_style := 0  # index into HP_STYLES
+const STAGE_MODES := ["plains", "desert", "snow", "forest", "colosseum", "castle", "cave", "volcano", "bridge", "swamp", "throne", "town", "beach", "ship", "garden", "foyer", "graveyard", "ruins", "skyisle", "frozenlake", "bamboo", "sakura", "autumn", "dungeon", "library", "tavern", "mine", "underwater", "airship", "crystal", "wheat", "pyramid", "crossroads", "western", "abyss", "battlefield", "ramparts", "tomb", "pineforest", "catacombs", "warzone", "bifrost", "valhalla", "dojo", "jungle", "icepalace", "haunted", "traintop", "alley", "spacestation", "coralreef", "clocktower", "cathedral", "starfountain", "faerie", "volcanofort", "oasis", "sunkenship", "arena", "hauntedforest", "skytemple", "glacier", "bazaar", "shaolin", "succubuscity", "piratecove", "mushroomforest", "canyon", "lighthouse", "fairykingdom", "ghostship", "volcanoisland", "skycastle", "circus", "underworldwastes", "hauntedcastle", "snowvillage", "swamptemple", "clifftop", "crystalcity", "gnometown", "dragonlair", "ancientlibrary", "nightbazaar", "sandpit", "leviathan", "babel", "elvencity", "tundra", "steamfactory", "wizardtower", "hauntedlighthouse", "skyport", "coralpalace", "ropebridge", "farmtown", "taiga", "labyrinth", "icecave", "burningtown", "sunkentemple", "tentaclepit", "warroom", "ghoulwastes", "necropolis", "mix"]
+var stage := "plains"
+var foes := {}
+var allies := {}
+
+var player: Fighter
+var enemy: Fighter
+var fx_layer := Node2D.new()
+var ui_layer := Node2D.new()
+var fx: Array = []
+var flash := 0.0
+var dim := 0.0
+var fade := 1.0
+var shake := 0.0
+var t := 0.0
+var caption := ""
+var current := "chain"
+var banner := ""
+var banner_t := 0.0
+var active: Object = null
+var rng := RandomNumberGenerator.new()
+var cancelled := {}  # Fighter -> true: their next attack is cancelled (Cancel)
+var landed := false  # some blow of the current turn connected
+
+
+## Wait a number of 60fps frames (respects slow motion). Awaiting our own
+## signal means pending coroutines simply die when the scene is reloaded.
+func wait(frames: float) -> void:
+	var target := frames / 60.0 - 0.0001
+	var el := 0.0
+	while el < target:
+		await tick
+		el += get_process_delta_time()
+
+
+# 3x5 pixel font
+const FONT := {
+	"0": "111101101101111", "1": "010110010010111", "2": "111001111100111", "3": "111001111001111",
+	"4": "101101111001001", "5": "111100111001111", "6": "111100111101111", "7": "111001001010010",
+	"8": "111101111101111", "9": "111101111001111",
+	"A": "010101111101101", "B": "110101110101110", "C": "011100100100011", "D": "110101101101110",
+	"E": "111100110100111", "F": "111100110100100", "G": "011100101101011", "H": "101101111101101",
+	"I": "111010010010111", "J": "001001001101010", "K": "101101110101101", "L": "100100100100111",
+	"M": "101111111101101", "N": "110101101101101", "O": "010101101101010", "P": "110101110100100",
+	"Q": "010101101110011", "R": "110101110101101", "S": "011100010001110", "T": "111010010010010",
+	"U": "101101101101111", "V": "101101101101010", "W": "101101111111101", "X": "101101010101101",
+	"Y": "101101010010010", "Z": "111001010100111",
+	"-": "000000111000000", ":": "000010000010000", "/": "001001010100100", "!": "010010010000010",
+	".": "000000000000010",
+}
+
+
+func _text(ci: CanvasItem, s: String, pos: Vector2, sc: int, col: Color, outline: bool = false) -> void:
+	if outline:
+		var oc := Color(0.05, 0.03, 0.1, col.a)
+		for o in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1)]:
+			_text(ci, s, pos + o, sc, oc)
+	var x := pos.x
+	for ch in s:
+		var g: String = FONT.get(ch, "")
+		for i in g.length():
+			if g[i] == "1":
+				ci.draw_rect(Rect2(x + (i % 3) * sc, pos.y + int(i / 3.0) * sc, sc, sc), col)
+		x += 4 * sc

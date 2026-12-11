@@ -1,0 +1,87 @@
+extends "res://scripts/battle/roster.gd"
+## Entry point attached to main.tscn: setup, input and the frame loop.
+## The code is layered, each file extending the one before:
+##   base -> stages -> effects -> animations -> scenes -> ui -> roster -> battle
+
+
+
+func _ready() -> void:
+	RenderingServer.set_default_clear_color(Color(0.04, 0.04, 0.08))
+	Engine.time_scale = 0.3 if slow else 1.0
+	rng.randomize()
+	# the whole cast exists twice: facing right on the foe side, facing left
+	# on the player side, so any class can fight any class (mirrors too)
+	foes = _roster(80.0, 1)
+	allies = _roster(176.0, -1)
+	enemy = foes["sword"]
+	player = allies["hero"]
+	add_child(fx_layer)
+	add_child(ui_layer)
+	fx_layer.draw.connect(_draw_fx)
+	ui_layer.draw.connect(_draw_ui)
+	_main()
+
+
+func _unhandled_input(e: InputEvent) -> void:
+	if e is InputEventKey and e.pressed and not e.echo:
+		var k: int = e.keycode
+		# Shift + a cycling key steps backward
+		var dir := -1 if e.shift_pressed else 1
+		if k >= KEY_1 and k <= KEY_9:
+			random_override = 0
+			start_with = SCENES[k - KEY_1]
+			if k == KEY_9 and not random_only:
+				# 9 again steps through the skill demos (SCENES from "skills" on)
+				var skill_scenes: Array = SCENES.slice(SCENES.find("skills"))
+				start_with = _cycle(skill_scenes, current, dir)
+			get_tree().reload_current_scene()
+		elif k == KEY_0:
+			random_override = 0 if random_only else 1
+			get_tree().reload_current_scene()
+		elif k == KEY_E:
+			var cur: String = enemy_override if enemy_override != "" else enemy_class
+			enemy_override = _cycle(ENEMY_MODES, cur, dir)
+			start_with = current
+			get_tree().reload_current_scene()
+		elif k == KEY_P:
+			var cur: String = player_override if player_override != "" else player_class
+			player_override = _cycle(PLAYER_MODES, cur, dir)
+			start_with = current
+			get_tree().reload_current_scene()
+		elif k == KEY_B:
+			var cur: String = _stage_mode()
+			stage_override = _cycle(STAGE_MODES, cur, dir)
+			start_with = current
+			get_tree().reload_current_scene()
+		elif k == KEY_R:
+			start_with = current
+			get_tree().reload_current_scene()
+		elif k == KEY_H:
+			hp_style = posmod(hp_style + dir, HP_STYLES.size())
+			banner = "HP BAR %d HP / %dPX" % HP_STYLES[hp_style]
+			banner_t = 1.2
+		elif k == KEY_TAB:
+			slow = not slow
+			Engine.time_scale = 0.3 if slow else 1.0
+
+
+## Step through a list by dir (+1 forward, -1 back), wrapping at both ends.
+## An unknown cur starts at the first entry forward, or the last backward.
+func _cycle(list: Array, cur: String, dir: int) -> String:
+	var i := list.find(cur)
+	if i < 0:
+		i = -1 if dir > 0 else 0
+	return list[posmod(i + dir, list.size())]
+
+
+func _process(delta: float) -> void:
+	t += delta
+	flash = maxf(0.0, flash - delta * 3.5)
+	shake = maxf(0.0, shake - delta * 20.0)
+	position = Vector2(rng.randf_range(-shake, shake), rng.randf_range(-shake, shake)).round() if shake > 0.3 else Vector2.ZERO
+	banner_t = maxf(0.0, banner_t - delta)
+	_update_fx(delta)
+	queue_redraw()
+	fx_layer.queue_redraw()
+	ui_layer.queue_redraw()
+	tick.emit()

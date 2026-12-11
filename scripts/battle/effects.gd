@@ -1,0 +1,1440 @@
+extends "res://scripts/battle/stages.gd"
+## Particles, pops, slashes and other short-lived effects drawn on fx_layer.
+
+
+
+func _arc(a: Fighter, from_deg: float, to_deg: float, r: float, col: Color) -> void:
+	fx.append({"type": "arc", "c": a.position + Vector2(a.facing * 9, -20), "facing": a.facing,
+		"from": from_deg, "to": to_deg, "r": r, "col": col, "life": 1.0, "age": 0.0})
+
+
+func _sparks(p: Vector2, dir: int, n: int) -> void:
+	for i in n:
+		var v := Vector2.from_angle(rng.randf_range(-1.2, 1.2)) * rng.randf_range(60, 160)
+		v.x *= dir
+		fx.append({"type": "spark", "p": p, "v": v, "col": Color(1, 1, 0.7), "life": 1.0, "age": 0.0})
+
+
+func _pillars(a: Fighter) -> void:
+	for ox in [-12.0, 12.0]:
+		fx.append({"type": "pillar", "x": a.position.x + ox, "life": 1.0, "age": 0.0})
+
+
+func _text_pop(s: String, p: Vector2, col: Color = Color.WHITE) -> void:
+	fx.append({"type": "text", "s": s, "p": p, "col": col, "life": 1.0, "age": 0.0})
+
+
+## Pop the landed blow's damage over the defender (once per blow).
+func _damage_pop(d: Fighter) -> void:
+	if d.pending_dmg <= 0:
+		return
+	var crit := d.pending_crit
+	_number_pop(d, str(d.pending_dmg), Color(1, 0.85, 0.3) if crit else Color.WHITE, 3 if crit else 2)
+	d.pending_dmg = 0
+
+
+## A number that hops up over a fighter's head, bounces once, then fades.
+func _number_pop(f: Fighter, s: String, col: Color, sc: int = 2) -> void:
+	var w := s.length() * 4 * sc - sc
+	var top := -50.0 if f.mounted or f.bear or f.elephant or f.dragon else -40.0
+	fx.append({"type": "number", "s": s, "p": f.position + Vector2(-w / 2.0, top), "y": 0.0, "vy": -110.0,
+		"bounced": false, "sc": sc, "col": col, "life": 1.0, "age": 0.0})
+
+
+func _update_fx(delta: float) -> void:
+	var extra: Array = []
+	for e in fx:
+		e["age"] += delta
+		match e["type"]:
+			"spark":
+				e["p"] += e["v"] * delta
+				e["v"] *= 0.9
+				e["life"] -= delta * 3.0
+			"arc":
+				if e["age"] > 0.07:
+					e["life"] -= delta * 3.2
+			"pillar":
+				e["life"] -= delta * 2.5
+			"streak":
+				e["life"] -= delta * 1.8
+			"cut":
+				e["life"] -= delta * 2.0
+			"claw":
+				e["life"] -= delta * 2.0
+			"aurora":
+				e["life"] -= delta * 0.5
+			"dizzy":
+				e["life"] -= delta * 0.55
+			"shuriken":
+				e["p"] += e["v"] * delta
+				e["life"] = 1.0 - e["age"] / e["ttl"]
+			"parrot":
+				if e.has("orbit"):
+					var oa: float = e["age"] * 9.0
+					e["p"] = e["orbit"] + Vector2(cos(oa) * 9.0, sin(oa) * 3.0)
+					e["facing"] = -1 if sin(oa) > 0.0 else 1
+			"cloth":
+				if e.get("fall", false):
+					e["p"] += e["v"] * delta
+					e["v"] += Vector2(0, 160) * delta
+					if e["p"].y > GROUND - 2.0:
+						e["p"].y = GROUND - 2.0
+						e["v"] = Vector2.ZERO
+						e["life"] -= delta * 1.2
+			"puff":
+				e["p"] += e["v"] * delta
+				e["v"] *= 0.94
+				e["life"] -= delta * 0.55
+			"confetti":
+				e["p"] += e["v"] * delta
+				e["v"] = Vector2(e["v"].x * 0.96 + sin(e["age"] * 7.0) * 2.0, minf(e["v"].y + 260.0 * delta, 34.0))
+				e["life"] -= delta * 0.5
+			"log":
+				e["life"] -= delta * 1.1
+			"slice":
+				e["life"] -= delta * 1.4
+			"bite":
+				e["life"] -= delta * 2.2
+			"roar":
+				e["life"] -= delta * 1.8
+			"holycross":
+				e["life"] -= delta * 1.1
+			"text":
+				e["p"] += Vector2(0, -12.0 * delta)
+				e["life"] -= delta * 1.2
+			"number":
+				e["vy"] += 520.0 * delta
+				e["y"] += e["vy"] * delta
+				if e["y"] >= 0.0:
+					e["y"] = 0.0
+					e["vy"] = 0.0 if e["bounced"] else -e["vy"] * 0.3
+					e["bounced"] = true
+				if e["age"] > 0.9:
+					e["life"] -= delta * 2.5
+			"handaxe":
+				e["p"] += e["v"] * delta
+			"pavise":
+				e["life"] -= delta * 1.4
+			"parry":
+				e["life"] -= delta * 2.2
+			"halo":
+				e["life"] -= delta * 1.6
+			"knife":
+				e["p"] += e["v"] * delta
+				if e["p"].x < -30 or e["p"].x > W + 30:
+					e["life"] = 0.0
+			"card":
+				e["p"] += e["v"] * delta
+				if e.get("fall", false):
+					e["v"] = e["v"] * 0.94 + Vector2(0, 6)
+					e["life"] -= delta * 1.2
+				if e["p"].x < -30 or e["p"].x > W + 30 or e["p"].y > GROUND + 6:
+					e["life"] = 0.0
+			"orb":
+				if e["age"] >= e["dur"]:
+					e["life"] = 0.0
+			"ember":
+				e["p"] += e["v"] * delta
+				e["v"] *= 0.96
+				e["life"] -= delta * 1.6
+			"bolt":
+				e["life"] -= delta * 5.0
+			"circle":
+				e["life"] -= delta * 1.2
+			"tentacle":
+				if e.get("auto", false):
+					if e["age"] < e["dur"]:
+						e["grow"] = minf(1.0, e["grow"] + delta * 7.0)
+					else:
+						e["grow"] -= delta * 5.0
+						if e["grow"] <= 0.0:
+							e["life"] = 0.0
+			"coin":
+				var cv: Vector2 = e["v"]
+				var cpp: Vector2 = e["p"]
+				cv.y += 300.0 * delta
+				cpp += cv * delta
+				if cpp.y > GROUND - 1.0 and cv.y > 0.0:
+					cpp.y = GROUND - 1.0
+					cv = Vector2(cv.x * 0.5, -cv.y * 0.45)
+				e["v"] = cv
+				e["p"] = cpp
+				e["spin"] += delta * 14.0
+				e["life"] -= delta * 0.5
+			"tide", "coil":
+				if e.get("fade", false):
+					e["life"] -= delta * 2.5
+			"heart", "pie":
+				if e.get("fade", false):
+					e["life"] -= delta * 2.0
+			"droplet":
+				var cv7: Vector2 = e["v"]
+				e["p"] += cv7 * delta
+				cv7.y += 140.0 * delta
+				cv7.x *= 0.96
+				e["v"] = cv7
+				e["life"] -= delta * 0.8
+			"biggavel":
+				if e.get("fade", false):
+					e["life"] -= delta * 2.5
+			"scales":
+				if e.get("fade", false):
+					e["life"] -= delta * 2.0
+			"goo":
+				if e.get("fade", false):
+					e["life"] -= delta * 2.5
+			"bonehand":
+				if e.get("fade", false):
+					e["life"] -= delta * 3.0
+			"ghostscythe":
+				if e.get("fade", false):
+					e["life"] -= delta * 2.0
+			"anvil":
+				if e.get("fade", false):
+					e["life"] -= delta * 2.0
+			"shoe":
+				pass
+			"hay":
+				pass
+			"shade":
+				if not e.get("hold", false):
+					e["life"] -= delta * 2.5
+			"roots":
+				pass
+			"swarm":
+				if not e.get("hold", false):
+					e["life"] -= delta * 1.5
+			"sarco":
+				pass
+			"linen":
+				if not e.get("hold", false):
+					e["life"] -= delta * 3.0
+			"beam":
+				if not e.get("hold", false):
+					e["life"] -= delta * 4.0
+			"tracer":
+				e["life"] -= delta * 4.5
+			"hypno":
+				e["rot"] += delta * 7.0
+				if not e.get("hold", false):
+					e["life"] -= delta * 3.0
+			"bough":
+				if e.get("fade", false):
+					e["life"] -= delta * 2.5
+			"groundseal":
+				e["rot"] += delta * 1.6
+				if not e.get("hold", false):
+					e["life"] -= delta * 1.1
+			"wardsigil":
+				e["rot"] += delta * 2.0
+				if not e.get("hold", false):
+					e["life"] -= delta * 1.3
+			"soundring":
+				e["r"] += float(e["sp"]) * delta
+				e["p"] += e["v"] * delta
+				e["life"] -= delta * 1.6
+			"mgheart":
+				if e.has("v"):
+					e["p"] += e["v"] * delta
+					e["v"] *= 0.94
+					e["life"] -= delta * float(e["decay"])
+					e["a"] = e["life"]
+			"feather":
+				e["p"] += e["v"] * delta
+				e["v"] = Vector2(e["v"].x * 0.95, minf(e["v"].y + 70.0 * delta, 14.0))
+				e["life"] -= delta * 0.6
+			"kiring":
+				e["r"] += delta * 90.0
+				e["life"] -= delta * 2.2
+			"arrow":
+				e["p"] += e["v"] * delta
+				if e["p"].x < -30 or e["p"].x > W + 30:
+					e["life"] = 0.0
+			"javelin":
+				e["p"] += e["v"] * delta
+				if e["p"].x < -30 or e["p"].x > W + 30:
+					e["life"] = 0.0
+			"wave":
+				e["p"] += e["v"] * delta
+				if e["p"].x < -30 or e["p"].x > W + 30:
+					e["life"] = 0.0
+				elif rng.randf() < 0.6:
+					extra.append({"type": "spark", "p": e["p"] + Vector2(0, rng.randf_range(-8, 8)),
+						"v": Vector2(-e["facing"] * 20.0, rng.randf_range(-10, 10)), "col": Color(1, 0.85, 0.3), "life": 0.7, "age": 0.0})
+	fx.append_array(extra)
+	fx = fx.filter(func(e): return e["life"] > 0.0)
+
+
+func _crescent(ci: CanvasItem, c: Vector2, fc: float, a0: float, a1: float, r: float, thick: float, col: Color) -> void:
+	if absf(a1 - a0) < 3.0:
+		return
+	var n := 12
+	var outer := PackedVector2Array()
+	var inner := PackedVector2Array()
+	for i in n + 1:
+		var f := float(i) / n
+		var ang := deg_to_rad(lerpf(a0, a1, f))
+		var d := Vector2(cos(ang) * fc, sin(ang))
+		var th := 0.6 + thick * sin(f * PI)
+		outer.append(c + d * r)
+		inner.append(c + d * (r - th))
+	inner.reverse()
+	ci.draw_colored_polygon(outer + inner, col)
+
+
+func _draw_fx() -> void:
+	var L := fx_layer
+	for e in fx:
+		var life: float = e["life"]
+		match e["type"]:
+			"arc":
+				var prog := clampf(e["age"] / 0.07, 0.0, 1.0)
+				var a1 := lerpf(e["from"], e["to"], prog)
+				var col: Color = e["col"]
+				col.a = life
+				_crescent(L, e["c"], e["facing"], e["from"], a1, e["r"], 6.0, Color(0.55, 0.75, 1.0, life * 0.7))
+				_crescent(L, e["c"], e["facing"], e["from"], a1, e["r"] - 1.0, 4.0, col)
+			"spark":
+				var col: Color = e["col"]
+				col.a = life
+				L.draw_line(e["p"], e["p"] - e["v"] * 0.03, col, 1.0)
+				L.draw_rect(Rect2(e["p"].floor(), Vector2(1, 1)), col)
+			"pillar":
+				var w := 7.0 * life
+				var x: float = e["x"]
+				L.draw_colored_polygon(PackedVector2Array([Vector2(x, GROUND - 64), Vector2(x + w * 0.5, GROUND - 30),
+					Vector2(x, GROUND + 2), Vector2(x - w * 0.5, GROUND - 30)]), Color(1, 1, 1, life))
+			"streak":
+				var p: Vector2 = e["p"]
+				var hl: float = e["len"] * 0.5
+				var th := 0.5 + 1.8 * life
+				L.draw_colored_polygon(PackedVector2Array([p + Vector2(-hl, 0), p + Vector2(0, -th), p + Vector2(hl, 0), p + Vector2(0, th)]),
+					Color(0.7, 0.85, 1.0, life))
+				L.draw_line(p + Vector2(-hl * 0.7, 0), p + Vector2(hl * 0.7, 0), Color(1, 1, 1, life), 1.0)
+			"spinaxe":
+				# a thrown axe wheeling end over end: haft and a crescent head
+				var sp8: Vector2 = e["p"]
+				var sd8 := Vector2.from_angle(float(e["ang"]))
+				var sq8 := sd8.orthogonal()
+				var pl8: Dictionary = e["pal"]
+				L.draw_line(sp8 - sd8 * 7.0, sp8 + sd8 * 7.0, pl8["grip"], 2.0)
+				var hc8: Vector2 = sp8 + sd8 * 5.0
+				L.draw_colored_polygon(PackedVector2Array([hc8 - sd8 * 2.0, hc8 + sq8 * 1.0 - sd8 * 3.0, hc8 + sq8 * 5.0 - sd8 * 4.0,
+					hc8 + sq8 * 5.5 + sd8 * 1.0, hc8 + sq8 * 4.5 + sd8 * 4.0, hc8 + sq8 * 1.0 + sd8 * 2.0]), pl8["blade"])
+				L.draw_circle(sp8, 9.0, Color(1.0, 0.85, 0.4, 0.15))
+			"holycross":
+				# a cross of light that swells and fades
+				var cp: Vector2 = e["p"]
+				var g := 1.0 + (1.0 - life) * 0.6
+				for pass_i in 2:
+					var wdt := (6.0 if pass_i == 0 else 3.0) * g
+					var cc := Color(1, 0.92, 0.55, 0.35 * life) if pass_i == 0 else Color(1, 1, 0.95, life)
+					L.draw_rect(Rect2(cp + Vector2(-wdt * 0.5, -16 * g), Vector2(wdt, 30 * g)), cc)
+					L.draw_rect(Rect2(cp + Vector2(-10 * g, -7 * g - wdt * 0.5), Vector2(20 * g, wdt)), cc)
+			"roar":
+				# sound-wave arcs fanning out ahead of the open jaws
+				var rp: Vector2 = e["p"]
+				var c0 := 0.0 if e["facing"] > 0 else PI
+				var rr := 6.0 + (1.0 - life) * 44.0
+				L.draw_arc(rp, rr, c0 - 0.7, c0 + 0.7, 12, Color(1, 0.95, 0.8, life), 2.5)
+				L.draw_arc(rp, rr * 0.65, c0 - 0.6, c0 + 0.6, 8, Color(1, 0.95, 0.8, life * 0.6), 1.0)
+			"card":
+				# a spinning calling card: white face, red pip
+				var cp: Vector2 = e["p"]
+				var sx := cos(e["age"] * 18.0) * 2.2
+				L.draw_colored_polygon(PackedVector2Array([cp + Vector2(-sx, -3), cp + Vector2(sx, -3), cp + Vector2(sx, 3), cp + Vector2(-sx, 3)]), Color(0.98, 0.98, 1, life))
+				if absf(sx) > 0.8:
+					L.draw_rect(Rect2(cp - Vector2(0.5, 0.5), Vector2(1, 1)), Color(0.8, 0.1, 0.15, life))
+			"bite":
+				# upper and lower rows of fangs snapping shut
+				var p: Vector2 = e["p"]
+				var g := 7.0 * (1.0 - minf(1.0, e["age"] * 10.0)) + 1.0
+				var tc := Color(1, 0.98, 0.9, life)
+				for i in 4:
+					var x := -6.0 + i * 4.0
+					L.draw_colored_polygon(PackedVector2Array([p + Vector2(x - 1.5, -g - 3), p + Vector2(x + 1.5, -g - 3), p + Vector2(x, -g + 1)]), tc)
+					L.draw_colored_polygon(PackedVector2Array([p + Vector2(x + 0.5, g + 3), p + Vector2(x + 3.5, g + 3), p + Vector2(x + 2, g - 1)]), tc)
+				L.draw_line(p + Vector2(-8, -g - 3), p + Vector2(8, -g - 3), Color(0.6, 0.1, 0.1, life), 1.0)
+				L.draw_line(p + Vector2(-8, g + 3), p + Vector2(8, g + 3), Color(0.6, 0.1, 0.1, life), 1.0)
+			"slice":
+				# one level horizontal cut that opens out fast
+				var p: Vector2 = e["p"]
+				var g := minf(1.0, e["age"] * 14.0) * 24.0
+				L.draw_line(p + Vector2(-g * 1.2, 0), p + Vector2(g * 1.2, 0), Color(0.6, 0.8, 1.0, life * 0.5), 4.0)
+				L.draw_line(p + Vector2(-g, 0), p + Vector2(g, 0), Color(1, 1, 1, life), 2.0)
+			"harpoon":
+				# the thrown harpoon on its rope, still tied to the rider's hand
+				var hf: Fighter = e["f"]
+				var hp3: Vector2 = e["p"]
+				var hpal: Dictionary = e["pal"]
+				var hand3: Vector2 = hf.position + Vector2(hf.facing * 10, -50)
+				var hdir := (hp3 - hand3).normalized() if hp3.distance_to(hand3) > 1.0 else Vector2(hf.facing, 0)
+				var hpp := Vector2(-hdir.y, hdir.x)
+				var sag := hpp * (4.0 if e.get("slack", true) else 0.0)
+				L.draw_polyline(PackedVector2Array([hand3, (hand3 + hp3) * 0.5 + sag, hp3 - hdir * 18.0]), hpal["rope"], 1.0)
+				L.draw_line(hp3 - hdir * 18.0, hp3, Color(0.07, 0.04, 0.1), 2.5)
+				L.draw_line(hp3 - hdir * 18.0, hp3, hpal["grip"], 1.5)
+				L.draw_colored_polygon(PackedVector2Array([hp3 - hpp * 1.8, hp3 + hdir * 6.0, hp3 + hpp * 1.8, hp3 - hdir * 1.0]), hpal["blade"])
+				L.draw_line(hp3 + hpp * 1.4, hp3 - hdir * 3.0 + hpp * 3.4, hpal["blade"], 1.0)
+				L.draw_line(hp3 - hpp * 1.4, hp3 - hdir * 3.0 - hpp * 3.4, hpal["blade"], 1.0)
+			"shuriken":
+				# a spinning four-pointed throwing star
+				var sp4: Vector2 = e["p"]
+				var pts4 := PackedVector2Array()
+				for i in 8:
+					var r4 := 3.4 if i % 2 == 0 else 1.1
+					pts4.append(sp4 + Vector2.from_angle(e["age"] * 30.0 + i * TAU / 8.0) * r4)
+				L.draw_colored_polygon(pts4, Color(0.78, 0.82, 0.9))
+				L.draw_circle(sp4, 0.6, Color(0.1, 0.1, 0.15))
+			"log":
+				# the substitution log left behind, dropping to the ground
+				var lp: Vector2 = e["p"] + Vector2(0, minf(e["age"] * 60.0, 11.0))
+				var la := minf(1.0, life * 2.0)
+				L.draw_rect(Rect2(lp - Vector2(7, 3), Vector2(14, 6)), Color(0.45, 0.3, 0.17, la))
+				L.draw_line(lp + Vector2(-6, -1), lp + Vector2(4, -1), Color(0.33, 0.21, 0.11, la), 1.0)
+				L.draw_circle(lp + Vector2(7, 0), 3.0, Color(0.78, 0.62, 0.4, la))
+				L.draw_circle(lp + Vector2(7, 0), 1.2, Color(0.55, 0.38, 0.22, la))
+			"pavise_wall":
+				# a tall painted shield standing on the ground ("h" raises it)
+				var pp5: Vector2 = e["p"]
+				var ph5: float = 17.0 * e["h"]
+				var ppal: Dictionary = e["pal"]
+				var pa := minf(1.0, life * 3.0)
+				var pc6: Color = ppal["pavise"]
+				pc6.a = pa
+				var pc7: Color = ppal["pavise2"]
+				pc7.a = pa
+				L.draw_rect(Rect2(pp5.x - 6.0, pp5.y - ph5 - 1.0, 12.0, ph5 + 1.0), Color(0.07, 0.04, 0.1, pa))
+				L.draw_rect(Rect2(pp5.x - 5.0, pp5.y - ph5, 10.0, ph5), pc6)
+				if ph5 > 8.0:
+					L.draw_rect(Rect2(pp5.x - 1.0, pp5.y - ph5 + 3.0, 2.0, ph5 - 6.0), pc7)
+					L.draw_rect(Rect2(pp5.x - 4.0, pp5.y - ph5 * 0.62, 8.0, 2.0), pc7)
+			"sunset":
+				# the light goes low and orange over the whole field
+				L.draw_rect(Rect2(-8, -8, W + 16, H + 16), Color(1.0, 0.55, 0.15, 0.22 * float(e["a"])))
+			"tumbleweed":
+				# a dry tangle of brush rolling over and over
+				var tp3: Vector2 = e["p"]
+				var tsp: float = e["spin"]
+				var twc := Color(0.62, 0.48, 0.28)
+				L.draw_arc(tp3, 5.0, 0.0, TAU, 14, twc, 1.0)
+				for i in 4:
+					var ta := tsp + i * PI / 4.0
+					L.draw_line(tp3 + Vector2.from_angle(ta) * 5.0, tp3 - Vector2.from_angle(ta) * 5.0, twc.darkened(0.15), 0.8)
+				L.draw_arc(tp3, 2.6, tsp, tsp + PI * 1.5, 8, twc.lightened(0.15), 0.8)
+			"spotlight":
+				# a circus spotlight: a pale cone down from above onto a pool of
+				# light on the ground
+				var sp2: Vector2 = e["p"]
+				var son: float = e["on"]
+				if son > 0.01:
+					L.draw_colored_polygon(PackedVector2Array([Vector2(sp2.x - 4, 0), Vector2(sp2.x + 4, 0), Vector2(sp2.x + 18, sp2.y),
+						Vector2(sp2.x - 18, sp2.y)]), Color(1.0, 0.95, 0.75, 0.16 * son))
+					var ell := PackedVector2Array()
+					for i in 16:
+						var ea2 := i * TAU / 16.0
+						ell.append(sp2 + Vector2(cos(ea2) * 19.0, sin(ea2) * 4.0))
+					L.draw_colored_polygon(ell, Color(1.0, 0.95, 0.75, 0.3 * son))
+			"firehoop":
+				# a circus hoop ringed with flickering flame
+				var hp2: Vector2 = e["p"]
+				var hs: float = e["s"]
+				if hs > 0.01:
+					var hpts := PackedVector2Array()
+					for i in 21:
+						var ha := i * TAU / 20.0
+						hpts.append(hp2 + Vector2(cos(ha) * 4.5 * hs, sin(ha) * 13.0 * hs))
+					L.draw_polyline(hpts, Color(0.55, 0.35, 0.2), 1.6)
+					for i in 10:
+						var ha2: float = i * TAU / 10.0 + e["age"] * 3.0
+						var fq2 := hp2 + Vector2(cos(ha2) * 4.5 * hs, sin(ha2) * 13.0 * hs)
+						var fl2: float = 1.6 + sin(e["age"] * 20.0 + i * 1.7) * 0.6
+						L.draw_circle(fq2 + Vector2(0, -1.0), fl2 * hs, Color(1.0, 0.55, 0.1, 0.85))
+						L.draw_circle(fq2 + Vector2(0, -1.4), fl2 * 0.5 * hs, Color(1.0, 0.95, 0.5, 0.9))
+			"snowball":
+				# a lumpy ball of packed snow, rolling as it flies
+				var sbp: Vector2 = e["p"]
+				var sbr: float = e["r"]
+				var sbs: float = e["spin"]
+				L.draw_circle(sbp, sbr, Color(0.8, 0.87, 0.96))
+				L.draw_circle(sbp + Vector2(-sbr * 0.22, -sbr * 0.22), sbr * 0.74, Color(0.96, 0.98, 1.0))
+				for i in 3:
+					L.draw_circle(sbp + Vector2.from_angle(sbs + i * 2.1) * sbr * 0.55, maxf(0.8, sbr * 0.16), Color(0.74, 0.82, 0.94))
+			"vial":
+				# a little glass vial of holy water, tumbling
+				var vp: Vector2 = e["p"]
+				var vsn: float = e["spin"]
+				var vx2 := Vector2.from_angle(vsn) * 1.2
+				var vy2 := Vector2.from_angle(vsn + PI / 2.0) * 2.2
+				L.draw_colored_polygon(PackedVector2Array([vp - vx2 - vy2, vp + vx2 - vy2, vp + vx2 + vy2, vp - vx2 + vy2]), Color(0.6, 0.85, 1.0, 0.95))
+				L.draw_line(vp - vy2, vp - vy2 * 1.6, Color(0.6, 0.4, 0.25), 1.2)
+			"tentacle":
+				# a tentacle out of the ground: tapering, swaying, curling toward
+				# "side" by "curl", suckers along its inner edge
+				var tb: Vector2 = e["p"]
+				var tg: float = e["grow"]
+				if tg > 0.01:
+					var tl: float = float(e["len"]) * tg
+					var tcol: Color = e["col"]
+					var sd: float = e["side"]
+					var cu := float(e.get("curl", 1.0))
+					var tpts := PackedVector2Array()
+					for i in 11:
+						var u := i / 10.0
+						var bend := sin(u * 2.6 + e["age"] * 4.0 + e["ph"]) * 4.0 * u + sd * u * u * 7.0 * cu
+						tpts.append(tb + Vector2(bend, -tl * u * (1.0 - u * u * 0.15 * cu)))
+					for i in 10:
+						L.draw_line(tpts[i], tpts[i + 1], tcol, lerpf(3.4, 0.6, i / 10.0) * (0.6 + 0.4 * tg))
+					for i in range(2, 9, 2):
+						L.draw_circle(tpts[i] + Vector2(sd * 0.9, 0), 0.55, tcol.lightened(0.4))
+					L.draw_line(tb + Vector2(-4, 0), tb + Vector2(4, 0), Color(0.08, 0.1, 0.08, 0.8), 1.5)
+			"eldereye":
+				# a vast eye opening in the sky: a sickly yellow, bloodshot
+				# white, a green iris and a black slit pupil; "look" turns it
+				var ep: Vector2 = e["p"]
+				var eo: float = e["open"]
+				if eo > 0.01:
+					var erx := 30.0
+					var ery := 13.0 * eo
+					var eps := PackedVector2Array()
+					for i in 24:
+						var ea := i * TAU / 24.0
+						eps.append(ep + Vector2(cos(ea) * erx, sin(ea) * ery))
+					L.draw_circle(ep, erx * 1.15, Color(0.3, 0.9, 0.7, 0.12 * eo))
+					L.draw_colored_polygon(eps, Color(0.78, 0.8, 0.5, 0.95))
+					for i in 6:
+						var va := i * 1.05 + 0.3
+						L.draw_line(ep + Vector2(cos(va) * erx * 0.92, sin(va) * ery * 0.8), ep + Vector2(cos(va) * erx * 0.5, sin(va) * ery * 0.35),
+							Color(0.65, 0.15, 0.15, 0.7), 0.6)
+					var elk: Vector2 = e["look"]
+					var ir := minf(ery, 10.0)
+					L.draw_circle(ep + elk, ir, Color(0.16, 0.38, 0.3, 0.97))
+					L.draw_rect(Rect2(ep + elk + Vector2(-1.2, -ir * 0.9), Vector2(2.4, ir * 1.8)), Color(0.02, 0.02, 0.02))
+					eps.append(eps[0])
+					L.draw_polyline(eps, Color(0.12, 0.05, 0.12), 1.5)
+			"toadstool":
+				# a giant red-capped toadstool: "grow" 0..1 raises it, "squash" flattens it
+				var mp2: Vector2 = e["p"]
+				var mg: float = e["grow"]
+				var ms: float = e["squash"]
+				if mg > 0.01:
+					var shh := 12.0 * mg * (1.0 - ms * 0.35)
+					var cw2 := 13.0 * mg * (1.0 + ms * 0.25)
+					var chh := 8.0 * mg * (1.0 - ms * 0.3)
+					L.draw_rect(Rect2(mp2 + Vector2(-3.0 * mg, -shh), Vector2(6.0 * mg, shh)), Color(0.95, 0.9, 0.8))
+					L.draw_rect(Rect2(mp2 + Vector2(-3.0 * mg, -shh), Vector2(1.5 * mg, shh)), Color(0.82, 0.76, 0.66))
+					var cap := PackedVector2Array()
+					for i in 13:
+						var a2 := PI + i * PI / 12.0
+						cap.append(mp2 + Vector2(cos(a2) * cw2, -shh + sin(a2) * chh))
+					L.draw_colored_polygon(cap, Color(0.85, 0.15, 0.12))
+					L.draw_line(mp2 + Vector2(-cw2, -shh), mp2 + Vector2(cw2, -shh), Color(0.6, 0.08, 0.08), 1.0)
+					for sp in [Vector2(-0.5, -0.45), Vector2(0.1, -0.72), Vector2(0.55, -0.32)]:
+						L.draw_circle(mp2 + Vector2(sp.x * cw2, -shh + sp.y * chh), 1.5 * mg, Color(1, 1, 0.95))
+			"coin":
+				# a spinning gold coin: a disc that narrows to an edge and back
+				var cp9: Vector2 = e["p"]
+				var cw := 0.6 + absf(cos(e["spin"])) * 1.8
+				var ca := minf(1.0, life * 2.5)
+				L.draw_rect(Rect2(cp9 - Vector2(cw * 0.5, 1.2), Vector2(cw, 2.4)), Color(1.0, 0.82, 0.25, ca))
+				if cw > 1.6:
+					L.draw_rect(Rect2(cp9 - Vector2(0.4, 0.8), Vector2(0.8, 0.8)), Color(1, 1, 0.8, ca))
+			"ofuda":
+				# a paper talisman: a white slip with a red stroke of script
+				var op: Vector2 = e["p"]
+				var orot: float = e["rot"]
+				var oa := minf(1.0, life * 2.0)
+				var ox := Vector2.from_angle(orot) * 1.3
+				var oy := Vector2.from_angle(orot + PI / 2.0) * 2.8
+				var gl: float = e["glow"]
+				if gl > 0.0:
+					L.draw_circle(op, 4.0 + gl * 3.0, Color(1, 0.95, 0.7, 0.35 * gl * oa))
+				L.draw_colored_polygon(PackedVector2Array([op - ox - oy, op + ox - oy, op + ox + oy, op - ox + oy]), Color(0.98, 0.96, 0.9, oa))
+				L.draw_line(op - oy * 0.7, op + oy * 0.6, Color(0.8, 0.1, 0.12, oa), 0.7)
+			"tether":
+				# a copper wire between bow and foe; lightning crawling down it
+				var tp0: Vector2 = e["p0"]
+				var tp1: Vector2 = e["p1"]
+				var zp: float = e["zap"]
+				L.draw_line(tp0, tp1, Color(0.85, 0.5, 0.25, minf(1.0, life * 2.0)), 0.8)
+				if zp > 0.01:
+					var nrm := (tp1 - tp0).normalized().orthogonal()
+					var zz := PackedVector2Array()
+					for i in 13:
+						var u := i / 12.0
+						var j := 0.0 if i == 0 or i == 12 else sin(e["age"] * 70.0 + i * 2.3) * 3.5 * zp
+						zz.append(tp0.lerp(tp1, u) + nrm * j)
+					L.draw_polyline(zz, Color(0.55, 0.8, 1.0, minf(1.0, zp * 1.5)), 1.6)
+					L.draw_polyline(zz, Color(1, 1, 1, zp), 0.6)
+			"groundseal":
+				# a summoning seal laid flat on the ground: a double ring, a
+				# five-pointed star and rune ticks, turning slowly
+				var gp: Vector2 = e["p"]
+				var gr: float = e["r"]
+				var go: float = e["rot"]
+				var gc: Color = e["col"]
+				gc.a = clampf(life, 0.0, 1.0)
+				L.draw_set_transform(gp + Vector2(0, -1), 0.0, Vector2(1, 0.35))
+				L.draw_circle(Vector2.ZERO, gr, Color(gc.r * 0.4, gc.g * 0.2, gc.b * 0.5, gc.a * 0.35))
+				L.draw_arc(Vector2.ZERO, gr, 0.0, TAU, 40, gc, 1.5)
+				L.draw_arc(Vector2.ZERO, gr * 0.82, 0.0, TAU, 36, gc, 1.0)
+				var gst := PackedVector2Array()
+				for i in 6:
+					gst.append(Vector2.from_angle(go + ((i * 2) % 5) * TAU / 5.0 - PI / 2.0) * gr * 0.8)
+				L.draw_polyline(gst, gc, 1.0)
+				for i in 10:
+					var gra := -go * 0.7 + i * TAU / 10.0
+					L.draw_line(Vector2.from_angle(gra) * gr * 0.84, Vector2.from_angle(gra) * gr * 0.97, gc, 1.0)
+				L.draw_set_transform(Vector2.ZERO)
+			"shadowhand":
+				# a vast shadow hand reaching up out of the ground: a forearm, a
+				# palm, four clawed fingers and a thumb that close as "grip" rises
+				var shp: Vector2 = e["p"]
+				var shr: float = e["rise"]
+				var shg: float = e["grip"]
+				var dk := Color(0.12, 0.04, 0.18, 0.9)
+				var rim := Color(0.7, 0.35, 1.0, 0.9)
+				var palm := shp + Vector2(0, -30.0 * shr)
+				var arm := PackedVector2Array([shp + Vector2(-7, 0), shp + Vector2(7, 0), palm + Vector2(6, 4), palm + Vector2(-6, 4)])
+				L.draw_colored_polygon(arm, rim)
+				L.draw_colored_polygon(PackedVector2Array([shp + Vector2(-6, 0), shp + Vector2(6, 0), palm + Vector2(5, 4), palm + Vector2(-5, 4)]), dk)
+				L.draw_circle(palm, 7.0 * maxf(shr, 0.2), rim)
+				L.draw_circle(palm, 6.0 * maxf(shr, 0.2), dk)
+				for k in 2:
+					for i in 5:
+						var u := i - 2.0
+						var fb := palm + Vector2(u * 3.2, -4.0)
+						var tip_o := fb + Vector2(u * 2.4, -15.0) * shr
+						var tip_c := palm + Vector2(u * 1.6, 9.0)
+						if i == 0:
+							fb = palm + Vector2(-6.0, 1.0)
+							tip_o = fb + Vector2(-8.0, -6.0) * shr
+							tip_c = palm + Vector2(-1.0, 7.0)
+						var ft := tip_o.lerp(tip_c, shg)
+						var fm := fb.lerp(ft, 0.5) + Vector2(0, -5.0 * shg)
+						var w2 := 4.4 if k == 0 else 2.8
+						var fc2 := rim if k == 0 else dk
+						L.draw_line(fb, fm, fc2, w2)
+						L.draw_line(fm, ft, fc2, w2 * 0.85)
+						if k == 1:
+							L.draw_circle(ft, 1.0, Color(0.85, 0.6, 1.0, 0.95))
+			"page":
+				# a torn page of the grimoire, scrawled with glyphs, catching
+				# violet fire as "burn" rises
+				var pgp: Vector2 = e["p"]
+				var pgb: float = e["burn"]
+				var ux := Vector2.from_angle(e["rot"]) * 2.6
+				var uy := Vector2.from_angle(e["rot"] + PI / 2.0) * 3.4
+				if pgb > 0.0:
+					L.draw_circle(pgp, 5.0 + pgb * 3.0, Color(0.7, 0.35, 1.0, 0.25 * pgb))
+				L.draw_colored_polygon(PackedVector2Array([pgp - ux - uy, pgp + ux - uy, pgp + ux + uy, pgp - ux + uy]),
+					Color(0.9, 0.84, 0.64).lerp(Color(0.35, 0.2, 0.4), pgb * 0.6))
+				for i in 3:
+					var gy := uy * (-0.55 + i * 0.5)
+					L.draw_line(pgp - ux * 0.6 + gy, pgp + ux * 0.5 + gy, Color(0.55, 0.2, 0.8), 0.6)
+				if pgb > 0.0:
+					for i in 5:
+						var pfa: float = i * TAU / 5.0 + e["age"] * 6.0
+						L.draw_circle(pgp + Vector2.from_angle(pfa) * 3.6, 0.8 + pgb * 1.2, Color(0.8, 0.5, 1.0, 0.75 * pgb))
+			"tide":
+				# a breaking wave: a sloped back rising to a curling crest at "x"
+				# (facing "dir"), "h" tall, foam along its lip and spray
+				var tx: float = e["x"]
+				var tdir := float(e["dir"])
+				var th: float = e["h"]
+				var tl := clampf(life, 0.0, 1.0)
+				var gy := GROUND + 2.0
+				var wave := PackedVector2Array([Vector2(tx - tdir * 70.0, gy), Vector2(tx - tdir * 40.0, gy - th * 0.35), Vector2(tx - tdir * 16.0, gy - th * 0.8),
+					Vector2(tx - tdir * 4.0, gy - th), Vector2(tx + tdir * 6.0, gy - th * 0.92), Vector2(tx + tdir * 8.0, gy - th * 0.7),
+					Vector2(tx + tdir * 3.0, gy - th * 0.62), Vector2(tx + tdir * 4.0, gy)])
+				L.draw_colored_polygon(wave, Color(0.15, 0.45, 0.75, 0.8 * tl))
+				var inner := PackedVector2Array([Vector2(tx - tdir * 50.0, gy), Vector2(tx - tdir * 26.0, gy - th * 0.4), Vector2(tx - tdir * 8.0, gy - th * 0.7),
+					Vector2(tx, gy)])
+				L.draw_colored_polygon(inner, Color(0.3, 0.65, 0.9, 0.7 * tl))
+				L.draw_polyline(PackedVector2Array([Vector2(tx - tdir * 16.0, gy - th * 0.8), Vector2(tx - tdir * 4.0, gy - th), Vector2(tx + tdir * 6.0, gy - th * 0.92),
+					Vector2(tx + tdir * 8.0, gy - th * 0.7)]), Color(0.92, 0.98, 1.0, tl), 2.0)
+				for k in 4:
+					var fp := Vector2(tx + tdir * (2.0 + sin(e["age"] * 9.0 + k) * 4.0), gy - th - 2.0 - k * 1.5)
+					L.draw_circle(fp, 1.2, Color(0.92, 0.98, 1.0, 0.7 * tl))
+			"coil":
+				# the lamia's tail wound round the foe: three thick loops at
+				# body height, "squeeze" pulling them tight
+				var cp: Vector2 = e["p"]
+				var cl := clampf(life, 0.0, 1.0)
+				var cpal: Dictionary = e["pal"]
+				var ctc: Color = cpal["tail"]
+				var cbc: Color = cpal["belly"]
+				ctc.a = cl
+				cbc.a = cl
+				var sq := 1.0 - float(e.get("squeeze", 0.0)) * 0.25
+				for k in 3:
+					var cy := cp.y - 8.0 - k * 9.0
+					var rx := (10.0 - k * 0.8) * sq
+					L.draw_arc(Vector2(cp.x, cy), rx, deg_to_rad(-10), deg_to_rad(190), 14, ctc, 4.0)
+					L.draw_arc(Vector2(cp.x, cy + 1.0), rx, deg_to_rad(20), deg_to_rad(160), 10, cbc, 1.2)
+			"heart":
+				# a heart (the succubus's kiss); "split" breaks it in two halves
+				# that drift apart and fall
+				var hp7: Vector2 = e["p"]
+				var hs7: float = e["s"]
+				var hl7 := clampf(life, 0.0, 1.0)
+				var hc7: Color = e["col"]
+				var sp7 := float(e.get("split", 0.0))
+				L.draw_circle(hp7, hs7 * 1.7, Color(hc7.r, hc7.g, hc7.b, 0.15 * hl7))
+				hc7.a = hl7
+				for sd7 in [-1.0, 1.0]:
+					var o7: Vector2 = hp7 + Vector2(sd7 * sp7 * 6.0, sp7 * sp7 * 10.0)
+					L.draw_circle(o7 + Vector2(sd7 * hs7 * 0.5, -hs7 * 0.35), hs7 * 0.58, hc7)
+					L.draw_colored_polygon(PackedVector2Array([o7 + Vector2(sd7 * hs7 * 1.05, -hs7 * 0.15), o7 + Vector2(0, -hs7 * 0.45),
+						o7 + Vector2(0, hs7)]), hc7)
+			"droplet":
+				# a drop of goo (or cream) flying out and falling
+				var cc7: Color = e["col"]
+				cc7.a = clampf(life * 2.0, 0.0, 1.0)
+				L.draw_circle(e["p"], 1.3, cc7)
+			"bubble":
+				# a great soap-film bubble of goo: a pale skin, a rim, a shine
+				var bp7: Vector2 = e["p"]
+				var br7: float = e["r"]
+				var bw7 := 1.0 + sin(e["age"] * 7.0) * 0.03
+				L.draw_circle(bp7, br7 * bw7, Color(0.45, 0.9, 1.0, 0.22))
+				L.draw_arc(bp7, br7 * bw7, 0.0, TAU, 32, Color(0.6, 0.95, 1.0, 0.85), 1.0)
+				L.draw_arc(bp7, br7 * 0.75, deg_to_rad(200), deg_to_rad(250), 8, Color(1, 1, 1, 0.75), 1.5)
+			"bangflag":
+				# the joke flag: a stick out of the muzzle and a little white flag
+				var fp7: Vector2 = e["p"]
+				var fd7 := float(e["dir"])
+				var fe7 := clampf(float(e["ext"]), 0.0, 1.0)
+				var tip7 := fp7 + Vector2(fd7 * 10.0 * fe7, 0)
+				L.draw_line(fp7, tip7, Color(0.75, 0.75, 0.8), 1.0)
+				if fe7 > 0.3:
+					var fh7 := 9.0 * fe7
+					var q7 := PackedVector2Array([tip7, tip7 + Vector2(fd7 * 18.0 * fe7, 0), tip7 + Vector2(fd7 * 18.0 * fe7, fh7), tip7 + Vector2(0, fh7)])
+					L.draw_colored_polygon(q7, Color(1, 1, 1))
+					q7.append(q7[0])
+					L.draw_polyline(q7, Color(0.9, 0.15, 0.15), 1.0)
+					for k7 in 4:
+						var lx7 := tip7.x + fd7 * (3.0 + k7 * 4.0) * fe7
+						L.draw_line(Vector2(lx7, tip7.y + 2.0 * fe7), Vector2(lx7 + fd7 * 2.0 * fe7, tip7.y + 7.0 * fe7), Color(0.9, 0.15, 0.15), 1.0)
+			"pie":
+				# a cream pie: in flight a tin heaped with cream; "stuck", a
+				# dripping mess of cream over the foe's face
+				var pp7: Vector2 = e["p"]
+				var pa7 := clampf(life, 0.0, 1.0)
+				var pd7 := float(e["dir"])
+				if e.get("stuck", false):
+					L.draw_circle(pp7, 6.0, Color(1, 0.98, 0.92, pa7))
+					for k7 in 4:
+						L.draw_circle(pp7 + Vector2(-4.5 + k7 * 3.0, 5.0 + (k7 % 2) * 2.0), 1.4, Color(1, 0.98, 0.92, pa7))
+					L.draw_line(pp7 + Vector2(-pd7 * 6.0, -4.0), pp7 + Vector2(-pd7 * 7.0, 5.0), Color(0.7, 0.72, 0.78, pa7), 1.5)
+				else:
+					L.draw_line(pp7 + Vector2(pd7 * 2.0, -5.0), pp7 + Vector2(pd7 * 2.0, 5.0), Color(0.7, 0.72, 0.78, pa7), 2.0)
+					L.draw_circle(pp7 + Vector2(pd7 * 3.0, 0), 4.0, Color(1, 0.98, 0.92, pa7))
+					L.draw_circle(pp7 + Vector2(pd7 * 5.4, 0), 1.0, Color(0.85, 0.1, 0.2, pa7))
+			"biggavel":
+				# a vast spectral gavel: handle from "c" at angle "ang", the
+				# barrel head across its end
+				var gc5: Vector2 = e["c"]
+				var gd5 := Vector2.from_angle(float(e["ang"]))
+				var gq5 := Vector2(-gd5.y, gd5.x)
+				var gl5 := clampf(life, 0.0, 1.0)
+				var gh5 := gc5 + gd5 * 36.0
+				L.draw_line(gc5 - gd5 * 6.0, gh5, Color(1.0, 0.9, 0.55, 0.35 * gl5), 5.0)
+				L.draw_line(gc5 - gd5 * 6.0, gh5, Color(1.0, 0.85, 0.4, 0.8 * gl5), 2.0)
+				var q5 := PackedVector2Array([gh5 - gq5 * 11.0 - gd5 * 5.0, gh5 + gq5 * 11.0 - gd5 * 5.0, gh5 + gq5 * 11.0 + gd5 * 5.0,
+					gh5 - gq5 * 11.0 + gd5 * 5.0])
+				L.draw_colored_polygon(q5, Color(1.0, 0.85, 0.4, 0.45 * gl5))
+				q5.append(q5[0])
+				L.draw_polyline(q5, Color(1.0, 0.95, 0.75, 0.9 * gl5), 1.0)
+				for k5 in [-6.0, 6.0]:
+					L.draw_line(gh5 + gq5 * k5 - gd5 * 5.0, gh5 + gq5 * k5 + gd5 * 5.0, Color(1, 0.95, 0.75, 0.8 * gl5), 1.0)
+			"scales":
+				# the scales of justice: a post, a beam that tips by "tilt", two
+				# pans hung on cords
+				var sp5: Vector2 = e["p"]
+				var sl5 := clampf(life, 0.0, 1.0)
+				var sc5 := Color(1.0, 0.85, 0.4, 0.85 * sl5)
+				L.draw_circle(sp5 + Vector2(0, 8), 14.0, Color(1.0, 0.9, 0.5, 0.1 * sl5))
+				L.draw_line(sp5, sp5 + Vector2(0, 22), sc5, 1.0)
+				L.draw_line(sp5 + Vector2(-5, 22), sp5 + Vector2(5, 22), sc5, 1.0)
+				L.draw_circle(sp5, 1.4, sc5)
+				var bm5 := Vector2.from_angle(float(e["tilt"])) * 13.0
+				L.draw_line(sp5 - bm5, sp5 + bm5, sc5, 1.0)
+				for s5 in [-1.0, 1.0]:
+					var ep5: Vector2 = sp5 + bm5 * s5
+					var pc5 := ep5 + Vector2(0, 10)
+					L.draw_line(ep5, pc5 + Vector2(-3.5, 0), Color(sc5, 0.6 * sl5), 1.0)
+					L.draw_line(ep5, pc5 + Vector2(3.5, 0), Color(sc5, 0.6 * sl5), 1.0)
+					L.draw_colored_polygon(PackedVector2Array([pc5 + Vector2(-4, 0), pc5 + Vector2(4, 0), pc5 + Vector2(2.5, 2), pc5 + Vector2(-2.5, 2)]), sc5)
+			"goo":
+				# the slime's body closed over the foe: a quivering translucent
+				# dome with bubbles rising through it
+				var gp6: Vector2 = e["p"]
+				var gr6: float = e["r"]
+				var gl6 := clampf(life, 0.0, 1.0)
+				if gr6 > 0.05:
+					var ag6: float = e["age"]
+					var dome := PackedVector2Array()
+					for k6 in 17:
+						var aa6 := PI * k6 / 16.0
+						var wv6 := 1.0 + sin(ag6 * 9.0 + k6) * 0.04
+						dome.append(gp6 + Vector2(cos(aa6) * 17.0 * gr6 * wv6, -sin(aa6) * 44.0 * gr6 * wv6))
+					L.draw_colored_polygon(dome, Color(0.35, 0.85, 0.45, 0.45 * gl6))
+					dome.append(dome[0])
+					L.draw_polyline(dome, Color(0.6, 1.0, 0.65, 0.8 * gl6), 1.0)
+					for k6 in 5:
+						var bph6 := fmod(ag6 * 0.8 + k6 * 0.2, 1.0)
+						L.draw_circle(gp6 + Vector2(sin(k6 * 2.3) * 10.0 * gr6, -4.0 - bph6 * 36.0 * gr6), 1.0 + (k6 % 2) * 0.6,
+							Color(0.75, 1.0, 0.8, 0.6 * gl6 * (1.0 - bph6)))
+					L.draw_line(gp6 + Vector2(-10.0 * gr6, -34.0 * gr6), gp6 + Vector2(-5.0 * gr6, -40.0 * gr6), Color(1, 1, 1, 0.5 * gl6), 1.5)
+			"bonehand":
+				# a skeletal arm clawing up out of the ground; "rise" lifts it,
+				# "grip" curls the fingers shut
+				var bp: Vector2 = e["p"]
+				var br: float = e["rise"]
+				var bg: float = e["grip"]
+				var bl := clampf(life, 0.0, 1.0)
+				if br > 0.01:
+					var bc := Color(0.86, 0.83, 0.74, bl)
+					var lean2: float = e.get("lean", 0.0)
+					var wr := bp + Vector2(lean2 * br, -13.0 * br)
+					L.draw_line(bp + Vector2(-0.8, 0), wr + Vector2(-0.8, 0), bc, 1.0)
+					L.draw_line(bp + Vector2(0.8, 0), wr + Vector2(0.8, 0), bc, 1.0)
+					L.draw_circle(wr + Vector2(0, -1.0), 1.6, bc)
+					for k in 4:
+						var fa := deg_to_rad(-140.0 + k * 33.0)
+						var f1 := wr + Vector2(0, -1.0) + Vector2.from_angle(fa) * 2.4
+						var f2 := f1 + Vector2.from_angle(fa + bg * 1.6 * (1.0 if k < 2 else -1.0)) * 2.4
+						L.draw_line(wr + Vector2(0, -1.0), f1, bc, 0.8)
+						L.draw_line(f1, f2, bc, 0.8)
+					L.draw_line(bp + Vector2(-3, 1), bp + Vector2(3, 1), Color(0.2, 0.15, 0.12, bl), 2.0)
+			"ghostscythe":
+				# a vast spectral scythe swung across the field: a long pale snath
+				# from "c" at angle "ang", its crescent blade leading the sweep
+				var gc: Vector2 = e["c"]
+				var gd := Vector2.from_angle(float(e["ang"]))
+				var gp := Vector2(-gd.y, gd.x) * float(e["sweep"])
+				var gl := clampf(life, 0.0, 1.0)
+				var tip := gc + gd * 64.0
+				L.draw_line(gc, tip, Color(0.55, 1.0, 0.95, 0.3 * gl), 4.0)
+				L.draw_line(gc, tip, Color(0.85, 1.0, 1.0, 0.7 * gl), 1.0)
+				var outer := PackedVector2Array()
+				var inner := PackedVector2Array()
+				for k in 16:
+					var f := k / 15.0
+					outer.append(tip + gp * (f * 38.0) - gd * (sin(f * PI) * 11.0 + f * 8.0))
+					inner.append(tip + gp * (f * 33.0) - gd * (sin(f * PI) * 3.0 + f * 8.0))
+				for k in 16:
+					L.draw_line(outer[k], inner[k], Color(0.6, 1.0, 0.95, 0.4 * gl), 3.0)
+				L.draw_polyline(outer, Color(0.55, 1.0, 0.95, 0.45 * gl), 4.0)
+				L.draw_polyline(outer, Color(0.9, 1.0, 1.0, 0.9 * gl), 1.0)
+				L.draw_polyline(inner, Color(0.55, 1.0, 0.95, 0.35 * gl), 1.0)
+			"anvil":
+				# an iron anvil: a block base, a waist, a broad face and a horn;
+				# "hot" lays a glowing ingot on it
+				var ap2: Vector2 = e["p"]
+				var af: float = e["facing"]
+				var al := clampf(life, 0.0, 1.0)
+				var ic2 := Color(0.24, 0.25, 0.28, al)
+				L.draw_rect(Rect2(ap2 + Vector2(-5, -4), Vector2(10, 4)), ic2)
+				L.draw_rect(Rect2(ap2 + Vector2(-2.5, -8), Vector2(5, 4)), ic2)
+				L.draw_rect(Rect2(ap2 + Vector2(-6, -11), Vector2(12, 3)), ic2)
+				L.draw_colored_polygon(PackedVector2Array([ap2 + Vector2(af * 6, -11), ap2 + Vector2(af * 12, -10), ap2 + Vector2(af * 6, -8)]), ic2)
+				L.draw_line(ap2 + Vector2(-6, -11), ap2 + Vector2(6, -11), Color(0.5, 0.52, 0.56, al), 1.0)
+				var ht: float = e.get("hot", 0.0)
+				if ht > 0.01:
+					L.draw_circle(ap2 + Vector2(0, -12.5), 4.0, Color(1.0, 0.5, 0.15, 0.25 * ht * al))
+					L.draw_rect(Rect2(ap2 + Vector2(-3, -13), Vector2(6, 2)), Color(1.0, 0.55, 0.2, ht * al))
+			"shoe":
+				# a red-hot horseshoe, spinning
+				var sp4: Vector2 = e["p"]
+				var sa4: float = e["spin"]
+				L.draw_circle(sp4, 5.0, Color(1.0, 0.5, 0.15, 0.25))
+				L.draw_arc(sp4, 3.0, sa4 + 0.5, sa4 + TAU - 0.5, 10, Color(1.0, 0.55, 0.2), 1.6)
+				L.draw_arc(sp4, 3.0, sa4 + 0.9, sa4 + TAU - 0.9, 8, Color(1.0, 0.9, 0.5), 0.6)
+			"hay":
+				# a tumbling bale of hay bound with twine
+				var hp3: Vector2 = e["p"]
+				var hs3: float = e["spin"]
+				var hx := Vector2.from_angle(hs3) * 7.0
+				var hy := Vector2.from_angle(hs3 + PI / 2.0) * 4.5
+				L.draw_colored_polygon(PackedVector2Array([hp3 - hx - hy, hp3 + hx - hy, hp3 + hx + hy, hp3 - hx + hy]), Color(0.9, 0.76, 0.35))
+				L.draw_line(hp3 - hx * 0.4 - hy, hp3 - hx * 0.4 + hy, Color(0.55, 0.4, 0.2), 1.0)
+				L.draw_line(hp3 + hx * 0.4 - hy, hp3 + hx * 0.4 + hy, Color(0.55, 0.4, 0.2), 1.0)
+				for k in 4:
+					var sk2 := hp3 - hx + hx * (0.3 + k * 0.45) - hy
+					L.draw_line(sk2, sk2 + Vector2.from_angle(hs3 - 1.8 + k * 0.3) * 2.0, Color(1.0, 0.88, 0.5), 1.0)
+			"shade":
+				# a possessing spirit: a hooded black wraith with burning eyes,
+				# clawing arms, its ragged tail streaming down into the host
+				var hp2: Vector2 = e["p"]
+				var sa2 := clampf(life, 0.0, 1.0) * float(e.get("rise", 1.0))
+				var w0 := sin(float(e["age"]) * 9.0) * 1.5
+				var dk := Color(0.1, 0.03, 0.16, 0.85 * sa2)
+				var rimc := Color(0.55, 0.25, 0.8, 0.7 * sa2)
+				var up2 := PackedVector2Array([hp2 + Vector2(-6, -11), hp2 + Vector2(-3, -17), hp2 + Vector2(3, -17), hp2 + Vector2(6, -11),
+					hp2 + Vector2(7, 1), hp2 + Vector2(-7, 1)])
+				L.draw_colored_polygon(up2, dk)
+				for k in 3:
+					var tx2 := -5.0 + k * 5.0
+					var tail := PackedVector2Array([hp2 + Vector2(tx2 - 2.5, 0), hp2 + Vector2(tx2 + 2.5, 0),
+						hp2 + Vector2(tx2 + w0 * (1.0 if k % 2 == 0 else -1.0), 11.0 + k % 2 * 3.0)])
+					L.draw_colored_polygon(tail, dk)
+				L.draw_polyline(up2 + PackedVector2Array([up2[0]]), rimc, 1.0)
+				L.draw_line(hp2 + Vector2(-6, -6), hp2 + Vector2(-13, -12 + w0 * 2.0), dk, 2.0)
+				L.draw_line(hp2 + Vector2(6, -6), hp2 + Vector2(13, -12 - w0 * 2.0), dk, 2.0)
+				L.draw_rect(Rect2(hp2 + Vector2(-3, -12), Vector2(2, 1)), Color(1.0, 0.25, 0.2, sa2))
+				L.draw_rect(Rect2(hp2 + Vector2(1, -12), Vector2(2, 1)), Color(1.0, 0.25, 0.2, sa2))
+				L.draw_rect(Rect2(hp2 + Vector2(-1, -9), Vector2(2, 2.0 + absf(w0))), Color(0, 0, 0, sa2))
+			"roots":
+				# thorned roots bursting from the ground round the foe; "grow"
+				# raises them, "squeeze" bends them in to coil round the body
+				var rp3: Vector2 = e["p"]
+				var gr: float = e["grow"]
+				var sq: float = e["squeeze"]
+				var la3 := clampf(life, 0.0, 1.0)
+				if gr > 0.01:
+					for k in 6:
+						var side := -1.0 if k % 2 == 0 else 1.0
+						var bx := rp3.x + side * (7.0 + floorf(k * 0.5) * 4.0)
+						var hgt := (26.0 + k * 3.5) * gr
+						var prev3 := Vector2(bx, GROUND + 1)
+						for j in range(1, 9):
+							var f3 := j / 8.0
+							var curl := sin(f3 * PI * 1.5 + k) * 3.0 * (1.0 - sq * 0.6)
+							var tx3 := rp3.x + side * (2.0 + 2.0 * (1.0 - sq)) * (1.0 if j % 2 == 0 else -0.6 * sq)
+							var q3 := Vector2(lerpf(bx, tx3, f3 * (0.35 + sq * 0.65)) + curl, GROUND + 1 - hgt * f3)
+							var wdt := lerpf(4.0, 1.0, f3)
+							L.draw_line(prev3, q3, Color(0.3, 0.2, 0.11, la3), wdt)
+							L.draw_line(prev3 + Vector2(-0.5, 0), q3 + Vector2(-0.5, 0), Color(0.5, 0.36, 0.2, la3), maxf(1.0, wdt * 0.35))
+							if j % 3 == 1:
+								L.draw_line(q3, q3 + Vector2(side * 2.0, -1.5), Color(0.8, 0.75, 0.6, la3), 1.0)
+							if j == 5 or j == 8:
+								L.draw_circle(q3 + Vector2(-side * 1.8, 0), 1.6, Color(0.36, 0.7, 0.3, la3))
+							prev3 = q3
+			"swarm":
+				# a cloud of locusts: dark specks buzzing round a centre, wings flickering
+				var sc: Vector2 = e["p"]
+				var sr: float = e["r"]
+				var sa := clampf(life, 0.0, 1.0)
+				var ag: float = e["age"]
+				for i in int(e["n"]):
+					var h1 := fmod(sin(i * 12.9898) * 43758.5453, 1.0)
+					var h2 := fmod(sin(i * 78.233) * 12345.678, 1.0)
+					var sp := Vector2(cos(ag * (3.0 + h1 * 5.0) + h2 * 20.0) * sr * (0.3 + absf(h1) * 0.7),
+						sin(ag * (4.0 + h2 * 4.0) + h1 * 20.0) * sr * 0.6 * (0.3 + absf(h2) * 0.7))
+					var lp2 := (sc + sp).floor()
+					L.draw_rect(Rect2(lp2, Vector2(2, 1)), Color(0.18, 0.15, 0.08, sa))
+					if int(ag * 30.0 + i) % 2 == 0:
+						L.draw_rect(Rect2(lp2 + Vector2(0, -1), Vector2(1, 1)), Color(0.75, 0.7, 0.45, 0.8 * sa))
+			"sarco":
+				# a mummiform gold coffin standing upright; its lid swings aside by "open"
+				var sp2: Vector2 = e["p"]
+				var so: float = e["open"]
+				var sal := clampf(life, 0.0, 1.0) * float(e.get("a", 1.0))
+				var outline := [Vector2(-5, 0), Vector2(5, 0), Vector2(8, -20), Vector2(9, -32), Vector2(7, -38), Vector2(7, -44),
+					Vector2(4, -48), Vector2(-4, -48), Vector2(-7, -44), Vector2(-7, -38), Vector2(-9, -32), Vector2(-8, -20)]
+				var rim := PackedVector2Array()
+				for v in outline:
+					rim.append(sp2 + v)
+				rim.append(rim[0])
+				L.draw_polyline(rim, Color(0.55, 0.4, 0.12, sal), 2.0)
+				var lo2: Vector2 = sp2 + Vector2(float(e["side"]) * so * 22.0, 0)
+				var lid := PackedVector2Array()
+				for v in outline:
+					lid.append(lo2 + v)
+				L.draw_colored_polygon(lid, Color(0.9, 0.72, 0.25, sal))
+				L.draw_polyline(lid + PackedVector2Array([lid[0]]), Color(0.45, 0.32, 0.1, sal), 1.0)
+				# nemes stripes, the face, crossed arms, a band of glyphs
+				for k in 4:
+					L.draw_line(lo2 + Vector2(-6.5 + k * 0.2, -38 - k * 2.0), lo2 + Vector2(-3.5, -40 - k * 2.0), Color(0.16, 0.28, 0.62, sal), 1.0)
+					L.draw_line(lo2 + Vector2(6.5 - k * 0.2, -38 - k * 2.0), lo2 + Vector2(3.5, -40 - k * 2.0), Color(0.16, 0.28, 0.62, sal), 1.0)
+				L.draw_circle(lo2 + Vector2(0, -41), 3.0, Color(0.85, 0.6, 0.35, sal))
+				L.draw_rect(Rect2(lo2 + Vector2(-2, -42), Vector2(1, 1)), Color(0.05, 0.05, 0.1, sal))
+				L.draw_rect(Rect2(lo2 + Vector2(1, -42), Vector2(1, 1)), Color(0.05, 0.05, 0.1, sal))
+				L.draw_line(lo2 + Vector2(-7, -30), lo2 + Vector2(7, -26), Color(0.16, 0.28, 0.62, sal), 1.5)
+				L.draw_line(lo2 + Vector2(7, -30), lo2 + Vector2(-7, -26), Color(0.16, 0.28, 0.62, sal), 1.5)
+				for k in 4:
+					L.draw_rect(Rect2(lo2 + Vector2(-1, -20 + k * 4), Vector2(2, 2)), Color(0.16, 0.28, 0.62, sal))
+			"linen":
+				# a strip of mummy's linen streaming from a to b, rippling
+				var la2: Vector2 = e["a"]
+				var lb2: Vector2 = e["b"]
+				var ll := clampf(life, 0.0, 1.0)
+				var prev2 := la2
+				for k in range(1, 13):
+					var f2 := k / 12.0
+					var nrm := (lb2 - la2).normalized().orthogonal()
+					var q2 := la2.lerp(lb2, f2) + nrm * sin(f2 * PI * 3.0 + e["age"] * 14.0) * 2.0 * (1.0 - f2)
+					L.draw_line(prev2, q2, Color(0.92, 0.88, 0.76, ll), 2.0)
+					prev2 = q2
+			"beam":
+				# a ray of light: a soft halo, the coloured ray, a white-hot core
+				var ba: Vector2 = e["a"]
+				var bb: Vector2 = e["b"]
+				var bwd: float = e["w"]
+				var bcl: Color = e["col"]
+				var la := clampf(life, 0.0, 1.0)
+				L.draw_line(ba, bb, Color(bcl.r, bcl.g, bcl.b, 0.3 * la), bwd * 2.4)
+				L.draw_line(ba, bb, Color(bcl.r, bcl.g, bcl.b, la), bwd)
+				L.draw_line(ba, bb, Color(1, 1, 0.92, la), maxf(1.0, bwd * 0.4))
+				L.draw_circle(ba, bwd * 0.9, Color(1, 1, 0.9, la))
+				L.draw_circle(bb, bwd * 1.3, Color(bcl.r, bcl.g, bcl.b, 0.6 * la))
+			"tracer":
+				# a bullet's line through the air, at any angle
+				var ta: Vector2 = e["a"]
+				var tb: Vector2 = e["b"]
+				var tl := clampf(life, 0.0, 1.0)
+				L.draw_line(ta, tb, Color(1.0, 0.85, 0.5, 0.5 * tl), 2.0)
+				L.draw_line(ta.lerp(tb, 0.15), tb, Color(1, 1, 0.95, tl), 1.0)
+			"hypno":
+				# rings of gold and violet rolling outward from the eye
+				var hc: Vector2 = e["p"]
+				var hr: float = e["r"]
+				var ho: float = e["rot"]
+				var hl := clampf(life, 0.0, 1.0)
+				for k in 3:
+					var rr := 2.0 + fmod(hr * (0.3 + k * 0.33) + e["age"] * 16.0, hr)
+					L.draw_arc(hc, rr, ho + k * 2.0, ho + k * 2.0 + PI * 1.3, 16, Color(1.0, 0.8, 0.3, 0.85 * hl), 1.0)
+					L.draw_arc(hc, rr, ho + k * 2.0 + PI * 1.4, ho + k * 2.0 + PI * 2.2, 10, Color(0.85, 0.45, 1.0, 0.7 * hl), 1.0)
+			"bough":
+				# a gnarled bough reaching in from above, a few leaves on it
+				var bp: Vector2 = e["p"]
+				var bfc: float = e["facing"]
+				var bal := minf(1.0, e["age"] * 5.0) * clampf(life, 0.0, 1.0)
+				var root := bp + Vector2(bfc * 60.0, -46.0)
+				var wood := Color(0.52, 0.36, 0.22, bal)
+				L.draw_line(root, bp + Vector2(-bfc * 12.0, 3.0), wood, 4.0)
+				L.draw_line(root.lerp(bp, 0.4), root.lerp(bp, 0.4) + Vector2(-bfc * 10.0, -14.0), wood, 2.0)
+				L.draw_line(bp + Vector2(-bfc * 4.0, 1.0), bp + Vector2(-bfc * 12.0, -6.0), wood, 1.5)
+				for lv in [Vector2(-bfc * 12.0, -7.0), Vector2(-bfc * 14.0, 3.0), Vector2(bfc * 20.0, -22.0),
+						Vector2(bfc * 8.0, -26.0), Vector2(bfc * 30.0, -30.0), Vector2(-bfc * 2.0, -19.0)]:
+					L.draw_circle(bp + lv, 3.4, Color(0.3, 0.62, 0.26, bal))
+					L.draw_circle(bp + lv + Vector2(-0.8, -0.8), 1.6, Color(0.52, 0.82, 0.38, bal))
+			"jug":
+				# a clay ale jug, tumbling
+				var jp: Vector2 = e["p"]
+				var js: float = e["spin"]
+				L.draw_line(jp, jp + Vector2.from_angle(js - PI / 2.0) * 4.0, Color(0.5, 0.28, 0.16), 1.6)
+				L.draw_circle(jp, 2.6, Color(0.6, 0.35, 0.2))
+				L.draw_circle(jp + Vector2(-0.8, -0.8), 0.9, Color(0.78, 0.52, 0.32))
+			"wardsigil":
+				# a seal of warding: a double ring, a six-pointed star and rune
+				# ticks, all turning slowly
+				var wp: Vector2 = e["p"]
+				var wr: float = e["r"] * (1.0 + (0.0 if e.get("hold", false) else (1.0 - life) * 0.3))
+				var wo: float = e["rot"]
+				var wc := Color(0.8, 0.7, 1.0, clampf(life, 0.0, 1.0))
+				L.draw_arc(wp, wr, 0.0, TAU, 28, wc, 1.0)
+				L.draw_arc(wp, wr * 0.78, 0.0, TAU, 24, wc, 0.6)
+				for k in 2:
+					var tri := PackedVector2Array()
+					for i in 4:
+						tri.append(wp + Vector2.from_angle(wo + k * PI / 3.0 + i * TAU / 3.0) * wr * 0.76)
+					L.draw_polyline(tri, Color(1.0, 0.9, 0.6, wc.a), 0.8)
+				for i in 8:
+					var ra := -wo * 0.7 + i * TAU / 8.0
+					L.draw_line(wp + Vector2.from_angle(ra) * wr * 0.82, wp + Vector2.from_angle(ra) * wr * 0.96, wc, 0.8)
+			"note":
+				# a music note: a tilted head, a stem and a flag (or a beamed pair)
+				var np: Vector2 = e["p"]
+				var ns: float = e["s"]
+				var nc: Color = e["col"]
+				nc.a = minf(1.0, life * 2.0)
+				var stems := [np]
+				if e.get("pair", false):
+					stems.append(np + Vector2(ns * 2.8, -ns * 0.6))
+				for sp6 in stems:
+					var q: Vector2 = sp6
+					L.draw_colored_polygon(PackedVector2Array([q + Vector2(-ns, 0.2), q + Vector2(-ns * 0.4, -ns * 0.8),
+						q + Vector2(ns, -0.4), q + Vector2(ns * 0.4, ns * 0.7)]), nc)
+					L.draw_line(q + Vector2(ns * 0.8, -0.3), q + Vector2(ns * 0.8, -ns * 3.4), nc, 0.8)
+				if stems.size() == 2:
+					var b0: Vector2 = stems[0]
+					var b1: Vector2 = stems[1]
+					L.draw_line(b0 + Vector2(ns * 0.8, -ns * 3.4), b1 + Vector2(ns * 0.8, -ns * 3.4), nc, 1.2)
+				else:
+					L.draw_line(np + Vector2(ns * 0.8, -ns * 3.4), np + Vector2(ns * 2.0, -ns * 2.0), nc, 0.8)
+			"soundring":
+				# a ripple of sound: a bright arc (or a whole ring) spreading out
+				var rp7: Vector2 = e["p"]
+				var rr7: float = e["r"]
+				var rc7: Color = e["col"]
+				rc7.a = clampf(life, 0.0, 1.0)
+				var rd7: int = e["dir"]
+				if rd7 == 0:
+					L.draw_arc(rp7, rr7, 0.0, TAU, 32, rc7, 1.4)
+				else:
+					var a7 := 0.0 if rd7 > 0 else PI
+					L.draw_arc(rp7, rr7, a7 - 0.7, a7 + 0.7, 10, rc7, 1.4)
+			"stave":
+				# five wavy lines of a music stave, unrolling toward the foe
+				var sx0: float = e["x0"]
+				var sx1: float = e["x1"]
+				var sy: float = e["y"]
+				var sph: float = e["ph"]
+				if absf(sx1 - sx0) > 2.0:
+					for j in 5:
+						var pts7 := PackedVector2Array()
+						for i in 17:
+							var xx := lerpf(sx0, sx1, i / 16.0)
+							var yy := lerpf(sy, sy, 0.0) + sin(xx * 0.08 + sph) * 4.0 + (j - 2) * 2.0 - 4.0
+							pts7.append(Vector2(xx, yy))
+						L.draw_polyline(pts7, Color(1.0, 0.95, 0.8, 0.75), 0.8)
+			"mgstar":
+				# a spinning five-pointed star with a soft glow
+				if float(e.get("k", 1.0)) > 0.0:
+					var sc5: Vector2 = e["p"]
+					var sr5: float = e["r"]
+					var srt: float = e["rot"]
+					var c5: Color = e["col"]
+					L.draw_circle(sc5, sr5 * 1.7, Color(c5.r, c5.g, c5.b, 0.25))
+					var pts5 := PackedVector2Array()
+					for i in 10:
+						pts5.append(sc5 + Vector2.from_angle(srt - PI / 2.0 + i * PI / 5.0) * (sr5 if i % 2 == 0 else sr5 * 0.45))
+					L.draw_colored_polygon(pts5, c5)
+					L.draw_circle(sc5, sr5 * 0.28, Color(1, 1, 1, 0.9))
+			"mgheart":
+				# a heart of pink light, a paler heart inside
+				var hp5: Vector2 = e["p"]
+				var hs: float = e["s"]
+				var ha: float = clampf(float(e["a"]), 0.0, 1.0)
+				if hs > 0.3:
+					for k in 2:
+						var ss := hs * (1.0 if k == 0 else 0.55)
+						var hc5 := Color(1.0, 0.35, 0.65, ha) if k == 0 else Color(1.0, 0.8, 0.9, ha)
+						var o5 := hp5 + Vector2(0, -hs * 0.12 * k)
+						L.draw_circle(o5 + Vector2(-ss * 0.5, -ss * 0.3), ss * 0.56, hc5)
+						L.draw_circle(o5 + Vector2(ss * 0.5, -ss * 0.3), ss * 0.56, hc5)
+						L.draw_colored_polygon(PackedVector2Array([o5 + Vector2(-ss * 1.04, -ss * 0.12), o5 + Vector2(ss * 1.04, -ss * 0.12),
+							o5 + Vector2(0, ss * 1.1)]), hc5)
+			"mgbeam":
+				# a beam of pink light with a white-hot core
+				var bx0: float = e["x0"]
+				var bx1: float = e["x1"]
+				var by: float = e["y"]
+				var bw5: float = e["w"]
+				var ba: float = clampf(float(e["a"]), 0.0, 1.0)
+				var xa := minf(bx0, bx1)
+				L.draw_rect(Rect2(xa, by - bw5 * 1.6, absf(bx1 - bx0), bw5 * 3.2), Color(1.0, 0.45, 0.75, 0.35 * ba))
+				L.draw_rect(Rect2(xa, by - bw5, absf(bx1 - bx0), bw5 * 2.0), Color(1.0, 0.55, 0.8, 0.8 * ba))
+				L.draw_rect(Rect2(xa, by - bw5 * 0.4, absf(bx1 - bx0), bw5 * 0.8), Color(1, 1, 1, ba))
+			"mgrays":
+				# a pink glow behind the transformation, light rays wheeling round
+				var rp5: Vector2 = e["p"]
+				var ra: float = clampf(float(e["a"]), 0.0, 1.0)
+				var rr: float = e["rot"]
+				L.draw_rect(Rect2(-8, -8, W + 16, H + 16), Color(1.0, 0.55, 0.8, 0.22 * ra))
+				for i in 12:
+					var an := rr + i * TAU / 12.0
+					L.draw_colored_polygon(PackedVector2Array([rp5, rp5 + Vector2.from_angle(an - 0.09) * 220.0,
+						rp5 + Vector2.from_angle(an + 0.09) * 220.0]), Color(1.0, 0.9, 0.95, (0.22 if i % 2 == 0 else 0.12) * ra))
+				L.draw_circle(rp5, 16.0, Color(1, 1, 1, 0.3 * ra))
+			"mgribbon":
+				# three bands of light spiralling round the spinning figure
+				var bp5: Vector2 = e["p"]
+				var ph5: float = e["ph"]
+				for j in 3:
+					var pts6 := PackedVector2Array()
+					for i in 13:
+						var an2 := ph5 + j * 2.1 + i * 0.12 * PI
+						pts6.append(bp5 + Vector2(cos(an2) * 11.0, -8.0 - j * 11.0 + sin(an2) * 3.0))
+					var rc6: Color = [Color(1.0, 0.6, 0.85), Color(1.0, 0.95, 0.7), Color(0.7, 0.9, 1.0)][j]
+					L.draw_polyline(pts6, rc6, 1.6)
+			"feather":
+				# a loose feather rocking side to side as it falls
+				var fp: Vector2 = e["p"]
+				var fa: float = sin(e["age"] * 6.0 + e["ph"]) * 0.7
+				var fcol: Color = e["col"]
+				fcol.a = minf(1.0, life * 2.0)
+				var fdv := Vector2.from_angle(fa + 0.3)
+				L.draw_line(fp - fdv * 2.0, fp + fdv * 2.0, fcol, 1.4)
+				L.draw_line(fp - fdv * 2.6, fp + fdv * 1.0, Color(0.95, 0.92, 0.85, fcol.a), 0.5)
+			"kiring":
+				# a burst of ki: a swelling pale-blue ring
+				var kc := Color(0.6, 0.9, 1.0, life)
+				L.draw_arc(e["p"], e["r"], 0.0, TAU, 28, kc, 2.0 * life + 0.5)
+				L.draw_arc(e["p"], e["r"] * 0.6, 0.0, TAU, 20, Color(1, 1, 1, life * 0.6), 1.0)
+			"bomb":
+				# a round black bomb with a short fuse
+				var bp4: Vector2 = e["p"]
+				L.draw_circle(bp4, 3.6, Color(0.12, 0.12, 0.14))
+				L.draw_circle(bp4 + Vector2(-1.2, -1.2), 1.0, Color(0.5, 0.5, 0.56))
+				var fd := Vector2.from_angle(float(e["spin"]) - PI * 0.5)
+				L.draw_line(bp4 + fd * 3.0, bp4 + fd * 5.0, Color(0.75, 0.65, 0.45), 1.0)
+			"moon":
+				# a pale crescent with a soft halo
+				var mp: Vector2 = e["p"]
+				var ma: float = e["a"]
+				L.draw_circle(mp, 15.0, Color(0.85, 0.85, 1.0, 0.08 * ma))
+				L.draw_circle(mp, 10.0, Color(0.9, 0.9, 1.0, 0.12 * ma))
+				L.draw_circle(mp, 7.0, Color(0.98, 0.96, 0.85, ma))
+				L.draw_circle(mp + Vector2(3.0, -1.5), 6.2, Color(0.05, 0.03, 0.12, ma))
+			"bat":
+				# a little black bat, wings beating
+				var bp2: Vector2 = e["p"]
+				var fl2 := sin(e["age"] * 28.0 + e["flap"])
+				var ba3 := minf(1.0, life * 3.0)
+				for pass2 in 2:
+					# a pale violet rim first, so they read against the night
+					var bc3 := Color(0.55, 0.42, 0.7, ba3 * 0.8) if pass2 == 0 else Color(0.1, 0.05, 0.13, ba3)
+					var bw3 := 1.0 if pass2 == 0 else 0.0
+					L.draw_circle(bp2, 2.0 + bw3, bc3)
+					L.draw_circle(bp2 + Vector2(0, -1.8), 1.2 + bw3 * 0.6, bc3)
+					for sx in [-1.0, 1.0]:
+						L.draw_line(bp2, bp2 + Vector2(sx * 4.5, -3.5 * fl2), bc3, 1.8 + bw3)
+						L.draw_line(bp2 + Vector2(sx * 4.5, -3.5 * fl2), bp2 + Vector2(sx * 7.5, 1.0 - 2.0 * fl2), bc3, 1.4 + bw3)
+				L.draw_rect(Rect2(bp2 + Vector2(0.3, -2.2), Vector2(1, 1)), Color(1, 0.2, 0.3, ba3))
+			"rose":
+				# a red rose on its stem, tumbling end over end
+				var rp3: Vector2 = e["p"]
+				var rd3 := Vector2.from_angle(e["spin"])
+				L.draw_line(rp3 - rd3 * 4.0, rp3 + rd3 * 1.0, Color(0.16, 0.42, 0.16), 1.0)
+				L.draw_circle(rp3 + rd3 * 2.0, 1.9, Color("#d0183a"))
+				L.draw_circle(rp3 + rd3 * 2.3, 0.8, Color("#f06080"))
+			"rest":
+				# a forked musket rest planted in the ground; "h" grows it in,
+				# and the musket can be left lying in the fork
+				var rx2: float = e["x"]
+				var rh: float = 22.0 * e["h"]
+				var ra := minf(1.0, life * 2.0)
+				var wd := Color(0.42, 0.27, 0.13, ra)
+				var top := Vector2(rx2, GROUND - rh)
+				L.draw_line(Vector2(rx2, GROUND), top, wd, 1.4)
+				L.draw_line(top, top + Vector2(-2.2, -3.0), wd, 1.0)
+				L.draw_line(top, top + Vector2(2.2, -3.0), wd, 1.0)
+				if e["musket"]:
+					var fc3: int = e["facing"]
+					L.draw_line(top + Vector2(-fc3 * 14.0, 2.0), top + Vector2(fc3 * 3.0, -1.0), Color(0.42, 0.24, 0.12, ra), 2.0)
+					L.draw_line(top + Vector2(-fc3 * 2.0, -1.4), top + Vector2(fc3 * 16.0, -2.6), Color(0.35, 0.37, 0.4, ra), 1.2)
+			"cloth":
+				# the musketeer's cape, flung through the air
+				var cp3: Vector2 = e["p"]
+				var cw3 := sin(e["age"] * 12.0) * 2.0
+				var ccol: Color = e["col"]
+				ccol.a = minf(1.0, life * 2.0)
+				L.draw_colored_polygon(PackedVector2Array([cp3 + Vector2(-9, -4 + cw3), cp3 + Vector2(9, -5 - cw3),
+					cp3 + Vector2(10, 5 + cw3), cp3 + Vector2(0, 8), cp3 + Vector2(-10, 6 - cw3)]), ccol)
+			"puff":
+				# a ball of gunsmoke, swelling and thinning out
+				var pr2: float = e["r"] * (1.0 + e["age"] * 1.6)
+				var pc2 := Color(0.82, 0.82, 0.86, life * 0.55)
+				var pc3 := Color(0.92, 0.92, 0.95, life * 0.5)
+				if e.has("col"):
+					pc2 = Color(e["col"], life * 0.5)
+					pc3 = Color(Color(e["col"]).lightened(0.25), life * 0.4)
+				L.draw_circle(e["p"], pr2, pc2)
+				L.draw_circle(e["p"] + Vector2(-pr2 * 0.3, -pr2 * 0.3), pr2 * 0.6, pc3)
+			"rope":
+				# a rope hanging from the rigging above, held by the fighter
+				var rf: Fighter = e["f"]
+				var rend: Vector2 = e["end"] if e.has("end") else rf.position + Vector2(rf.facing * 1.0, -35.0)
+				var re: Vector2 = Vector2(e["a"]).lerp(rend, e["drop"])
+				L.draw_line(e["a"], re, Color(0.35, 0.25, 0.14), 1.6)
+				L.draw_line(e["a"] + Vector2(0.5, 0), re + Vector2(0.5, 0), Color(0.62, 0.48, 0.3), 0.6)
+			"parrot":
+				# a parrot in flight: tail, body, flapping wing, red head and beak
+				var qp: Vector2 = e["p"]
+				var qf: int = e["facing"]
+				var qpal: Dictionary = e["pal"]
+				var fl3 := sin(e["age"] * 34.0)
+				L.draw_line(qp + Vector2(-qf * 1.5, 1.0), qp + Vector2(-qf * 6.5, 4.0), qpal["parrot2"], 1.6)
+				L.draw_line(qp + Vector2(-qf * 1.5, 1.0), qp + Vector2(-qf * 6.0, 5.5), Color(0.2, 0.4, 0.9), 1.0)
+				L.draw_circle(qp, 2.6, qpal["parrot"])
+				L.draw_colored_polygon(PackedVector2Array([qp + Vector2(-qf * 1.5, -1.0), qp + Vector2(-qf * 4.0, -4.0 - fl3 * 4.0),
+					qp + Vector2(qf * 1.2, -0.8)]), Color(qpal["parrot"]).darkened(0.25))
+				var qh := qp + Vector2(qf * 2.4, -2.2)
+				L.draw_circle(qh, 1.9, qpal["parrot2"])
+				L.draw_colored_polygon(PackedVector2Array([qh + Vector2(qf * 1.4, -0.8), qh + Vector2(qf * 3.4, 0.4), qh + Vector2(qf * 1.4, 1.0)]), qpal["beak"])
+				L.draw_rect(Rect2(qh + Vector2(qf * 0.6 - 0.5, -1.0), Vector2(1, 1)), Color(0.05, 0.05, 0.05))
+			"confetti":
+				# a fluttering paper scrap
+				var cc: Color = e["col"]
+				cc.a = minf(1.0, life * 2.0)
+				var cw := absf(cos(e["age"] * e["spin"])) * 1.6 + 0.4
+				L.draw_rect(Rect2(e["p"] - Vector2(cw * 0.5, 0.6), Vector2(cw, 1.4)), cc)
+			"juggle":
+				# knives tumbling in a cascade over the juggler's hands
+				var jf: Fighter = e["f"]
+				var jpal: Dictionary = e["pal"]
+				var jn: int = e["n"]
+				var jc := jf.position + Vector2(jf.facing * 5.0, -36.0)
+				for i in jn:
+					var ph: float = e["age"] * 6.5 + i * TAU / maxf(jn, 1)
+					var jp := jc + Vector2(cos(ph) * 7.0, -absf(sin(ph)) * 11.0 + 6.0)
+					var kd := Vector2.from_angle(e["age"] * 16.0 + i * 1.7)
+					L.draw_line(jp - kd * 3.8, jp + kd * 3.8, Color(0.07, 0.04, 0.1, jf.alpha), 2.4)
+					L.draw_line(jp - kd * 3.3, jp - kd * 0.4, jpal["grip"], 1.3)
+					L.draw_line(jp - kd * 0.4, jp + kd * 3.3, jpal["blade"], 1.3)
+			"dizzy":
+				# little stars circling the head of a foe who just got bonked
+				var df: Fighter = e["f"]
+				var hp2: Vector2 = df.position + Vector2(0, e["dy"])
+				var ca := minf(1.0, life * 2.0) * df.alpha
+				for i in 3:
+					var sa: float = e["age"] * 7.0 + i * TAU / 3.0
+					var sp := hp2 + Vector2(cos(sa) * 9.0, sin(sa) * 2.5)
+					var cl := Color(1, 0.9, 0.3, ca)
+					L.draw_line(sp + Vector2(-2.2, 0), sp + Vector2(2.2, 0), cl, 1.0)
+					L.draw_line(sp + Vector2(0, -2.2), sp + Vector2(0, 2.2), cl, 1.0)
+					L.draw_rect(Rect2(sp - Vector2(0.5, 0.5), Vector2(1, 1)), Color(1, 1, 1, ca))
+			"aurora":
+				# shimmering ribbons of northern lights across the sky
+				var aa := minf(1.0, e["age"] * 2.5) * life
+				for b in 3:
+					var pts := PackedVector2Array()
+					for i in 33:
+						var x := i * W / 32.0
+						pts.append(Vector2(x, 18.0 + b * 9.0 + sin(x * 0.045 + e["age"] * 2.0 + b * 1.7) * 6.0))
+					var cl: Color = [Color(0.3, 1.0, 0.6), Color(0.4, 0.9, 1.0), Color(0.8, 0.5, 1.0)][b]
+					cl.a = 0.4 * aa
+					L.draw_polyline(pts, cl, 5.0 - b)
+			"claw":
+				# three parallel rakes drawn in along the swipe
+				var p: Vector2 = e["p"]
+				var g := minf(1.0, e["age"] * 14.0)
+				var cd: Vector2 = e["d"]
+				var cpp := Vector2(-cd.y, cd.x)
+				for i in 3:
+					var o := cpp * (i - 1) * 4.0
+					L.draw_line(p + o - cd * 10.0, p + o - cd * 10.0 + cd * 20.0 * g, Color(1, 0.9, 0.9, life), 2.0)
+					L.draw_line(p + o - cd * 9.0, p + o - cd * 9.0 + cd * 18.0 * g, Color(0.9, 0.2, 0.25, life * 0.8), 0.8)
+			"cut":
+				var p: Vector2 = e["p"]
+				var g := minf(1.0, e["age"] * 12.0) * 14.0
+				L.draw_line(p + Vector2(-g, -g), p + Vector2(g, g), Color(1, 1, 1, life), 2.0)
+				L.draw_line(p + Vector2(g, -g), p + Vector2(-g, g), Color(0.8, 0.9, 1, life), 1.0)
+			"wave":
+				var p: Vector2 = e["p"]
+				var fc: float = e["facing"]
+				_crescent(L, p, fc, -75, 75, 11, 5.0, Color(1, 0.75, 0.15, life))
+				_crescent(L, p + Vector2(fc, 0), fc, -60, 60, 10, 2.5, Color(1, 1, 0.75, life))
+			"handaxe":
+				var p: Vector2 = e["p"]
+				var pal: Dictionary = e["pal"]
+				var ad := Vector2.from_angle(e["age"] * 20.0 * e["spin"])
+				var ap := Vector2(-ad.y, ad.x)
+				var T := p + ad * 5.0
+				L.draw_line(p - ad * 8.0, p + ad * 8.0, Color(0.07, 0.04, 0.1), 3.0)
+				L.draw_line(p - ad * 7.0, p + ad * 7.0, pal["grip"], 2.0)
+				L.draw_colored_polygon(PackedVector2Array([T - ad * 3.0 + ap, T + ad * 2.0 + ap, T + ad * 4.5 + ap * 7.0, T - ad * 5.5 + ap * 7.0]), pal["blade"])
+			"scythe":
+				# the thrown reaper's scythe, spinning end over end in a pale blur
+				var p: Vector2 = e["p"]
+				var pal: Dictionary = e["pal"]
+				var ad := Vector2.from_angle(e["age"] * 16.0 * e["spin"])
+				var ap: Vector2 = Vector2(-ad.y, ad.x) * e["facing"]
+				L.draw_arc(p, 17.0, 0.0, TAU, 28, Color(0.6, 1.0, 0.95, 0.22), 2.0)
+				var h := p - ad * 4.0
+				L.draw_line(h - ad * 9.0, h + ad * 15.5, Color(0.07, 0.04, 0.1), 2.5)
+				L.draw_line(h - ad * 9.0, h + ad * 15.5, pal["grip"], 1.5)
+				var T := h + ad * 15.0
+				L.draw_colored_polygon(PackedVector2Array([T + ad * 1.5, T + ap * 5.0 + ad * 1.6, T + ap * 10.0 + ad * 0.2,
+					T + ap * 14.0 - ad * 4.0, T + ap * 9.5 - ad * 1.6, T + ap * 5.0 - ad * 0.6, T - ad * 0.8]), pal["blade"])
+				L.draw_line(T + ap * 5.0 - ad * 0.6, T + ap * 9.5 - ad * 1.6, pal["blade_hi"], 0.7)
+				L.draw_line(T + ap * 9.5 - ad * 1.6, T + ap * 13.5 - ad * 3.8, pal["blade_hi"], 0.6)
+				L.draw_circle(T, 1.1, pal["gold"])
+			"parry":
+				# crossed glints and a ring where the blades meet
+				var cp: Vector2 = e["p"]
+				var r := 3.0 + (1.0 - life) * 9.0
+				L.draw_arc(cp, r, 0.0, TAU, 16, Color(1, 1, 0.85, life), 1.0)
+				var ln := 4.0 + life * 5.0
+				L.draw_line(cp + Vector2(-ln, -ln), cp + Vector2(ln, ln), Color(1, 1, 1, life), 1.5)
+				L.draw_line(cp + Vector2(-ln, ln), cp + Vector2(ln, -ln), Color(1, 1, 1, life), 1.5)
+			"halo":
+				# a golden ring over the head with a soft column of light
+				var hp: Vector2 = e["p"]
+				var a := minf(1.0, life * 1.5)
+				L.draw_rect(Rect2(hp.x - 9, hp.y, 18, GROUND - hp.y), Color(1, 0.95, 0.6, 0.18 * a))
+				L.draw_arc(hp, 6.0, 0.0, TAU, 20, Color(1, 0.9, 0.4, a), 2.0)
+				L.draw_arc(hp, 6.0, 0.0, TAU, 20, Color(1, 1, 0.9, a * 0.8), 1.0)
+			"pavise":
+				# a tall shield of light that swells as it fades
+				var sp: Vector2 = e["p"]
+				var sz := 1.0 + (1.0 - life) * 0.3
+				var pts := PackedVector2Array()
+				for v in [Vector2(0, -15), Vector2(7, -11), Vector2(7, 3), Vector2(0, 12), Vector2(-7, 3), Vector2(-7, -11)]:
+					pts.append(sp + v * sz)
+				L.draw_colored_polygon(pts, Color(0.45, 0.8, 1.0, 0.35 * life))
+				pts.append(pts[0])
+				L.draw_polyline(pts, Color(0.85, 0.97, 1.0, life), 1.5)
+				L.draw_line(sp + Vector2(0, -10) * sz, sp + Vector2(0, 7) * sz, Color(1, 1, 1, 0.6 * life), 1.0)
+			"knife":
+				var p: Vector2 = e["p"]
+				var pal: Dictionary = e["pal"]
+				var kd: Vector2 = e["v"].normalized()
+				L.draw_line(p - kd * 4.0, p + kd * 4.0, Color(0.07, 0.04, 0.1), 2.6)
+				L.draw_line(p - kd * 3.5, p - kd * 0.5, pal["grip"], 1.4)
+				L.draw_line(p - kd * 0.5, p + kd * 3.5, pal["blade"], 1.4)
+				L.draw_line(p - kd * 8.0, p - kd * 4.0, Color(1, 1, 1, 0.35), 1.0)
+			"orb":
+				# quadratic bezier a -> b -> c, with a short fading tail
+				for j in range(4, -1, -1):
+					var k := clampf(e["age"] / e["dur"] - j * 0.04, 0.0, 1.0)
+					var op: Vector2 = e["a"].lerp(e["b"], k).lerp(e["b"].lerp(e["c"], k), k)
+					var r: float = (3.2 if e["big"] else 2.4) * (1.0 - j * 0.18)
+					var oc: Color = e.get("col", Color(0.8, 0.4, 1.0))
+					var od := oc.darkened(0.65)
+					od.a = 0.6 * (1.0 - j * 0.2)
+					L.draw_circle(op, r + 1.0, od)
+					oc.a = 1.0 - j * 0.2
+					L.draw_circle(op, r, oc)
+					if j == 0:
+						L.draw_circle(op, r * 0.45, Color(1, 0.9, 1, 1))
+			"ember":
+				var ec := Color(1, 0.95, 0.4).lerp(Color(0.9, 0.2, 0.05), 1.0 - life)
+				if e.has("col"):
+					var ecb: Color = e["col"]
+					ec = ecb.lightened(0.5).lerp(ecb.darkened(0.5), 1.0 - life)
+				ec.a = minf(1.0, life * 1.5)
+				L.draw_circle(e["p"], e["r"] * (0.4 + 0.6 * life), ec)
+			"bolt":
+				var pts: PackedVector2Array = e["pts"]
+				L.draw_polyline(pts, Color(1, 1, 0.55, life), 3.0)
+				L.draw_polyline(pts, Color(1, 1, 1, life), 1.0)
+				L.draw_circle(pts[pts.size() - 1], 6.0 * life, Color(1, 1, 0.7, life * 0.7))
+			"circle":
+				var cc: Color = e["col"]
+				cc.a = life
+				var cp: Vector2 = e["p"]
+				L.draw_set_transform(cp + Vector2(0, -1), 0.0, Vector2(1, 0.35))
+				L.draw_arc(Vector2.ZERO, 15.0, 0.0, TAU, 32, cc, 1.5)
+				L.draw_arc(Vector2.ZERO, 10.0, 0.0, TAU, 32, cc, 1.0)
+				for i in 6:
+					var ang: float = e["age"] * 3.0 + i * TAU / 6.0
+					L.draw_rect(Rect2(Vector2.from_angle(ang) * 12.5 - Vector2(1, 1), Vector2(2, 2)), cc)
+				L.draw_set_transform(Vector2.ZERO)
+			"arrow":
+				var p: Vector2 = e["p"]
+				var pal: Dictionary = e["pal"]
+				var fc: float = e["facing"]
+				var k: float = 1.7 if e.get("siege", false) else 1.0  # a greatbow's bolt is far heavier
+				var ax := Vector2(fc, 0)
+				if e.has("dirv"):
+					ax = e["dirv"]
+				var ay := Vector2(-ax.y, ax.x) * fc
+				if e["power"]:
+					L.draw_circle(p, 4.0 * k, Color(1, 1, 0.7, 0.5))
+				L.draw_line(p - ax * 14 * k, p, Color(0.07, 0.04, 0.1), 2.5 * k)
+				L.draw_line(p - ax * 13 * k, p, pal["grip"], 1.0 * k)
+				L.draw_line(p - ax * 13 * k - ay * 2 * k, p - ax * 10 * k, Color.WHITE, 1.0)
+				L.draw_line(p - ax * 13 * k + ay * 2 * k, p - ax * 10 * k, Color.WHITE, 1.0)
+				L.draw_colored_polygon(PackedVector2Array([p - ay * 1.5 * k, p + ax * 4 * k, p + ay * 1.5 * k]), pal["blade"])
+			"javelin":
+				var p: Vector2 = e["p"]
+				var pal: Dictionary = e["pal"]
+				var fc: float = e["facing"]
+				L.draw_line(p - Vector2(fc * 17, 0), p + Vector2(fc * 12, 0), Color(0.07, 0.04, 0.1), 3.0)
+				L.draw_line(p - Vector2(fc * 16, 0), p + Vector2(fc * 11, 0), pal["grip"], 1.5)
+				L.draw_colored_polygon(PackedVector2Array([p + Vector2(fc * 10, -2), p + Vector2(fc * 17, 0), p + Vector2(fc * 10, 2)]), pal["blade"])
+			"text":
+				var tc: Color = e["col"]
+				tc.a = life
+				_text(L, e["s"], e["p"].round(), 2, tc, true)
+			"number":
+				var nc: Color = e["col"]
+				nc.a = life
+				_text(L, e["s"], (e["p"] + Vector2(0, e["y"])).round(), e["sc"], nc, true)
+	if flash > 0.0:
+		L.draw_rect(Rect2(-8, -8, W + 16, PANEL_Y + 8), Color(1, 1, 1, flash * 0.75))
