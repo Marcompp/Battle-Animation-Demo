@@ -24,11 +24,26 @@ func _text_pop(s: String, p: Vector2, col: Color = Color.WHITE) -> void:
 	fx.append({"type": "text", "s": s, "p": p, "col": col, "life": 1.0, "age": 0.0})
 
 
+## Effects that make a sound the frame they appear, by fx type: swings and
+## throws sound wherever an animation spawns them, with no call in each one.
+const FX_SOUNDS := {
+	"arc": "swing", "slice": "swing", "streak": "whoosh",
+	"arrow": "arrow", "knife": "knife", "card": "knife", "shuriken": "knife",
+	"handaxe": "handaxe", "spinaxe": "handaxe", "javelin": "throw", "harpoon": "throw",
+	"bolt": "thunder", "roar": "roar", "coin": "coin",
+}
+
+var _hit_ms := -100000  # when impact() last played a hit sound
+
+
 ## Pop the landed blow's damage over the defender (once per blow).
 func _damage_pop(d: Fighter) -> void:
 	if d.pending_dmg <= 0:
 		return
 	var crit := d.pending_crit
+	# blows that skip impact() (echoes, counters, some specials) still sound
+	if Time.get_ticks_msec() - _hit_ms > 80:
+		sfx("crit" if crit else "hit")
 	_number_pop(d, str(d.pending_dmg), Color(1, 0.85, 0.3) if crit else Color.WHITE, 3 if crit else 2)
 	d.pending_dmg = 0
 
@@ -44,6 +59,8 @@ func _number_pop(f: Fighter, s: String, col: Color, sc: int = 2) -> void:
 func _update_fx(delta: float) -> void:
 	var extra: Array = []
 	for e in fx:
+		if e["age"] == 0.0 and FX_SOUNDS.has(e["type"]):
+			sfx(FX_SOUNDS[e["type"]])
 		e["age"] += delta
 		match e["type"]:
 			"spark":

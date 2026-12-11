@@ -174,6 +174,80 @@ var cancelled := {}  # Fighter -> true: their next attack is cancelled (Cancel)
 var landed := false  # some blow of the current turn connected
 
 
+## Sound effects, from res://sfx/ (made by tools/sfx_synth.py; a missing file
+## just stays silent).
+## sfx("death") plays sfx/death.wav (or .ogg) on a free voice with a slight
+## random pitch. A name in SFX_TUNING can instead pick one of several files and
+## set its own volume (dB), pitch and gap. The same name asked for again within
+## its gap (default SFX_GAP seconds) is skipped, so a burst of arcs or a flurry
+## of light hits sounds once instead of stacking up.
+const SFX_VOICES := 12
+const SFX_GAP := 0.045
+const SFX_TUNING := {
+	"swing": {"files": ["swing1", "swing2", "swing3", "swing4"], "db": -3.0},
+	"whoosh": {"files": ["swing2"], "pitch": 0.7, "db": -6.0, "gap": 0.25},
+	"arrow": {"db": -2.0},
+	"handaxe": {"db": -2.0},
+	"throw": {"db": -2.0},
+	"knife": {"files": ["handaxe"], "pitch": 1.3, "db": -3.0},
+	"hit": {"files": ["hit1", "hit2", "hit3", "hit4"]},
+	"light": {"files": ["hit1", "hit2"], "pitch": 1.2, "db": -7.0, "gap": 0.06},
+	"miss": {"files": ["miss1", "miss2", "miss3"]},
+	"crit": {"files": ["crit1", "crit2"]},
+	"block": {"files": ["nodamage"]},
+	"parry": {"files": ["nodamage"], "pitch": 1.15},
+	"armor": {"db": -6.0},
+	"coin": {"db": -4.0, "gap": 0.08},
+	"click": {"db": -6.0},
+	"cast": {"db": -4.0, "gap": 0.3},
+	"thunder": {"gap": 0.5},
+	"roar": {"gap": 0.6},
+	"skill": {"db": -3.0, "gap": 0.2},
+	"heal": {"db": -3.0, "gap": 0.3},
+}
+var _sfx_streams := {}  # file name -> AudioStream (null if missing)
+var _sfx_voices: Array[AudioStreamPlayer] = []
+var _sfx_next := 0
+var _sfx_last := {}  # name -> msec it last played
+
+
+func sfx(sound: String, pitch: float = 1.0, db: float = 0.0) -> void:
+	var tune: Dictionary = SFX_TUNING.get(sound, {})
+	var now := Time.get_ticks_msec()
+	if now - int(_sfx_last.get(sound, -100000)) < float(tune.get("gap", SFX_GAP)) * 1000.0:
+		return
+	var files: Array = tune.get("files", [sound])
+	var stream := _sfx_stream(files[randi() % files.size()])
+	if stream == null:
+		return
+	_sfx_last[sound] = now
+	if _sfx_voices.is_empty():
+		for i in SFX_VOICES:
+			var p := AudioStreamPlayer.new()
+			add_child(p)
+			_sfx_voices.append(p)
+	var v := _sfx_voices[_sfx_next]
+	_sfx_next = (_sfx_next + 1) % SFX_VOICES
+	v.stream = stream
+	v.volume_db = float(tune.get("db", 0.0)) + db
+	# slow motion (TAB) drops the pitch along with the action
+	v.pitch_scale = pitch * float(tune.get("pitch", 1.0)) * randf_range(0.95, 1.05) * (0.75 if slow else 1.0)
+	v.play()
+
+
+func _sfx_stream(file: String) -> AudioStream:
+	if not _sfx_streams.has(file):
+		var found: AudioStream = null
+		for ext in [".wav", ".ogg"]:
+			if ResourceLoader.exists("res://sfx/" + file + ext):
+				found = load("res://sfx/" + file + ext)
+				break
+		if found == null:
+			push_warning("sfx: no res://sfx/%s.wav or .ogg" % file)
+		_sfx_streams[file] = found
+	return _sfx_streams[file]
+
+
 ## Wait a number of 60fps frames (respects slow motion). Awaiting our own
 ## signal means pending coroutines simply die when the scene is reloaded.
 func wait(frames: float) -> void:

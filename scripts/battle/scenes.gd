@@ -695,6 +695,7 @@ func _skill_proc(a: Fighter, skill: String) -> void:
 func _heal(a: Fighter, amount: int, col: Color = Color(1, 0.9, 0.4)) -> void:
 	var gained := mini(a.max_hp, a.hp + amount) - a.hp
 	a.hp += gained
+	sfx("heal")
 	if gained > 0:
 		_number_pop(a, str(gained), Color(0.45, 1.0, 0.5))
 	a.glint = 0.8
@@ -711,6 +712,7 @@ func _heal(a: Fighter, amount: int, col: Color = Color(1, 0.9, 0.4)) -> void:
 func _leech(a: Fighter, d: Fighter, amount: int) -> void:
 	var from := d.position + Vector2(0, -16)
 	var to := a.position + Vector2(0, -16)
+	sfx("leech")
 	for i in 14:
 		var p := from + Vector2(rng.randf_range(-6, 6), rng.randf_range(-8, 8))
 		# sparks keep 90% of their speed per frame, so total travel ~= v / 6

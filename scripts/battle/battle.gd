@@ -83,6 +83,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			get_tree().reload_current_scene()
 		elif k == KEY_H:
 			hp_style = posmod(hp_style + dir, HP_STYLES.size())
+			sfx("click")
 			banner = "HP BAR %d HP / %dPX" % HP_STYLES[hp_style]
 			banner_t = 1.2
 		elif k == KEY_TAB:

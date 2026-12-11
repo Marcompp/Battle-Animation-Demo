@@ -23,7 +23,16 @@ scripts/
     ui.gd                  HUD windows, HP bars and skill rows on ui_layer
     roster.gd              the cast: stats, palettes and gear (_roster / _make)
     battle.gd              entry point: _ready, input, _process
+sfx/                       sound effects, made by tools/sfx_synth.py
 ```
+
+Sounds play from a few shared places, so most specials need no sound code:
+`impact()` (its own sounds for criticals and killing blows, a clank on plate),
+`_light_hit`, `_dodge`, `die`, `_crit_charge`, `_proc_label`, `_cast`, the
+gun helpers, and any fx whose type is in `FX_SOUNDS` (`effects.gd`): arcs
+swing, arrows and thrown weapons whoosh, the moment they appear. For a one-off,
+call `sfx("name")` with a file name from `sfx/`; `SFX_TUNING` in `base.gd`
+sets a sound's volume, pitch, variants and how often it may repeat.
 
 Where to add things:
 

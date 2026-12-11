@@ -4,6 +4,7 @@ extends "res://scripts/battle/effects.gd"
 
 func _proc_label(f: Fighter, skill: String) -> void:
 	var label := skill.to_upper()
+	sfx("skill")
 	f.proc_t = 1.2
 	f.proc_name = skill
 	_text_pop(label, f.position + Vector2(-label.length() * 4 + 1, -58), SKILL_COLORS.get(skill, Color(1, 0.85, 0.3)))
@@ -343,6 +344,7 @@ func _upstrike(a: Fighter, d: Fighter, outcome: String) -> void:
 
 
 func _crit_charge(a: Fighter) -> void:
+	sfx("charge")
 	a.set_pose("crit_ready")
 	await wait(8)
 	a.glint = 1.0
@@ -1027,6 +1029,9 @@ func _shoot(a: Fighter, d: Fighter, outcome: String) -> void:
 const SPELL_COLORS := {"fire": Color(1, 0.55, 0.2), "thunder": Color(1, 1, 0.5), "wind": Color(0.5, 1, 0.6),
 	"hex": Color(0.8, 0.4, 1.0), "starlight": Color(1.0, 0.6, 0.85), "song": Color(0.6, 0.9, 1.0), "ooze": Color(0.4, 0.9, 0.95), "soul": Color(0.4, 1.0, 0.55),
 	"abyss": Color(0.3, 0.9, 0.7), "occult": Color(0.7, 0.35, 1.0), "gaze": Color(1.0, 0.75, 0.2), "purge": Color(1.0, 0.92, 0.55)}
+## The sound each spell lands with (thunder's comes from its bolts).
+const SPELL_SOUNDS := {"fire": "fire", "wind": "wind", "hex": "dark", "starlight": "shine", "song": "song",
+	"ooze": "water", "soul": "fenrir", "abyss": "fenrir", "occult": "dark", "gaze": "eclipse", "purge": "purge"}
 
 
 ## Armored mage critical: two heavy stomps to anchor the plate, then the tome
@@ -1077,9 +1082,13 @@ func _cast(a: Fighter, d: Fighter, outcome: String) -> void:
 		a.weapon = spell.to_upper() + (" WAND" if a.wand else ("" if a.gazer else " TOME"))
 	a.set_pose("cast")
 	fx.append({"type": "circle", "p": a.position, "col": SPELL_COLORS[spell], "life": 1.0, "age": 0.0})
+	sfx("cast")
 	a.glint = 0.8
 	await wait(26 if crit else 18)
 	a.set_pose("cast_up")
+	# thunder sounds from its bolts (FX_SOUNDS)
+	if SPELL_SOUNDS.has(spell):
+		sfx(SPELL_SOUNDS[spell], 0.9 if crit else 1.0, 2.0 if crit else 0.0)
 	var tp := d.position
 	if outcome == "miss":
 		_dodge(d, _away(a, d))
@@ -3347,6 +3356,7 @@ func anim_crescent_moon(a: Fighter, d: Fighter) -> void:
 
 ## Musket muzzle: flash, sparks and a rolling cloud of gunsmoke.
 func _muzzle_blast(p: Vector2, dir: int, big: bool) -> void:
+	sfx("gun", 0.85 if big else 1.0, 2.0 if big else 0.0)
 	flash = 0.9 if big else 0.5
 	shake = maxf(shake, 3.5 if big else 2.0)
 	for i in (12 if big else 7):
@@ -3909,6 +3919,7 @@ func anim_bomb_and_bash(a: Fighter, d: Fighter) -> void:
 		await wait(1)
 	# BOOM
 	bomb["life"] = 0.0
+	sfx("boom")
 	var bp: Vector2 = b1
 	flash = 1.0
 	shake = 6.0
@@ -6168,6 +6179,7 @@ func anim_beak_and_blade(a: Fighter, d: Fighter) -> void:
 func _bang(a: Fighter, d: Fighter, back: bool, hit: bool) -> void:
 	var dir := a.facing
 	var mz := a.position + Vector2(dir * 18, -23.0 if back else -20.0)
+	sfx("gun", 1.15, -2.0)
 	flash = maxf(flash, 0.3)
 	shake = maxf(shake, 1.2)
 	for i in 5:
@@ -6981,6 +6993,7 @@ func _cow_aim(a: Fighter, d: Fighter) -> float:
 func _cow_bang(a: Fighter, d: Fighter, hit: bool) -> void:
 	var dir := a.facing
 	var mz := _whip_tip(a)
+	sfx("gun", 1.1, -2.0)
 	flash = maxf(flash, 0.3)
 	shake = maxf(shake, 1.2)
 	for i in 5:
@@ -12106,6 +12119,7 @@ func impact(a: Fighter, d: Fighter, heavy: bool) -> void:
 		# half of it still gets through (the hit itself plays on below)
 		d.warded = false
 		_proc_label(d, "ward")
+		sfx("ward")
 		d.glint = 1.0
 		fx.append({"type": "wardsigil", "p": d.position + Vector2(-_away(a, d) * 9, -32 if d.mounted else -22), "r": 9.0,
 			"rot": 0.0, "life": 1.0, "age": 0.0})
@@ -12116,6 +12130,7 @@ func impact(a: Fighter, d: Fighter, heavy: bool) -> void:
 		# Pavise: a barrier takes the blow, nothing gets through
 		var away := _away(a, d)
 		_proc_label(d, "pavise")
+		sfx("block")
 		d.glint = 1.0
 		flash = 0.3
 		shake = 2.0
@@ -12131,6 +12146,7 @@ func impact(a: Fighter, d: Fighter, heavy: bool) -> void:
 		var pa := _away(a, d)
 		var cp := d.position + Vector2(-pa * 9, -22 if not d.mounted else -32)
 		_proc_label(d, "parry")
+		sfx("parry")
 		d.set_pose("ready", {"sword": -60, "arm": -20})
 		d.glint = 1.0
 		d.flash = 0.5
@@ -12148,6 +12164,7 @@ func impact(a: Fighter, d: Fighter, heavy: bool) -> void:
 		return
 	if d.miracled:
 		_proc_label(d, "endure" if d.endured else "miracle")
+	_hit_sound(a, d, heavy)
 	d.flash = 1.0
 	flash = 1.0 if heavy else 0.55
 	var axe := a.weapon_type == "axe"
@@ -12162,6 +12179,7 @@ func impact(a: Fighter, d: Fighter, heavy: bool) -> void:
 func _miracle_glow(d: Fighter, col: Color = Color(1, 0.95, 0.6)) -> void:
 	var top := -46.0 if d.mounted else -36.0
 	fx.append({"type": "halo", "p": d.position + Vector2(0, top), "life": 1.0, "age": 0.0})
+	sfx("miracle")
 	d.glint = 1.0
 	flash = 0.5
 	for i in 30:
@@ -12174,7 +12192,24 @@ func _miracle_glow(d: Fighter, col: Color = Color(1, 0.95, 0.6)) -> void:
 	await wait(8)
 
 
+## The sound of a blow landing: a critical has its own heavier sound, and
+## the blow that kills (HP is already down, its damage not yet popped) its own;
+## plate clanks.
+func _hit_sound(a: Fighter, d: Fighter, heavy: bool) -> void:
+	_hit_ms = Time.get_ticks_msec()
+	if heavy:
+		sfx("crit")
+	elif d.hp <= 0 and d.pending_dmg > 0:
+		sfx("final")
+	else:
+		# the spell or arrow already made its noise
+		sfx("hit", 1.0, -5.0 if a.weapon_type in ["tome", "bow"] else 0.0)
+	if d.armored:
+		sfx("armor")
+
+
 func _light_hit(a: Fighter, d: Fighter) -> void:
+	sfx("light")
 	d.flash = 0.8
 	flash = 0.25
 	shake = 1.5
@@ -12207,6 +12242,7 @@ func _away(a: Fighter, d: Fighter) -> int:
 
 
 func _dodge(d: Fighter, away: int) -> void:
+	sfx("miss")
 	if d.phantom and active != null and active != d:
 		var a: Fighter = active
 		var room := 34.0 + (16.0 if a.mounted or a.bear or a.wolf or a.dragon or a.werewolf else 0.0)
@@ -12270,6 +12306,7 @@ func _cards_burst(p: Vector2, n: int) -> void:
 
 func die(d: Fighter) -> void:
 	await wait(14)
+	sfx("death")
 	d.set_pose("fallen")
 	for i in 10:
 		d.flash = 1.0 if i % 2 == 0 else 0.0
