@@ -27,11 +27,17 @@ scripts/
 
 Where to add things:
 
-- **A new stage:** add a `_bg_*` painter in `stages.gd`, its name in
-  `STAGE_NAMES`, and the id in `STAGE_MODES` / `@export_enum` in `base.gd`.
+- **A new stage:** add a `_bg_*` painter (and its `match` case in `_draw`)
+  in `stages.gd`, its name in `STAGE_NAMES`, and the id in `STAGE_MODES`
+  and the `stage_choice` `@export_enum` in `base.gd`.
 - **A new class:** add the fighter in `roster.gd`, its drawing in
   `fighter.gd`, its special in `animations.gd`, its scene titles in
-  `scenes.gd`, and the id in the mode lists in `base.gd`.
+  `scenes.gd`, and the id in `CLASSES` and both class `@export_enum` lines
+  in `base.gd` (before `"mix"`).
+
+Godot needs the `@export_enum` dropdowns written out by hand. In debug runs,
+`_check_lists()` in `battle.gd` stops the game if they, the roster or
+`STAGE_NAMES` don't match `CLASSES` / `STAGE_MODES`.
 
 A layer can only call code from itself or the layers above it, so put a
 shared helper in the highest layer that needs it.

@@ -15,11 +15,36 @@ func _ready() -> void:
 	allies = _roster(176.0, -1)
 	enemy = foes["sword"]
 	player = allies["hero"]
+	if OS.is_debug_build():
+		_check_lists()
 	add_child(fx_layer)
 	add_child(ui_layer)
 	fx_layer.draw.connect(_draw_fx)
 	ui_layer.draw.connect(_draw_ui)
 	_main()
+
+
+## CLASSES and STAGE_MODES are the master lists. The inspector dropdowns
+## (@export_enum) have to be written out by hand, and the roster and
+## STAGE_NAMES list the same ids, so stop here if any of them falls out of step.
+func _check_lists() -> void:
+	var class_modes := ",".join(CLASS_MODES)
+	var stage_modes := ",".join(STAGE_MODES)
+	for p in get_property_list():
+		if p.name in ["enemy_class", "player_class"]:
+			assert(p.hint_string == class_modes, p.name + "'s @export_enum must list CLASS_MODES (CLASSES + \"mix\") in order")
+		elif p.name == "stage_choice":
+			assert(p.hint_string == stage_modes, "stage_choice's @export_enum must list STAGE_MODES in order")
+	var cast := foes.keys()
+	var want := CLASSES.duplicate()
+	cast.sort()
+	want.sort()
+	assert(cast == want, "_roster() must build exactly the fighters in CLASSES")
+	var names := STAGE_NAMES.keys()
+	var stages := STAGE_MODES.duplicate()
+	names.sort()
+	stages.sort()
+	assert(names == stages, "STAGE_NAMES must name exactly the stages in STAGE_MODES (and \"mix\")")
 
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -40,12 +65,12 @@ func _unhandled_input(e: InputEvent) -> void:
 			get_tree().reload_current_scene()
 		elif k == KEY_E:
 			var cur: String = enemy_override if enemy_override != "" else enemy_class
-			enemy_override = _cycle(ENEMY_MODES, cur, dir)
+			enemy_override = _cycle(CLASS_MODES, cur, dir)
 			start_with = current
 			get_tree().reload_current_scene()
 		elif k == KEY_P:
 			var cur: String = player_override if player_override != "" else player_class
-			player_override = _cycle(PLAYER_MODES, cur, dir)
+			player_override = _cycle(CLASS_MODES, cur, dir)
 			start_with = current
 			get_tree().reload_current_scene()
 		elif k == KEY_B:
