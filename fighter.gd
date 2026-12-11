@@ -108,6 +108,17 @@ var lizard := false   # a lizardfolk: long toothed snout ("jaw" opens it, "tongu
 var goblin := false   # big drooping ears, hooked nose, tusks, rags; drawn small (see size)
 var merchant := false   # a merchant: velvet cap, fur collar, gold chain, coin purse ("sack" pose key: the money sack in hand)
 var miko := false       # a shrine maiden: white haori, red hakama, long black hair tied with a paper ribbon
+var plaguedoc := false   # a plague doctor: beaked mask with red glass eyes, wide hat, waxed coat, a smoking censer; a scythe
+var witchhunter := false # a witch hunter: crossbow, wide slouch hat with a silver band, red scarf, bandolier of silver bolts
+var occultist := false  # an occultist: slicked hair, high-collared black coat, eye pendant, violet wisps; a grimoire
+var monk := false  # a brawling friar: brown habit, tonsure, rope cord and beads; fists (pose "jug"/"swig")
+var yeti := false  # a yeti: shaggy white fur, blue-grey face, short horns; fights with huge fists
+var ringmaster := false  # a ringmaster: top hat, red tailcoat with gold frogging, curled moustache; a whip
+var deepcaller := false  # a deep-sea cultist: ragged hood with darkness and two glowing eyes inside,
+                          # tentacles hanging from under it; rides an anglerfish ("lure" 0..1 flares its light)
+var kunoichi := false   # a kunoichi: high ponytail, half mask, red obi; a kusarigama (the "whip" is the
+                         # weighted chain, the sickle stays in the fist)
+var sohei := false      # a warrior monk: white cloth hood, black robes, a brown stole, big prayer beads; a naginata
 var mistress := false   # the Mistress: riding habit, high collar, lace jabot, small veiled top hat, a bun; a bullwhip
 var gnome := false      # a garden gnome: tall floppy pointed hat, huge white beard, round nose; drawn small
 var zulu := false       # a Zulu warrior: iklwa stabbing spear, tall cowhide shield, fur headband,
@@ -567,6 +578,12 @@ func _figure(p: Dictionary, off: Vector2, fc: int, col: Color, mono: bool) -> vo
 		back_hand = sh + fwd * 8.5 + up * 1.0  # flintlock levelled at the foe
 	elif martial:
 		back_hand = sh + fwd * 2.6 + up * 2.4 + arm_d * 0.6  # rear fist guarding the chin
+	elif yeti:
+		back_hand = sh + fwd * 3.2 + up * 1.0 + arm_d * 0.8  # the rear fist held up, knuckles out
+	elif monk and p.get("swig", false):
+		back_hand = head + fwd * 2.4 - up * 0.4  # the jug tipped up to his lips
+	elif monk:
+		back_hand = sh + fwd * 2.8 + up * 1.8 + arm_d * 0.6  # rear fist up by the chin
 	elif inquisitor:
 		back_hand = (hip - fwd * 3.0 + up * 2.0).lerp(sh + fwd * 6.0 + up * 5.0, clampf(float(p.get("lantern", 0.0)), 0.0, 1.0))
 	elif bard:
@@ -580,6 +597,10 @@ func _figure(p: Dictionary, off: Vector2, fc: int, col: Color, mono: bool) -> vo
 		back_hand = hip - fwd * 3.6 + up * 1.8  # hand on the hip
 	elif mistress:
 		back_hand = hip - fwd * 2.4 + up * 3.2  # free hand folded behind the back
+	elif plaguedoc:
+		back_hand = hip - fwd * 2.2 + up * 2.6  # the censer hanging from the lowered hand
+	elif ringmaster:
+		back_hand = sh + fwd * 2.2 - up * 2.0  # thumb hooked in the lapel
 	elif (musketeer or bayonet) and p.get("musket", false):
 		back_hand = hand + sw_d * 6.5  # free hand forward on the barrel
 	elif bayonet:
@@ -689,6 +710,17 @@ func _figure(p: Dictionary, off: Vector2, fc: int, col: Color, mono: bool) -> vo
 	_line(sh - fwd * 1.5, back_hand, _c("arm2", col, mono), 2.0 + bw * 0.4)
 	if martial:
 		_circ(back_hand, 1.7, _c("wrap", col, mono).darkened(0.15))
+	if yeti:
+		_circ(back_hand, 2.3, _c("wrap", col, mono).darkened(0.12))
+	if monk:
+		if p.get("jug", false):
+			# a clay jug of the abbey's ale
+			var jc := _c("jug", col, mono)
+			var jb := back_hand + (fwd * 1.8 + up * 1.6 if p.get("swig", false) else Vector2(0, 2.4))
+			_line(back_hand, jb, jc, 1.2)
+			_circ(jb, 2.2, jc)
+			_circ(jb + Vector2(-0.6, -0.6), 0.6, jc.lightened(0.25))
+		_circ(back_hand, 1.8, _c("wrap", col, mono).darkened(0.12))
 	if gunslinger and not p.get("holster", false) and not p.has("fan"):
 		var bd := sw_d if p.get("both", false) else Vector2.from_angle(deg_to_rad(float(p["sword"]) + 20.0))
 		_revolver(back_hand, bd, Vector2(-bd.y, bd.x), col, mono, true)
@@ -699,6 +731,17 @@ func _figure(p: Dictionary, off: Vector2, fc: int, col: Color, mono: bool) -> vo
 		_circ(back_hand, 1.1, _c("skin", col, mono))
 	if werewolf:
 		_claws(back_hand + fwd * 0.8, col, mono)
+	if plaguedoc:
+		# a brass censer on a short chain, sickly green smoke curling out
+		var cz := back_hand + Vector2(0, 3.0 + sin(t * 2.5) * 0.4)
+		_line(back_hand, cz - Vector2(0, 1.2), _c("gold", col, mono), 0.5)
+		_circ(cz, 1.6, _c("censer", col, mono))
+		_line(cz - Vector2(1.6, 0), cz + Vector2(1.6, 0), _c("gold", col, mono), 0.5)
+		if not mono:
+			for i in 3:
+				var ph := fmod(t * 0.5 + i * 0.33, 1.0)
+				draw_circle(_tp(cz + Vector2(sin(t * 2.0 + i * 2.0) * 1.5, -2.0 - ph * 7.0)), (0.8 + ph * 1.4),
+					Color(0.55, 0.85, 0.4, col.a * (1.0 - ph) * 0.45))
 	if merchant and p.get("sack", false):
 		# a fat leather money sack swung in the off hand, coins glinting at the neck
 		var sk := back_hand + Vector2(0, 3.0)
@@ -769,8 +812,8 @@ func _figure(p: Dictionary, off: Vector2, fc: int, col: Color, mono: bool) -> vo
 			for i in 5:
 				_circ(sk1.lerp(sk0, (i + 0.5) / 5.0) + Vector2(0, 0.4), 1.2, _c("frill", col, mono))
 			_line(hip - fwd * 3.0 + Vector2(0, 2.0), hip + fwd * 3.0 + Vector2(1.6, 2.0), _c("coat", col, mono).lightened(0.2), 0.6)
-		elif martial:
-			pass  # the gi jacket stops at the sash: legs free to kick
+		elif martial or yeti:
+			pass  # the gi jacket stops at the sash: legs free to kick (a yeti has only fur)
 		elif lizard:
 			# just a small leather loincloth flap
 			_poly([hip - fwd * 2.4, hip + fwd * 2.6, hip + fwd * 1.8 - up * 4.6, hip - fwd * 0.8 - up * 4.8], _c("coat", col, mono))
@@ -802,6 +845,15 @@ func _figure(p: Dictionary, off: Vector2, fc: int, col: Color, mono: bool) -> vo
 			_curl_toe(ff, col, mono)
 		if robe:
 			_poly(skirt, _c("coat", col, mono))
+		if yeti:
+			# a ragged fringe of fur hanging over the hips
+			var yz0 := hip - fwd * (3.0 + bw * 0.6)
+			var yz1 := hip + fwd * (3.0 + bw * 0.6)
+			var yfc := _c("coat", col, mono)
+			_poly([yz0 + up * 1.2, yz1 + up * 1.2, yz1 - up * 2.0, yz0 - up * 2.0], yfc)
+			for i in 4:
+				var gm6 := yz0.lerp(yz1, (i + 0.5) / 4.0) - up * 2.0
+				_poly([gm6 - fwd * 1.3, gm6 + fwd * 1.3, gm6 - up * 2.2 - fwd * 0.3], yfc)
 		if goblin:
 			# a ragged hem: torn points hanging below the tunic
 			var g0: Vector2 = skirt[3]
@@ -833,6 +885,44 @@ func _figure(p: Dictionary, off: Vector2, fc: int, col: Color, mono: bool) -> vo
 		# a steel pauldron edged in gold
 		_circ(sh + fwd * 0.3 + up * 0.3, 2.9, _c("helm", col, mono))
 		_line(sh - fwd * 2.2 - up * 1.4, sh + fwd * 2.6 - up * 1.4, _c("gold", col, mono), 0.8)
+	if occultist:
+		# a stiff high collar flaring up behind the head, a violet lapel, a
+		# silver chain with an eye pendant, and three violet wisps circling him
+		var oc := _c("coat", col, mono)
+		_poly([sh - fwd * 2.6, sh + fwd * 0.6, sh + up * 5.4 - fwd * 0.6, sh + up * 4.6 - fwd * 3.8], oc)
+		_line(sh + up * 5.2 - fwd * 0.8, sh + up * 4.4 - fwd * 3.6, _c("tunic2", col, mono), 0.6)
+		_line(sh + fwd * (2.2 + bw), hip + fwd * (2.0 + bw * 0.6) + up * 1.2, _c("tunic2", col, mono), 0.8)
+		var pd := sh.lerp(hip, 0.4) + fwd * 1.2
+		_line(sh + fwd * 2.0 - up * 0.2, pd, _c("gold", col, mono), 0.4)
+		_circ(pd, 1.1, _c("gold", col, mono))
+		_circ(pd, 0.5, _c("band", col, mono))
+		if not mono:
+			for i in 3:
+				var wa := t * 1.6 + i * TAU / 3.0
+				var wq := sh.lerp(hip, 0.5) + Vector2(cos(wa) * 8.0, sin(wa) * 2.4 - 3.0 + sin(t * 4.0 + i) * 0.6)
+				draw_circle(_tp(wq), 1.6, Color(0.7, 0.35, 1.0, 0.3 * col.a))
+				draw_circle(_tp(wq), 0.8, Color(0.9, 0.7, 1.0, 0.9 * col.a))
+	if monk:
+		# the cowl down on the shoulders, a knotted rope cord, wooden beads
+		_poly([sh - fwd * 3.4 + up * 0.6, sh + fwd * 1.2 + up * 0.8, sh + fwd * 0.4 - up * 1.6, sh - fwd * 3.0 - up * 2.4], _c("tunic2", col, mono))
+		var rc := _c("belt", col, mono)
+		var kn2 := hip + fwd * 1.8 + up * 1.0
+		_line(kn2, kn2 - up * 6.0 + Vector2(sin(t * 3.0) * 0.4, 0), rc, 0.6)
+		_circ(kn2 - up * 2.5, 0.6, rc)
+		_circ(kn2 - up * 5.0, 0.6, rc)
+		for i in 5:
+			_circ(hip - fwd * 1.0 + Vector2(-0.4 * i, 1.4 + i * 0.9), 0.5, _c("gold", col, mono))
+	if yeti:
+		# shaggy fur: ragged tufts off the back, hunched shoulders, a streaked chest
+		var fc6 := _c("tunic", col, mono)
+		var fd6 := _c("tunic2", col, mono)
+		for i in 4:
+			var q6 := sh.lerp(hip, (i + 0.3) / 4.0) - fwd * (3.0 + bw * 0.8)
+			_poly([q6 + up * 1.6, q6 - fwd * 2.2 + Vector2(-hf * 0.2, 0.6 + sin(t * 3.0 + i) * 0.4), q6 - up * 0.8], fd6)
+		_circ(sh + up * 0.6 - fwd * 0.6, 3.4 + bw * 0.4, fc6)
+		for i in 3:
+			var c6 := sh.lerp(hip, 0.3 + i * 0.22) + fwd * (1.2 + bw * 0.4)
+			_line(c6, c6 + Vector2(0.6, 1.4), fd6, 0.6)
 	if martial:
 		# the crossed collar of the gi, a black sash knotted at the side, its ends flying
 		var gc5 := _c("tunic2", col, mono)
@@ -874,7 +964,7 @@ func _figure(p: Dictionary, off: Vector2, fc: int, col: Color, mono: bool) -> vo
 		_circ(gb, 1.2, _c("gold", col, mono))
 		_circ(gb, 0.5, _c("belt", col, mono))
 		_line(hip + fwd * 1.0 - up * 0.4, hip + fwd * 1.6 - up * 3.4, _c("barrel", col, mono), 0.8)
-	if crossbow and not artificer:
+	if crossbow and not artificer and not witchhunter:
 		# a quilted jack: rows of stitching down the padded coat, a bolt quiver at the hip
 		var qc := _c("tunic2", col, mono)
 		for i in 3:
@@ -936,6 +1026,70 @@ func _figure(p: Dictionary, off: Vector2, fc: int, col: Color, mono: bool) -> vo
 		_line(sh - fwd * 2.8 - up * 5.4, sh + fwd * 1.0 - up * 6.6, _c("tunic2", col, mono), 0.5)
 		_line(sh + fwd * (1.8 + bw * 0.6) + up * 0.4, hip.lerp(sh, 0.45) + fwd * (0.6 + bw * 0.3), _c("band", col, mono), 0.7)
 		_line(sh - fwd * (0.6) + up * 0.6, hip.lerp(sh, 0.45) + fwd * (0.6 + bw * 0.3), _c("band", col, mono), 0.7)
+	if plaguedoc:
+		# a leather belt hung with little glass vials
+		var vc3 := [Color("#6ac84a"), Color("#c83a3a"), Color("#4a8ac8")]
+		for i in 3:
+			var vq := hip + fwd * (-1.6 + i * 1.6) + up * 0.4
+			_poly([vq + Vector2(-0.5, 0), vq + Vector2(0.5, 0), vq + Vector2(0.5, 1.8), vq + Vector2(-0.5, 1.8)], col if mono else Color(vc3[i], col.a))
+	if witchhunter:
+		# a bandolier of silver-headed bolts across the chest, a vial of holy
+		# water at the hip
+		var bnd := _c("belt", col, mono)
+		var b0 := sh + fwd * (2.4 + bw * 0.7) + up * 0.4
+		var b1 := hip - fwd * (2.4 + bw * 0.6) + up * 1.0
+		_line(b0, b1, bnd, 1.0)
+		for i in 4:
+			var bq2 := b0.lerp(b1, 0.15 + i * 0.2)
+			_line(bq2, bq2 + up * 1.4 + fwd * 0.3, _c("band", col, mono), 0.5)
+		_circ(hip + fwd * (2.2 + bw * 0.5) + up * 0.2, 0.8, _c("vial", col, mono))
+	if ringmaster:
+		# the tails of the coat, a white shirt-front with a black bow tie,
+		# and gold frogging across the red coat
+		_poly_safe([hip - fwd * (2.4 + bw * 0.6), hip - fwd * 0.8, hip + Vector2(-3.6 - cf, 7.0), hip + Vector2(-6.0 - cf, 6.0)], _c("tunic2", col, mono))
+		_poly([sh + fwd * (0.8 + bw * 0.3) + up * 0.4, sh + fwd * (2.8 + bw * 0.8) + up * 0.4,
+			hip.lerp(sh, 0.45) + fwd * (2.6 + bw * 0.6), hip.lerp(sh, 0.45) + fwd * (1.0 + bw * 0.4)], _c("collar", col, mono))
+		var bt := sh + fwd * (1.9 + bw * 0.55) - up * 0.2
+		_poly([bt, bt + Vector2(-1.1, -0.7), bt + Vector2(-1.1, 0.7)], _c("boots", col, mono))
+		_poly([bt, bt + Vector2(1.1, -0.7), bt + Vector2(1.1, 0.7)], _c("boots", col, mono))
+		for i in 3:
+			var fq := hip.lerp(sh, 0.2 + i * 0.18)
+			_line(fq - fwd * (1.6 + bw * 0.4), fq + fwd * (1.0 + bw * 0.3), _c("gold", col, mono), 0.5)
+	if deepcaller:
+		# strands of dripping kelp hanging from the shoulders, and an amulet
+		# of black coral glowing with a sickly light
+		var kc := _c("kelp", col, mono)
+		var ksw := sin(t * 2.5) * 0.6
+		for i in 3:
+			var k0 := sh - fwd * (1.4 + i * 1.0) + up * 0.4
+			_line(k0, k0 - up * (4.0 + i) + Vector2(-0.6 + ksw, 0), kc, 0.8)
+			_line(k0 - up * (4.0 + i) + Vector2(-0.6 + ksw, 0), k0 - up * (7.0 + i * 1.4) + Vector2(0.4 - ksw, 0), kc, 0.6)
+		var am := hip.lerp(sh, 0.7) + fwd * (1.8 + bw * 0.5)
+		_line(sh - fwd * 0.6 + up * 0.6, am, _c("belt", col, mono), 0.5)
+		_circ(am, 1.0, _c("lure", col, mono))
+	if kunoichi:
+		# a wide red obi knotted at the back, its tails fluttering, and the
+		# kimono collar crossing at the chest
+		var ob := _c("belt", col, mono)
+		_poly([hip - fwd * (2.8 + bw * 0.6) + up * 0.4, hip + fwd * (2.8 + bw * 0.6) + up * 0.4,
+			hip + fwd * (2.9 + bw * 0.7) + up * 2.6, hip - fwd * (2.9 + bw * 0.7) + up * 2.6], ob)
+		var osw := sin(t * 7.0) * 0.8
+		_line(hip - fwd * 3.0 + up * 1.6, hip - fwd * (7.0 + hf * 0.4) + up * (0.4 + osw), ob, 1.0)
+		_line(hip - fwd * 3.0 + up * 1.2, hip - fwd * (6.0 + hf * 0.4) + up * (-1.4 - osw), ob, 0.9)
+		_line(sh + fwd * (2.4 + bw * 0.7), hip.lerp(sh, 0.4) + fwd * (0.6 + bw * 0.3), _c("tunic2", col, mono), 0.6)
+	if sohei:
+		# a brown monk's stole across the chest over the black robe, and a
+		# string of big wooden prayer beads
+		var ks := _c("kesa", col, mono)
+		_poly_safe([sh - fwd * (2.8 + bw * 0.8), sh - fwd * (1.2 + bw * 0.4), hip + fwd * (2.8 + bw * 0.6) + up * 1.0,
+			hip + fwd * (1.0 + bw * 0.4) + up * 0.4], ks)
+		_line(sh + fwd * (2.6 + bw * 0.8) + up * 0.4, hip.lerp(sh, 0.45) + fwd * (0.8 + bw * 0.3), _c("tunic2", col, mono), 0.8)
+		_line(sh - fwd * 0.4 + up * 0.6, hip.lerp(sh, 0.45) + fwd * (0.8 + bw * 0.3), _c("tunic2", col, mono), 0.8)
+		var bdc3 := _c("bead", col, mono)
+		for i in 7:
+			var u := float(i) / 6.0
+			var bq := (sh - fwd * (1.6 + bw * 0.5) + up * 0.4).lerp(sh + fwd * (2.6 + bw * 0.7) + up * 0.2, u) - up * sin(u * PI) * 3.2
+			_circ(bq, 0.65, bdc3)
 	if mistress:
 		# a fitted riding jacket: two rows of gold buttons, a white lace jabot
 		# at the throat, and a stiff high collar standing behind the neck
@@ -1196,6 +1350,46 @@ func _figure(p: Dictionary, off: Vector2, fc: int, col: Color, mono: bool) -> vo
 		_line(head + Vector2(-3.2, -1.4), head + Vector2(3.1, -1.8), bc2, 1.1)
 		_line(head + Vector2(-3.0, -1.2), head + Vector2(-7.5 - hf, 0.5 + sin(t * 6.0)), bc2, 1.0)
 		_line(head + Vector2(-3.0, -1.0), head + Vector2(-6.5 - hf, 2.5 + sin(t * 6.0 + 1.0)), bc2, 0.9)
+	elif occultist:
+		# slicked-back black hair with a sharp widow's peak, shadowed eyes
+		var oh := _c("hair", col, mono)
+		_circ(head + Vector2(-1.2, -1.0), 2.8, oh)
+		_poly([head + Vector2(-0.6, -3.3), head + Vector2(2.4, -2.8), head + Vector2(1.2, -1.2), head + Vector2(-0.4, -1.8)], oh)
+		_poly([head + Vector2(-1.4, -3.4), head + Vector2(-5.0 - hf * 0.3, -1.8), head + Vector2(-3.4, 0.6)], oh)
+		if not mono:
+			_line(head + Vector2(1.0, 0.5), head + Vector2(2.8, 0.4), Color(0.3, 0.15, 0.4, 0.7 * col.a), 0.6)
+	elif monk:
+		# a tonsure: a bare crown ringed with hair; bushy brows, a ruddy nose,
+		# stubble along the jaw
+		var mh := _c("hair", col, mono)
+		_poly([head + Vector2(-3.4, -2.0), head + Vector2(1.2, -2.6), head + Vector2(1.2, -1.4), head + Vector2(-2.4, 1.6), head + Vector2(-3.6, 0.4)], mh)
+		_line(head + Vector2(1.6, -1.2), head + Vector2(3.4, -1.3), mh, 0.7)
+		_line(head + Vector2(0.6, 2.7), head + Vector2(3.0, 2.6), mh, 0.6)
+		_circ(head + Vector2(3.5, 0.5), 0.7, _c("nose", col, mono))
+		if not mono:
+			draw_rect(Rect2(_tp(head + Vector2(-0.4, -3.0)), Vector2(1, 1)), Color(1, 1, 1, 0.7 * col.a))  # the shine on the bare crown
+	elif yeti:
+		# a shaggy domed head: tufts on the crown, short horns, and a flat
+		# blue-grey face with a heavy brow, small dark eyes and a fanged mouth
+		var fz := _c("hair", col, mono)
+		var hz := _c("horn", col, mono)
+		_line(head + Vector2(-1.4, -3.0), head + Vector2(-3.4, -5.0), hz.darkened(0.25), 1.3)
+		_line(head + Vector2(-3.4, -5.0), head + Vector2(-2.6, -6.6), hz.darkened(0.25), 0.9)
+		var hcz := head + Vector2(-0.8, -0.8)
+		_circ(hcz, 4.0, fz)
+		for i in 5:
+			var ta := deg_to_rad(-170.0 + i * 30.0)
+			var tq := hcz + Vector2.from_angle(ta) * 3.6
+			_poly([tq + Vector2.from_angle(ta - 0.6), tq + Vector2.from_angle(ta) * 2.0, tq + Vector2.from_angle(ta + 0.6)], fz)
+		_poly([head + Vector2(0.6, -1.6), head + Vector2(3.8, -1.4), head + Vector2(4.0, 2.4), head + Vector2(2.6, 3.4), head + Vector2(0.6, 2.8)], _c("muzzle", col, mono))
+		_line(head + Vector2(0.3, -1.9), head + Vector2(4.1, -1.7), fz, 1.0)
+		_line(head + Vector2(0.6, -3.4), head + Vector2(2.6, -5.4), hz, 1.4)
+		_line(head + Vector2(2.6, -5.4), head + Vector2(1.8, -7.0), hz, 1.0)
+		if not mono:
+			draw_rect(Rect2(_tp(head + Vector2(2.4, -0.7)), Vector2(1, 1)), Color(0.04, 0.06, 0.1, col.a))
+			_line(head + Vector2(1.6, 1.7), head + Vector2(3.8, 1.5), Color(0.1, 0.08, 0.12, col.a), 0.6)
+			_poly([head + Vector2(2.0, 1.5), head + Vector2(2.7, 1.5), head + Vector2(2.35, 2.6)], Color(1, 1, 1, col.a))
+			_poly([head + Vector2(3.0, 1.4), head + Vector2(3.6, 1.4), head + Vector2(3.3, 2.4)], Color(1, 1, 1, col.a))
 	elif minotaur:
 		# a bull's head that tilts with her lunge: ear, forelock, muzzle with a
 		# gold nose ring, and two curving horns, the far one darker
@@ -1341,6 +1535,95 @@ func _figure(p: Dictionary, off: Vector2, fc: int, col: Color, mono: bool) -> vo
 		if not mono:
 			draw_rect(Rect2(_tp(head + Vector2(2.4, -1.1)), Vector2(1, 1)), Color(1, 0.97, 0.88, col.a))
 			draw_rect(Rect2(_tp(head + Vector2(4.0, -1.0)), Vector2(1, 1)), Color(1, 0.97, 0.88, col.a))
+	elif plaguedoc:
+		# the beaked mask: pale waxed leather, a long hooked beak and round red
+		# glass eyes, under a hood and a black wide-brimmed hat
+		var mk2 := _c("mask", col, mono)
+		_circ(head + Vector2(-0.8, -0.2), 3.4, _c("coat", col, mono))
+		_circ(head + Vector2(0.5, -0.2), 2.9, mk2)
+		_poly_safe([head + Vector2(2.2, -0.8), head + Vector2(6.0, 0.6), head + Vector2(9.0, 3.0), head + Vector2(9.2, 3.8),
+			head + Vector2(6.0, 3.2), head + Vector2(2.0, 2.4)], mk2)
+		_line(head + Vector2(3.0, 0.8), head + Vector2(8.4, 3.2), mk2.darkened(0.25), 0.4)
+		_circ(head + Vector2(2.0, -0.9), 1.15, _c("gold", col, mono))
+		_circ(head + Vector2(2.0, -0.9), 0.75, _c("lens", col, mono))
+		if not mono:
+			draw_rect(Rect2(_tp(head + Vector2(1.6, -1.4)), Vector2(1, 1)), Color(1, 0.85, 0.8, col.a))
+		var pdh := _c("helm", col, mono)
+		_poly_safe([head + Vector2(-6.0, -2.0), head + Vector2(6.0, -2.8), head + Vector2(6.2, -2.0), head + Vector2(-5.8, -1.2)], pdh)
+		_poly([head + Vector2(-3.0, -2.3), head + Vector2(2.8, -2.7), head + Vector2(2.4, -6.4), head + Vector2(-2.6, -6.2)], pdh)
+		_line(head + Vector2(-3.0, -2.9), head + Vector2(2.8, -3.3), _c("belt", col, mono), 0.7)
+	elif witchhunter:
+		# long grey hair, a red scarf drawn up over the mouth, and a wide
+		# slouch hat with a silver band and buckle
+		_circ(head + Vector2(-0.9, -0.8), 3.0, _c("hair", col, mono))
+		var scf2 := _c("scarf", col, mono)
+		_poly([head + Vector2(0.4, 0.4), head + Vector2(3.9, 0.2), head + Vector2(3.6, 3.2), head + Vector2(0.4, 3.4)], scf2)
+		_line(head + Vector2(-1.0, 2.6), head + Vector2(-4.6 - hf * 0.5, 4.4 + sin(t * 6.0) * 0.6), scf2, 0.9)
+		var wh := _c("helm", col, mono)
+		_poly_safe([head + Vector2(-6.4, -1.2), head + Vector2(0.0, -2.4), head + Vector2(6.4, -2.2), head + Vector2(6.8, -1.2),
+			head + Vector2(0.0, -1.4), head + Vector2(-6.2, -0.2)], wh)
+		_poly([head + Vector2(-3.0, -1.9), head + Vector2(3.0, -2.3), head + Vector2(2.4, -5.6), head + Vector2(-2.4, -5.4)], wh)
+		_line(head + Vector2(-3.0, -2.6), head + Vector2(3.0, -3.0), _c("band", col, mono), 0.8)
+		if not mono:
+			draw_rect(Rect2(_tp(head + Vector2(0.4, -3.2)), Vector2(1, 1)), _c("band", col, mono).lightened(0.3))
+	elif ringmaster:
+		# slicked dark hair, a curled waxed moustache, and a tall top hat
+		# with a red band
+		var rh := _c("hair", col, mono)
+		_circ(head + Vector2(-1.0, -0.8), 2.9, rh)
+		_line(head + Vector2(2.0, 1.6), head + Vector2(4.4, 1.2), rh, 0.8)
+		_line(head + Vector2(4.4, 1.2), head + Vector2(5.0, 0.2), rh, 0.6)
+		_line(head + Vector2(2.0, 1.6), head + Vector2(0.4, 1.0), rh, 0.7)
+		_line(head + Vector2(0.4, 1.0), head + Vector2(0.2, 0.0), rh, 0.5)
+		var th := _c("helm", col, mono)
+		_line(head + Vector2(-3.6, -2.3), head + Vector2(3.8, -2.7), th, 1.0)
+		_poly([head + Vector2(-2.4, -2.6), head + Vector2(2.6, -2.9), head + Vector2(2.8, -9.0), head + Vector2(-2.2, -8.8)], th)
+		_line(head + Vector2(-2.4, -3.5), head + Vector2(2.6, -3.8), _c("band", col, mono), 1.2)
+	elif deepcaller:
+		# a deep ragged hood: nothing inside but dark and two glowing eyes;
+		# pale tentacles hang from under it, writhing slowly
+		var hdc2 := _c("hood", col, mono)
+		_poly_safe([head + Vector2(-2.6, -2.0), head + Vector2(-6.4 - hf * 0.5, 3.4), head + Vector2(-5.2 - hf * 0.4, 4.4),
+			head + Vector2(-3.8, 3.0), head + Vector2(-2.8, 5.0), head + Vector2(-1.0, 1.4)], hdc2)
+		_circ(head + Vector2(-0.4, -0.6), 3.9, hdc2)
+		_poly_safe([head + Vector2(3.6, -3.4), head + Vector2(5.0, -1.8), head + Vector2(3.2, -1.2)], hdc2)
+		_poly([head + Vector2(0.8, -2.2), head + Vector2(3.8, -2.0), head + Vector2(3.6, 2.6), head + Vector2(0.6, 2.8)],
+			col if mono else Color(0.03, 0.04, 0.05, col.a))
+		if not mono:
+			var ec := _c("glow", col, mono)
+			draw_rect(Rect2(_tp(head + Vector2(1.6, -0.9)), Vector2(1, 1)), ec)
+			draw_rect(Rect2(_tp(head + Vector2(3.0, -0.9)), Vector2(1, 1)), ec)
+		var tn := _c("skin", col, mono)
+		for i in 4:
+			var t0 := head + Vector2(1.0 + i * 0.8, 2.4)
+			var w := sin(t * 3.0 + i * 1.3)
+			var t1 := t0 + Vector2(0.4 + w * 0.6, 2.0)
+			var t2 := t1 + Vector2(-0.3 - w * 0.8, 2.0 + i * 0.4)
+			_line(t0, t1, tn, 0.8)
+			_line(t1, t2, tn, 0.6)
+	elif kunoichi:
+		# a high ponytail swinging behind, a red hair tie, and a dark half
+		# mask over the nose and mouth
+		var kh := _c("hair", col, mono)
+		_circ(head + Vector2(-0.9, -1.0), 3.0, kh)
+		_poly([head + Vector2(-0.8, -3.8), head + Vector2(3.2, -2.8), head + Vector2(3.2, -1.2), head + Vector2(0.4, -1.8)], kh)
+		var pt := head + Vector2(-2.4, -3.4)
+		var psw := sin(t * 5.0) * 0.8
+		_poly_safe([pt + Vector2(0, -0.8), pt + Vector2(-4.0 - hf * 0.6, 1.0 + psw), pt + Vector2(-6.8 - hf, 5.2 + psw),
+			pt + Vector2(-4.6 - hf * 0.6, 4.0 + psw), pt + Vector2(0.4, 0.9)], kh)
+		_circ(pt, 0.8, _c("band", col, mono))
+		_poly([head + Vector2(0.6, 0.0), head + Vector2(3.8, -0.2), head + Vector2(3.4, 3.2), head + Vector2(0.4, 3.4)], _c("mask", col, mono))
+	elif sohei:
+		# the white cloth hood wrapped round the head and over the mouth,
+		# only the eyes showing, its end hanging down behind
+		var hd2 := _c("hood", col, mono)
+		_poly_safe([head + Vector2(-2.6, -1.0), head + Vector2(-5.2 - hf * 0.4, 4.6), head + Vector2(-2.8, 5.4), head + Vector2(-0.6, 1.4)], hd2)
+		_circ(head + Vector2(-0.3, -0.4), 3.7, hd2)
+		_poly([head + Vector2(0.4, -2.0), head + Vector2(4.1, -2.2), head + Vector2(4.1, 0.6), head + Vector2(0.5, 0.7)], _c("skin", col, mono))
+		if not mono:
+			_line(head + Vector2(1.0, -2.0), head + Vector2(3.8, -2.2), _c("hair", col, mono), 0.6)
+		if not mono:
+			_line(head + Vector2(-2.4, -2.8), head + Vector2(2.6, -3.0), hd2.darkened(0.08), 0.5)
 	elif mistress:
 		# black hair drawn back severely into a bun pierced by a gold hair
 		# stick; a small top hat tilted forward, a short black veil over the eyes
@@ -1726,7 +2009,7 @@ func _figure(p: Dictionary, off: Vector2, fc: int, col: Color, mono: bool) -> vo
 		_poly([head + Vector2(-2.6, 0.4), head + Vector2(3.6, 0.2), head + Vector2(3.2, 3.2), head + Vector2(-2.2, 3.4)], mc)
 		_line(head + Vector2(-2.8, 1.2), head + Vector2(-8.0 - hf, 2.5 + sin(t * 6.0)), mc, 1.2)
 		_line(head + Vector2(-2.8, 1.8), head + Vector2(-7.0 - hf, 4.5 + sin(t * 6.0 + 1.0)), mc, 1.0)
-	if not mono and not armored and not pirate and not dragoon and not lizard and not goblin:
+	if not mono and not armored and not pirate and not dragoon and not lizard and not goblin and not deepcaller and not plaguedoc and not yeti:
 		draw_rect(Rect2(_tp(head + Vector2(1.6, -0.4)), Vector2(1, 1)), _c("eye", col, mono))
 	if (janissary or musketeer or bayonet) and p.get("musket", false):
 		_musket(hand, sw_d, perp, col, mono, bool(p.get("butt", false)), bool(p.get("match", false)))
@@ -1738,6 +2021,18 @@ func _figure(p: Dictionary, off: Vector2, fc: int, col: Color, mono: bool) -> vo
 		_star_wand(hand, p, col, mono)
 	elif weapon_type == "tome" and wand:
 		_wand(hand, bool(p.get("open", false)), col, mono)
+	elif weapon_type == "tome" and occultist:
+		# a black grimoire: a violet eye on the cover; open, its glyphs glow
+		var op2 := bool(p.get("open", false))
+		_tome(hand, op2, col, mono)
+		if not mono:
+			if op2:
+				draw_circle(_tp(hand + Vector2(0.5, -1)), 4.0, Color(0.7, 0.3, 1.0, 0.2 * col.a))
+				for i in 2:
+					_line(hand + Vector2(-3.2, -1.0 + i * 1.2), hand + Vector2(-0.6, -0.6 + i * 1.2), Color(0.6, 0.2, 0.85, col.a), 0.5)
+					_line(hand + Vector2(1.2, -0.6 + i * 1.2), hand + Vector2(4.2, -1.0 + i * 1.2), Color(0.6, 0.2, 0.85, col.a), 0.5)
+			else:
+				_circ(hand + Vector2(0.75, -0.6), 0.9, Color(0.75, 0.4, 1.0, col.a))
 	elif weapon_type == "tome":
 		_tome(hand, bool(p.get("open", false)), col, mono)
 	elif weapon_type == "staff":
@@ -1784,8 +2079,8 @@ func _figure(p: Dictionary, off: Vector2, fc: int, col: Color, mono: bool) -> vo
 			for e in range(1, echo2 + 1):
 				var ec2: Color = wr
 				ec2.a = col.a * 0.45 / e
-				_circ(hand - arm_d * e * 1.6 + Vector2(0, (1.0 if e % 2 == 0 else -1.0) * e * 1.4), 1.8, ec2)
-		_circ(hand, 1.9, wr)
+				_circ(hand - arm_d * e * 1.6 + Vector2(0, (1.0 if e % 2 == 0 else -1.0) * e * 1.4), 2.4 if yeti else 1.8, ec2)
+		_circ(hand, 2.5 if yeti else 1.9, wr)
 		_tip = _tp(ff) if float(p.get("kick", 0.0)) > 0.6 else _tp(hand)
 	elif weapon_type == "flail":
 		_flail(hand, sw_d, p, col, mono, int(p.get("echo", 0)))
@@ -2082,6 +2377,18 @@ func _spear(hand: Vector2, sw_d: Vector2, perp: Vector2, col: Color, mono: bool,
 	if bayonet:
 		_bayonet_musket(hand, sw_d, perp, col, mono)
 		return
+	if sohei:
+		# the naginata: a long haft, a round guard, and a long blade curving
+		# back toward its point
+		_line(hand - sw_d * 12.0, hand + sw_d * 14.0, _c("grip", col, mono), 1.4)
+		var N := hand + sw_d * 14.0
+		_line(N - perp * 1.4, N + perp * 1.4, _c("gold", col, mono), 1.1)
+		_poly_safe([N + perp * 0.9, N + sw_d * 4.5 + perp * 1.4, N + sw_d * 9.0 + perp * 0.9, N + sw_d * 11.5 - perp * 0.6,
+			N + sw_d * 6.0 - perp * 0.5, N - perp * 0.7], _c("blade", col, mono))
+		if not mono:
+			_line(N + sw_d * 1.0 + perp * 0.7, N + sw_d * 8.5 + perp * 0.6, _c("blade_hi", col, mono), 0.5)
+		_tip = _tp(N + sw_d * 11.5)
+		return
 	if zulu:
 		# the iklwa: a short stout haft and a long, broad leaf blade
 		_line(hand - sw_d * 5.0, hand + sw_d * 9.0, _c("grip", col, mono), 1.6)
@@ -2128,17 +2435,30 @@ func _whip(hand: Vector2, sw_d: Vector2, p: Dictionary, col: Color, mono: bool, 
 	var hd := sw_d.slerp(wd, 0.8) if lash > 0.5 else sw_d
 	var top := hand + hd * 4.5
 	var wc := _c("whip", col, mono)
-	_line(hand - hd * 1.5, top, _c("grip", col, mono), 1.7)
-	_circ(hand - hd * 1.7, 0.8, _c("gold", col, mono))
+	if kunoichi:
+		# the sickle: a short haft with the blade hooked forward at its head;
+		# the chain runs out from the butt in her fist
+		var sk := hand + sw_d * 5.5
+		var pp := Vector2(-sw_d.y, sw_d.x)
+		_line(hand - sw_d * 1.0, sk, _c("grip", col, mono), 1.4)
+		_poly_safe([sk + sw_d * 0.7, sk + pp * 2.6 + sw_d * 0.9, sk + pp * 5.2 - sw_d * 0.8, sk + pp * 2.4 - sw_d * 0.1, sk - sw_d * 0.5], _c("blade", col, mono))
+		if not mono:
+			_line(sk + pp * 0.8 + sw_d * 0.6, sk + pp * 3.6 + sw_d * 0.4, _c("blade_hi", col, mono), 0.4)
+		top = hand
+	else:
+		_line(hand - hd * 1.5, top, _c("grip", col, mono), 1.7)
+		_circ(hand - hd * 1.7, 0.8, _c("gold", col, mono))
 	if p.has("wrap"):
 		var T: Vector2 = p["wrap"]
 		var pts := []
 		for i in 13:
 			var f := float(i) / 12.0
 			pts.append(top.lerp(T, f) + Vector2(0, sin(f * PI) * 1.6))
-		_whip_line(pts, wc, 1.3, 0.8)
+		_whip_line(pts, wc, 0.9 if kunoichi else 1.3, 0.8)
 		for k in 2:
 			_ellipse(T + Vector2(0, -1.4 + k * 2.6), 3.4, 1.0, wc, 0.8)
+		if kunoichi:
+			_circ(T + Vector2(2.4, 1.6), 1.2, _c("iron", col, mono))
 		_tip = _tp(T)
 		return
 	if lash < 0.12:
@@ -2147,6 +2467,8 @@ func _whip(hand: Vector2, sw_d: Vector2, p: Dictionary, col: Color, mono: bool, 
 		for k in 3:
 			_ellipse(cc + Vector2(k * 0.5 - 0.5, k * 0.5), 2.2, 3.0, wc, 0.7)
 		_line(cc + Vector2(0.2, 3.2), cc + Vector2(-1.2, 7.0 + sin(t * 3.0) * 0.4), wc, 0.6)
+		if kunoichi:
+			_circ(cc + Vector2(-1.2, 7.4 + sin(t * 3.0) * 0.4), 1.1, _c("iron", col, mono))
 		_tip = _tp(top)
 		return
 	var ln := lerpf(10.0, float(p.get("wlen", 34.0)), lash)
@@ -2159,8 +2481,10 @@ func _whip(hand: Vector2, sw_d: Vector2, p: Dictionary, col: Color, mono: bool, 
 			ec.a = col.a * 0.4 / e
 			_whip_line(_whip_pts(top, hd, wd.rotated(deg_to_rad(-e * 16.0)), ln, lash, curl), ec, 1.1, 0.4)
 	var pts2 := _whip_pts(top, hd, wd, ln, lash, curl)
-	_whip_line(pts2, wc, 1.4, 0.45)
+	_whip_line(pts2, wc, 0.9 if kunoichi else 1.4, 0.7 if kunoichi else 0.45)
 	var q: Vector2 = pts2[pts2.size() - 1]
+	if kunoichi:
+		_circ(q, 1.3, _c("iron", col, mono))  # the iron weight
 	if p.get("crack", false) and not mono:
 		_star(_tp(q), 4.0, Color(1, 1, 0.85, col.a))
 	_tip = _tp(q)
@@ -3135,6 +3459,29 @@ func _fish(p: Dictionary, col: Color, mono: bool) -> void:
 		_circ(Vector2(12.6, -21), 0.9, Color(0.05, 0.05, 0.1, col.a))
 	_poly([Vector2(-6, -26.8), Vector2(4, -26.8), Vector2(4, -22), Vector2(-6, -22)], _c("coat", col, mono))
 	_poly([Vector2(6, -15), Vector2(0, -8 + flap * 1.5), Vector2(3, -14)], fin)
+	if deepcaller:
+		# the anglerfish: a jagged underbite of needle teeth, a cluster of
+		# small pale eyes, and the lure on its stalk, glowing
+		if not mono:
+			for i in 5:
+				var tq := Vector2(16.4 - i * 0.9, -17.8 + i * 0.35)
+				_poly([tq, tq + Vector2(0.6, 0), tq + Vector2(0.4, -1.8 + (i % 2) * 0.5)], Color(0.92, 0.94, 0.86, col.a))
+			for e in [Vector2(9.6, -23.6), Vector2(10.4, -19.4), Vector2(8.0, -21.4)]:
+				var ev: Vector2 = e
+				_circ(ev, 0.7, Color(0.85, 0.95, 0.8, col.a))
+				draw_rect(Rect2(_tp(ev), Vector2(1, 1)), Color(0.05, 0.05, 0.08, col.a))
+		var lure := clampf(float(p.get("lure", 0.0)), 0.0, 1.0)
+		var lb := Vector2(21.0 + sin(t * 2.0) * 0.6, -33.0 + sin(t * 3.0) * 0.8)
+		var lc := _c("lure", col, mono)
+		_line(Vector2(10.5, -25.5), Vector2(15.0, -32.0), _c("horse", col, mono), 0.8)
+		_line(Vector2(15.0, -32.0), lb, _c("horse", col, mono), 0.7)
+		if not mono:
+			var gl := lc
+			gl.a = col.a * (0.22 + 0.1 * sin(t * 5.0) + lure * 0.4)
+			_circ(lb, 3.2 + lure * 5.0, gl)
+		_circ(lb, 1.3 + lure * 0.6, lc)
+		if not mono:
+			draw_rect(Rect2(_tp(lb + Vector2(-0.4, -0.4)), Vector2(1, 1)), Color(1, 1, 1, col.a))
 	if not mono:
 		for i in 3:
 			var ph := fmod(t * 0.7 + i * 0.33, 1.0)
