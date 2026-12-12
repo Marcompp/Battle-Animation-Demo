@@ -85,6 +85,8 @@ func reset() -> void:
 		f.gritted = false
 		f.miracled = false
 		f.endured = false
+		f.hits_landed = 0
+		f.lance_broken = false
 		f.skills = f.base_skills.duplicate()
 		f.set_pose("idle")
 		if not f.spells.is_empty():
@@ -285,6 +287,16 @@ func run_scene(sc: String) -> void:
 				[player, enemy, "melee", "hit"],
 				[enemy, player, "melee", "miss"],
 				[player, enemy, "melee", "hit", {"skill": "aether", "aether": ["hit", "hit"]}]]
+		"skills15":
+			# Corin carries Momentum, the foe Rally: each hit Corin lands adds
+			# +2 to the next, and the foe heals a quarter of every hit it survives
+			player.skills = {"momentum": 0}
+			enemy.skills = {"rally": 0}
+			plan = [[player, enemy, "melee", "hit", {"momentum": true, "rally": true}],
+				[enemy, player, "melee", "hit"],
+				[player, enemy, "melee", "hit", {"momentum": true, "rally": true}],
+				[enemy, player, "melee", "miss"],
+				[player, enemy, "melee", "hit", {"momentum": true, "rally": true}]]
 		"random":
 			# trade blows until someone falls (the loop below stops on a death)
 			for i in 100:
@@ -367,6 +379,14 @@ func run_scene(sc: String) -> void:
 				"necromancer": {"crit": "3 FAR NECROMANCER CRITICAL - RAISE THE DEAD", "counter": "4 CLOSE NECROMANCER CRITICAL - SOUL REND"},
 				"merman": {"crit": "3 FAR MERMAN CRITICAL - TIDAL CHARGE", "counter": "4 CLOSE MERMAN CRITICAL - WHIRLPOOL"},
 				"lamia": {"crit": "3 FAR LAMIA CRITICAL - STRIKING COBRA", "counter": "4 CLOSE LAMIA CRITICAL - CONSTRICT"},
+				"balrog": {"crit": "3 FAR BALROG CRITICAL - WHIP OF FLAME", "counter": "4 CLOSE BALROG CRITICAL - INFERNO"},
+				"centaur": {"crit": "3 FAR CENTAUR CRITICAL - STAMPEDE", "counter": "4 CLOSE CENTAUR CRITICAL - HOOF AND HEW"},
+				"executioner": {"crit": "3 FAR EXECUTIONER CRITICAL - THE LONG WALK", "counter": "4 CLOSE EXECUTIONER CRITICAL - THE SENTENCE"},
+				"slinger": {"crit": "3 SLINGER CRITICAL - WHIRLWIND SLING", "counter": "4 SLINGER CRITICAL - STONE RAIN"},
+				"amazon": {"crit": "3 FAR AMAZON CRITICAL - JAVELIN GALLOP", "counter": "4 CLOSE AMAZON CRITICAL - HIGH LEAP"},
+				"centauress": {"crit": "3 FAR CENTAURESS CRITICAL - BUCKLER RUSH", "counter": "4 CLOSE CENTAURESS CRITICAL - DANCE OF HOOVES"},
+				"hussar": {"crit": "3 FAR HUSSAR CRITICAL - WINGED CHARGE", "counter": "4 CLOSE HUSSAR CRITICAL - PENNANT WHIRL"},
+				"hoplite": {"crit": "3 FAR HOPLITE CRITICAL - PHALANX", "counter": "4 CLOSE HOPLITE CRITICAL - SHIELD AND SPEAR"},
 				"deepcaller": {"crit": "3 FAR DEEP CALLER CRITICAL - CALL OF THE DEEP", "counter": "4 CLOSE DEEP CALLER CRITICAL - THE LURE"},
 				"kunoichi": {"crit": "3 FAR KUNOICHI CRITICAL - WHIRLWIND SNARE", "counter": "4 CLOSE KUNOICHI CRITICAL - SHADOW SICKLE"},
 				"sohei": {"crit": "3 FAR SOHEI CRITICAL - BELL OF THE MOUNTAIN", "counter": "4 CLOSE SOHEI CRITICAL - WATERWHEEL"},
@@ -413,7 +433,7 @@ func run_scene(sc: String) -> void:
 				"rapier": {"crit": "3 FAR FENCER CRITICAL - FLECHE", "counter": "4 CLOSE FENCER CRITICAL - FLOURISH PIERCE"},
 				"katana": {"crit": "3 FAR SAMURAI CRITICAL - QUICKDRAW", "counter": "4 CLOSE SAMURAI CRITICAL - SWALLOW RETURN"},
 			}[_cls(doer)][sc]
-		if sc == "crit" and (doer.weapon_type in ["spear", "dagger", "rapier", "katana", "sabre", "holystaff"] or doer.bear or doer.wolf or doer.dragon or doer.werewolf or doer.pirate or doer.janissary or doer.nightlady or doer.lizard or doer.goblin or doer.martial or doer.magigirl or doer.bard or doer.inquisitor or doer.merchant or doer.elder or doer.gnome or doer.zulu or doer.mistress or doer.kunoichi or doer.plaguedoc or doer.ringmaster or doer.yeti or doer.monk or doer.landsknecht or doer.adventurer or doer.pharaoh or doer.druid or doer.deathknight or doer.blacksmith or doer.judge or doer.demon or doer.succubus or doer.acrobat or doer.necromancer or doer.merman or doer.lamia or doer.angel or doer.fury or (doer.harpy and doer.valkyrie) or doer.banshee or doer.slimegirl or ((doer.armored or doer.mounted) and doer.weapon_type != "bow")):
+		if sc == "crit" and (doer.weapon_type in ["spear", "dagger", "rapier", "katana", "sabre", "holystaff"] or doer.bear or doer.wolf or doer.dragon or doer.werewolf or doer.pirate or doer.janissary or doer.nightlady or doer.lizard or doer.goblin or doer.martial or doer.magigirl or doer.bard or doer.inquisitor or doer.merchant or doer.elder or doer.gnome or doer.zulu or doer.mistress or doer.kunoichi or doer.plaguedoc or doer.ringmaster or doer.yeti or doer.monk or doer.landsknecht or doer.adventurer or doer.pharaoh or doer.druid or doer.deathknight or doer.blacksmith or doer.judge or doer.demon or doer.succubus or doer.acrobat or doer.necromancer or doer.merman or doer.lamia or doer.balrog or doer.hoplite or doer.executioner or doer.angel or doer.fury or (doer.harpy and doer.valkyrie) or doer.banshee or doer.slimegirl or ((doer.armored or doer.mounted) and doer.weapon_type != "bow")):
 			# after a dodge the units are still (nearly) "close" for these, so
 			# the far crit would barely travel: open with it straight
 			# from the starting positions instead
@@ -477,6 +497,10 @@ func run_scene(sc: String) -> void:
 ##    do not stop it, and it can kill.
 ##    WRATH is not a roll: at half HP or less every hit becomes a critical.
 ##    DESPERADO, not a roll either: at half HP or less every blow does 1.5x.
+##    MOMENTUM, passive: every blow does +2 for each blow the attacker has
+##    already landed this battle (never resets; dodged blows do not count).
+##    RALLY, the defender's, passive: after a blow that hurts them (and they
+##    survive), they heal a quarter of it (at least 1), before Echo.
 ##    GRIT, the defender's, no roll: at half HP or less blows do half damage
 ##    (after Pavise and Ward, before Parry; Silencer ignores it).
 ##    PAVISE belongs to the defender: it can nullify any connecting blow
@@ -511,7 +535,8 @@ func run_scene(sc: String) -> void:
 ##   (pops Favor with the forced skill, still needs the HP condition),
 ##   {"bravado": true} (likewise), {"echo": true}, {"regen": true},
 ##   {"pursuit": true} (on a "miss"), {"bloodthirst": true} (on a "hit"),
-##   {"headshot": true}, {"skill": "aether", "aether": [outcomes...]}
+##   {"headshot": true}, {"skill": "aether", "aether": [outcomes...]},
+##   {"momentum": true}, {"rally": true}
 func _turn(s: Array) -> bool:
 	var a: Fighter = s[0]
 	var d: Fighter = s[1]
@@ -588,7 +613,7 @@ func _turn(s: Array) -> bool:
 		died = await _aether(a, d, kind, outcome, opts.get("aether", []))
 	else:
 		var mods := {skill: true} if skill != "" else {}
-		for k in ["pavise", "parry", "miracle", "resolve", "grace", "sidestep", "deadeye", "counter", "echo", "regen"]:
+		for k in ["pavise", "parry", "miracle", "resolve", "grace", "sidestep", "deadeye", "counter", "echo", "regen", "momentum", "rally"]:
 			if opts.get(k, false):
 				mods[k] = true
 		died = await exchange(a, d, kind, outcome, mods)
@@ -891,6 +916,7 @@ func _hit_dmg(a: Fighter, d: Fighter) -> int:
 ## as the HP has finished scrolling and the defender has finished reacting.
 func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dictionary = {}) -> bool:
 	active = a
+	a.lance_broken = false  # a hussar who broke his lance last strike has a fresh one
 	if outcome == "headshot":
 		# a sure critical that no dodge skill avoids
 		outcome = "crit"
@@ -944,6 +970,13 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 			_proc_label(a, "desperado")
 	if mods.has("vengeance") and amount > 0:
 		amount += (a.max_hp - a.hp) / 2
+	# Momentum: +2 for every blow already landed this battle
+	# (scripted scenes only show it when the plan forces it)
+	if amount > 0 and a.hits_landed > 0 and a.skills.has("momentum") and (current == "random" or mods.has("momentum")):
+		amount += 2 * a.hits_landed
+		_proc_label(a, "momentum")
+	if outcome != "miss":
+		a.hits_landed += 1
 	if amount > 0 and d.skills.has("pavise") and (mods.has("pavise") or _proc(d, "pavise")):
 		amount = 0
 		d.shielded = true
@@ -1061,7 +1094,42 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 		# the crit is chosen by distance (and weapon)
 		# a dagger's lunge is short: anything within sword range counts as close
 		var close := absf(d.position.x - a.position.x) <= maxf(_reach(a, d), REACH) + RUN_SLACK
-		if a.merman:
+		if a.balrog:
+			if close:
+				await anim_inferno(a, d)
+			else:
+				await anim_whip_of_flame(a, d)
+		elif a.amazon:
+			if close:
+				await anim_high_leap(a, d)
+			else:
+				await anim_javelin_gallop(a, d)
+		elif a.centauress:
+			if close:
+				await anim_dance_of_hooves(a, d)
+			else:
+				await anim_buckler_rush(a, d)
+		elif a.executioner:
+			if close:
+				await anim_the_sentence(a, d)
+			else:
+				await anim_the_long_walk(a, d)
+		elif a.centaur:
+			if close:
+				await anim_hoof_and_hew(a, d)
+			else:
+				await anim_stampede(a, d)
+		elif a.hussar:
+			if close:
+				await anim_pennant_whirl(a, d)
+			else:
+				await anim_winged_charge(a, d)
+		elif a.hoplite:
+			if close:
+				await anim_shield_and_spear(a, d)
+			else:
+				await anim_phalanx(a, d)
+		elif a.merman:
 			if close:
 				await anim_whirlpool(a, d)
 			else:
@@ -1487,6 +1555,10 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 	if a.skills.has("leech") and dealt > 0 and a.hp < a.max_hp and (current == "random" or mods.has("leech")):
 		_proc_label(a, "leech")
 		await _leech(a, d, maxi(1, dealt / 4))
+	# Rally is passive: a survivor heals a quarter of the blow back
+	if d.skills.has("rally") and dealt > 0 and d.hp > 0 and (current == "random" or mods.has("rally")):
+		_proc_label(d, "rally")
+		await _heal(d, maxi(1, dealt / 4), SKILL_COLORS["rally"])
 	# Echo is passive: an aftershock of a quarter of the blow; it can kill
 	if a.skills.has("echo") and dealt > 0 and d.hp > 0 and (current == "random" or mods.has("echo")):
 		await _echo(a, d, maxi(1, dealt / 4))

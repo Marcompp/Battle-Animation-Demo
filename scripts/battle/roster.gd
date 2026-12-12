@@ -736,7 +736,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	astera.bulk = 1.6
 	astera.reach = 30.0
 	astera.front_pad = 2.0
-	astera.skills = {"desperado": 0}
+	astera.skills = {"desperado": 0, "momentum":0}
 	astera.def = 4
 	astera.eva = -6
 	var jinx := _make("JINX", "JUGGLING KNIVES", 27, 14, 88, 20, x, fc, Color(1.0, 0.75, 0.35), {
@@ -1650,7 +1650,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	gloop.size = 1.1
 	gloop.reach = 44.0
 	gloop.front_pad = 10.0
-	gloop.skills = {"leech": 0, "pavise": 12, "counter": 20, "regen": 5}
+	gloop.skills = {"rally": 0, "pavise": 12, "counter": 20, "regen": 5}
 	gloop.def = 2
 	gloop.eva = 4
 	var azrath := _make("AZRATH", "HELLBRAND", 36, 19, 84, 14, x, fc, Color(1.0, 0.35, 0.2), {
@@ -1762,7 +1762,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	gella.cape = false
 	gella.bulk = 0.8
 	gella.spells = ["ooze"]
-	gella.skills = {"regen": 10, "pavise": 10}
+	gella.skills = {"regen": 10, "pavise": 10, "rally": 0}
 	gella.def = 2
 	gella.eva = 8
 	var kestra := _make("KESTRA", "TALON BOW", 26, 15, 88, 14, x, fc, Color(1.0, 0.8, 0.45), {
@@ -1878,9 +1878,145 @@ func _roster(x: float, fc: int) -> Dictionary:
 	zahira.skills = {"luna": 12, "vengeance": 10}
 	zahira.def = 4
 	zahira.eva = 12
+	var skorgath := _make("SKORGATH", "FLAME LASH", 42, 16, 76, 10, x, fc, Color(1.0, 0.45, 0.15), {
+		"hair": Color("#ff6a1a"), "skin": Color("#2e2220"), "arm": Color("#2e2220"), "arm2": Color("#201816"),
+		"tunic": Color("#2a1e1c"), "tunic2": Color("#1c1412"), "coat": Color("#3a2418"), "pants": Color("#2a1e1c"),
+		"boots": Color("#120c0a"), "belt": Color("#1c1412"), "blade": Color("#ffb040"), "blade_hi": Color("#fff0a0"),
+		"gold": Color("#c04a14"), "grip": Color("#1a1010"), "band": Color("#3a2418"), "eye": Color("#ffd060"),
+		"horn": Color("#3c3434"), "glow": Color("#ff6a1a"), "wing": Color("#3a1814"), "wing2": Color("#26100c"),
+		"bone": Color("#120806"), "tail": Color("#2e2220"), "whip": Color("#a8380e")})
+	skorgath.weapon_type = "whip"
+	skorgath.balrog = true
+	skorgath.size = 1.3
+	skorgath.long_hair = false
+	skorgath.cape = false
+	skorgath.bulk = 1.4
+	skorgath.reach = 54.0
+	skorgath.front_pad = 4.0
+	skorgath.skills = {"wrath": 0, "echo": 0}
+	skorgath.def = 4
+	skorgath.eva = -6
+	var thessor := _make("THESSOR", "LABRYS", 38, 19, 74, 10, x, fc, Color(1.0, 0.8, 0.45), {
+		"hair": Color("#2a1a10"), "skin": Color("#e8b088"), "arm": Color("#e8b088"), "arm2": Color("#c8906a"),
+		"tunic": Color("#e8b088"), "tunic2": Color("#c8906a"), "coat": Color("#6a4424"), "pants": Color("#6a4424"),
+		"boots": Color("#2a1a10"), "belt": Color("#5a3a20"), "blade": Color("#c8ccd0"), "blade_hi": Color("#ffffff"),
+		"gold": Color("#c89a40"), "grip": Color("#7a5a34"), "band": Color("#a03020"), "eye": Color("#100808"),
+		"horse": Color("#7a3e1e"), "horse2": Color("#5a2c14"), "mane": Color("#2a1a10")})
+	thessor.weapon_type = "axe"
+	thessor.mounted = true
+	thessor.centaur = true
+	thessor.long_hair = true
+	thessor.cape = false
+	thessor.bulk = 1.0
+	thessor.reach = 46.0
+	thessor.front_pad = 12.0
+	thessor.skills = {"vengeance": 15, "counter": 10}
+	thessor.def = 5
+	thessor.eva = 2
+	var stanislaw := _make("STANISLAW", "KOPIA LANCE", 34, 17, 84, 12, x, fc, Color(1.0, 0.4, 0.4), {
+		"hair": Color("#4a3020"), "skin": Color("#e8c09a"), "arm": Color("#a01c24"), "arm2": Color("#7a141a"),
+		"tunic": Color("#a01c24"), "tunic2": Color("#7a141a"), "coat": Color("#2a3a8a"), "pants": Color("#a01c24"),
+		"boots": Color("#d8a830"), "belt": Color("#d8a830"), "blade": Color("#d8dde4"), "blade_hi": Color("#ffffff"),
+		"gold": Color("#e0b850"), "grip": Color("#e8e0d0"), "band": Color("#d02030"), "band2": Color("#f4f0ea"),
+		"helm": Color("#b8c0cc"), "plume": Color("#f4f0ea"), "plate": Color("#c8d0dc"), "pelt": Color("#d8a040"),
+		"spot": Color("#3a2414"), "wood": Color("#7a4a22"), "feather": Color("#f4f0e6"), "feather2": Color("#cfc6b4"),
+		"horse": Color("#3a2a24"), "horse2": Color("#2a1c18"), "mane": Color("#141010"), "eye": Color("#102030")})
+	stanislaw.weapon_type = "spear"
+	stanislaw.mounted = true
+	stanislaw.hussar = true
+	stanislaw.long_hair = false
+	stanislaw.cape = false
+	stanislaw.bulk = 0.8
+	stanislaw.reach = 52.0
+	stanislaw.front_pad = 12.0
+	stanislaw.skills = {"momentum": 0, "adept": 12}
+	stanislaw.def = 6
+	stanislaw.eva = 2
+	var damon := _make("DAMON", "DORY", 36, 15, 82, 8, x, fc, Color(1.0, 0.75, 0.35), {
+		"hair": Color("#2a1a10"), "skin": Color("#ecc4a0"), "arm": Color("#ecc4a0"), "arm2": Color("#c89a78"),
+		"tunic": Color("#a82820"), "tunic2": Color("#7a1c16"), "coat": Color("#a82820"), "pants": Color("#ecc4a0"),
+		"boots": Color("#6a4424"), "belt": Color("#6a4424"), "blade": Color("#d0d6de"), "blade_hi": Color("#ffffff"),
+		"gold": Color("#e0b850"), "grip": Color("#8a6038"), "band": Color("#a82820"), "eye": Color("#100808"),
+		"plate": Color("#a86a22"), "crest": Color("#c82018"), "rim": Color("#8a5418"), "shield": Color("#ece0c4"),
+		"device": Color("#1a1210"), "linen": Color("#ece4d0"), "linen2": Color("#d4cab0")})
+	damon.weapon_type = "spear"
+	damon.hoplite = true
+	damon.long_hair = false
+	damon.cape = true
+	damon.bulk = 0.8
+	damon.reach = 46.0
+	damon.skills = {"pavise": 14, "rally": 0}
+	damon.def = 8
+	damon.eva = -2
+	var voss := _make("VOSS", "HEADSMAN'S AXE", 40, 18, 72, 10, x, fc, Color(0.85, 0.2, 0.25), {
+		"hair": Color("#1a1618"), "skin": Color("#d8a888"), "arm": Color("#d8a888"), "arm2": Color("#b8886a"),
+		"tunic": Color("#d8a888"), "tunic2": Color("#b8886a"), "coat": Color("#5a3a24"), "pants": Color("#2a2426"),
+		"boots": Color("#1a1414"), "belt": Color("#3a2618"), "blade": Color("#b8bcc0"), "blade_hi": Color("#ffffff"),
+		"gold": Color("#8a8a90"), "grip": Color("#5a4028"), "hood": Color("#1a1618"), "eye": Color("#100808")})
+	voss.weapon_type = "axe"
+	voss.executioner = true
+	voss.long_hair = false
+	voss.cape = false
+	voss.bulk = 1.3
+	voss.skills = {"bloodthirst": 0, "pursuit": 0, "sever": 20}
+	voss.def = 5
+	voss.eva = -6
+	var isko := _make("ISKO", "BALEARIC SLING", 26, 15, 88, 12, x, fc, Color(0.7, 0.85, 0.5), {
+		"hair": Color("#2a1a10"), "skin": Color("#d8a070"), "arm": Color("#d8a070"), "arm2": Color("#b8805a"),
+		"tunic": Color("#9a4a2a"), "tunic2": Color("#7a3820"), "coat": Color("#8a4024"), "pants": Color("#d8a070"),
+		"boots": Color("#7a5a3a"), "belt": Color("#7a5030"), "blade": Color("#c8ccd0"), "blade_hi": Color("#ffffff"),
+		"gold": Color("#c89a40"), "grip": Color("#5a3a20"), "fleece": Color("#ece4d4"), "cord": Color("#a08860"),
+		"stone": Color("#9a948a"), "eye": Color("#100808")})
+	isko.weapon_type = "bow"
+	isko.slinger = true
+	isko.long_hair = false
+	isko.cape = false
+	isko.bulk = 0.7
+	isko.skills = {"topple": 32, "headshot": 10, "favor": 0}
+	isko.def = 3
+	isko.eva = 24
+	var kalliste := _make("KALLISTE", "XYSTON", 34, 16, 82, 12, x, fc, Color(0.95, 0.55, 0.4), {
+		"hair": Color("#1a1210"), "skin": Color("#c88a5e"), "arm": Color("#c88a5e"), "arm2": Color("#a86e48"),
+		"tunic": Color("#8a6a3a"), "tunic2": Color("#6a5028"), "coat": Color("#6a4424"), "pants": Color("#6a4424"),
+		"boots": Color("#2a1a10"), "belt": Color("#5a3a20"), "blade": Color("#d0d6de"), "blade_hi": Color("#ffffff"),
+		"gold": Color("#d0a040"), "grip": Color("#8a6038"), "band": Color("#a02828"), "feather": Color("#f0ece0"),
+		"paint": Color("#c03020"), "eye": Color("#100808"),
+		"horse": Color("#d8d0c4"), "horse2": Color("#aaa296"), "mane": Color("#3a2a20")})
+	kalliste.weapon_type = "spear"
+	kalliste.mounted = true
+	kalliste.centaur = true
+	kalliste.centauress = true
+	kalliste.amazon = true
+	kalliste.long_hair = false
+	kalliste.cape = false
+	kalliste.bulk = 0.7
+	kalliste.reach = 50.0
+	kalliste.front_pad = 12.0
+	kalliste.skills = {"astra": 12, "sidestep": 10}
+	kalliste.def = 5
+	kalliste.eva = 6
+	var ilyra := _make("ILYRA", "KOPIS", 36, 16, 80, 8, x, fc, Color(0.6, 0.75, 1.0), {
+		"hair": Color("#d8d8e0"), "skin": Color("#f0c8a8"), "arm": Color("#f0c8a8"), "arm2": Color("#d0a888"),
+		"tunic": Color("#2a4a8a"), "tunic2": Color("#1c3466"), "coat": Color("#1c3466"), "pants": Color("#1c3466"),
+		"boots": Color("#1a1414"), "belt": Color("#3a2a20"), "blade": Color("#d0d6de"), "blade_hi": Color("#ffffff"),
+		"gold": Color("#d8b040"), "grip": Color("#5a3a20"), "band": Color("#d8b040"), "gem": Color("#40a0e0"),
+		"rim": Color("#8a909a"), "shield": Color("#c8ccd4"), "eye": Color("#102040"),
+		"horse": Color("#2e2a2c"), "horse2": Color("#1e1a1c"), "mane": Color("#d8d8e0")})
+	ilyra.weapon_type = "sword"
+	ilyra.mounted = true
+	ilyra.centaur = true
+	ilyra.centauress = true
+	ilyra.long_hair = false
+	ilyra.cape = false
+	ilyra.bulk = 0.7
+	ilyra.reach = 44.0
+	ilyra.front_pad = 12.0
+	ilyra.skills = {"parry": 20, "aether": 12}
+	ilyra.def = 6
+	ilyra.eva = 4
 	wren.eva = 2
 	var r := {"hero": corin, "werewolf": fenrik, "reaper": morvain, "psychic": nyssa, "gladiator": cassian, "reindeer": tuva, "flail": baldric, "fishrider": marel, "ninja": hayate, "minotaur": astera, "jester": jinx, "pirate": brannock, "horsemage": liora, "dragoon": draven, "valkyrie": hilde, "janissary": kasim, "musketeer": gaspard, "nightlady": selene, "lizard": sserra, "goblin": snik, "bearrider": bjorn, "crossbow": ulric, "martial": lin, "gunslinger": della, "birdrider": wren, "magigirl": mira, "wolfrider": talla, "bard": orla, "inquisitor": severin, "artificer": brixa, "merchant": gilbert, "miko": sayo, "elder": tobias, "gnome": pip, "birdarcher": iona, "zulu": themba, "mistress": cordelia, "kunoichi": ayame, "sohei": genkai, "deepcaller": nhala, "plaguedoc": corvus, "witchhunter": mathilde, "ringmaster": augustus, "yeti": kangri, "occultist": malachai, "monk": anselm, "gazer": vorloth, "landsknecht": jorg, "cowboy": dusty, "adventurer": vera, "kobold": skrik, "lord": alaric, "pharaoh": sethepra, "exorcist": ambrose, "horsesamurai": munetaka, "druid": caerwyn, "immortal": kaveh, "deathknight": valdrak, "blacksmith": brom, "farmer": hobb, "tiger": sunstripe, "judge": aldous, "slime": gloop, "demon": azrath, "imp": fitch, "succubus": velvette, "banshee": moira, "acrobat": anya, "clown": boffo, "slimegirl": gella, "harpy": kestra, "angel": auriel, "fury": nemessa, "truevalkyrie": brynja, "necromancer": mordecai, "merman": nerios, "lamia": zahira, "bayonet": holt, "camelsword": tariq, "dragon": vaernyx, "brigand": grusk, "corsair": morwen, "viking": sigrun, "wolf": ashfang, "elephant": kesh, "phantom": roux, "assassin": shae, "bear": ursok, "armormage": isolde, "armoraxe": gorm, "armorbow": bastia, "armorsword": odran, "armorstaff": marek, "witch": hesper, "dancer": amara, "priest": osric, "sword": vorn, "axe": brakk, "spear": halde, "bow": wynn, "staff": pell,
-		"mage": serin, "horse": brenn, "pegasus": skye, "horsesword": kael, "horseaxe": rusk, "horsebow": nessa, "horsestaff": tamsin, "camel": adeya, "drake": torvik, "gryphon": galen, "armor": thorne, "rogue": vex, "fencer": luce, "samurai": kaito}
+		"mage": serin, "horse": brenn, "pegasus": skye, "horsesword": kael, "horseaxe": rusk, "horsebow": nessa, "horsestaff": tamsin, "camel": adeya, "drake": torvik, "gryphon": galen, "armor": thorne, "rogue": vex, "fencer": luce, "samurai": kaito, "balrog": skorgath, "centaur": thessor, "hussar": stanislaw, "hoplite": damon, "executioner": voss, "slinger": isko, "amazon": kalliste, "centauress": ilyra}
 	for k in r:
 		r[k].class_title = CLASS_TITLES.get(k, k.to_upper())
 	for f in r.values():

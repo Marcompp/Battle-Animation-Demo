@@ -30,7 +30,7 @@ const FX_SOUNDS := {
 	"arc": "swing", "slice": "swing", "streak": "whoosh",
 	"arrow": "arrow", "knife": "knife", "card": "knife", "shuriken": "knife",
 	"handaxe": "handaxe", "spinaxe": "handaxe", "javelin": "throw", "harpoon": "throw",
-	"bolt": "thunder", "roar": "roar", "coin": "coin",
+	"bolt": "thunder", "roar": "roar", "coin": "coin", "stone": "throw",
 }
 
 var _hit_ms := -100000  # when impact() last played a hit sound
@@ -468,6 +468,16 @@ func _draw_fx() -> void:
 						var fl2: float = 1.6 + sin(e["age"] * 20.0 + i * 1.7) * 0.6
 						L.draw_circle(fq2 + Vector2(0, -1.0), fl2 * hs, Color(1.0, 0.55, 0.1, 0.85))
 						L.draw_circle(fq2 + Vector2(0, -1.4), fl2 * 0.5 * hs, Color(1.0, 0.95, 0.5, 0.9))
+			"stone":
+				# a sling stone: a small grey pebble with a pale glint; a power
+				# shot leaves a whistling streak behind it
+				var stp: Vector2 = e["p"]
+				if e.get("power", false):
+					var sv: Vector2 = e.get("dir", Vector2.RIGHT)
+					for i in 4:
+						L.draw_circle(stp - sv * (2.0 + i * 2.2), 1.4 - i * 0.25, Color(1.0, 0.95, 0.8, 0.5 - i * 0.11))
+				L.draw_circle(stp, 1.5, Color(0.55, 0.53, 0.5))
+				L.draw_circle(stp + Vector2(-0.4, -0.4), 0.7, Color(0.82, 0.8, 0.76))
 			"snowball":
 				# a lumpy ball of packed snow, rolling as it flies
 				var sbp: Vector2 = e["p"]

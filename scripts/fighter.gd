@@ -56,6 +56,7 @@ var gritted := false   # Grit is halving the current blow
 var parried := false   # Parry is halving the current blow
 var miracled := false  # Miracle is holding on at 1 HP through the current blow
 var endured := false   # ...and that hold was Endure, not Miracle
+var hits_landed := 0   # blows landed this battle (Momentum counts them)
 var proc_name := ""
 # body / weapon build
 var weapon_type := "sword"  # "sword", "axe", "spear", "bow", "staff" or "tome"
@@ -130,6 +131,22 @@ var fury := false  # (with harpy) a fury: crimson wings, black hair writhing wit
 var necromancer := false  # a necromancer: deep hood, gaunt grey face, green eyes, a necklace of little skulls; a skull-topped staff (the "tome")
 var merman := false  # a merman: a scaly fish tail for legs ending in a fluke, fins on the arms and head, a shell pauldron; a trident (the "spear")
 var lamia := false  # a lamia: a long snake tail for legs, a cobra hood behind the head ("hood" flares it), gold jewellery; a shamshir (the "sword")
+var balrog := false  # a balrog: a hulking demon of shadow and flame, charcoal hide split by glowing cracks, great horns,
+                      # a mane of fire, huge bat wings ("fly": fast wingbeats) and a tail; a burning whip
+var centaur := false  # a centaur (set mounted too): a man's body rising from a horse's chest, wild hair and beard,
+                       # a hide baldric; a great double-bitted axe (the "axe")
+var centauress := false  # (with centaur) a woman's body on the horse's chest: long hair, a leather bodice, no beard
+var amazon := false  # (with centauress) an amazon: a feathered headband, a long braid, war paint, scale bodice; a xyston
+                      # spear (the "spear") and a quiver of javelins on the flank
+var executioner := false  # an executioner: a black hood with eye holes over a bare, heavy chest, a leather apron,
+                           # bracers; a broad-bladed headsman's axe (the "axe"), two-handed
+var slinger := false  # a slinger: curly hair bound by a spare sling, a sheepskin vest, a pouch of stones; a sling
+                       # (the "bow": "whirl" spins it overhead, "sling" sets the pouch's angle, "loaded" a stone in it)
+var hussar := false  # a winged hussar (set mounted too): a lobster-tail helm, steel breastplate, leopard pelt, a wooden
+                      # frame of eagle feathers rising from the back; a long lance with a two-tailed pennant (the "spear")
+var lance_broken := false  # the hussar's lance has shattered on a charge (only a stump is drawn)
+var hoplite := false  # a hoplite: a crested Corinthian helm, bronze muscle cuirass, linen pteruges, greaves, red cloak;
+                       # a great round aspis ("bash" punches it out) and a dory spear with a butt spike
 var deathknight := false  # a death knight: black spiked plate, horned helm with a bone face and glowing eyes, ragged cape; a scythe
 var blacksmith := false  # a blacksmith: bald, bushy black beard, bare arms, leather apron, tongs at the belt; a forge hammer ("hot": glowing)
 var farmer := false  # a farmer: straw hat, a stalk of straw in the mouth, red shirt, blue overalls; a pitchfork
@@ -409,6 +426,14 @@ const BOW_POSES := {
 	"ready": {"lean": 4, "crouch": 2, "stance": 6, "arm": 0, "sword": 15, "draw": 0.2, "nock": true},
 	"aim":   {"lean": 0, "crouch": 2, "stance": 7, "arm": 0, "sword": 0,  "draw": 1.0, "nock": true},
 }
+## A slinger's arm: the sling hangs from the hand at rest; "aim" whirls it
+## overhead; "release" is the arm swung through, the cords flying out after.
+const SLING_POSES := {
+	"idle":    {"lean": 4, "crouch": 1, "stance": 4, "arm": 75, "sword": 90, "loaded": true},
+	"ready":   {"lean": 8, "crouch": 2, "stance": 7, "arm": 60, "sword": 90, "loaded": true},
+	"aim":     {"lean": -4, "crouch": 2, "stance": 8, "arm": -48, "sword": -90, "whirl": 1.0, "loaded": true},
+	"release": {"lean": 16, "crouch": 3, "stance": 10, "arm": -10, "sword": -10, "sling": -20.0, "loaded": false},
+}
 
 
 func set_pose(n: String, extra: Dictionary = {}) -> void:
@@ -416,6 +441,8 @@ func set_pose(n: String, extra: Dictionary = {}) -> void:
 		pose = TOME_POSES[n].duplicate()
 	elif gunslinger and GUN_POSES.has(n):
 		pose = GUN_POSES[n].duplicate()
+	elif slinger and SLING_POSES.has(n):
+		pose = SLING_POSES[n].duplicate()
 	elif weapon_type == "bow" and BOW_POSES.has(n):
 		pose = BOW_POSES[n].duplicate()
 	elif weapon_type == "holystaff" and HOLY_POSES.has(n):
@@ -547,6 +574,8 @@ func _figure(p: Dictionary, off: Vector2, fc: int, col: Color, mono: bool) -> vo
 		rp["noweapon"] = true
 		p = rp
 	var lean := deg_to_rad(float(p["lean"]))
+	if centaur:
+		lean *= 0.6  # the man bends at the waist; the horse body stays level
 	var crouch := float(p["crouch"])
 	var st := float(p["stance"])
 	var hf := float(p.get("hair", 0.0)) + sin(t * 7.0) * 0.6
@@ -556,6 +585,8 @@ func _figure(p: Dictionary, off: Vector2, fc: int, col: Color, mono: bool) -> vo
 	var hip := Vector2(-1, -25 + crouch * 0.3) if mounted else Vector2(0, -11 + crouch)
 	if broom:
 		hip = Vector2(0, -12 + crouch * 0.3)
+	elif centaur:
+		hip = Vector2(8, -24 + crouch * 0.3)  # the man's waist rises out of the horse's chest
 	elif camel:
 		hip = Vector2(-2, -35 + crouch * 0.3)  # perched on the hump
 	elif drake:
@@ -568,7 +599,7 @@ func _figure(p: Dictionary, off: Vector2, fc: int, col: Color, mono: bool) -> vo
 		hip = Vector2(-5, -31 + crouch * 0.3)  # astride the bear, behind the shoulder hump  # saddle behind the shoulders
 	elif elephant:
 		hip = Vector2(-3, -42 + crouch * 0.3)  # high on the elephant's back
-	var sh := hip + up * 8.0
+	var sh := hip + up * (10.0 if centaur else 8.0)  # a centaur's man-half stands tall
 	var head := sh + up * 4.2 + fwd * 0.4
 	var ff := Vector2(st, 0)
 	var bf := Vector2(-st * 0.8, 0)
@@ -584,7 +615,9 @@ func _figure(p: Dictionary, off: Vector2, fc: int, col: Color, mono: bool) -> vo
 	var sw_d := Vector2.from_angle(deg_to_rad(float(p["sword"])))
 	var perp := Vector2(-sw_d.y, sw_d.x)
 	var back_hand := hand
-	if weapon_type == "bow":
+	if slinger:
+		back_hand = sh + fwd * 1.6 + Vector2(0, 5.4)  # the free hand dipping into the stone pouch at the hip
+	elif weapon_type == "bow":
 		# bow arm points along the aim; the string hand pulls back toward the chest
 		hand = sh + fwd * 0.5 + sw_d * 6.0
 		back_hand = hand - sw_d * (2.5 + float(p.get("draw", 0.0)) * 5.5)
@@ -622,10 +655,20 @@ func _figure(p: Dictionary, off: Vector2, fc: int, col: Color, mono: bool) -> vo
 		back_hand = hand - sw_d * 2.6  # two-handed grip
 	if armored and not weapon_type in ["bow", "tome"]:
 		back_hand = sh + fwd * 4.0 + Vector2(0, 3.5)  # shield arm held across the body
-	elif viking or gladiator or shamshir or zulu or immortal:
+	elif viking or gladiator or shamshir or zulu or immortal or hoplite or (centauress and weapon_type == "sword"):
 		# round shield held out front; "bash" punches it forward at the foe
 		var bash := float(p.get("bash", 0.0))
 		back_hand = sh + fwd * (4.0 + bash * 5.0) + Vector2(0, 3.5 - bash * 2.0)
+	elif hussar:
+		back_hand = sh + fwd * 4.8 - up * 2.6  # the reins, low over the horse's neck
+	elif centaur and not centauress:
+		back_hand = hand - sw_d * 3.4  # both hands on the long haft
+	elif amazon:
+		back_hand = hand - sw_d * 4.0  # both hands on the spear shaft
+	elif executioner:
+		back_hand = hand - sw_d * 3.0  # both fists on the haft
+	elif balrog:
+		back_hand = sh + fwd * 2.4 + Vector2(0, 5.6)  # the free claw hanging, half clenched
 	elif corsair and p.get("pistol", false):
 		back_hand = sh + fwd * 8.5 + up * 1.0  # flintlock levelled at the foe
 	elif martial:
@@ -713,6 +756,8 @@ func _figure(p: Dictionary, off: Vector2, fc: int, col: Color, mono: bool) -> vo
 			_fish(p, col, mono)
 		elif gryphon:
 			_gryphon(p, col, mono)
+		elif centaur:
+			_centaur_body(p, col, mono)
 		else:
 			_horse(p, col, mono)
 	elif broom:
@@ -787,13 +832,22 @@ func _figure(p: Dictionary, off: Vector2, fc: int, col: Color, mono: bool) -> vo
 			var ttp := hip + Vector2(-8.5 - k * 0.6 - hf * 0.15, 1.6 + k * 2.6 + tsw7)
 			_poly([hip + Vector2(-1.5, -0.6), ttp + Vector2(0.4, -1.1), ttp + Vector2(-0.9, 0.0), ttp + Vector2(0.2, 1.1), hip + Vector2(-1.0, 1.0)],
 				_c("wing2" if k != 1 else "wing", col, mono))
-	if demon or imp or succubus:
+	if balrog:
+		# fire licking up off the back and shoulders, behind everything else
+		for k in 4:
+			var fb := sh.lerp(hip, k / 4.0) - fwd * (2.4 + bw)
+			var fh := 4.0 + sin(t * 9.0 + k * 1.7) * 1.2 + (3 - k) * 0.6
+			var fl3 := -hf * 0.3 - 1.6 + sin(t * 7.0 + k) * 0.6
+			_poly([fb - fwd * 1.4, fb + fwd * 1.2, fb + up * fh + fwd * fl3], col if mono else Color(0.95, 0.32, 0.06, col.a))
+			if not mono:
+				_poly([fb - fwd * 0.6, fb + fwd * 0.6, fb + up * fh * 0.6 + fwd * fl3 * 0.6], Color(1.0, 0.78, 0.25, col.a))
+	if demon or imp or succubus or balrog:
 		# leathery bat wings from the shoulder blades, the far one a shade
 		# darker; and a thin tail ending in a spade (a heart, on a succubus)
 		var fast := imp or bool(p.get("fly", false))
 		var wf := sin(t * (15.0 if fast else 3.0)) * (0.8 if fast else 0.3)
 		var wroot := sh - fwd * 2.0 - up * 1.4
-		var wsc := 0.6 if imp else (0.75 if succubus else 0.9)
+		var wsc := 0.6 if imp else (0.75 if succubus else (0.85 if balrog else 0.9))
 		_backwing(wroot + fwd * 1.4, wf + 0.35, wsc, _c("wing2", col, mono), _c("bone", col, mono))
 		_backwing(wroot, wf, wsc, _c("wing", col, mono), _c("bone", col, mono))
 		var ts := _c("tail", col, mono)
@@ -818,6 +872,12 @@ func _figure(p: Dictionary, off: Vector2, fc: int, col: Color, mono: bool) -> vo
 		_poly([sh - fwd * 3.0, hip - fwd * 2.0, hip + Vector2(-10.0 - cf * 1.4, 10.0 + w5)], dr)
 		_poly([sh - fwd * 2.4, hip - fwd * 3.6, hip + Vector2(-14.0 - cf * 1.6, 5.5 + w5 * 1.3)], dr)
 		_poly([sh - fwd * 2.8, sh.lerp(hip, 0.6) - fwd * 4.0, hip + Vector2(-7.0 - cf, 11.0 - w5)], dr.darkened(0.2))
+	if hussar:
+		# the wings: a wooden rail rising from the back in a tall arc over the
+		# head, eagle feathers fanned along it; the far wing a shade darker
+		var gal := bool(p.get("gallop", false))
+		_hussar_wing(sh - fwd * 1.0, up, fwd, hf, gal, col, mono, true)
+		_hussar_wing(sh - fwd * 2.4, up, fwd, hf, gal, col, mono, false)
 	if kiba:
 		# a sashimono: a banner on a pole slotted into the back of the armour
 		var pb := sh - fwd * 2.6 - up * 1.0
@@ -946,6 +1006,8 @@ func _figure(p: Dictionary, off: Vector2, fc: int, col: Color, mono: bool) -> vo
 		_circ(back_hand, 1.2, _c("skin", col, mono))
 	if merman or lamia:
 		_serpent_tail(hip, col, mono)
+	elif centaur:
+		pass  # the horse body is the legs
 	elif mounted or broom:
 		# seated: only the near leg shows, thigh forward, shin down the flank
 		var knee := hip + Vector2(4.5, 1.5)
@@ -968,6 +1030,8 @@ func _figure(p: Dictionary, off: Vector2, fc: int, col: Color, mono: bool) -> vo
 		_line(hip, bk, _c(bpk, col, mono), 2.6 + lw)
 		_line(bk, bf + Vector2(0, -1), _c(bpk, col, mono), 2.4 + lw)
 		_boot(bf, _c("boots", col, mono))
+		if hoplite:
+			_line(bk.lerp(bf, 0.15), bf + Vector2(0, -1.8), _c("plate", col, mono).darkened(0.15) if not mono else col, 2.9)  # bronze greave
 		if bayonet:
 			_line(bk.lerp(bf, 0.35), bf + Vector2(0, -1), _c("gaiter", col, mono), 2.6)
 		if musketeer:
@@ -1003,8 +1067,21 @@ func _figure(p: Dictionary, off: Vector2, fc: int, col: Color, mono: bool) -> vo
 			for i in 5:
 				_circ(sk1.lerp(sk0, (i + 0.5) / 5.0) + Vector2(0, 0.4), 1.2, _c("frill", col, mono))
 			_line(hip - fwd * 3.0 + Vector2(0, 2.0), hip + fwd * 3.0 + Vector2(1.6, 2.0), _c("coat", col, mono).lightened(0.2), 0.6)
-		elif martial or yeti or landsknecht or adventurer or blacksmith or farmer or acrobat:
+		elif martial or yeti or landsknecht or adventurer or blacksmith or farmer or acrobat or executioner:
 			pass  # the gi jacket stops at the sash: legs free to kick (a yeti has only fur)
+		elif hoplite:
+			# pteruges: a fringe of stiffened linen strips hanging below the cuirass
+			for i in 6:
+				var q := hip + fwd * lerpf(-3.0 - bw * 0.6, 3.0 + bw * 0.6, (i + 0.5) / 6.0) + up * 1.0
+				_line(q, q + Vector2(-cf * 0.2, 4.4), _c("linen", col, mono) if i % 2 == 0 else _c("linen2", col, mono), 1.3)
+		elif balrog:
+			# a ragged loincloth of scorched hide, smouldering at the hem
+			var lc0 := hip - fwd * (2.6 + bw * 0.6) + up * 1.0
+			var lc1 := hip + fwd * (2.8 + bw * 0.6) + up * 1.0
+			var lch := _c("coat", col, mono)
+			_poly([lc0, lc1, lc1.lerp(lc0, 0.25) + Vector2(0.4, 4.4), lc1.lerp(lc0, 0.55) + Vector2(-cf * 0.2, 5.6), lc0 + Vector2(-0.6 - cf * 0.3, 4.2)], lch)
+			if not mono:
+				_line(lc1.lerp(lc0, 0.25) + Vector2(0.4, 4.2), lc1.lerp(lc0, 0.55) + Vector2(-cf * 0.2, 5.4), Color(1.0, 0.45, 0.1, col.a), 0.5)
 		elif lizard or kobold:
 			# just a small leather loincloth flap
 			_poly([hip - fwd * 2.4, hip + fwd * 2.6, hip + fwd * 1.8 - up * 4.6, hip - fwd * 0.8 - up * 4.8], _c("coat", col, mono))
@@ -1021,6 +1098,9 @@ func _figure(p: Dictionary, off: Vector2, fc: int, col: Color, mono: bool) -> vo
 			_line(fk, ff + Vector2(0, -1), _c("pants", col, mono), 2.4 + lw)
 		if gladiator:
 			_line(fk.lerp(ff, 0.15), ff + Vector2(0, -1.8), _c("helm", col, mono), 2.9)  # bronze greave
+		if hoplite:
+			_line(fk.lerp(ff, 0.12), ff + Vector2(0, -1.8), _c("plate", col, mono), 3.0)  # bronze greave
+			_circ(fk, 1.6, _c("plate", col, mono))
 		if armored:
 			_circ(fk, 1.8, _c("helm", col, mono))  # knee cop
 		if not pirate:
@@ -1308,6 +1388,122 @@ func _figure(p: Dictionary, off: Vector2, fc: int, col: Color, mono: bool) -> vo
 			draw_circle(_tp(sg), 2.2, Color(gw.r, gw.g, gw.b, 0.25 * col.a))
 			_line(sg + Vector2(0, -1.2), sg + Vector2(0, 1.2), gw, 0.5)
 			_line(sg + Vector2(-1.0, -0.4), sg + Vector2(1.0, -0.4), gw, 0.5)
+	if balrog:
+		# a charcoal hide split by cracks of glowing lava, a furnace heart, and
+		# great hunched shoulders
+		var bh := _c("tunic", col, mono)
+		_circ(sh + up * 0.4 - fwd * 0.2, 3.6 + bw * 0.4, bh)
+		if not mono:
+			var lv := _c("glow", col, mono)
+			var pulse := 0.75 + 0.25 * sin(t * 5.0)
+			var hrt := sh.lerp(hip, 0.38) + fwd * (0.8 + bw * 0.3)
+			draw_circle(_tp(hrt), 3.0, Color(lv.r, lv.g, lv.b, 0.22 * col.a * pulse))
+			_line(sh + fwd * (2.2 + bw * 0.8) - up * 0.6, hrt, lv, 0.6)
+			_line(hrt, hip + fwd * (1.6 + bw * 0.4) + up * 1.4, lv, 0.5)
+			_line(hrt, sh - fwd * (1.6 + bw * 0.6) - up * 1.2, lv, 0.5)
+			_line(sh.lerp(hip, 0.7) - fwd * (1.8 + bw * 0.4), sh.lerp(hip, 0.85) + fwd * 0.6, lv, 0.4)
+			_circ(hrt, 0.9, Color(1.0, 0.85, 0.4, col.a * pulse))
+	if centauress:
+		# a fitted leather bodice (scale for an amazon), a sash where the woman
+		# becomes horse; a bronze torque at the throat
+		var bd2 := _c("tunic", col, mono)
+		var bm2 := sh.lerp(hip, 0.12)
+		_poly([hip - fwd * (2.4 + bw * 0.5) + up * 0.6, hip + fwd * (2.6 + bw * 0.5) + up * 0.6, bm2 + fwd * (3.0 + bw * 0.8),
+			bm2 - fwd * (2.6 + bw * 0.7)], bd2)
+		if not mono:
+			if amazon:
+				for r3 in 3:
+					for c3 in 3:
+						var sq := hip.lerp(bm2, (r3 + 0.6) / 3.6) + fwd * (-1.6 + c3 * 1.7 + (r3 % 2) * 0.8)
+						draw_rect(Rect2(_tp(sq), Vector2(1, 1)), bd2.lightened(0.25))
+			else:
+				_line(bm2 + fwd * (0.4), hip + fwd * 0.6 + up * 1.0, bd2.darkened(0.3), 0.4)  # laced up the front
+		_line(sh + fwd * 1.6 + up * 0.6, sh - fwd * 1.4 + up * 0.6, _c("gold", col, mono), 0.7)
+		_line(hip - fwd * (3.0 + bw * 0.6) + up * 0.4, hip + fwd * (3.0 + bw * 0.6) + up * 0.4, _c("band", col, mono), 2.0)
+		if amazon:
+			# a quiver of javelins strapped to the horse's flank
+			var qv := hip - fwd * 9.0 + Vector2(0, 5.0)
+			for k in 3:
+				_line(qv + Vector2(k * 0.9, 0), qv + Vector2(-3.6 + k * 1.2, -8.0 - k * 0.6), _c("grip", col, mono), 0.6)
+				_poly([qv + Vector2(-3.6 + k * 1.2, -8.0 - k * 0.6) + Vector2(-0.6, 0.6), qv + Vector2(-3.6 + k * 1.2, -8.0 - k * 0.6) + Vector2(0.6, 0.6),
+					qv + Vector2(-4.0 + k * 1.2, -9.8 - k * 0.6)], _c("blade", col, mono))
+			_poly([qv + Vector2(-1.4, -3.2), qv + Vector2(1.8, -2.6), qv + Vector2(2.4, 2.6), qv + Vector2(-0.6, 2.4)], _c("belt", col, mono))
+	elif centaur:
+		# bare chest with a hint of muscle, a hide baldric across it, and a
+		# band of shaggy hide where the man becomes horse
+		if not mono:
+			var sk2 := _c("skin", col, mono).darkened(0.18)
+			_line(sh + fwd * (0.4 + bw * 0.2) - up * 1.6, sh + fwd * (2.4 + bw * 0.7) - up * 2.0, sk2, 0.4)
+			_line(sh.lerp(hip, 0.55) + fwd * (0.6 + bw * 0.2), sh.lerp(hip, 0.75) + fwd * (0.7 + bw * 0.2), sk2, 0.4)
+		_line(sh + fwd * (2.4 + bw * 0.8) + up * 0.4, hip - fwd * (2.6 + bw * 0.6) + up * 1.6, _c("belt", col, mono), 1.0)
+		_circ(sh.lerp(hip, 0.5) + fwd * 0.1, 0.6, _c("gold", col, mono))
+		_line(hip - fwd * (3.2 + bw * 0.6) + up * 0.4, hip + fwd * (3.2 + bw * 0.6) + up * 0.4, _c("mane", col, mono), 2.4)
+	if executioner:
+		# a bare, heavy chest; a thick leather strap across it and a long
+		# leather apron hanging from the belt, dark with old stains
+		if not mono:
+			var sk3 := _c("skin", col, mono).darkened(0.2)
+			_line(sh + fwd * (0.2 + bw * 0.2) - up * 1.8, sh + fwd * (2.6 + bw * 0.8) - up * 2.2, sk3, 0.5)
+			_line(sh.lerp(hip, 0.6) + fwd * (0.4 + bw * 0.3), sh.lerp(hip, 0.6) + fwd * (2.2 + bw * 0.6), sk3, 0.4)
+		_line(sh - fwd * (2.4 + bw * 0.6) + up * 0.2, hip + fwd * (2.6 + bw * 0.6) + up * 1.6, _c("belt", col, mono), 1.2)
+		var ap := _c("coat", col, mono)
+		_poly([hip - fwd * (1.4 + bw * 0.3) + up * 1.2, hip + fwd * (3.2 + bw * 0.6) + up * 1.2, hip + fwd * (3.8 + bw * 0.6) + Vector2(0, 8.6),
+			hip + fwd * (0.0) + Vector2(-cf * 0.2, 8.8)], ap)
+		if not mono:
+			_circ(hip + fwd * 2.2 + Vector2(0, 5.4), 0.9, ap.darkened(0.25))
+			_circ(hip + fwd * 1.2 + Vector2(0, 7.4), 0.6, ap.darkened(0.25))
+		_circ(hip + fwd * 1.0 + up * 1.0, 0.8, _c("gold", col, mono))  # iron buckle
+	if slinger:
+		# an open sheepskin vest over the tunic, a pouch of sling stones at the hip
+		var fl2 := _c("fleece", col, mono)
+		_poly([sh - fwd * (3.0 + bw), sh - fwd * 0.2, hip - fwd * 0.6 + up * 1.6, hip - fwd * (2.8 + bw * 0.6) + up * 1.0], fl2)
+		_poly([sh + fwd * (3.0 + bw), sh + fwd * 1.4, hip + fwd * 1.2 + up * 1.6, hip + fwd * (2.8 + bw * 0.6) + up * 1.0], fl2)
+		if not mono:
+			for k in 4:
+				_circ((sh - fwd * 1.8).lerp(hip - fwd * 1.8 + up * 1.6, k / 3.0), 0.6, fl2.darkened(0.12))
+		var pu := hip + fwd * 2.6 + Vector2(0, 1.6)
+		_circ(pu, 1.7, _c("belt", col, mono))
+		_line(pu + Vector2(-1.2, -1.4), pu + Vector2(1.2, -1.4), _c("grip", col, mono), 0.6)
+	if hoplite:
+		# a bronze muscle cuirass: pectorals and a ridged belly worked into the
+		# metal, a shoulder flap, and the red cloak pinned at the shoulder
+		var hpl := _c("plate", col, mono)
+		_poly([hip - fwd * (2.7 + bw * 0.6) + up * 0.8, hip + fwd * (2.9 + bw * 0.6) + up * 0.8, sh + fwd * (3.1 + bw) - up * 0.2,
+			sh - fwd * (2.9 + bw) - up * 0.2], hpl)
+		if not mono:
+			var hd3 := hpl.darkened(0.3)
+			var pc := sh.lerp(hip, 0.32)
+			_line(pc - fwd * (0.4), pc + fwd * (2.4 + bw * 0.7) + up * 0.6, hd3, 0.5)
+			_line(pc - fwd * (0.4), pc - fwd * (2.2 + bw * 0.6) + up * 0.6, hd3, 0.5)
+			for i in 2:
+				var aq := sh.lerp(hip, 0.58 + i * 0.18) + fwd * (0.6 + bw * 0.2)
+				_line(aq - fwd * 1.0, aq + fwd * 1.4, hd3, 0.4)
+			_line(sh - fwd * 0.6 - up * 0.6, sh.lerp(hip, 0.75) - fwd * 0.2, hpl.lightened(0.35), 0.5)
+		_line(hip - fwd * (2.9 + bw * 0.6) + up * 1.0, hip + fwd * (3.0 + bw * 0.6) + up * 1.0, hpl.darkened(0.2) if not mono else hpl, 1.0)
+		_circ(sh - fwd * 1.8 + up * 0.4, 0.8, _c("gold", col, mono))
+	if hussar:
+		# a steel breastplate with brass rivets over the crimson zupan, and a
+		# leopard skin slung over the far shoulder, its spots and a paw hanging
+		var hb := _c("plate", col, mono)
+		_poly([hip.lerp(sh, 0.25) - fwd * (2.4 + bw * 0.6), hip.lerp(sh, 0.25) + fwd * (2.8 + bw * 0.6), sh + fwd * (3.0 + bw) - up * 0.4,
+			sh - fwd * (2.6 + bw) - up * 0.4], hb)
+		if not mono:
+			_line(sh + fwd * 0.6 - up * 0.8, hip.lerp(sh, 0.3) + fwd * 1.0, hb.lightened(0.35), 0.5)
+			for i in 3:
+				draw_rect(Rect2(_tp(sh.lerp(hip, 0.15 + i * 0.22) + fwd * (2.4 + bw * 0.6)), Vector2(1, 1)), _c("gold", col, mono))
+		var lp := _c("pelt", col, mono)
+		var lsw := sin(t * 3.0) * 0.4 - cf * 0.15
+		var p0 := sh - fwd * (3.2 + bw) + up * 0.8
+		var p1 := sh + fwd * (0.8 + bw * 0.3) + up * 0.8
+		var p2 := hip - fwd * (1.4 + bw * 0.4) + Vector2(lsw, 0.4)
+		var p3 := hip - fwd * (4.6 + bw * 0.6) + Vector2(lsw * 1.4, 1.0)
+		_poly_safe([p0, p1, p2, p3], lp)
+		_line(p3, p3 + Vector2(-0.6 + lsw, 2.6), lp, 1.1)
+		if not mono:
+			var spc := _c("spot", col, mono)
+			for q in [[0.2, 0.3], [0.5, 0.2], [0.35, 0.6], [0.7, 0.55], [0.15, 0.8]]:
+				var sq := p0.lerp(p1, q[0]).lerp(p3.lerp(p2, q[0]), q[1])
+				_circ(sq, 0.5, spc)
 	if deathknight:
 		# black plate: a breastplate with a bone skull boss, a fauld of lames;
 		# dark smoke curling off the armour
@@ -1785,6 +1981,27 @@ func _figure(p: Dictionary, off: Vector2, fc: int, col: Color, mono: bool) -> vo
 		_circ(gc, 4.0, _c("shield", col, mono))
 		_circ(gc, 1.6, _c("gold", col, mono))
 		_circ(gc + Vector2(-0.4, -0.4), 0.6, _c("blade_hi", col, mono))
+	if centauress and weapon_type == "sword":
+		# a small steel buckler with a raised boss, punched out at the foe
+		var bk3 := back_hand + fwd * 0.6
+		_circ(bk3, 3.4, _c("rim", col, mono))
+		_circ(bk3, 2.7, _c("shield", col, mono))
+		_circ(bk3, 1.1, _c("rim", col, mono))
+		if not mono:
+			_circ(bk3 + Vector2(-0.4, -0.4), 0.5, _c("blade_hi", col, mono))
+			_line(bk3 + Vector2(-2.0, -1.4), bk3 + Vector2(-0.8, -2.4), Color(1, 1, 1, 0.4 * col.a), 0.5)
+	if hoplite:
+		# the aspis: a great dished shield faced in bronze, a thick rim, and a
+		# painted device; it covers the hoplite from chin to knee
+		var ac := back_hand + fwd * 0.4
+		_circ(ac, 6.4, _c("rim", col, mono))
+		_circ(ac, 5.5, _c("shield", col, mono))
+		var dv := _c("device", col, mono)
+		var u2 := Vector2(0, -1)
+		_line(ac + u2 * 3.2, ac - u2 * 2.6 - Vector2(2.2, 0), dv, 1.2)
+		_line(ac + u2 * 3.2, ac - u2 * 2.6 + Vector2(2.2, 0), dv, 1.2)
+		if not mono:
+			_line(ac + Vector2(-3.8, -3.0), ac + Vector2(-1.4, -4.8), Color(1, 1, 1, 0.45 * col.a), 0.6)
 	if valkyrie:
 		# a breastplate over the tunic, gold-rimmed
 		var bp := hip.lerp(sh, 0.4)
@@ -1948,6 +2165,118 @@ func _figure(p: Dictionary, off: Vector2, fc: int, col: Color, mono: bool) -> vo
 			_circ(head + Vector2(2.8, -2.6), 0.5, Color(0.2, 0.75, 0.4, col.a))
 			draw_rect(Rect2(_tp(head + Vector2(1.6, -0.6)), Vector2(1, 1)), Color(0.95, 0.8, 0.2, col.a))
 			draw_rect(Rect2(_tp(head + Vector2(2.0, 1.8)), Vector2(1, 1)), Color(0.55, 0.15, 0.2, col.a))
+	elif balrog:
+		# a mane of fire streaming back off the skull, two great horns sweeping
+		# out and forward, a heavy brow over burning eyes, a furnace for a mouth
+		for k in 5:
+			var mb := head + Vector2(-0.6 - k * 0.9, -3.0 + k * 1.3)
+			var mt := mb + Vector2(-2.4 - k * 0.5 - hf * 0.4 + sin(t * 9.0 + k * 1.3) * 0.8, -4.6 + k * 0.4 + cos(t * 11.0 + k) * 0.9)
+			_poly([mb + Vector2(0.9, 0.5), mb + Vector2(-0.4, -1.0), mt], col if mono else Color(0.95, 0.3, 0.05, col.a))
+			if not mono:
+				_poly([mb + Vector2(0.4, 0.2), mb + Vector2(-0.2, -0.5), mb.lerp(mt, 0.6)], Color(1.0, 0.8, 0.3, col.a))
+		var bhn := _c("horn", col, mono)
+		for k in 2:
+			var ho := Vector2(-1.2, 0.3) if k == 0 else Vector2.ZERO
+			var hcn := bhn.darkened(0.3) if (k == 0 and not mono) else bhn
+			_poly([head + ho + Vector2(-1.4, -2.6), head + ho + Vector2(0.8, -3.2), head + ho + Vector2(1.2, -5.6), head + ho + Vector2(3.4, -8.2),
+				head + ho + Vector2(6.0, -9.0), head + ho + Vector2(3.6, -6.4), head + ho + Vector2(2.6, -4.0), head + ho + Vector2(1.6, -2.0)], hcn)
+		_line(head + Vector2(0.6, -1.8), head + Vector2(3.8, -1.2), _c("skin", col, mono).lightened(0.12) if not mono else col, 1.0)
+		if not mono:
+			var bgl := _c("glow", col, mono)
+			draw_circle(_tp(head + Vector2(2.6, -0.8)), 1.3, Color(bgl.r, bgl.g, bgl.b, 0.35 * col.a))
+			draw_rect(Rect2(_tp(head + Vector2(2.0, -1.0)), Vector2(2, 1)), Color(1.0, 0.9, 0.5, col.a))
+			_line(head + Vector2(1.4, 2.0), head + Vector2(3.8, 1.6), bgl, 0.8)
+			draw_rect(Rect2(_tp(head + Vector2(2.0, 1.2)), Vector2(1, 1)), Color(0.95, 0.9, 0.8, col.a))
+			draw_rect(Rect2(_tp(head + Vector2(3.2, 1.0)), Vector2(1, 1)), Color(0.95, 0.9, 0.8, col.a))
+	elif hoplite:
+		# a Corinthian helm: a bronze bowl closing over the face, almond eye
+		# holes, a nasal, cheek pieces with a slit between, a flared neck guard;
+		# a tall horsehair crest on a stilt sweeping back over it
+		var cr := _c("crest", col, mono)
+		_line(head + Vector2(-0.6, -3.8), head + Vector2(-0.8, -5.2), _c("plate", col, mono), 0.8)
+		_poly([head + Vector2(2.8, -4.4), head + Vector2(1.6, -7.6), head + Vector2(-1.6, -8.8), head + Vector2(-5.0, -7.8),
+			head + Vector2(-7.6 - hf * 0.6, -4.4), head + Vector2(-6.8 - hf * 0.5, -2.6), head + Vector2(-4.0, -5.0), head + Vector2(-1.2, -5.8),
+			head + Vector2(1.4, -4.6)], cr)
+		if not mono:
+			for i in 3:
+				_line(head + Vector2(1.6 - i * 2.4, -7.2 - (1 - absf(i - 1.0)) * 0.8), head + Vector2(-1.0 - i * 2.6 - hf * 0.2, -6.0 + i * 0.4), cr.darkened(0.25), 0.4)
+		var hm2 := _c("plate", col, mono)
+		_poly([head + Vector2(-3.6, -0.4), head + Vector2(-5.0 - hf * 0.1, 3.4), head + Vector2(-2.2, 3.4)], hm2)
+		_circ(head + Vector2(-0.3, -0.7), 3.8, hm2)
+		_poly([head + Vector2(0.2, -1.8), head + Vector2(4.2, -1.6), head + Vector2(4.3, 2.4), head + Vector2(3.4, 4.4), head + Vector2(0.6, 3.8)], hm2)
+		if not mono:
+			var hol := Color(0.06, 0.04, 0.04, col.a)
+			_line(head + Vector2(1.4, -0.7), head + Vector2(3.5, -0.9), hol, 1.0)
+			_line(head + Vector2(3.6, 1.2), head + Vector2(3.8, 4.0), hol, 0.6)
+			draw_rect(Rect2(_tp(head + Vector2(2.2, -1.0)), Vector2(1, 1)), Color(0.9, 0.9, 0.85, col.a))
+			_line(head + Vector2(-3.0, -2.4), head + Vector2(1.6, -3.8), hm2.lightened(0.35), 0.6)
+		_line(head + Vector2(3.9, -1.6), head + Vector2(4.1, 0.8), hm2, 0.9)
+	elif hussar:
+		# a szyszak: a steel pot with a little spike and a feather, a nasal bar,
+		# and a lobster-tail of lames over the neck; a long drooping moustache
+		var hs := _c("helm", col, mono)
+		for i in 3:
+			_line(head + Vector2(-2.6, 0.2 + i * 1.3), head + Vector2(-5.0 - i * 0.5 - hf * 0.15, 1.4 + i * 1.5), hs if (i % 2 == 0 or mono) else hs.darkened(0.2), 1.5)
+		_poly([head + Vector2(-0.8, -5.0), head + Vector2(-5.4 - hf, -6.6), head + Vector2(-4.6 - hf, -5.2), head + Vector2(-1.4, -4.0)], _c("plume", col, mono))
+		_circ(head + Vector2(-0.4, -1.0), 3.5, hs)
+		_line(head + Vector2(-3.8, -0.6), head + Vector2(3.6, -1.3), hs, 1.2)
+		_line(head + Vector2(-0.6, -4.2), head + Vector2(-0.8, -6.2), _c("gold", col, mono), 0.8)
+		_line(head + Vector2(-3.4, -1.2), head + Vector2(3.0, -1.8), _c("gold", col, mono), 0.5)
+		_line(head + Vector2(2.8, -1.4), head + Vector2(3.1, 1.6), hs, 0.8)
+		var ms := _c("hair", col, mono)
+		_line(head + Vector2(2.0, 1.6), head + Vector2(4.0, 1.4), ms, 0.8)
+		_line(head + Vector2(4.0, 1.4), head + Vector2(4.6, 3.0), ms, 0.6)
+	elif centauress:
+		# long hair (an amazon's in one heavy braid, under a feathered band
+		# with a stripe of war paint); a sword-maiden's loose, with a circlet
+		var cw := _c("hair", col, mono)
+		_circ(head + Vector2(-1.3, -1.5), 3.0, cw)
+		_poly([head + Vector2(-0.4, -3.5), head + Vector2(3.0, -2.8), head + Vector2(2.2, -1.8), head + Vector2(0.0, -2.0)], cw)
+		if amazon:
+			for k in 6:
+				_circ(head + Vector2(-3.0 - k * (0.5 + hf * 0.12), 0.6 + k * 1.6), 1.15 - k * 0.08, cw if k % 2 == 0 or mono else cw.lightened(0.12))
+			_line(head + Vector2(-3.3, -2.0), head + Vector2(3.2, -2.5), _c("band", col, mono), 0.9)
+			_poly([head + Vector2(-2.6, -2.4), head + Vector2(-3.4 - hf * 0.3, -7.6), head + Vector2(-1.8, -2.6)], _c("feather", col, mono))
+			if not mono:
+				_line(head + Vector2(-3.0 - hf * 0.3, -6.6), head + Vector2(-2.4, -3.0), _c("feather", col, mono).darkened(0.35), 0.4)
+				_line(head + Vector2(1.2, 0.2), head + Vector2(3.4, 0.0), _c("paint", col, mono), 0.6)
+		else:
+			_poly([head + Vector2(-3.0, -2.6), head + Vector2(-0.6, -0.4), head + Vector2(-2.6, 7.0), head + Vector2(-6.4 - hf, 6.0 + sin(t * 4.0) * 0.5),
+				head + Vector2(-5.4, -0.6)], cw)
+			_line(head + Vector2(-3.3, -2.0), head + Vector2(3.3, -2.6), _c("gold", col, mono), 0.6)
+			if not mono:
+				_circ(head + Vector2(3.0, -2.6), 0.5, _c("gem", col, mono))
+	elif executioner:
+		# a black hood pulled down over the whole head, pointed at the crown,
+		# its hem falling on the shoulders; two eye holes and the eyes in them
+		var eh := _c("hood", col, mono)
+		_poly([head + Vector2(-3.6, 3.6), head + Vector2(-3.8, -1.0), head + Vector2(-2.6, -3.6), head + Vector2(-1.4 - hf * 0.2, -6.4),
+			head + Vector2(1.6, -3.8), head + Vector2(3.6, -1.6), head + Vector2(3.9, 1.2), head + Vector2(3.2, 3.8)], eh)
+		_poly([head + Vector2(-4.6, 3.2), head + Vector2(4.0, 3.0), head + Vector2(4.6, 5.0), head + Vector2(-5.0 - hf * 0.2, 5.4)], eh)
+		if not mono:
+			draw_rect(Rect2(_tp(head + Vector2(1.0, -0.9)), Vector2(2, 1)), _c("skin", col, mono))
+			draw_rect(Rect2(_tp(head + Vector2(1.6, -0.6)), Vector2(1, 1)), _c("eye", col, mono))
+			_line(head + Vector2(-2.6, -3.2), head + Vector2(-1.6, -5.4), eh.lightened(0.15), 0.4)
+	elif slinger:
+		# a mop of dark curls, a spare sling wound round the brow as a band,
+		# its tails hanging behind
+		var sc2 := _c("hair", col, mono)
+		_circ(head + Vector2(-1.2, -1.6), 3.0, sc2)
+		for k in 5:
+			_circ(head + Vector2(-3.0 + k * 1.4, -3.4 + absf(k - 2.0) * 0.4), 1.1, sc2)
+		_circ(head + Vector2(-3.4, 0.0), 1.2, sc2)
+		var sb2 := _c("cord", col, mono)
+		_line(head + Vector2(-3.4, -2.0), head + Vector2(3.2, -2.6), sb2, 0.7)
+		_line(head + Vector2(-3.2, -1.8), head + Vector2(-5.6 - hf, 1.6 + sin(t * 5.0) * 0.6), sb2, 0.5)
+		_line(head + Vector2(-3.2, -1.6), head + Vector2(-5.0 - hf, 3.0 + sin(t * 5.0 + 1.0) * 0.6), sb2, 0.5)
+	elif centaur:
+		# wild hair streaming back, a full beard, a braided leather headband
+		var ch := _c("hair", col, mono)
+		_circ(head + Vector2(-1.0, -1.2), 3.0, ch)
+		_poly([head + Vector2(-0.8, -3.6), head + Vector2(2.6, -2.8), head + Vector2(1.4, -1.6)], ch)
+		_poly([head + Vector2(-0.4, 0.6), head + Vector2(3.8, 0.8), head + Vector2(3.2, 4.0), head + Vector2(1.0, 5.4), head + Vector2(-0.6, 3.4)], ch)
+		_line(head + Vector2(-3.2, -1.8), head + Vector2(3.0, -2.2), _c("band", col, mono), 0.9)
+		_line(head + Vector2(-3.0, -1.6), head + Vector2(-6.0 - hf, -0.4 + sin(t * 5.0) * 0.6), _c("band", col, mono), 0.6)
 	elif angel:
 		# golden hair to the shoulders, and a halo of light above
 		var anh := _c("hair", col, mono)
@@ -2930,7 +3259,7 @@ func _figure(p: Dictionary, off: Vector2, fc: int, col: Color, mono: bool) -> vo
 		_poly([head + Vector2(-2.6, 0.4), head + Vector2(3.6, 0.2), head + Vector2(3.2, 3.2), head + Vector2(-2.2, 3.4)], mc)
 		_line(head + Vector2(-2.8, 1.2), head + Vector2(-8.0 - hf, 2.5 + sin(t * 6.0)), mc, 1.2)
 		_line(head + Vector2(-2.8, 1.8), head + Vector2(-7.0 - hf, 4.5 + sin(t * 6.0 + 1.0)), mc, 1.0)
-	if not mono and not armored and not pirate and not dragoon and not lizard and not kobold and not deathknight and not demon and not banshee and not slimegirl and not fury and not necromancer and not lamia and not goblin and not deepcaller and not plaguedoc and not yeti:
+	if not mono and not armored and not pirate and not dragoon and not lizard and not kobold and not deathknight and not demon and not banshee and not slimegirl and not fury and not necromancer and not lamia and not goblin and not deepcaller and not plaguedoc and not yeti and not balrog and not hoplite and not executioner:
 		draw_rect(Rect2(_tp(head + Vector2(1.6, -0.4)), Vector2(1, 1)), _c("eye", col, mono))
 	if (janissary or musketeer or bayonet) and p.get("musket", false):
 		_musket(hand, sw_d, perp, col, mono, bool(p.get("butt", false)), bool(p.get("match", false)))
@@ -3001,6 +3330,8 @@ func _figure(p: Dictionary, off: Vector2, fc: int, col: Color, mono: bool) -> vo
 			_tip = _tp(hand)
 		else:
 			_revolver(hand, sw_d, perp, col, mono, false)
+	elif weapon_type == "bow" and slinger:
+		_sling(hand, p, col, mono)
 	elif weapon_type == "bow" and crossbow:
 		_crossbow(hand, sw_d, perp, p, col, mono)
 	elif weapon_type == "bow":
@@ -3024,6 +3355,10 @@ func _figure(p: Dictionary, off: Vector2, fc: int, col: Color, mono: bool) -> vo
 		_gavel(hand, sw_d, perp, col, mono, int(p.get("echo", 0)))
 	elif weapon_type == "axe" and blacksmith:
 		_hammer(hand, sw_d, perp, col, mono, int(p.get("echo", 0)), bool(p.get("hot", false)))
+	elif weapon_type == "axe" and executioner:
+		_headsman_axe(hand, sw_d, perp, col, mono, int(p.get("echo", 0)))
+	elif weapon_type == "axe" and centaur:
+		_labrys(hand, sw_d, perp, col, mono, int(p.get("echo", 0)))
 	elif weapon_type == "axe":
 		_axe(hand, sw_d, perp, col, mono, int(p.get("echo", 0)))
 	elif weapon_type == "dagger":
@@ -3104,6 +3439,131 @@ func _figure(p: Dictionary, off: Vector2, fc: int, col: Color, mono: bool) -> vo
 			_line(so - sx2 + sd2 * (1.0 + i * 1.2), so + sx2 + sd2 * (1.0 + i * 1.2), _c("lace", col, mono), 0.5)
 	if immortal:
 		_line(sh.lerp(hand, 0.85), sh.lerp(hand, 0.95), _c("gold", col, mono), 2.4)
+	if centaur:
+		_line(sh.lerp(hand, 0.3), sh.lerp(hand, 0.4), _c("gold", col, mono), 2.6 if not centauress else 2.2)  # a bronze armband
+	if executioner:
+		_line(sh.lerp(hand, 0.6), sh.lerp(hand, 0.92), _c("belt", col, mono), 2.8)  # a studded leather bracer
+		if not mono:
+			_circ(sh.lerp(hand, 0.76), 0.5, _c("gold", col, mono))
+	if hussar:
+		_line(sh.lerp(hand, 0.55), sh.lerp(hand, 0.9), _c("plate", col, mono), 2.6)  # a steel vambrace
+	if hoplite:
+		_circ(sh + fwd * 0.4 + up * 0.2, 2.0, _c("plate", col, mono))  # the cuirass's shoulder flap
+	if balrog:
+		# the claws, and the forearm cracked with fire
+		var cd := (hand - sh).normalized() if hand.distance_to(sh) > 0.1 else fwd
+		for k in [-0.5, 0.0, 0.5]:
+			_line(hand, hand + cd.rotated(k) * 2.4, _c("horn", col, mono), 0.6)
+		if not mono:
+			_line(sh.lerp(hand, 0.35), sh.lerp(hand, 0.7), _c("glow", col, mono), 0.4)
+
+
+## The slinger's sling: two cords from the hand to a leather pouch, a stone in
+## it when "loaded". "whirl" spins the pouch round the hand (the higher, the
+## faster, with a blur of its path); "sling" fixes the pouch's angle in degrees
+## (facing-relative); otherwise it hangs and sways.
+func _sling(hand: Vector2, p: Dictionary, col: Color, mono: bool) -> void:
+	var cord := _c("cord", col, mono)
+	var wl := float(p.get("whirl", 0.0))
+	var pouch: Vector2
+	if wl > 0.0:
+		# a flat ring spun over the head, the cords sweeping round from the fist
+		var ang := t * (14.0 + wl * 16.0)
+		var oc := hand + Vector2(-1.0, -3.4)
+		pouch = oc + Vector2(cos(ang) * 7.4, sin(ang) * 2.2)
+		if not mono:
+			var prv := oc + Vector2(7.4, 0)
+			for i in range(1, 17):
+				var a2 := TAU * i / 16.0
+				var nx := oc + Vector2(cos(a2) * 7.4, sin(a2) * 2.2)
+				_line(prv, nx, Color(cord.r, cord.g, cord.b, minf(0.6, 0.35 * wl) * col.a), 0.5)
+				prv = nx
+	elif p.has("sling"):
+		pouch = hand + Vector2.from_angle(deg_to_rad(float(p["sling"]))) * 6.6
+	else:
+		pouch = hand + Vector2(sin(t * 2.2) * 0.8, 6.0)
+	var side := (pouch - hand).orthogonal().normalized() * 0.7
+	_line(hand, pouch + side, cord, 0.5)
+	_line(hand, pouch - side, cord, 0.5)
+	_circ(pouch, 1.1, _c("belt", col, mono))
+	if bool(p.get("loaded", false)):
+		_circ(pouch + Vector2(0, -0.3), 0.8, _c("stone", col, mono))
+	_circ(hand, 1.1, _c("skin", col, mono))
+	_tip = _tp(pouch)
+
+
+## The executioner's axe: a long, plain haft and a great broad blade, a
+## straight-edged crescent far wider than any war axe, with a heavy back.
+func _headsman_axe(hand: Vector2, sw_d: Vector2, perp: Vector2, col: Color, mono: bool, echo: int) -> void:
+	var top := hand + sw_d * 13.0
+	if echo > 0 and not mono:
+		for e in echo:
+			var ed := sw_d.rotated(-(e + 1) * 0.35)
+			var ep := Vector2(-ed.y, ed.x)
+			var et := hand + ed * 13.0
+			var ec := Color(1, 1, 1, 0.22 / (e + 1) * col.a)
+			_poly([et - ed * 1.0, et + ep * 7.4 - ed * 3.0, et + ep * 7.8 + ed * 2.8, et + ed * 1.4], ec)
+	_line(hand - sw_d * 4.0, top + sw_d * 1.2, _c("grip", col, mono), 1.5)
+	var bl := _c("blade", col, mono)
+	_poly([top - sw_d * 1.6, top + perp * 3.2 - sw_d * 2.2, top + perp * 7.4 - sw_d * 3.4, top + perp * 7.8 + sw_d * 2.8,
+		top + perp * 3.4 + sw_d * 2.2, top + sw_d * 1.6], bl)
+	_poly([top - sw_d * 1.4, top + sw_d * 1.4, top - perp * 1.6 + sw_d * 0.8, top - perp * 1.6 - sw_d * 0.8], bl.darkened(0.25) if not mono else bl)
+	if not mono:
+		_line(top + perp * 7.2 - sw_d * 3.0, top + perp * 7.6 + sw_d * 2.4, _c("blade_hi", col, mono), 0.6)
+		_line(top + perp * 1.0 - sw_d * 1.4, top + perp * 1.0 + sw_d * 1.4, bl.darkened(0.35), 0.5)
+	_tip = _tp(top + perp * 7.6)
+
+
+## The centaur's labrys: a long ash haft and a great double-bitted head, a
+## crescent blade on each side, bound to the haft with bronze.
+func _labrys(hand: Vector2, sw_d: Vector2, perp: Vector2, col: Color, mono: bool, echo: int) -> void:
+	if echo > 0 and not mono:
+		for i in range(1, echo + 1):
+			for s in [-1, 1]:
+				var ed := sw_d.rotated(deg_to_rad(s * i * 22.0))
+				var ec: Color = pal["blade"]
+				ec.a = col.a * 0.4 / i
+				_line(hand, hand + ed * 14.0, ec, 2.4)
+	_line(hand - sw_d * 5.0, hand + sw_d * 15.0, _c("grip", col, mono), 1.8)
+	var H := hand + sw_d * 12.5
+	var bc := _c("blade", col, mono)
+	for s in [-1.0, 1.0]:
+		var pp: Vector2 = perp * s
+		_poly([H - sw_d * 1.4 + pp * 0.8, H - sw_d * 3.6 + pp * 4.6, H - sw_d * 1.2 + pp * 6.0, H + sw_d * 1.2 + pp * 6.0,
+			H + sw_d * 3.6 + pp * 4.6, H + sw_d * 1.4 + pp * 0.8], bc)
+		if not mono:
+			_line(H - sw_d * 2.6 + pp * 5.2, H + sw_d * 2.6 + pp * 5.2, _c("blade_hi", col, mono), 0.6)
+	_line(H - sw_d * 1.8, H + sw_d * 1.8, _c("gold", col, mono), 2.2)
+	_tip = _tp(H + perp * 6.0)
+
+
+## One wing of a winged hussar, rooted at root on the back: a wooden rail
+## curving up behind and over the head, a fringe of eagle feathers along it
+## streaming back, fluttering harder at the gallop.
+func _hussar_wing(root: Vector2, up: Vector2, fwd: Vector2, hf: float, gallop: bool, col: Color, mono: bool, far: bool) -> void:
+	var b := root - up * 1.6
+	var c := root - fwd * 7.5 + up * 9.0
+	var e := root - fwd * 0.6 + up * 16.5
+	var rail := _c("wood", col, mono)
+	var fc1 := _c("feather", col, mono)
+	var fc2 := _c("feather2", col, mono)
+	if far and not mono:
+		rail = rail.darkened(0.3)
+		fc1 = fc1.darkened(0.25)
+		fc2 = fc2.darkened(0.25)
+	var prev := b
+	for i in range(1, 15):
+		var u := i / 14.0
+		var q := b.lerp(c, u).lerp(c.lerp(e, u), u)
+		var tg := (q - prev).normalized()
+		if i >= 3:
+			var flut := sin(t * (22.0 if gallop else 4.0) + i * 0.9) * (0.35 if gallop else 0.12)
+			var fd := (Vector2(-tg.y, tg.x) * -1.0).rotated(flut + 0.25)  # off the back of the rail
+			var fl := 4.2 + sin(u * PI) * 1.4 + hf * 0.2
+			_poly([q - tg * 0.6, q + fd * fl - tg * 0.2, q + fd * (fl + 0.8) + tg * 0.5, q + tg * 0.7], fc1 if i % 2 == 0 else fc2)
+		_line(prev, q, rail, 1.1)
+		prev = q
+	_circ(e, 0.7, _c("gold", col, mono))
 
 
 func _axe(hand: Vector2, sw_d: Vector2, perp: Vector2, col: Color, mono: bool, echo: int) -> void:
@@ -3448,6 +3908,43 @@ func _spear(hand: Vector2, sw_d: Vector2, perp: Vector2, col: Color, mono: bool,
 			draw_rect(Rect2(_tp(B + perp * 0.6 + sw_d * 0.4), Vector2(1, 1)), Color(1, 1, 1, col.a))
 		_tip = _tp(I + sw_d * 7.0)
 		return
+	if hussar:
+		# the kopia: a very long, light lance with a ball grip and painted bands,
+		# a small steel head and a long two-tailed pennant; or, once it has
+		# shattered on a charge, only a splintered stump
+		var kg := _c("grip", col, mono)
+		if lance_broken:
+			_line(hand - sw_d * 8.0, hand + sw_d * 7.0, kg, 1.4)
+			var S := hand + sw_d * 7.0
+			_poly([S - perp * 0.8, S + sw_d * 2.4 + perp * 0.3, S + sw_d * 1.0, S + sw_d * 2.0 - perp * 0.6, S + perp * 0.8], kg)
+			_circ(hand + sw_d * 1.6, 1.3, _c("gold", col, mono))
+			_tip = _tp(S + sw_d * 2.0)
+			return
+		_line(hand - sw_d * 8.0, hand + sw_d * 25.0, kg, 1.4)
+		_circ(hand + sw_d * 1.6, 1.3, _c("gold", col, mono))
+		for k in [7.0, 13.0, 19.0]:
+			_line(hand + sw_d * k, hand + sw_d * (k + 1.6), _c("band2", col, mono), 1.6)
+		var K := hand + sw_d * 25.0
+		_poly([K - perp * 1.0, K + sw_d * 4.0, K + perp * 1.0, K - sw_d * 0.6], _c("blade", col, mono))
+		var pw3 := sin(t * 9.0) * 0.8
+		var k0 := K - sw_d * 1.4
+		_poly_safe([k0 + perp * 0.4, k0 + perp * 2.2, k0 - sw_d * (9.0 + pw3) + perp * (2.8 + pw3 * 0.5), k0 - sw_d * 6.0 + perp * 1.6], _c("band", col, mono))
+		_poly_safe([k0 + perp * 2.2, k0 + perp * 4.0, k0 - sw_d * (10.5 - pw3) + perp * (5.2 - pw3 * 0.4), k0 - sw_d * 6.4 + perp * 3.0], _c("band2", col, mono))
+		_tip = _tp(K + sw_d * 4.0)
+		return
+	if hoplite:
+		# the dory: an ash shaft, a leaf blade, and a bronze sauroter spike on
+		# the butt (a hoplite whose head breaks off fights on with that end)
+		_line(hand - sw_d * 11.0, hand + sw_d * 16.0, _c("grip", col, mono), 1.5)
+		_line(hand - sw_d * 1.2, hand + sw_d * 1.2, _c("belt", col, mono), 1.9)
+		var D := hand + sw_d * 16.0
+		_poly([D - perp * 0.6, D + sw_d * 2.0 - perp * 1.6, D + sw_d * 7.0, D + sw_d * 2.0 + perp * 1.6, D + perp * 0.6], _c("blade", col, mono))
+		if not mono:
+			_line(D + sw_d * 0.6, D + sw_d * 6.0, _c("blade_hi", col, mono), 0.5)
+		var B2 := hand - sw_d * 11.0
+		_poly([B2 + perp * 0.8, B2 - perp * 0.8, B2 - sw_d * 3.4], _c("plate", col, mono))
+		_tip = _tp(D + sw_d * 7.0)
+		return
 	if zulu:
 		# the iklwa: a short stout haft and a long, broad leaf blade
 		_line(hand - sw_d * 5.0, hand + sw_d * 9.0, _c("grip", col, mono), 1.6)
@@ -3528,6 +4025,8 @@ func _whip(hand: Vector2, sw_d: Vector2, p: Dictionary, col: Color, mono: bool, 
 		_line(cc + Vector2(0.2, 3.2), cc + Vector2(-1.2, 7.0 + sin(t * 3.0) * 0.4), wc, 0.6)
 		if kunoichi:
 			_circ(cc + Vector2(-1.2, 7.4 + sin(t * 3.0) * 0.4), 1.1, _c("iron", col, mono))
+		if balrog and not mono:
+			draw_circle(_tp(cc + Vector2(0, 1.0)), 2.4, Color(1.0, 0.45, 0.1, 0.18 * col.a))
 		_tip = _tp(top)
 		return
 	var ln := lerpf(10.0, float(p.get("wlen", 34.0)), lash)
@@ -3544,6 +4043,13 @@ func _whip(hand: Vector2, sw_d: Vector2, p: Dictionary, col: Color, mono: bool, 
 	var q: Vector2 = pts2[pts2.size() - 1]
 	if kunoichi:
 		_circ(q, 1.3, _c("iron", col, mono))  # the iron weight
+	if balrog and not mono:
+		# the lash is wreathed in fire: a glow along it, flames licking up
+		for i in range(2, pts2.size(), 2):
+			var fq: Vector2 = pts2[i]
+			draw_circle(_tp(fq), 1.8, Color(1.0, 0.45, 0.1, 0.3 * col.a))
+			var fh2 := 1.8 + fmod(t * 3.0 + i * 0.37, 1.0) * 1.6
+			_poly([fq + Vector2(-0.7, 0), fq + Vector2(0.7, 0), fq + Vector2(sin(t * 13.0 + i) * 0.7, -fh2)], Color(1.0, 0.7, 0.2, col.a))
 	if p.get("crack", false) and not mono:
 		_star(_tp(q), 4.0, Color(1, 1, 0.85, col.a))
 	_tip = _tp(q)
@@ -3681,6 +4187,22 @@ func _sword(hand: Vector2, sw_d: Vector2, perp: Vector2, col: Color, mono: bool,
 		_line(hand - sw_d * 3.0, hand - sw_d * 4.0 - perp * 1.4, _c("grip", col, mono), 1.0)
 		_line(hand + perp * 1.2, hand - perp * 1.2, _c("gold", col, mono), 1.3)
 		_tip = _tp(prev3)
+		return
+	if centauress:
+		# a kopis: a forward-curved blade, widest toward the tip, with a hooked
+		# bird's-head grip
+		var prevk := hand
+		for i in range(1, 7):
+			var k := i / 6.0
+			var q := hand + sw_d * 14.0 * k + perp * (1.6 * k - 2.8 * k * k * k)
+			_line(prevk, q, _c("blade", col, mono), 1.5 + k * 0.9 if k < 0.9 else 1.4)
+			if not mono and i > 1:
+				_line(prevk + perp * 0.6, q + perp * 0.6, _c("blade_hi", col, mono), 0.5)
+			prevk = q
+		_line(hand - sw_d * 2.6, hand, _c("grip", col, mono), 1.7)
+		_line(hand - sw_d * 2.6, hand - sw_d * 3.4 - perp * 1.2, _c("grip", col, mono), 1.3)
+		_line(hand + perp * 1.3, hand - perp * 1.3, _c("gold", col, mono), 1.0)
+		_tip = _tp(prevk)
 		return
 	if shamshir or lamia:
 		# a deeply curved shamshir: the curve grows toward the tip; down-turned
@@ -3912,6 +4434,30 @@ func _horse(p: Dictionary, col: Color, mono: bool) -> void:
 		_batwing(flap, _c("wing", col, mono), _c("bone", col, mono))
 	elif winged:
 		_wing(flap, _c("wing", col, mono))
+
+
+## The centaur's horse half: the horse's tail, legs and barrel with no neck or
+## head; the chest swells up at the front to meet the man's waist. Same pose
+## keys as the horse ("gallop", "rear").
+func _centaur_body(p: Dictionary, col: Color, mono: bool) -> void:
+	var gallop: bool = p.get("gallop", false)
+	var ph := t * 3.2 if gallop else 0.0
+	var rearing := float(p.get("rear", 0.0)) != 0.0
+	var hc := _c("horse", col, mono)
+	var hc2 := _c("horse2", col, mono)
+	var flow := (3.0 if gallop else 0.0) + sin(t * 6.0) * 0.8
+	_poly([Vector2(-12, -21), Vector2(-19 - flow, -13 + flow * 0.3), Vector2(-16 - flow, -10), Vector2(-12.5, -17)], _c("mane", col, mono))
+	_hleg(Vector2(-8, -15), ph + 0.5, gallop, false, hc2, col, mono)
+	_hleg(Vector2(8, -15), ph, gallop, rearing, hc2, col, mono)
+	_poly([Vector2(-13, -17), Vector2(-11, -22), Vector2(-4, -23.5), Vector2(3, -23.5), Vector2(6, -25.5), Vector2(10, -25),
+		Vector2(12.5, -21), Vector2(12, -16), Vector2(6, -13), Vector2(-8, -13)], hc)
+	if not mono:
+		# a paler belly, and dapples on the rump
+		_line(Vector2(-7, -13.6), Vector2(6, -13.6), hc.lightened(0.15), 1.0)
+		for q in [Vector2(-10, -19), Vector2(-7.5, -20.5), Vector2(-8.5, -17.2)]:
+			_circ(q, 0.8, hc.lightened(0.12))
+	_hleg(Vector2(-10, -15), ph, gallop, false, hc, col, mono)
+	_hleg(Vector2(6, -15), ph + 0.5, gallop, rearing, hc, col, mono)
 
 
 ## A dromedary: long knobbly legs, a single hump under a fringed saddle

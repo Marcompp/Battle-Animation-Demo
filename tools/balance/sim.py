@@ -2,13 +2,16 @@ import re, random, sys, json, copy, zlib
 from multiprocessing import Pool
 from collections import Counter
 
-ORDER = ["silencer", "astra", "triforce", "bane", "eclipse", "sever", "meteor", "topple", "luna", "ignis", "vengeance", "sol"]
+ORDER = ["silencer", "astra", "aether", "triforce", "bane", "eclipse", "sever", "meteor", "topple", "luna", "ignis", "vengeance", "sol"]
 KNOWN = set(ORDER) | {"ward", "leech", "wrath", "adept", "pavise", "parry", "miracle", "resolve", "cancel",
                       "grace", "deadeye", "lock-in", "counter",
                       "perfection", "all-out", "veteran", "favor", "bravado", "sidestep", "endure", "echo", "regen",
-                      "headshot", "pursuit", "bloodthirst", "grit", "desperado"}
+                      "headshot", "pursuit", "bloodthirst", "grit", "desperado",
+                      "momentum", "rally"}
 
 IGNIS = lambda a, d, base: base + a.df
+# Momentum: + this much damage per hit it has landed so far this fight (never resets)
+MOMENTUM = 2
 
 def load(paths):
     # The roster (roster.gd) and _pick_enemy (scenes.gd) live in separate layers; read them as one text.
@@ -29,7 +32,7 @@ def load(paths):
     return {k: F[v] for k, v in cls.items()}
 
 class U:
-    def __init__(s, d): s.__dict__.update(d); s.max = d["hp"]
+    def __init__(s, d): s.__dict__.update(d); s.max = d["hp"]; s.hits = 0
 
 class Fight:
     def __init__(s, p, e, R, procs): s.p, s.e = U(p), U(e); s.cancelled = set(); s.landed = False; s.R = R; s.procs = procs
@@ -87,6 +90,8 @@ class Fight:
             if "meteor" in mods: amt = amt * 3 // 2
             if "desperado" in a.skills and a.hp * 2 <= a.max: amt = amt * 3 // 2; s.proc(a, "desperado")
         if "vengeance" in mods and amt > 0: amt += (a.max - a.hp) // 2
+        if amt > 0 and a.hits and "momentum" in a.skills: amt += MOMENTUM * a.hits; s.proc(a, "momentum")
+        if out != "miss": a.hits += 1
         if amt > 0 and s.ch(d, "pavise"): amt = 0; s.proc(d, "pavise")
         if "silencer" in mods and amt > 0: amt = d.hp
         if amt > 0 and "silencer" not in mods and "ward" in d.skills and a.wt == "tome": amt = max(1, amt // 2); s.proc(d, "ward")
@@ -99,6 +104,8 @@ class Fight:
         dealt = min(amt, d.hp); d.hp = max(0, d.hp - amt)
         if "sol" in mods and dealt > 0 and a.hp < a.max: a.hp = min(a.max, a.hp + dealt)
         if "leech" in a.skills and dealt > 0 and a.hp < a.max: a.hp = min(a.max, a.hp + max(1, dealt // 4)); s.proc(a, "leech")
+        # Rally: heal 1/4 of a hit you survive
+        if "rally" in d.skills and dealt > 0 and d.hp > 0: d.hp = min(d.max, d.hp + max(1, dealt // 4)); s.proc(d, "rally")
         if "echo" in a.skills and dealt > 0 and d.hp > 0: d.hp -= min(max(1, dealt // 4), d.hp); s.proc(a, "echo")
         if dealt > 0 and d.hp > 0 and s.ch(d, "counter"):
             s.proc(d, "counter"); a.hp -= min(dealt, a.hp)
@@ -131,6 +138,10 @@ class Fight:
                 o = out if i == 0 else s.roll(a, False)
                 if o == "crit": o = "hit"  # an opening Headshot stays a sure crit
                 if s.exchange(a, d, o, set()): return True
+        elif skill == "aether":
+            # _aether: a Sol strike that heals, then a freshly rolled Luna strike
+            if s.exchange(a, d, out, {"sol"}): return True
+            if s.exchange(a, d, s.roll(a, False), {"luna"}): return True
         elif s.exchange(a, d, out, {skill} if skill else set()): return True
         if s.ch(a, "adept"):
             s.proc(a, "adept")
