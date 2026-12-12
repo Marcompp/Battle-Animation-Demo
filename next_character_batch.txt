@@ -1,0 +1,19 @@
+
+Matador
+Pole Dancer - fights with staff, Grace + All-Out
+Prisoner - fights with chains
+
+Treent - simillar to Golem, has Sol and Regen
+
+Hydra - sort of similar to the basilisk, has Leech, Rally, Regen and Echo
+
+Zombie - high HP, low DEF and EVA, fights unnarmed, has Leech
+
+Skeleton - low def, fights with scimitar, has Leech, Luna and Adept
+Skeleton Archer - low def
+Skeleton Rider (rides skeleton horse) - low def, fights with Scythe, has Leech, Sever
+
+Lionman - fights with fangs
+
+Wyvern - fights with fangs
+

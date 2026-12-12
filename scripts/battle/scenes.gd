@@ -87,12 +87,13 @@ func reset() -> void:
 		f.endured = false
 		f.hits_landed = 0
 		f.lance_broken = false
+		f.stone = 0.0
 		f.skills = f.base_skills.duplicate()
 		f.set_pose("idle")
 		if not f.spells.is_empty():
 			f.spell_i = 0
-			if not (f.banshee or f.slimegirl or f.necromancer):
-				f.weapon = String(f.spells[0]).to_upper() + (" WAND" if f.wand else " TOME")
+			if not (f.banshee or f.slimegirl or f.necromancer or f.siren):
+				f.weapon = _spell_label(f, String(f.spells[0]))
 	dim = 0.0
 	active = null
 	cancelled.clear()
@@ -297,6 +298,14 @@ func run_scene(sc: String) -> void:
 				[player, enemy, "melee", "hit", {"momentum": true, "rally": true}],
 				[enemy, player, "melee", "miss"],
 				[player, enemy, "melee", "hit", {"momentum": true, "rally": true}]]
+		"skills16":
+			# Petrify (the gorgon's signature): two blows traded, then the
+			# third turns the foe to stone where they stand
+			if not player.skills.has("petrify"):
+				player.skills = {"petrify": 10}
+			plan = [[player, enemy, "melee", "hit"],
+				[enemy, player, "melee", "hit"],
+				[player, enemy, "melee", "hit", {"skill": "petrify"}]]
 		"random":
 			# trade blows until someone falls (the loop below stops on a death)
 			for i in 100:
@@ -381,6 +390,38 @@ func run_scene(sc: String) -> void:
 				"lamia": {"crit": "3 FAR LAMIA CRITICAL - STRIKING COBRA", "counter": "4 CLOSE LAMIA CRITICAL - CONSTRICT"},
 				"balrog": {"crit": "3 FAR BALROG CRITICAL - WHIP OF FLAME", "counter": "4 CLOSE BALROG CRITICAL - INFERNO"},
 				"centaur": {"crit": "3 FAR CENTAUR CRITICAL - STAMPEDE", "counter": "4 CLOSE CENTAUR CRITICAL - HOOF AND HEW"},
+				"caveman": {"crit": "3 FAR CAVEMAN CRITICAL - BIG ROCK", "counter": "4 CLOSE CAVEMAN CRITICAL - BONK BONK BONK"},
+				"oni": {"crit": "3 FAR ONI CRITICAL - THUNDER DROP", "counter": "4 CLOSE ONI CRITICAL - MOUNTAIN BREAKER"},
+				"dullahan": {"crit": "3 FAR DULLAHAN CRITICAL - PHANTOM STRIDE", "counter": "4 CLOSE DULLAHAN CRITICAL - SOULFIRE BLADE"},
+				"basilisk": {"crit": "3 FAR BASILISK CRITICAL - BURROWING STRIKE", "counter": "4 CLOSE BASILISK CRITICAL - VENOM FANGS"},
+				"cockatrice": {"crit": "3 FAR COCKATRICE CRITICAL - CROWING DIVE", "counter": "4 CLOSE COCKATRICE CRITICAL - PECKING FRENZY"},
+				"kitsune": {"crit": "3 FAR KITSUNE CRITICAL - FOXFIRE VOLLEY", "counter": "4 CLOSE KITSUNE CRITICAL - FOX ILLUSIONS"},
+				"gorgon": {"crit": "3 FAR GORGON CRITICAL - GORGON'S GLARE", "counter": "4 CLOSE GORGON CRITICAL - SNAKE NEST"},
+				"siren": {"crit": "3 FAR SIREN CRITICAL - SIREN'S LURE", "counter": "4 CLOSE SIREN CRITICAL - TIDAL SHRIEK"},
+				"mermaid": {"crit": "3 FAR MERMAID CRITICAL - RIPTIDE", "counter": "4 CLOSE MERMAID CRITICAL - TIDAL CROSS"},
+				"snailknight": {"crit": "3 FAR SNAIL KNIGHT CRITICAL - SLOW AND STEADY", "counter": "4 CLOSE SNAIL KNIGHT CRITICAL - SLIME AND STEEL"},
+				"lizwitch": {"crit": "3 FAR LIZARDMAN WITCH CRITICAL - SWAMP CURSE", "counter": "4 CLOSE LIZARDMAN WITCH CRITICAL - VENOM DRAIN"},
+				"lizbandit": {"crit": "3 FAR LIZARDMAN BANDIT CRITICAL - AXE STORM", "counter": "4 CLOSE LIZARDMAN BANDIT CRITICAL - HIGHWAY ROBBERY"},
+				"golem": {"crit": "3 FAR GOLEM CRITICAL - LANDSLIDE", "counter": "4 CLOSE GOLEM CRITICAL - MONOLITH"},
+				"abyssal": {"crit": "3 FAR ABYSSAL CRITICAL - THE DROWNING DEEP", "counter": "4 CLOSE ABYSSAL CRITICAL - INK CLOUD"},
+				"kraken": {"crit": "3 FAR KRAKEN CRITICAL - FROM THE DEPTHS", "counter": "4 CLOSE KRAKEN CRITICAL - CRUSHING GRIP"},
+				"maid": {"crit": "3 FAR MAID CRITICAL - SILVER SERVICE", "counter": "4 CLOSE MAID CRITICAL - TIDY UP"},
+				"archmage": {"crit": "3 FAR ARCHMAGE CRITICAL - METEOR STORM", "counter": "4 CLOSE ARCHMAGE CRITICAL - ARCANE NOVA"},
+				"buccaneer": {"crit": "3 BUCCANEER CRITICAL - BRACE OF PISTOLS", "counter": "4 BUCCANEER CRITICAL - SAY GOODNIGHT"},
+				"skald": {"crit": "3 FAR SKALD CRITICAL - THUNDER SAGA", "counter": "4 CLOSE SKALD CRITICAL - WAR CHANT"},
+				"minoknight": {"crit": "3 FAR MINOTAUR KNIGHT CRITICAL - BULL RUSH", "counter": "4 CLOSE MINOTAUR KNIGHT CRITICAL - HAMMERFALL"},
+				"horseknight": {"crit": "3 FAR HORSE KNIGHT CRITICAL - WILD GALLOP", "counter": "4 CLOSE HORSE KNIGHT CRITICAL - IRON BRONCO"},
+				"demonlord": {"crit": "3 FAR DEMON LORD CRITICAL - HELLGATE", "counter": "4 CLOSE DEMON LORD CRITICAL - DOOM CLEAVE"},
+				"saboteur": {"crit": "3 FAR SABOTEUR CRITICAL - DEMOLITION", "counter": "4 CLOSE SABOTEUR CRITICAL - PARTING GIFT"},
+				"maori": {"crit": "3 FAR MAORI WARRIOR CRITICAL - THE CHALLENGE", "counter": "4 CLOSE MAORI WARRIOR CRITICAL - TAIAHA WHIRL"},
+				"miner": {"crit": "3 FAR MINER CRITICAL - CAVE-IN", "counter": "4 CLOSE MINER CRITICAL - MOTHER LODE"},
+				"fallen": {"crit": "3 FAR FALLEN ANGEL CRITICAL - FALL FROM GRACE", "counter": "4 CLOSE FALLEN ANGEL CRITICAL - DARK EMBRACE"},
+				"eaglewarrior": {"crit": "3 FAR EAGLE WARRIOR CRITICAL - SKY HUNTER", "counter": "4 CLOSE EAGLE WARRIOR CRITICAL - OBSIDIAN EDGE"},
+				"vampire": {"crit": "3 FAR VAMPIRE CRITICAL - NIGHT FLIGHT", "counter": "4 CLOSE VAMPIRE CRITICAL - CRIMSON WALTZ"},
+				"tengu": {"crit": "3 FAR TENGU CRITICAL - TENGU GALE", "counter": "4 CLOSE TENGU CRITICAL - FEATHER STORM"},
+				"alchemist": {"crit": "3 FAR ALCHEMIST CRITICAL - VOLATILE FLASK", "counter": "4 CLOSE ALCHEMIST CRITICAL - TRANSMUTATION"},
+				"gravedigger": {"crit": "3 FAR GRAVEDIGGER CRITICAL - SIX FEET UNDER", "counter": "4 CLOSE GRAVEDIGGER CRITICAL - LAST RITES"},
+				"horseman": {"crit": "3 FAR HEADLESS HORSEMAN CRITICAL - JACK-O'-LANTERN", "counter": "4 CLOSE HEADLESS HORSEMAN CRITICAL - REAPING WHEEL"},
 				"executioner": {"crit": "3 FAR EXECUTIONER CRITICAL - THE LONG WALK", "counter": "4 CLOSE EXECUTIONER CRITICAL - THE SENTENCE"},
 				"slinger": {"crit": "3 SLINGER CRITICAL - WHIRLWIND SLING", "counter": "4 SLINGER CRITICAL - STONE RAIN"},
 				"amazon": {"crit": "3 FAR AMAZON CRITICAL - JAVELIN GALLOP", "counter": "4 CLOSE AMAZON CRITICAL - HIGH LEAP"},
@@ -433,7 +474,7 @@ func run_scene(sc: String) -> void:
 				"rapier": {"crit": "3 FAR FENCER CRITICAL - FLECHE", "counter": "4 CLOSE FENCER CRITICAL - FLOURISH PIERCE"},
 				"katana": {"crit": "3 FAR SAMURAI CRITICAL - QUICKDRAW", "counter": "4 CLOSE SAMURAI CRITICAL - SWALLOW RETURN"},
 			}[_cls(doer)][sc]
-		if sc == "crit" and (doer.weapon_type in ["spear", "dagger", "rapier", "katana", "sabre", "holystaff"] or doer.bear or doer.wolf or doer.dragon or doer.werewolf or doer.pirate or doer.janissary or doer.nightlady or doer.lizard or doer.goblin or doer.martial or doer.magigirl or doer.bard or doer.inquisitor or doer.merchant or doer.elder or doer.gnome or doer.zulu or doer.mistress or doer.kunoichi or doer.plaguedoc or doer.ringmaster or doer.yeti or doer.monk or doer.landsknecht or doer.adventurer or doer.pharaoh or doer.druid or doer.deathknight or doer.blacksmith or doer.judge or doer.demon or doer.succubus or doer.acrobat or doer.necromancer or doer.merman or doer.lamia or doer.balrog or doer.hoplite or doer.executioner or doer.angel or doer.fury or (doer.harpy and doer.valkyrie) or doer.banshee or doer.slimegirl or ((doer.armored or doer.mounted) and doer.weapon_type != "bow")):
+		if sc == "crit" and (doer.weapon_type in ["spear", "dagger", "rapier", "katana", "sabre", "holystaff"] or doer.bear or doer.wolf or doer.dragon or doer.werewolf or doer.pirate or doer.janissary or doer.nightlady or doer.lizard or doer.goblin or doer.martial or doer.magigirl or doer.bard or doer.inquisitor or doer.merchant or doer.elder or doer.gnome or doer.zulu or doer.mistress or doer.kunoichi or doer.plaguedoc or doer.ringmaster or doer.yeti or doer.monk or doer.landsknecht or doer.adventurer or doer.pharaoh or doer.druid or doer.deathknight or doer.blacksmith or doer.judge or doer.demon or doer.succubus or doer.acrobat or doer.necromancer or doer.merman or doer.lamia or doer.balrog or doer.hoplite or doer.executioner or doer.oni or doer.caveman or doer.angel or doer.fury or (doer.harpy and doer.valkyrie) or doer.banshee or doer.slimegirl or doer.gorgon or doer.siren or doer.alchemist or doer.gravedigger or doer.miner or doer.minoknight or doer.horseknight or doer.demonlord or doer.saboteur or doer.maori or doer.archmage or doer.skald or doer.abyssal or doer.kooka or doer.lizbandit or doer.golem or doer.snailknight or doer.eaglewarrior or doer.fallen or ((doer.armored or doer.mounted) and doer.weapon_type != "bow")):
 			# after a dodge the units are still (nearly) "close" for these, so
 			# the far crit would barely travel: open with it straight
 			# from the starting positions instead
@@ -468,8 +509,8 @@ func run_scene(sc: String) -> void:
 ##    HEADSHOT rolls before all that, on any attack: the blow is a sure
 ##    critical that no dodge skill can avoid and Veteran cannot soften
 ##    (Pavise, Parry and Endure still apply). Not inside Astra/Triforce/Aether.
-## 1. Activation skills (Silencer > Astra > Aether > Triforce > Bane > Eclipse >
-##    Sever > Meteor > Topple > Luna > Ignis > Vengeance > Sol, at most one) are
+## 1. Activation skills (Petrify > Silencer > Astra > Aether > Triforce > Bane >
+##    Eclipse > Sever > Meteor > Topple > Luna > Ignis > Vengeance > Sol, at most one) are
 ##    checked when an attack that will connect begins. A skill that would do
 ##    nothing here does not roll at all, so the next one in line gets the
 ##    chance (see _wasted).
@@ -490,6 +531,9 @@ func run_scene(sc: String) -> void:
 ##      VENGEANCE: adds half the attacker's missing HP to the damage.
 ##      SOL:   heals the attacker by the damage dealt.
 ##      SILENCER: the blow is simply fatal (only Pavise can stop it).
+##      PETRIFY: no blow at all: the foe turns to stone where they stand and
+##               the battle ends, won, with them still alive. No dodge,
+##               Pavise or Miracle stops it.
 ##    LEECH is passive: every blow that deals damage heals the
 ##    attacker by a quarter of it (at least 1), Astra and Adept strikes too.
 ##    ECHO is passive too: every blow that deals damage is followed by an
@@ -594,7 +638,7 @@ func _turn(s: Array) -> bool:
 		# what this blow would do with no skill, to keep Bane / Sever from
 		# procing when they would do less, or turn a kill into a non-kill
 		var plain := _hit_dmg(a, d) * (2 if outcome in ["crit", "headshot"] else 1)
-		for k in ["silencer", "astra", "aether", "triforce", "bane", "eclipse", "sever", "meteor", "topple", "luna", "ignis", "vengeance", "sol"]:
+		for k in ["petrify", "silencer", "astra", "aether", "triforce", "bane", "eclipse", "sever", "meteor", "topple", "luna", "ignis", "vengeance", "sol"]:
 			if a.skills.has(k) and not _wasted(a, d, k, plain) and _proc(a, k):
 				skill = k
 				break
@@ -605,6 +649,12 @@ func _turn(s: Array) -> bool:
 	if skill != "":
 		await _skill_proc(a, skill)
 	var died := false
+	if skill == "petrify":
+		# not a blow: the foe turns to stone where they stand (no dodge, no
+		# Pavise or Miracle), and the battle is over with them still alive
+		active = a
+		await anim_petrify(a, d)
+		return true
 	if skill == "astra":
 		died = await _astra(a, d, kind, outcome, opts.get("astra", []))
 	elif skill == "triforce":
@@ -1058,6 +1108,41 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 				await anim_soul_rend(a, d)
 			else:
 				await anim_raise_the_dead(a, d)
+		elif outcome == "crit" and a.abyssal:
+			if absf(d.position.x - a.position.x) <= maxf(_reach(a, d), REACH) + RUN_SLACK:
+				await anim_ink_cloud(a, d)
+			else:
+				await anim_drowning_deep(a, d)
+		elif outcome == "crit" and a.kooka:
+			if absf(d.position.x - a.position.x) <= maxf(_reach(a, d), REACH) + RUN_SLACK:
+				await anim_venom_drain(a, d)
+			else:
+				await anim_swamp_curse(a, d)
+		elif outcome == "crit" and a.archmage:
+			if absf(d.position.x - a.position.x) <= maxf(_reach(a, d), REACH) + RUN_SLACK:
+				await anim_arcane_nova(a, d)
+			else:
+				await anim_meteor_storm(a, d)
+		elif outcome == "crit" and a.skald:
+			if absf(d.position.x - a.position.x) <= maxf(_reach(a, d), REACH) + RUN_SLACK:
+				await anim_war_chant(a, d)
+			else:
+				await anim_thunder_saga(a, d)
+		elif outcome == "crit" and a.fallen:
+			if absf(d.position.x - a.position.x) <= maxf(_reach(a, d), REACH) + RUN_SLACK:
+				await anim_dark_embrace(a, d)
+			else:
+				await anim_fall_from_grace(a, d)
+		elif outcome == "crit" and a.gorgon:
+			if absf(d.position.x - a.position.x) <= maxf(_reach(a, d), REACH) + RUN_SLACK:
+				await anim_snake_nest(a, d)
+			else:
+				await anim_gorgons_glare(a, d)
+		elif outcome == "crit" and a.siren:
+			if absf(d.position.x - a.position.x) <= maxf(_reach(a, d), REACH) + RUN_SLACK:
+				await anim_tidal_shriek(a, d)
+			else:
+				await anim_siren_lure(a, d)
 		elif outcome == "crit" and a.banshee:
 			if absf(d.position.x - a.position.x) <= maxf(_reach(a, d), REACH) + RUN_SLACK:
 				await anim_grave_chill(a, d)
@@ -1094,11 +1179,46 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 		# the crit is chosen by distance (and weapon)
 		# a dagger's lunge is short: anything within sword range counts as close
 		var close := absf(d.position.x - a.position.x) <= maxf(_reach(a, d), REACH) + RUN_SLACK
-		if a.balrog:
+		if a.snailknight:
+			if close:
+				await anim_slime_and_steel(a, d)
+			else:
+				await anim_slow_and_steady(a, d)
+		elif a.golem:
+			if close:
+				await anim_monolith(a, d)
+			else:
+				await anim_landslide(a, d)
+		elif a.lizbandit:
+			if close:
+				await anim_highway_robbery(a, d)
+			else:
+				await anim_axe_storm(a, d)
+		elif a.balrog:
 			if close:
 				await anim_inferno(a, d)
 			else:
 				await anim_whip_of_flame(a, d)
+		elif a.headless and a.mounted:
+			if close:
+				await anim_reaping_wheel(a, d)
+			else:
+				await anim_jack_o_lantern(a, d)
+		elif a.headless:
+			if close:
+				await anim_soulfire_blade(a, d)
+			else:
+				await anim_phantom_stride(a, d)
+		elif a.oni:
+			if close:
+				await anim_mountain_breaker(a, d)
+			else:
+				await anim_thunder_drop(a, d)
+		elif a.caveman:
+			if close:
+				await anim_bonk_bonk_bonk(a, d)
+			else:
+				await anim_big_rock(a, d)
 		elif a.amazon:
 			if close:
 				await anim_high_leap(a, d)
@@ -1129,6 +1249,76 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 				await anim_shield_and_spear(a, d)
 			else:
 				await anim_phalanx(a, d)
+		elif a.kraken:
+			if close:
+				await anim_crushing_grip(a, d)
+			else:
+				await anim_from_the_depths(a, d)
+		elif a.maid:
+			if close:
+				await anim_tidy_up(a, d)
+			else:
+				await anim_silver_service(a, d)
+		elif a.minoknight:
+			if close:
+				await anim_hammerfall(a, d)
+			else:
+				await anim_bull_rush(a, d)
+		elif a.horseknight:
+			if close:
+				await anim_iron_bronco(a, d)
+			else:
+				await anim_wild_gallop(a, d)
+		elif a.demonlord:
+			if close:
+				await anim_doom_cleave(a, d)
+			else:
+				await anim_hellgate(a, d)
+		elif a.saboteur:
+			if close:
+				await anim_parting_gift(a, d)
+			else:
+				await anim_demolition(a, d)
+		elif a.maori:
+			if close:
+				await anim_taiaha_whirl(a, d)
+			else:
+				await anim_the_challenge(a, d)
+		elif a.miner:
+			if close:
+				await anim_mother_lode(a, d)
+			else:
+				await anim_cave_in(a, d)
+		elif a.eaglewarrior:
+			if close:
+				await anim_obsidian_edge(a, d)
+			else:
+				await anim_sky_hunter(a, d)
+		elif a.vampire:
+			if close:
+				await anim_crimson_waltz(a, d)
+			else:
+				await anim_night_flight(a, d)
+		elif a.tengu:
+			if close:
+				await anim_feather_storm(a, d)
+			else:
+				await anim_tengu_gale(a, d)
+		elif a.alchemist:
+			if close:
+				await anim_transmutation(a, d)
+			else:
+				await anim_volatile_flask(a, d)
+		elif a.gravedigger:
+			if close:
+				await anim_last_rites(a, d)
+			else:
+				await anim_six_feet_under(a, d)
+		elif a.mermaid:
+			if close:
+				await anim_tidal_cross(a, d)
+			else:
+				await anim_riptide(a, d)
 		elif a.merman:
 			if close:
 				await anim_whirlpool(a, d)
@@ -1199,6 +1389,21 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 				await anim_pitch_over(a, d)
 			else:
 				await anim_make_hay(a, d)
+		elif a.basilisk:
+			if close:
+				await anim_venom_fangs(a, d)
+			else:
+				await anim_burrowing_strike(a, d)
+		elif a.cockatrice:
+			if close:
+				await anim_pecking_frenzy(a, d)
+			else:
+				await anim_crowing_dive(a, d)
+		elif a.kitsune:
+			if close:
+				await anim_fox_illusions(a, d)
+			else:
+				await anim_foxfire_volley(a, d)
 		elif a.tiger:
 			if close:
 				await anim_raking_claws(a, d)

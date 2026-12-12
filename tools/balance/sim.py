@@ -2,7 +2,7 @@ import re, random, sys, json, copy, zlib
 from multiprocessing import Pool
 from collections import Counter
 
-ORDER = ["silencer", "astra", "aether", "triforce", "bane", "eclipse", "sever", "meteor", "topple", "luna", "ignis", "vengeance", "sol"]
+ORDER = ["petrify", "silencer", "astra", "aether", "triforce", "bane", "eclipse", "sever", "meteor", "topple", "luna", "ignis", "vengeance", "sol"]
 KNOWN = set(ORDER) | {"ward", "leech", "wrath", "adept", "pavise", "parry", "miracle", "resolve", "cancel",
                       "grace", "deadeye", "lock-in", "counter",
                       "perfection", "all-out", "veteran", "favor", "bravado", "sidestep", "endure", "echo", "regen",
@@ -18,7 +18,7 @@ def load(paths):
     src = "\n".join(open(p, encoding="utf-8").read() for p in paths)
     head = src[:src.index("func _pick_enemy")]
     F = {}
-    for m in re.finditer(r'var (\w+) := _make\("(\w+)", "([^"]+)", (\d+), (\d+), (\d+), (\d+)', head):
+    for m in re.finditer(r'var (\w+) := _make\("([^"]+)", "([^"]+)", (\d+), (\d+), (\d+), (\d+)', head):
         v, name, wpn, hp, dmg, hit, crt = m.groups()
         F[v] = dict(name=name, hp=int(hp), dmg=int(dmg), hit=int(hit), crt=int(crt), skills={}, df=0, eva=0, wt="sword")
     for m in re.finditer(r'\t(\w+)\.skills = \{([^}]*)\}', head):
@@ -133,6 +133,9 @@ class Fight:
                 if k == "ignis" and a.df <= 0: continue
                 if s.ch(a, k): skill = k; break
         if skill: s.proc(a, skill)
+        # Petrify: no blow at all; the foe turns to stone and the fight is won
+        # (marked by zeroing their HP, which is what run() reads)
+        if skill == "petrify": d.hp = 0; return True
         if skill in ("astra", "triforce"):
             for i in range(5 if skill == "astra" else 3):
                 o = out if i == 0 else s.roll(a, False)

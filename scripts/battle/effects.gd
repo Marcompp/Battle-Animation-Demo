@@ -30,7 +30,7 @@ const FX_SOUNDS := {
 	"arc": "swing", "slice": "swing", "streak": "whoosh",
 	"arrow": "arrow", "knife": "knife", "card": "knife", "shuriken": "knife",
 	"handaxe": "handaxe", "spinaxe": "handaxe", "javelin": "throw", "harpoon": "throw",
-	"bolt": "thunder", "roar": "roar", "coin": "coin", "stone": "throw",
+	"bolt": "thunder", "roar": "roar", "coin": "coin", "stone": "throw", "pumpkin": "throw",
 }
 
 var _hit_ms := -100000  # when impact() last played a hit sound
@@ -72,6 +72,10 @@ func _update_fx(delta: float) -> void:
 					e["life"] -= delta * 3.2
 			"pillar":
 				e["life"] -= delta * 2.5
+			"hellfire":
+				e["life"] -= delta * 1.6
+			"rockspike":
+				e["life"] -= delta * 1.4
 			"streak":
 				e["life"] -= delta * 1.8
 			"cut":
@@ -150,6 +154,20 @@ func _update_fx(delta: float) -> void:
 			"orb":
 				if e["age"] >= e["dur"]:
 					e["life"] = 0.0
+			"foxfire":
+				if not e.get("hold", false):
+					e["life"] -= delta * 4.0
+			"tombstone":
+				if e.get("fade", false):
+					e["rise"] = maxf(0.0, float(e["rise"]) - delta * 2.0)
+					if e["rise"] <= 0.0:
+						e["life"] = 0.0
+			"clod", "flask":
+				pass
+			"surf":
+				if not e.get("hold", false):
+					e["life"] -= delta * 2.2
+					e["h"] *= 0.94
 			"ember":
 				e["p"] += e["v"] * delta
 				e["v"] *= 0.96
@@ -321,6 +339,42 @@ func _draw_fx() -> void:
 				var x: float = e["x"]
 				L.draw_colored_polygon(PackedVector2Array([Vector2(x, GROUND - 64), Vector2(x + w * 0.5, GROUND - 30),
 					Vector2(x, GROUND + 2), Vector2(x - w * 0.5, GROUND - 30)]), Color(1, 1, 1, life))
+			"rockspike":
+				# a jagged spur of rock thrust up out of the ground: it shoots up
+				# fast, holds, then sinks back as it fades
+				var rx: float = e["x"]
+				var rgrow := minf(1.0, e["age"] / 0.08)
+				var rh: float = e["h"] * rgrow * minf(1.0, life * 2.0)
+				var rw: float = e.get("w", 8.0)
+				var rlean: float = e.get("lean", 0.0)
+				var rc: Color = e.get("col", Color(0.55, 0.52, 0.48))
+				var rpts := PackedVector2Array([Vector2(rx - rw * 0.5, GROUND + 2), Vector2(rx - rw * 0.3 + rlean * 0.4, GROUND - rh * 0.55),
+					Vector2(rx + rlean, GROUND - rh), Vector2(rx + rw * 0.25 + rlean * 0.5, GROUND - rh * 0.45), Vector2(rx + rw * 0.5, GROUND + 2)])
+				L.draw_colored_polygon(rpts, rc)
+				L.draw_line(Vector2(rx - rw * 0.3 + rlean * 0.4, GROUND - rh * 0.55), Vector2(rx + rlean, GROUND - rh), rc.lightened(0.3), 1.0)
+				L.draw_line(Vector2(rx + rlean * 0.3, GROUND - rh * 0.2), Vector2(rx + rw * 0.1 + rlean * 0.6, GROUND - rh * 0.6), rc.darkened(0.35), 1.0)
+			"hellfire":
+				# a column of fire roaring up from a split in the ground: dark red
+				# outside, orange, then a yellow core, the top licking and jagged
+				var hx: float = e["x"]
+				var grow := minf(1.0, e["age"] / 0.12)
+				var hh: float = e["h"] * grow * (0.55 + 0.45 * life)
+				var hw: float = e.get("w", 9.0) * (0.5 + 0.5 * life)
+				var ag: float = e["age"]
+				var layers := [[1.0, Color(0.55, 0.06, 0.04)], [0.7, Color(1.0, 0.38, 0.08)], [0.38, Color(1.0, 0.85, 0.35)]]
+				for ly in layers:
+					var sc: float = ly[0]
+					var lc: Color = ly[1]
+					lc.a = minf(1.0, life * 1.8)
+					var pts := PackedVector2Array()
+					pts.append(Vector2(hx - hw * sc, GROUND + 1))
+					for j in 7:
+						var fj := float(j) / 6.0
+						var tip := (1.0 if j % 2 == 0 else 0.72) + sin(ag * 23.0 + j * 1.7) * 0.1
+						pts.append(Vector2(hx + (fj - 0.5) * 2.0 * hw * sc * 0.75, GROUND - hh * sc * tip * (1.0 - absf(fj - 0.5) * 0.6)))
+					pts.append(Vector2(hx + hw * sc, GROUND + 1))
+					L.draw_colored_polygon(pts, lc)
+				L.draw_line(Vector2(hx - hw * 1.4, GROUND + 1), Vector2(hx + hw * 1.4, GROUND + 1), Color(0.15, 0.02, 0.02, life), 2.0)
 			"streak":
 				var p: Vector2 = e["p"]
 				var hl: float = e["len"] * 0.5
@@ -468,6 +522,100 @@ func _draw_fx() -> void:
 						var fl2: float = 1.6 + sin(e["age"] * 20.0 + i * 1.7) * 0.6
 						L.draw_circle(fq2 + Vector2(0, -1.0), fl2 * hs, Color(1.0, 0.55, 0.1, 0.85))
 						L.draw_circle(fq2 + Vector2(0, -1.4), fl2 * 0.5 * hs, Color(1.0, 0.95, 0.5, 0.9))
+			"pumpkin":
+				# a jack-o'-lantern trailing fire: ribbed orange rind, a stem, and
+				# a carved grin glowing from within
+				var pp: Vector2 = e["p"]
+				var fl3: float = e["age"]
+				for i in 3:
+					L.draw_circle(pp + Vector2(-float(e.get("facing", 1.0)) * (2.0 + i * 2.2), -1.0 - i * 0.6), 2.4 - i * 0.6, Color(1.0, 0.55 + i * 0.12, 0.15, 0.7 - i * 0.18))
+				L.draw_circle(pp, 3.6, Color(0.88, 0.47, 0.12))
+				L.draw_line(pp + Vector2(-1.2, -3.2), pp + Vector2(-1.2, 3.2), Color(0.7, 0.33, 0.08), 0.6)
+				L.draw_line(pp + Vector2(1.2, -3.2), pp + Vector2(1.2, 3.2), Color(0.7, 0.33, 0.08), 0.6)
+				L.draw_line(pp + Vector2(0, -3.4), pp + Vector2(0.6, -5.0), Color(0.3, 0.45, 0.15), 1.0)
+				var gl := Color(1.0, 0.92, 0.35, 0.8 + 0.2 * sin(fl3 * 30.0))
+				L.draw_colored_polygon(PackedVector2Array([pp + Vector2(-2.2, -1.4), pp + Vector2(-0.8, -1.4), pp + Vector2(-1.5, -0.2)]), gl)
+				L.draw_colored_polygon(PackedVector2Array([pp + Vector2(0.8, -1.4), pp + Vector2(2.2, -1.4), pp + Vector2(1.5, -0.2)]), gl)
+				L.draw_colored_polygon(PackedVector2Array([pp + Vector2(-2.2, 0.8), pp + Vector2(2.2, 0.8), pp + Vector2(1.2, 2.2), pp + Vector2(-1.2, 2.2)]), gl)
+			"foxfire":
+				# a wisp of blue foxfire: a soft glow, a licking flame, a white heart
+				var fp: Vector2 = e["p"]
+				var fcl: Color = e.get("col", Color(0.42, 0.72, 1.0))
+				var fla := clampf(life, 0.0, 1.0)
+				var ffl: float = sin(e["age"] * 22.0 + fp.x) * 0.8
+				var fsc: float = e.get("s", 1.0)
+				L.draw_circle(fp, 6.0 * fsc, Color(fcl.r, fcl.g, fcl.b, 0.2 * fla))
+				L.draw_colored_polygon(PackedVector2Array([fp + Vector2(-2.6, 0.6) * fsc, fp + Vector2(2.6, 0.6) * fsc,
+					fp + Vector2(ffl, -7.0) * fsc]), Color(fcl.r, fcl.g, fcl.b, fla))
+				L.draw_circle(fp + Vector2(0, 0.6) * fsc, 2.6 * fsc, Color(fcl.r, fcl.g, fcl.b, fla))
+				L.draw_circle(fp + Vector2(0, 0.8) * fsc, 1.2 * fsc, Color(0.92, 0.97, 1.0, fla))
+			"tombstone":
+				# a weathered headstone pushing up out of the ground: a rounded
+				# top, a carved cross, moss at the foot; "crack" splits it
+				var tsp: Vector2 = e["p"]
+				var tsh := 26.0 * float(e["rise"])
+				var tsl := clampf(life, 0.0, 1.0)
+				if tsh > 0.5:
+					var tsw := 7.0
+					var tst := GROUND - tsh
+					var tpts := PackedVector2Array([Vector2(tsp.x - tsw, GROUND)])
+					for k in 9:
+						var aa := PI + PI * k / 8.0
+						tpts.append(Vector2(tsp.x + cos(aa) * tsw, minf(GROUND, tst + tsw + sin(aa) * tsw)))
+					tpts.append(Vector2(tsp.x + tsw, GROUND))
+					L.draw_colored_polygon(tpts, Color(0.56, 0.57, 0.6, tsl))
+					L.draw_polyline(tpts, Color(0.3, 0.3, 0.34, tsl), 1.0)
+					if tsh > 16.0:
+						L.draw_line(Vector2(tsp.x, tst + 5.0), Vector2(tsp.x, tst + 15.0), Color(0.32, 0.32, 0.36, tsl), 1.5)
+						L.draw_line(Vector2(tsp.x - 3.0, tst + 8.0), Vector2(tsp.x + 3.0, tst + 8.0), Color(0.32, 0.32, 0.36, tsl), 1.5)
+					L.draw_circle(Vector2(tsp.x - tsw + 1.5, GROUND - 1.5), 1.6, Color(0.36, 0.5, 0.26, tsl))
+					L.draw_circle(Vector2(tsp.x + tsw - 2.0, GROUND - 1.0), 1.2, Color(0.36, 0.5, 0.26, tsl))
+					if e.get("crack", false) and tsh > 20.0:
+						L.draw_polyline(PackedVector2Array([Vector2(tsp.x + 2.0, tst + 1.0), Vector2(tsp.x - 1.0, tst + 9.0), Vector2(tsp.x + 2.0, tst + 15.0),
+							Vector2(tsp.x - 2.0, tst + 22.0)]), Color(0.12, 0.12, 0.14, tsl), 1.0)
+			"flask":
+				# a thrown round-bottomed flask tumbling end over end, green
+				# brew sloshing inside and a trail of bubbles behind it
+				var fp: Vector2 = e["p"]
+				var fr: float = e["rot"]
+				var fn := Vector2.from_angle(fr)
+				L.draw_line(fp + fn * 1.5, fp + fn * 5.0, Color(0.8, 0.92, 0.9), 1.6)
+				L.draw_circle(fp, 2.8, Color(0.8, 0.92, 0.9))
+				L.draw_circle(fp, 2.1, Color(0.48, 0.94, 0.38))
+				L.draw_circle(fp + Vector2(-0.8, -0.8), 0.6, Color(1, 1, 1, 0.8))
+				for k in 3:
+					L.draw_circle(fp - Vector2(float(e.get("dir", 1.0)) * (4.0 + k * 3.0), -sin(e["age"] * 14.0 + k) * 1.5), 0.9 - k * 0.2, Color(0.6, 1.0, 0.5, 0.7 - k * 0.2))
+			"clod":
+				# a flung clod of grave earth, crumbs trailing off it
+				var cp: Vector2 = e["p"]
+				var cr: float = e["r"]
+				var cc: Color = e.get("col", Color(0.36, 0.25, 0.16))
+				L.draw_circle(cp, cr, cc)
+				L.draw_circle(cp + Vector2(-cr * 0.3, -cr * 0.3), cr * 0.45, cc.lightened(0.25))
+				for k in 3:
+					L.draw_circle(cp + Vector2(-float(e.get("dir", 1.0)) * (cr + 1.5 + k * 2.0), sin(e["age"] * 20.0 + k) * 1.5), 0.8, Color(0.4, 0.3, 0.2, 0.8 - k * 0.2))
+			"surf":
+				# a breaking wave: it swells up behind p and curls over in front
+				# of it, foam riding the crest
+				var wp: Vector2 = e["p"]
+				var wd: float = e["dir"]
+				var wh: float = e["h"]
+				var wla := clampf(life, 0.0, 1.0)
+				if wh > 1.5:
+					var top := PackedVector2Array()
+					for i in 9:
+						var u := i / 8.0
+						top.append(Vector2(wp.x - wd * 30.0 * (1.0 - u), GROUND - wh * pow(sin(u * PI * 0.5), 2.0)))
+					var wpoly := PackedVector2Array([Vector2(wp.x - wd * 30.0, GROUND)])
+					wpoly.append_array(top)
+					wpoly.append(Vector2(wp.x + wd * 9.0, GROUND - wh * 0.78))
+					wpoly.append(Vector2(wp.x + wd * 4.0, GROUND - wh * 0.45))
+					wpoly.append(Vector2(wp.x + wd * 6.0, GROUND))
+					L.draw_colored_polygon(wpoly, Color(0.18, 0.48, 0.82, 0.78 * wla))
+					L.draw_polyline(top, Color(0.6, 0.85, 1.0, 0.9 * wla), 1.4)
+					for i in 5:
+						var fq := Vector2(wp.x + wd * (5.0 - i * 2.4), GROUND - wh * (0.96 - i * 0.03)) + Vector2(sin(e["age"] * 18.0 + i) * 0.8, 0)
+						L.draw_circle(fq, 1.8 - i * 0.2, Color(0.95, 0.98, 1.0, 0.9 * wla))
 			"stone":
 				# a sling stone: a small grey pebble with a pale glint; a power
 				# shot leaves a whistling streak behind it
@@ -476,8 +624,11 @@ func _draw_fx() -> void:
 					var sv: Vector2 = e.get("dir", Vector2.RIGHT)
 					for i in 4:
 						L.draw_circle(stp - sv * (2.0 + i * 2.2), 1.4 - i * 0.25, Color(1.0, 0.95, 0.8, 0.5 - i * 0.11))
-				L.draw_circle(stp, 1.5, Color(0.55, 0.53, 0.5))
-				L.draw_circle(stp + Vector2(-0.4, -0.4), 0.7, Color(0.82, 0.8, 0.76))
+				var str2: float = e.get("r", 1.5)
+				L.draw_circle(stp, str2, Color(0.55, 0.53, 0.5))
+				L.draw_circle(stp + Vector2(-0.3, -0.3) * str2, str2 * 0.47, Color(0.82, 0.8, 0.76))
+				if str2 > 2.5:
+					L.draw_circle(stp + Vector2(0.35, 0.3) * str2, str2 * 0.25, Color(0.42, 0.4, 0.38))
 			"snowball":
 				# a lumpy ball of packed snow, rolling as it flies
 				var sbp: Vector2 = e["p"]
