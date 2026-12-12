@@ -1,7 +1,8 @@
 
-Matador
+Matador - bravado + sidestep
 Pole Dancer - fights with staff, Grace + All-Out
 Prisoner - fights with chains
+Blowdart user
 
 Treent - simillar to Golem, has Sol and Regen
 
@@ -17,3 +18,12 @@ Lionman - fights with fangs
 
 Wyvern - fights with fangs
 
+
+New skills:
+Terra -> opposite of Vengeance, proc that adds damage based on current hp
+Reversal -> proc to add enemy attack damage to own
+Absorb -> proc to bloc an attack and heal the damage it'd have done
+Reflect -> proc to bloc an attack and deal the damage it'd have done back
+
+Disarm -> proc to halve enemy damage for the rest of the battle
+Hex -> proc to halve enemy accuracy for the rest of the battle

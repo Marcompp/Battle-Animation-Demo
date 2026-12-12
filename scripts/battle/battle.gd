@@ -5,6 +5,9 @@ extends "res://scripts/battle/roster.gd"
 
 
 
+var paused := false
+
+
 func _ready() -> void:
 	RenderingServer.set_default_clear_color(Color(0.04, 0.04, 0.08))
 	Engine.time_scale = 0.3 if slow else 1.0
@@ -91,7 +94,19 @@ func _unhandled_input(e: InputEvent) -> void:
 			banner_t = 1.2
 		elif k == KEY_TAB:
 			slow = not slow
-			Engine.time_scale = 0.3 if slow else 1.0
+			if not paused:
+				Engine.time_scale = 0.3 if slow else 1.0
+		elif k == KEY_SPACE:
+			# pausing freezes time itself (delta becomes 0), so every timer,
+			# tween and animation stops while input keeps working
+			paused = not paused
+			if paused:
+				Engine.time_scale = 0.0
+				banner = "PAUSED"
+				banner_t = 1.0e9
+			else:
+				Engine.time_scale = 0.3 if slow else 1.0
+				banner_t = 0.0
 
 
 ## Step through a list by dir (+1 forward, -1 back), wrapping at both ends.
