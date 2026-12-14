@@ -75,6 +75,7 @@ func reset() -> void:
 		f.parrot_away = false
 		f.musket_away = false
 		f.modulate = Color.WHITE
+		f.spy_cloak = true
 		if f.musketeer:
 			f.cape = true
 		f.stance = "neutral"
@@ -464,6 +465,16 @@ func run_scene(sc: String) -> void:
 				"telekinetic": {"crit": "3 FAR TELEKINETIC CRITICAL - UPHEAVAL", "counter": "4 CLOSE TELEKINETIC CRITICAL - RAGDOLL"},
 				"mimic": {"crit": "3 FAR MIMIC CRITICAL - FOOL'S GOLD", "counter": "4 CLOSE MIMIC CRITICAL - DEVOUR"},
 				"slimey": {"crit": "3 FAR SLIMEY CRITICAL - BOING BOING", "counter": "4 CLOSE SLIMEY CRITICAL - SUPER SIZE"},
+				"outlaw": {"crit": "3 OUTLAW CRITICAL - TRICK SHOT", "counter": "4 OUTLAW CRITICAL - STAND AND DELIVER"},
+				"spy": {"crit": "3 FAR SPY CRITICAL - BEHIND YOU", "counter": "4 CLOSE SPY CRITICAL - CLOAK AND DAGGER"},
+				"gobslinger": {"crit": "3 GOBLIN SLINGER CRITICAL - BIG ROCK", "counter": "4 GOBLIN SLINGER CRITICAL - POCKET SAND"},
+				"highlander": {"crit": "3 FAR HIGHLANDER CRITICAL - CABER TOSS", "counter": "4 CLOSE HIGHLANDER CRITICAL - HIGHLAND FLING"},
+				"berserker": {"crit": "3 FAR BERSERKER CRITICAL - BEAR SHIRT", "counter": "4 CLOSE BERSERKER CRITICAL - RED MIST"},
+				"magitek": {"crit": "3 FAR MAGITEK ENGINEER CRITICAL - OVERCHARGE", "counter": "4 CLOSE MAGITEK ENGINEER CRITICAL - SHORT CIRCUIT"},
+				"mgolem": {"crit": "3 FAR MAGITEK GOLEM CRITICAL - ROCKET FIST", "counter": "4 CLOSE MAGITEK GOLEM CRITICAL - PISTON BARRAGE"},
+				"khan": {"crit": "3 KHAN CRITICAL - FEIGNED RETREAT", "counter": "4 KHAN CRITICAL - WHISTLING ARROW"},
+				"centurion": {"crit": "3 FAR CENTURION CRITICAL - PILUM CHARGE", "counter": "4 CLOSE CENTURION CRITICAL - SHIELD AND GLADIUS"},
+				"jitte": {"crit": "3 FAR JITTE OFFICER CRITICAL - TORINAWA", "counter": "4 CLOSE JITTE OFFICER CRITICAL - BLADE CATCH"},
 				"abyssal": {"crit": "3 FAR ABYSSAL CRITICAL - THE DROWNING DEEP", "counter": "4 CLOSE ABYSSAL CRITICAL - INK CLOUD"},
 				"kraken": {"crit": "3 FAR KRAKEN CRITICAL - FROM THE DEPTHS", "counter": "4 CLOSE KRAKEN CRITICAL - CRUSHING GRIP"},
 				"maid": {"crit": "3 FAR MAID CRITICAL - SILVER SERVICE", "counter": "4 CLOSE MAID CRITICAL - TIDY UP"},
@@ -1289,6 +1300,11 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 				await anim_grave_chill(a, d)
 			else:
 				await anim_the_keening(a, d)
+		elif outcome == "crit" and a.magitek:
+			if absf(d.position.x - a.position.x) <= maxf(_reach(a, d), REACH) + RUN_SLACK:
+				await anim_short_circuit(a, d)
+			else:
+				await anim_overcharge(a, d)
 		elif outcome == "crit" and a.telekinetic:
 			if absf(d.position.x - a.position.x) <= maxf(_reach(a, d), REACH) + RUN_SLACK:
 				await anim_ragdoll(a, d)
@@ -1325,7 +1341,37 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 		# the crit is chosen by distance (and weapon)
 		# a dagger's lunge is short: anything within sword range counts as close
 		var close := absf(d.position.x - a.position.x) <= maxf(_reach(a, d), REACH) + RUN_SLACK
-		if a.mimic:
+		if a.mgolem:
+			if close:
+				await anim_piston_barrage(a, d)
+			else:
+				await anim_rocket_fist(a, d)
+		elif a.centurion:
+			if close:
+				await anim_shield_and_gladius(a, d)
+			else:
+				await anim_pilum_charge(a, d)
+		elif a.jitte:
+			if close:
+				await anim_blade_catch(a, d)
+			else:
+				await anim_torinawa(a, d)
+		elif a.spy:
+			if close:
+				await anim_cloak_and_dagger(a, d)
+			else:
+				await anim_behind_you(a, d)
+		elif a.highlander:
+			if close:
+				await anim_highland_fling(a, d)
+			else:
+				await anim_caber_toss(a, d)
+		elif a.berserker:
+			if close:
+				await anim_red_mist(a, d)
+			else:
+				await anim_bear_shirt(a, d)
+		elif a.mimic:
 			if close:
 				await anim_devour(a, d)
 			else:

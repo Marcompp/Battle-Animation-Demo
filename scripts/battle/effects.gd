@@ -198,6 +198,8 @@ func _update_fx(delta: float) -> void:
 				e["life"] -= delta * 0.5
 			"loot":
 				e["spin"] += delta * float(e.get("rate", 0.0))
+			"redmist":
+				e["life"] -= delta * float(e.get("decay", 0.5))
 			"tide", "coil":
 				if e.get("fade", false):
 					e["life"] -= delta * 2.5
@@ -732,6 +734,9 @@ func _draw_fx() -> void:
 						L.draw_circle(mp2 + Vector2(sp.x * cw2, -shh + sp.y * chh), 1.5 * mg, Color(1, 1, 0.95))
 			"loot":
 				_draw_loot(L, e)
+			"redmist":
+				# the berserker's red mist: the whole field washed in blood-red
+				L.draw_rect(Rect2(-8, -8, W + 16, PANEL_Y + 8), Color(0.75, 0.05, 0.05, 0.32 * minf(1.0, life * 2.0)))
 			"coin":
 				# a spinning gold coin: a disc that narrows to an edge and back
 				var cp9: Vector2 = e["p"]
@@ -1795,6 +1800,58 @@ func _draw_loot(L: CanvasItem, e: Dictionary) -> void:
 			L.draw_line(R.call(-1.8, 3.2), R.call(1.8, 3.2), cd, 1.0)
 			L.draw_line(R.call(-1.4, -3.6), R.call(1.4, -3.6), cd, 0.8)
 			L.draw_line(R.call(0.0, -3.8), R.call(0.0, -5.6), Color(0.96, 0.94, 0.88, al), 1.0)
+		"coin":
+			# a flipped coin, turning edge-on and back
+			var cw := 0.5 + absf(cos(sp * 3.0)) * 1.8
+			L.draw_rect(Rect2(c - Vector2(cw * 0.5, 1.3), Vector2(cw, 2.6)), Color(1.0, 0.82, 0.25, al))
+			if cw > 1.6:
+				L.draw_rect(Rect2(c - Vector2(0.4, 0.8), Vector2(0.8, 0.8)), Color(1, 1, 0.8, al))
+		"caber":
+			# a highland caber: a long trimmed pine trunk, bark rings, pale ends
+			var bk := Color(0.5, 0.33, 0.18, al)
+			L.draw_colored_polygon(PackedVector2Array([R.call(-17.0, -2.4), R.call(17.0, -2.0), R.call(17.0, 2.0), R.call(-17.0, 2.4)]), bk)
+			for i in 4:
+				L.draw_line(R.call(-11.0 + i * 7.0, -2.2), R.call(-11.6 + i * 7.0, 2.2), Color(0.36, 0.23, 0.12, al), 0.8)
+			L.draw_circle(R.call(17.0, 0.0), 2.0, Color(0.82, 0.66, 0.42, al))
+			L.draw_circle(R.call(-17.0, 0.0), 2.4, Color(0.82, 0.66, 0.42, al))
+		"rock":
+			var rr: float = e.get("r", 5.0)
+			L.draw_circle(c, rr, Color(0.5, 0.48, 0.45, al))
+			L.draw_circle(R.call(-rr * 0.3, -rr * 0.3), rr * 0.5, Color(0.7, 0.68, 0.64, al))
+			L.draw_circle(R.call(rr * 0.4, rr * 0.25), rr * 0.25, Color(0.36, 0.34, 0.32, al))
+		"ironfist":
+			# the magitek golem's fist in flight: an iron block, a brass cuff,
+			# rivet knuckles, and the rocket's flame out of the wrist ("back":
+			# the jet fires forward, braking on the way home)
+			var fd: float = e.get("dir", 1.0)
+			var big: float = 2.1 if e.get("big", false) else 1.75  # the golem is drawn 1.75x
+			var F := func(x: float, y: float) -> Vector2: return c + Vector2(x * fd, y) * big
+			var jx: float = 7.0 if e.get("back", false) else -7.0
+			var fl := 0.8 + sin(e["age"] * 50.0) * 0.2
+			L.draw_colored_polygon(PackedVector2Array([F.call(-3.4, -1.8), F.call(-3.4 + jx * fl * 0.9, 0.0), F.call(-3.4, 1.8)]) if jx < 0.0 else
+				PackedVector2Array([F.call(3.4, -1.8), F.call(3.4 + jx * fl * 0.9, 0.0), F.call(3.4, 1.8)]), Color(1.0, 0.55, 0.15, al))
+			L.draw_colored_polygon(PackedVector2Array([F.call(-3.4, -1.0), F.call(-3.4 + jx * fl * 0.5, 0.0), F.call(-3.4, 1.0)]) if jx < 0.0 else
+				PackedVector2Array([F.call(3.4, -1.0), F.call(3.4 + jx * fl * 0.5, 0.0), F.call(3.4, 1.0)]), Color(1.0, 0.95, 0.6, al))
+			var ic := Color(0.42, 0.44, 0.47, al)
+			L.draw_colored_polygon(PackedVector2Array([F.call(-2.6, -2.6), F.call(3.0, -2.8), F.call(3.2, 2.6), F.call(-2.4, 2.8)]), ic)
+			L.draw_line(F.call(-2.4, -2.6), F.call(-2.2, 2.8), Color(0.78, 0.59, 0.18, al), 1.6)
+			for k in 3:
+				L.draw_circle(F.call(2.3, -1.6 + k * 1.6), 0.5, Color(0.62, 0.65, 0.7, al))
+		"binding":
+			# the jitte officer's cord wound round the foe: three turns of rope
+			# pinning the arms, its loose end trailing
+			var rc := Color(0.78, 0.69, 0.5, al)
+			for k in 3:
+				var y := -6.0 + k * 5.0
+				L.draw_arc(c + Vector2(0, y), 6.0, PI * 0.1, PI * 0.9, 10, rc, 1.2)
+				L.draw_arc(c + Vector2(0, y), 6.0, PI * 1.1, PI * 1.9, 10, Color(rc.r * 0.7, rc.g * 0.7, rc.b * 0.7, al * 0.8), 0.8)
+			L.draw_line(c + Vector2(5.0, 6.0), c + Vector2(7.0, 12.0 + sin(e["age"] * 4.0)), rc, 0.8)
+		"blade":
+			# a sword knocked out of the foe's hands, cartwheeling away
+			L.draw_line(R.call(-4.0, 0.0), R.call(-1.0, 0.0), Color(0.3, 0.2, 0.12, al), 1.6)
+			L.draw_line(R.call(-1.0, -2.0), R.call(-1.0, 2.0), Color(0.8, 0.7, 0.4, al), 1.0)
+			L.draw_line(R.call(-0.6, 0.0), R.call(10.0, 0.0), Color(0.85, 0.88, 0.92, al), 1.6)
+			L.draw_line(R.call(0.0, -0.4), R.call(9.0, -0.4), Color(1, 1, 1, al * 0.7), 0.5)
 		"sack":
 			var sk := Color(0.62, 0.48, 0.3, al)
 			L.draw_circle(R.call(0.0, 0.6), 4.0, sk)
