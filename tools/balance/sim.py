@@ -7,7 +7,7 @@ KNOWN = set(ORDER) | {"ward", "leech", "wrath", "adept", "pavise", "parry", "mir
                       "grace", "deadeye", "lock-in", "counter",
                       "perfection", "all-out", "veteran", "favor", "bravado", "sidestep", "endure", "echo", "regen",
                       "headshot", "pursuit", "bloodthirst", "grit", "desperado",
-                      "momentum", "rally", "absorb", "reflect"}
+                      "momentum", "rally", "absorb", "reflect", "vantage", "disarm", "hex"}
 
 IGNIS = lambda a, d, base: base + a.df
 # Momentum: + this much damage per hit it has landed so far this fight (never resets)
@@ -32,7 +32,7 @@ def load(paths):
     return {k: F[v] for k, v in cls.items()}
 
 class U:
-    def __init__(s, d): s.__dict__.update(d); s.max = d["hp"]; s.hits = 0
+    def __init__(s, d): s.__dict__.update(d); s.max = d["hp"]; s.hits = 0; s.disarmed = s.hexed = False
 
 class Fight:
     def __init__(s, p, e, R, procs): s.p, s.e = U(p), U(e); s.cancelled = set(); s.landed = False; s.R = R; s.procs = procs
@@ -54,6 +54,7 @@ class Fight:
         d = s.e if a is s.p else s.p
         if hs and s.ch(a, "headshot"): s.proc(a, "headshot"); return "headshot"
         r = s.ri(); ch = max(0, min(100, a.hit - d.eva))
+        if a.hexed: ch //= 2  # Hex: the final chance at half
         if r >= ch:
             # +30 HIT from each of Lock-In, Perfection and Pursuit that applies
             aims = [k for k, on in (("lock-in", a.hp * 2 <= a.max), ("perfection", a.hp >= a.max),
@@ -93,6 +94,8 @@ class Fight:
         if "vengeance" in mods and amt > 0: amt += (a.max - a.hp) // 2
         if "terra" in mods and amt > 0: amt += a.hp // 2
         if amt > 0 and a.hits and "momentum" in a.skills: amt += MOMENTUM * a.hits; s.proc(a, "momentum")
+        # Disarm: the whole blow at half (at least 1), before Pavise/Parry and the like
+        if amt > 0 and a.disarmed: amt = max(1, amt // 2)
         if out != "miss": a.hits += 1
         # Pavise / Absorb (heals what it would have done) / Reflect (throws it back): block outright
         shield = ""
@@ -134,6 +137,7 @@ class Fight:
         skill = ""
         if out != "miss":
             plain = s.hd(a, d) * (2 if out in ("crit", "headshot") else 1)
+            if a.disarmed: plain = max(1, plain // 2)
             for k in ORDER:
                 if k == "bane" and plain >= d.hp - 1: continue
                 if k == "sever" and plain >= d.max // 2: continue
@@ -162,12 +166,18 @@ class Fight:
             if s.exchange(a, d, s.roll(a), set()): return True
         if s.landed and "cancel" in a.skills and d not in s.cancelled and s.ch(a, "cancel"):
             s.cancelled.add(d); s.proc(a, "cancel")
+        # Disarm / Hex: after Cancel, on a turn that landed; each sticks once
+        if s.landed and not d.disarmed and s.ch(a, "disarm"): d.disarmed = True; s.proc(a, "disarm")
+        if s.landed and not d.hexed and s.ch(a, "hex"): d.hexed = True; s.proc(a, "hex")
         return False
     def run(s):
         p, e = s.p, s.e
+        # Vantage: its owner opens, unless both have it
+        if "vantage" in e.skills and "vantage" not in p.skills: p, e = e, p; s.proc(p, "vantage")
+        elif "vantage" in p.skills and "vantage" not in e.skills: s.proc(p, "vantage")
         for i in range(100):
             a, d = (p, e) if i % 2 == 0 else (e, p)
-            if s.turn(a, d): return (0 if e.hp <= 0 else 1), i + 1
+            if s.turn(a, d): return (0 if s.e.hp <= 0 else 1), i + 1
         return 2, 100
 
 def tag(f, t): f = copy.deepcopy(f); f["name"] = t; return f

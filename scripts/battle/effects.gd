@@ -30,7 +30,7 @@ const FX_SOUNDS := {
 	"arc": "swing", "slice": "swing", "streak": "whoosh",
 	"arrow": "arrow", "knife": "knife", "card": "knife", "shuriken": "knife",
 	"handaxe": "handaxe", "spinaxe": "handaxe", "javelin": "throw", "harpoon": "throw",
-	"bolt": "thunder", "roar": "roar", "coin": "coin", "stone": "throw", "pumpkin": "throw",
+	"bolt": "thunder", "roar": "roar", "coin": "coin", "stone": "throw", "pumpkin": "throw", "loot": "throw",
 }
 
 var _hit_ms := -100000  # when impact() last played a hit sound
@@ -196,6 +196,8 @@ func _update_fx(delta: float) -> void:
 				e["p"] = cpp
 				e["spin"] += delta * 14.0
 				e["life"] -= delta * 0.5
+			"loot":
+				e["spin"] += delta * float(e.get("rate", 0.0))
 			"tide", "coil":
 				if e.get("fade", false):
 					e["life"] -= delta * 2.5
@@ -221,6 +223,25 @@ func _update_fx(delta: float) -> void:
 			"bonehand":
 				if e.get("fade", false):
 					e["life"] -= delta * 3.0
+			"bone":
+				# a loose bone (or skull): tumbles and clatters to rest on the
+				# ground, unless an animation is steering it ("drive")
+				if not e.get("drive", false):
+					var bv: Vector2 = e["v"]
+					var bpp: Vector2 = e["p"]
+					bv.y += 420.0 * delta
+					bpp += bv * delta
+					if bpp.y > GROUND - 1.0 and bv.y > 0.0:
+						bpp.y = GROUND - 1.0
+						bv = Vector2(bv.x * 0.45, -bv.y * 0.3)
+						e["spin"] = float(e["spin"]) * 0.5
+						if absf(bv.y) < 12.0:
+							bv = Vector2(bv.x * 0.6, 0.0)
+					e["v"] = bv
+					e["p"] = bpp
+					e["rot"] = float(e["rot"]) + float(e["spin"]) * delta
+				if e.get("fade", false):
+					e["life"] -= delta * 2.5
 			"ghostscythe":
 				if e.get("fade", false):
 					e["life"] -= delta * 2.0
@@ -709,6 +730,8 @@ func _draw_fx() -> void:
 					L.draw_line(mp2 + Vector2(-cw2, -shh), mp2 + Vector2(cw2, -shh), Color(0.6, 0.08, 0.08), 1.0)
 					for sp in [Vector2(-0.5, -0.45), Vector2(0.1, -0.72), Vector2(0.55, -0.32)]:
 						L.draw_circle(mp2 + Vector2(sp.x * cw2, -shh + sp.y * chh), 1.5 * mg, Color(1, 1, 0.95))
+			"loot":
+				_draw_loot(L, e)
 			"coin":
 				# a spinning gold coin: a disc that narrows to an edge and back
 				var cp9: Vector2 = e["p"]
@@ -973,7 +996,7 @@ func _draw_fx() -> void:
 				var bg: float = e["grip"]
 				var bl := clampf(life, 0.0, 1.0)
 				if br > 0.01:
-					var bc := Color(0.86, 0.83, 0.74, bl)
+					var bc := Color(e.get("col", Color(0.86, 0.83, 0.74)), bl)  # a zombie's hands are rotten flesh
 					var lean2: float = e.get("lean", 0.0)
 					var wr := bp + Vector2(lean2 * br, -13.0 * br)
 					L.draw_line(bp + Vector2(-0.8, 0), wr + Vector2(-0.8, 0), bc, 1.0)
@@ -986,6 +1009,34 @@ func _draw_fx() -> void:
 						L.draw_line(wr + Vector2(0, -1.0), f1, bc, 0.8)
 						L.draw_line(f1, f2, bc, 0.8)
 					L.draw_line(bp + Vector2(-3, 1), bp + Vector2(3, 1), Color(0.2, 0.15, 0.12, bl), 2.0)
+			"bone":
+				# a loose bone, knobbed at both ends, or a little grinning skull;
+				# a dark outline first so it reads against any stage
+				var op: Vector2 = e["p"]
+				var ol := clampf(life, 0.0, 1.0)
+				var oc: Color = e.get("col", Color(0.9, 0.86, 0.75))
+				oc.a = ol
+				var ink := Color(0.07, 0.04, 0.1, ol)
+				if e.get("skull", false):
+					var sr: float = e.get("r", 2.6)
+					L.draw_circle(op, sr + 1.0, ink)
+					L.draw_circle(op, sr, oc)
+					var sf := Vector2.from_angle(float(e["rot"]))
+					L.draw_circle(op + sf * sr * 0.75 + Vector2(0, sr * 0.5), sr * 0.55, oc)
+					L.draw_circle(op + sf * sr * 0.35 - Vector2(0, sr * 0.1), sr * 0.32, Color(0.06, 0.04, 0.07, ol))
+					var sg: Color = e.get("glow", Color(0.45, 1.0, 0.7))
+					L.draw_rect(Rect2((op + sf * sr * 0.35 - Vector2(0.5, 0.6)).floor(), Vector2(1, 1)), Color(sg.r, sg.g, sg.b, ol))
+				else:
+					var bh := Vector2.from_angle(float(e["rot"])) * float(e.get("len", 7.0)) * 0.5
+					var bpv := Vector2(-bh.y, bh.x).normalized() * 0.9
+					L.draw_line(op - bh, op + bh, ink, 3.0)
+					for s in [-1.0, 1.0]:
+						L.draw_circle(op + bh * s + bpv, 1.6, ink)
+						L.draw_circle(op + bh * s - bpv, 1.6, ink)
+					L.draw_line(op - bh, op + bh, oc, 1.4)
+					for s in [-1.0, 1.0]:
+						L.draw_circle(op + bh * s + bpv, 1.0, oc)
+						L.draw_circle(op + bh * s - bpv, 1.0, oc)
 			"ghostscythe":
 				# a vast spectral scythe swung across the field: a long pale snath
 				# from "c" at angle "ang", its crescent blade leading the sweep
@@ -1363,6 +1414,76 @@ func _draw_fx() -> void:
 						L.draw_line(bp2, bp2 + Vector2(sx * 4.5, -3.5 * fl2), bc3, 1.8 + bw3)
 						L.draw_line(bp2 + Vector2(sx * 4.5, -3.5 * fl2), bp2 + Vector2(sx * 7.5, 1.0 - 2.0 * fl2), bc3, 1.4 + bw3)
 				L.draw_rect(Rect2(bp2 + Vector2(0.3, -2.2), Vector2(1, 1)), Color(1, 0.2, 0.3, ba3))
+			"bandage":
+				# a mummy's linen strip lashing out from a to b ("f" 0..1 how far
+				# it has reached, wavering); with "ring" a band wound round a body
+				var lin := Color("#d8ccaa")
+				var bal := clampf(life, 0.0, 1.0)
+				if e.get("ring", false):
+					var rc: Vector2 = e["p"]
+					var rrx: float = e["rx"]
+					var prev := rc + Vector2(rrx, 0)
+					for i in range(1, 13):
+						var ra := i * TAU / 12.0
+						var q := rc + Vector2(cos(ra) * rrx, sin(ra) * 2.0 - cos(ra) * 1.2)
+						if sin(ra) > -0.2:
+							L.draw_line(prev, q, Color(0.07, 0.04, 0.1, bal), 2.6)
+							L.draw_line(prev, q, Color(lin, bal), 1.6)
+						prev = q
+				else:
+					var ba: Vector2 = e["a"]
+					var bb: Vector2 = e["b"]
+					var bf: float = e["f"]
+					var bn := (bb - ba).normalized().orthogonal()
+					var bpts := PackedVector2Array()
+					for i in 9:
+						var f := i / 8.0 * bf
+						bpts.append(ba.lerp(bb, f) + bn * sin(f * 14.0 + e["age"] * 12.0) * 1.6 * (1.0 - f * 0.5))
+					L.draw_polyline(bpts, Color(0.07, 0.04, 0.1, bal), 2.8)
+					L.draw_polyline(bpts, Color(lin, bal), 1.6)
+			"papercrane":
+				# a shikigami: a folded paper bird, wings beating; "fc" faces it,
+				# "glow" lights it up for the strike
+				var pcp: Vector2 = e["p"]
+				var pfc: float = e.get("fc", 1.0)
+				var pa := minf(1.0, life * 2.0)
+				var flap := sin(float(e["age"]) * 22.0 + float(e.get("ph", 0.0))) * 4.0
+				var pgl: float = e.get("glow", 0.0)
+				if pgl > 0.0:
+					L.draw_circle(pcp, 6.0, Color(0.65, 0.85, 1.0, 0.35 * pgl * pa))
+				var pw := Color(0.98, 0.96, 0.9, pa)
+				var ps := Color(0.78, 0.76, 0.72, pa)
+				L.draw_colored_polygon(PackedVector2Array([pcp + Vector2(-pfc * 2.0, 1.4), pcp + Vector2(-pfc * 6.0, -flap - 1.0), pcp + Vector2(pfc * 1.0, 0.0)]), ps)
+				L.draw_colored_polygon(PackedVector2Array([pcp + Vector2(-pfc * 4.0, 0.0), pcp + Vector2(pfc * 4.0, 0.0), pcp + Vector2(0, 2.0)]), pw)
+				L.draw_line(pcp + Vector2(pfc * 3.0, 0.0), pcp + Vector2(pfc * 5.0, -3.0), pw, 1.0)
+				L.draw_line(pcp + Vector2(-pfc * 3.0, 0.0), pcp + Vector2(-pfc * 5.0, -2.4), pw, 1.0)
+				L.draw_colored_polygon(PackedVector2Array([pcp + Vector2(-pfc * 1.0, 0.4), pcp + Vector2(-pfc * 4.6, flap - 1.6), pcp + Vector2(pfc * 1.6, 0.0)]), pw)
+				L.draw_rect(Rect2(pcp + Vector2(pfc * 4.4 - 0.5, -3.4), Vector2(1, 1)), Color(0.8, 0.1, 0.12, pa))
+			"root":
+				# a treant's root clawing up out of the ground and curling over;
+				# "rise" (0..1) grows it, "lean" bends it toward the foe
+				var rx: float = e["x"]
+				var rr: float = e["rise"]
+				var rlean: float = e.get("lean", 1.0)
+				if rr > 0.02:
+					var rpts := PackedVector2Array()
+					for i in 6:
+						var f := i / 5.0
+						rpts.append(Vector2(rx + sin(f * 2.4) * 4.0 * rlean * f, GROUND + 1.0 - f * 20.0 * rr))
+					for i in 5:
+						L.draw_line(rpts[i], rpts[i + 1], Color(0.07, 0.04, 0.1), 3.6 - i * 0.5)
+					for i in 5:
+						L.draw_line(rpts[i], rpts[i + 1], Color("#6e4e30"), 2.4 - i * 0.4)
+					L.draw_circle(rpts[5], 1.4, Color("#4a9a3a"))
+			"pole":
+				# the pole dancer's chrome pole, planted upright; "h" grows it in
+				var px3: float = e["x"]
+				var ph: float = 46.0 * float(e["h"])
+				L.draw_line(Vector2(px3, GROUND + 1), Vector2(px3, GROUND - ph), Color(0.07, 0.04, 0.1), 3.0)
+				L.draw_line(Vector2(px3, GROUND + 1), Vector2(px3, GROUND - ph), Color(0.78, 0.8, 0.86), 1.4)
+				L.draw_line(Vector2(px3 - 0.5, GROUND - 2), Vector2(px3 - 0.5, GROUND - ph + 2), Color(1, 1, 1, 0.8), 0.5)
+				var gl := fmod(e["age"] * 40.0, maxf(ph, 1.0))
+				L.draw_circle(Vector2(px3, GROUND - gl), 1.0, Color(1, 1, 1, 0.9))
 			"rose":
 				# a red rose on its stem, tumbling end over end
 				var rp3: Vector2 = e["p"]
@@ -1596,12 +1717,33 @@ func _draw_fx() -> void:
 					ax = e["dirv"]
 				var ay := Vector2(-ax.y, ax.x) * fc
 				if e["power"]:
-					L.draw_circle(p, 4.0 * k, Color(1, 1, 0.7, 0.5))
-				L.draw_line(p - ax * 14 * k, p, Color(0.07, 0.04, 0.1), 2.5 * k)
-				L.draw_line(p - ax * 13 * k, p, pal["grip"], 1.0 * k)
-				L.draw_line(p - ax * 13 * k - ay * 2 * k, p - ax * 10 * k, Color.WHITE, 1.0)
-				L.draw_line(p - ax * 13 * k + ay * 2 * k, p - ax * 10 * k, Color.WHITE, 1.0)
-				L.draw_colored_polygon(PackedVector2Array([p - ay * 1.5 * k, p + ax * 4 * k, p + ay * 1.5 * k]), pal["blade"])
+					L.draw_circle(p, 4.0 * k, e.get("glow", Color(1, 1, 0.7, 0.5)))
+				if e.get("dart", false):
+					# a blowgun dart: a thin splinter with a tuft of kapok at the back
+					# and a tip wet with poison
+					L.draw_line(p - ax * 9.0, p, Color(0.07, 0.04, 0.1), 2.0)
+					L.draw_line(p - ax * 8.0, p, pal["bamboo"], 0.8)
+					L.draw_circle(p - ax * 8.5, 2.2, Color(0.07, 0.04, 0.1))
+					L.draw_circle(p - ax * 8.5, 1.5, pal["fluff"])
+					L.draw_line(p - ax * 2.0, p + ax * 1.5, pal["blade"], 1.2)
+				elif e.get("bone", false):
+					# a rib torn loose and loosed as an arrow: a pale curved shaft,
+					# a knob at the nock and a splintered point
+					var rq := PackedVector2Array()
+					for i in 6:
+						var f := i / 5.0
+						rq.append(p - ax * (16.0 * (1.0 - f)) + ay * sin(f * PI) * 1.8)
+					L.draw_polyline(rq, Color(0.07, 0.04, 0.1), 3.0)
+					L.draw_circle(rq[0], 2.0, Color(0.07, 0.04, 0.1))
+					L.draw_polyline(rq, pal["blade"], 1.4)
+					L.draw_circle(rq[0], 1.2, pal["blade"])
+					L.draw_colored_polygon(PackedVector2Array([p - ay * 1.4, p + ax * 4.0, p + ay * 1.4]), pal["blade"])
+				else:
+					L.draw_line(p - ax * 14 * k, p, Color(0.07, 0.04, 0.1), 2.5 * k)
+					L.draw_line(p - ax * 13 * k, p, pal["grip"], 1.0 * k)
+					L.draw_line(p - ax * 13 * k - ay * 2 * k, p - ax * 10 * k, Color.WHITE, 1.0)
+					L.draw_line(p - ax * 13 * k + ay * 2 * k, p - ax * 10 * k, Color.WHITE, 1.0)
+					L.draw_colored_polygon(PackedVector2Array([p - ay * 1.5 * k, p + ax * 4 * k, p + ay * 1.5 * k]), pal["blade"])
 			"javelin":
 				var p: Vector2 = e["p"]
 				var pal: Dictionary = e["pal"]
@@ -1619,3 +1761,44 @@ func _draw_fx() -> void:
 				_text(L, e["s"], (e["p"] + Vector2(0, e["y"])).round(), e["sc"], nc, true)
 	if flash > 0.0:
 		L.draw_rect(Rect2(-8, -8, W + 16, PANEL_Y + 8), Color(1, 1, 1, flash * 0.75))
+
+
+## The Vandal's plunder, flung from the sling ("kind"): a marble bust of
+## some emperor, a gold goblet, a candlestick, or the whole loot sack;
+## "spin" turns it as it flies.
+func _draw_loot(L: CanvasItem, e: Dictionary) -> void:
+	var c: Vector2 = e["p"]
+	var sp: float = e.get("spin", 0.0)
+	var al: float = clampf(e["life"] * 3.0, 0.0, 1.0)
+	var R := func(x: float, y: float) -> Vector2: return c + Vector2(x, y).rotated(sp)
+	match String(e.get("kind", "bust")):
+		"bust":
+			var mb := Color(0.92, 0.9, 0.86, al)
+			var ms := Color(0.7, 0.68, 0.66, al)
+			L.draw_colored_polygon(PackedVector2Array([R.call(-3.4, 2.4), R.call(3.4, 2.4), R.call(2.6, 4.6), R.call(-2.6, 4.6)]), ms)
+			L.draw_colored_polygon(PackedVector2Array([R.call(-1.4, 0.6), R.call(1.6, 0.6), R.call(1.4, 2.6), R.call(-1.2, 2.6)]), mb)
+			L.draw_circle(R.call(0.0, -1.6), 3.0, mb)
+			L.draw_colored_polygon(PackedVector2Array([R.call(2.4, -2.4), R.call(4.0, -0.8), R.call(2.6, -0.4)]), mb)
+			L.draw_circle(R.call(-1.0, -0.8), 1.2, Color(ms.r, ms.g, ms.b, 0.6 * al))
+			for i in 4:
+				L.draw_circle(R.call(-2.4 + i * 1.2, -4.0 + absf(i - 1.5) * 0.5), 0.7, Color(0.45, 0.62, 0.3, al))  # a laurel wreath
+		"goblet":
+			var gd := Color(1.0, 0.8, 0.25, al)
+			L.draw_colored_polygon(PackedVector2Array([R.call(-2.2, -2.6), R.call(2.2, -2.6), R.call(1.2, 0.2), R.call(-1.2, 0.2)]), gd)
+			L.draw_line(R.call(0.0, 0.2), R.call(0.0, 2.2), gd, 0.8)
+			L.draw_line(R.call(-1.4, 2.4), R.call(1.4, 2.4), gd, 0.9)
+			L.draw_circle(R.call(-0.8, -1.8), 0.5, Color(1, 1, 0.85, al))
+			L.draw_circle(R.call(0.4, -1.0), 0.5, Color(0.85, 0.15, 0.2, al))
+		"candle":
+			var cd := Color(0.95, 0.78, 0.3, al)
+			L.draw_line(R.call(0.0, -3.6), R.call(0.0, 3.0), cd, 1.0)
+			L.draw_line(R.call(-1.8, 3.2), R.call(1.8, 3.2), cd, 1.0)
+			L.draw_line(R.call(-1.4, -3.6), R.call(1.4, -3.6), cd, 0.8)
+			L.draw_line(R.call(0.0, -3.8), R.call(0.0, -5.6), Color(0.96, 0.94, 0.88, al), 1.0)
+		"sack":
+			var sk := Color(0.62, 0.48, 0.3, al)
+			L.draw_circle(R.call(0.0, 0.6), 4.0, sk)
+			L.draw_colored_polygon(PackedVector2Array([R.call(-1.6, -2.6), R.call(1.6, -2.6), R.call(1.0, -4.8), R.call(-1.0, -4.8)]), sk)
+			L.draw_line(R.call(-1.4, -2.8), R.call(1.4, -2.8), Color(0.35, 0.25, 0.15, al), 0.8)
+			L.draw_circle(R.call(-1.2, 0.0), 1.2, Color(0.72, 0.58, 0.38, al))
+			L.draw_circle(R.call(0.4, -4.6), 0.7, Color(1.0, 0.8, 0.25, al))

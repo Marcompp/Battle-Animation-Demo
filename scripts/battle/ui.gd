@@ -72,9 +72,24 @@ func _window(L: CanvasItem, f: Fighter, r: Rect2, fill: Color, edge: Color) -> v
 			L.draw_rect(Rect2(bar.position, Vector2(filled * px, 2)), bc.lightened(0.4))
 		for nx in range(px, int(bar.size.x), px):
 			L.draw_rect(Rect2(bar.position.x + nx, bar.position.y, 1, bh), Color(0, 0, 0, 0.25))
-	# DMG is what a plain hit does to the current foe, after their DEF
+	# DMG is what a plain hit does to the current foe, after their DEF.
+	# Hex / Disarm halve HIT / DMG: the number turns red, flashing white as it drops
 	var foe: Fighter = player if f == enemy else enemy
-	_text(L, "HIT%3d DMG%3d CRT%3d" % [_hit_chance(f, foe), _hit_dmg(f, foe), f.crt], Vector2(x, y + 36), 1, Color(0.85, 0.9, 1.0))
+	var plain_col := Color(0.85, 0.9, 1.0)
+	_text(L, "HIT%3d" % _hit_chance(f, foe), Vector2(x, y + 36), 1, _debuff_col(f.hexed, f.hex_t, plain_col))
+	_text(L, "DMG%3d" % _disarm(f, _hit_dmg(f, foe)), Vector2(x + 28, y + 36), 1, _debuff_col(f.disarmed, f.disarm_t, plain_col))
+	_text(L, "CRT%3d" % f.crt, Vector2(x + 56, y + 36), 1, plain_col)
+
+
+const DEBUFF_COL := Color(1.0, 0.35, 0.3)
+
+func _debuff_col(on: bool, pulse: float, plain: Color) -> Color:
+	if not on:
+		return plain
+	# flicker white while the pulse runs, then settle on red
+	if pulse > 0.0 and fmod(pulse, 0.2) > 0.1:
+		return Color.WHITE
+	return DEBUFF_COL
 
 
 # Skill list, right-aligned. Up to 3 skills go on the name row; the 4th and
