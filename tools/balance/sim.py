@@ -2,12 +2,12 @@ import re, random, sys, json, copy, zlib
 from multiprocessing import Pool
 from collections import Counter
 
-ORDER = ["petrify", "silencer", "astra", "aether", "triforce", "bane", "eclipse", "sever", "meteor", "topple", "luna", "ignis", "vengeance", "sol"]
+ORDER = ["petrify", "silencer", "astra", "aether", "triforce", "bane", "eclipse", "sever", "meteor", "topple", "luna", "ignis", "reversal", "vengeance", "terra", "sol"]
 KNOWN = set(ORDER) | {"ward", "leech", "wrath", "adept", "pavise", "parry", "miracle", "resolve", "cancel",
                       "grace", "deadeye", "lock-in", "counter",
                       "perfection", "all-out", "veteran", "favor", "bravado", "sidestep", "endure", "echo", "regen",
                       "headshot", "pursuit", "bloodthirst", "grit", "desperado",
-                      "momentum", "rally"}
+                      "momentum", "rally", "absorb", "reflect"}
 
 IGNIS = lambda a, d, base: base + a.df
 # Momentum: + this much damage per hit it has landed so far this fight (never resets)
@@ -86,13 +86,20 @@ class Fight:
             if "eclipse" in mods: base = a.dmg + d.df
             if "ignis" in mods: base = IGNIS(a, d, base)
             if "topple" in mods: base += max(0, d.max - a.max)
+            if "reversal" in mods: base += d.dmg
             amt = base * 2 if out == "crit" else base
             if "meteor" in mods: amt = amt * 3 // 2
             if "desperado" in a.skills and a.hp * 2 <= a.max: amt = amt * 3 // 2; s.proc(a, "desperado")
         if "vengeance" in mods and amt > 0: amt += (a.max - a.hp) // 2
+        if "terra" in mods and amt > 0: amt += a.hp // 2
         if amt > 0 and a.hits and "momentum" in a.skills: amt += MOMENTUM * a.hits; s.proc(a, "momentum")
         if out != "miss": a.hits += 1
-        if amt > 0 and s.ch(d, "pavise"): amt = 0; s.proc(d, "pavise")
+        # Pavise / Absorb (heals what it would have done) / Reflect (throws it back): block outright
+        shield = ""
+        if amt > 0:
+            for k in ("pavise", "absorb", "reflect"):
+                if s.ch(d, k): shield = k; s.proc(d, k); break
+        blocked, amt = (amt, 0) if shield else (0, amt)
         if "silencer" in mods and amt > 0: amt = d.hp
         if amt > 0 and "silencer" not in mods and "ward" in d.skills and a.wt == "tome": amt = max(1, amt // 2); s.proc(d, "ward")
         if amt > 0 and "silencer" not in mods and "grit" in d.skills and d.hp * 2 <= d.max: amt = max(1, amt // 2); s.proc(d, "grit")
@@ -102,6 +109,10 @@ class Fight:
         if amt >= d.hp and d.hp > 1 and "silencer" not in mods and "endure" in d.skills and full: amt = d.hp - 1; s.proc(d, "endure")
         if amt >= d.hp and d.hp > 1 and "silencer" not in mods and s.ch(d, "miracle"): amt = d.hp - 1; s.proc(d, "miracle")
         dealt = min(amt, d.hp); d.hp = max(0, d.hp - amt)
+        if shield == "absorb": d.hp = min(d.max, d.hp + blocked)
+        elif shield == "reflect":
+            a.hp -= min(blocked, a.hp)
+            if a.hp <= 0: return True
         if "sol" in mods and dealt > 0 and a.hp < a.max: a.hp = min(a.max, a.hp + dealt)
         if "leech" in a.skills and dealt > 0 and a.hp < a.max: a.hp = min(a.max, a.hp + max(1, dealt // 4)); s.proc(a, "leech")
         # Rally: heal 1/4 of a hit you survive

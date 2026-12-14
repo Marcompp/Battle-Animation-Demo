@@ -3,6 +3,12 @@ Matador - bravado + sidestep
 Pole Dancer - fights with staff, Grace + All-Out
 Prisoner - fights with chains
 Blowdart user
+Mamluk
+Muay Thay
+Rajput
+
+Hassan the Hassashin
+Belmont the Vampire Hunter - whip, Ward
 
 Treent - simillar to Golem, has Sol and Regen
 
@@ -27,3 +33,9 @@ Reflect -> proc to bloc an attack and deal the damage it'd have done back
 
 Disarm -> proc to halve enemy damage for the rest of the battle
 Hex -> proc to halve enemy accuracy for the rest of the battle
+
+Stages:
+Ninja Village
+Backrooms
+Great Stone Bridge
+Stream

@@ -80,6 +80,7 @@ func reset() -> void:
 		f.stance = "neutral"
 		f.reacting = false
 		f.shielded = false
+		f.shield_skill = ""
 		f.parried = false
 		f.warded = false
 		f.gritted = false
@@ -306,6 +307,19 @@ func run_scene(sc: String) -> void:
 			plan = [[player, enemy, "melee", "hit"],
 				[enemy, player, "melee", "hit"],
 				[player, enemy, "melee", "hit", {"skill": "petrify"}]]
+		"skills17":
+			# Corin carries Terra + Reversal, the foe Absorb + Reflect: Terra
+			# opens at full HP, Absorb drinks a blow, Reflect throws one back,
+			# then Reversal turns the foe's strength on them
+			player.skills = {"terra": 15, "reversal": 15}
+			enemy.skills = {"absorb": 12, "reflect": 12}
+			plan = [[player, enemy, "melee", "hit", {"skill": "terra"}],
+				[enemy, player, "melee", "hit"],
+				[player, enemy, "melee", "hit", {"absorb": true}],
+				[enemy, player, "melee", "miss"],
+				[player, enemy, "melee", "hit", {"reflect": true}],
+				[enemy, player, "melee", "miss"],
+				[player, enemy, "melee", "hit", {"skill": "reversal"}]]
 		"random":
 			# trade blows until someone falls (the loop below stops on a death)
 			for i in 100:
@@ -510,7 +524,8 @@ func run_scene(sc: String) -> void:
 ##    critical that no dodge skill can avoid and Veteran cannot soften
 ##    (Pavise, Parry and Endure still apply). Not inside Astra/Triforce/Aether.
 ## 1. Activation skills (Petrify > Silencer > Astra > Aether > Triforce > Bane >
-##    Eclipse > Sever > Meteor > Topple > Luna > Ignis > Vengeance > Sol, at most one) are
+##    Eclipse > Sever > Meteor > Topple > Luna > Ignis > Reversal > Vengeance > Terra > Sol,
+##    at most one) are
 ##    checked when an attack that will connect begins. A skill that would do
 ##    nothing here does not roll at all, so the next one in line gets the
 ##    chance (see _wasted).
@@ -528,7 +543,9 @@ func run_scene(sc: String) -> void:
 ##              nothing against a foe no bigger than the attacker).
 ##      LUNA:  ignores the defender's DEF.
 ##      IGNIS: adds the attacker's own DEF to the damage.
+##      REVERSAL: adds the defender's own attack (DMG) to the damage.
 ##      VENGEANCE: adds half the attacker's missing HP to the damage.
+##      TERRA: the opposite: adds half the attacker's current HP.
 ##      SOL:   heals the attacker by the damage dealt.
 ##      SILENCER: the blow is simply fatal (only Pavise can stop it).
 ##      PETRIFY: no blow at all: the foe turns to stone where they stand and
@@ -549,6 +566,10 @@ func run_scene(sc: String) -> void:
 ##    (after Pavise and Ward, before Parry; Silencer ignores it).
 ##    PAVISE belongs to the defender: it can nullify any connecting blow
 ##    (rolled per strike, so also inside Astra and Adept).
+##    ABSORB, the defender's: like Pavise (rolled after it), and they heal
+##    the damage the blow would have done.
+##    REFLECT, the defender's: like Pavise (rolled after Absorb), and the
+##    damage the blow would have done goes back to the attacker (it can kill).
 ##    PARRY, also the defender's: the weapon catches the blow, half damage.
 ##    MIRACLE, the defender's last resort: a blow that would kill leaves
 ##    them on 1 HP instead (only if they have more than 1 HP left).
@@ -580,7 +601,7 @@ func run_scene(sc: String) -> void:
 ##   {"bravado": true} (likewise), {"echo": true}, {"regen": true},
 ##   {"pursuit": true} (on a "miss"), {"bloodthirst": true} (on a "hit"),
 ##   {"headshot": true}, {"skill": "aether", "aether": [outcomes...]},
-##   {"momentum": true}, {"rally": true}
+##   {"momentum": true}, {"rally": true}, {"absorb": true}, {"reflect": true}
 func _turn(s: Array) -> bool:
 	var a: Fighter = s[0]
 	var d: Fighter = s[1]
@@ -638,7 +659,7 @@ func _turn(s: Array) -> bool:
 		# what this blow would do with no skill, to keep Bane / Sever from
 		# procing when they would do less, or turn a kill into a non-kill
 		var plain := _hit_dmg(a, d) * (2 if outcome in ["crit", "headshot"] else 1)
-		for k in ["petrify", "silencer", "astra", "aether", "triforce", "bane", "eclipse", "sever", "meteor", "topple", "luna", "ignis", "vengeance", "sol"]:
+		for k in ["petrify", "silencer", "astra", "aether", "triforce", "bane", "eclipse", "sever", "meteor", "topple", "luna", "ignis", "reversal", "vengeance", "terra", "sol"]:
 			if a.skills.has(k) and not _wasted(a, d, k, plain) and _proc(a, k):
 				skill = k
 				break
@@ -663,7 +684,7 @@ func _turn(s: Array) -> bool:
 		died = await _aether(a, d, kind, outcome, opts.get("aether", []))
 	else:
 		var mods := {skill: true} if skill != "" else {}
-		for k in ["pavise", "parry", "miracle", "resolve", "grace", "sidestep", "deadeye", "counter", "echo", "regen", "momentum", "rally"]:
+		for k in ["pavise", "absorb", "reflect", "parry", "miracle", "resolve", "grace", "sidestep", "deadeye", "counter", "echo", "regen", "momentum", "rally"]:
 			if opts.get(k, false):
 				mods[k] = true
 		died = await exchange(a, d, kind, outcome, mods)
@@ -768,7 +789,7 @@ func _skill_proc(a: Fighter, skill: String) -> void:
 	_proc_label(a, skill)
 	a.glint = 1.0
 	a.flash = 0.7
-	if skill in ["wrath", "vengeance", "ignis", "meteor"]:
+	if skill in ["wrath", "vengeance", "ignis", "meteor", "terra", "reversal"]:
 		# a burst of embers in the skill's color rising off the attacker
 		for i in 18:
 			fx.append({"type": "spark", "p": a.position + Vector2(rng.randf_range(-9, 9), rng.randf_range(-26, 0)),
@@ -1012,6 +1033,8 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 			base += a.def
 		if mods.has("topple"):
 			base += _topple_bonus(a, d)
+		if mods.has("reversal"):
+			base += d.dmg  # the foe's own strength turned against them
 		amount = base * 2 if outcome == "crit" else base
 		if mods.has("meteor"):
 			amount = amount * 3 / 2
@@ -1020,6 +1043,8 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 			_proc_label(a, "desperado")
 	if mods.has("vengeance") and amount > 0:
 		amount += (a.max_hp - a.hp) / 2
+	if mods.has("terra") and amount > 0:
+		amount += a.hp / 2
 	# Momentum: +2 for every blow already landed this battle
 	# (scripted scenes only show it when the plan forces it)
 	if amount > 0 and a.hits_landed > 0 and a.skills.has("momentum") and (current == "random" or mods.has("momentum")):
@@ -1027,7 +1052,17 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 		_proc_label(a, "momentum")
 	if outcome != "miss":
 		a.hits_landed += 1
+	# Pavise, Absorb and Reflect all stop the blow outright; Absorb then heals
+	# what it would have done, Reflect throws it back (after the animation)
+	var blocked := 0
 	if amount > 0 and d.skills.has("pavise") and (mods.has("pavise") or _proc(d, "pavise")):
+		d.shield_skill = "pavise"
+	elif amount > 0 and d.skills.has("absorb") and (mods.has("absorb") or _proc(d, "absorb")):
+		d.shield_skill = "absorb"
+	elif amount > 0 and d.skills.has("reflect") and (mods.has("reflect") or _proc(d, "reflect")):
+		d.shield_skill = "reflect"
+	if d.shield_skill != "":
+		blocked = amount
 		amount = 0
 		d.shielded = true
 	if mods.has("silencer") and amount > 0:
@@ -1745,6 +1780,8 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 	while d.shown_hp > d.hp or d.reacting:
 		await wait(1)
 	d.pending_dmg = 0
+	var shield := d.shield_skill
+	d.shield_skill = ""
 	d.shielded = false
 	d.parried = false
 	d.warded = false
@@ -1753,6 +1790,11 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 		d.miracled = false
 		await _miracle_glow(d, SKILL_COLORS["endure"] if d.endured else Color(1, 0.95, 0.6))
 		d.endured = false
+	if shield == "absorb" and d.hp < d.max_hp:
+		await _heal(d, blocked, SKILL_COLORS["absorb"])
+	elif shield == "reflect":
+		if await _counter(d, a, blocked, "reflect"):
+			return true
 	if mods.has("sol") and dealt > 0 and a.hp < a.max_hp:
 		await _heal(a, dealt)
 	# Leech is passive: every blow that deals damage drinks a quarter of it back
@@ -1802,9 +1844,11 @@ func _echo(a: Fighter, d: Fighter, amount: int) -> void:
 
 
 ## Counter: the defender throws the blow's damage straight back. Returns true
-## if that kills the attacker.
-func _counter(d: Fighter, a: Fighter, amount: int) -> bool:
-	_proc_label(d, "counter")
+## if that kills the attacker. Reflect uses it too (its label was already shown
+## on the barrier, so it only changes the color here).
+func _counter(d: Fighter, a: Fighter, amount: int, skill := "counter") -> bool:
+	if skill == "counter":
+		_proc_label(d, skill)
 	d.glint = 1.0
 	var from := d.position + Vector2(0, -16)
 	var to := a.position + Vector2(0, -16)
@@ -1812,7 +1856,7 @@ func _counter(d: Fighter, a: Fighter, amount: int) -> bool:
 		var p := from + Vector2(rng.randf_range(-4, 4), rng.randf_range(-10, 10))
 		# sparks keep 90% of their speed per frame, so total travel ~= v / 6
 		fx.append({"type": "spark", "p": p, "v": (to - p) * 6.0 + Vector2(0, rng.randf_range(-30, 30)),
-			"col": SKILL_COLORS["counter"], "life": 1.0, "age": 0.0})
+			"col": SKILL_COLORS[skill], "life": 1.0, "age": 0.0})
 	await wait(14)
 	var dealt := mini(amount, a.hp)
 	a.hp -= dealt

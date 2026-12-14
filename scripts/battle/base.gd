@@ -45,9 +45,11 @@ const SKILL_COLORS := {
 	"desperado": Color(1.0, 0.6, 0.15), "aether": Color(0.85, 0.85, 1.0),
 	"rally": Color(0.6, 1.0, 0.3), "momentum": Color(1.0, 0.4, 0.85),
 	"petrify": Color(0.75, 0.8, 0.6),
+	"terra": Color(0.75, 0.55, 0.25), "reversal": Color(1.0, 0.75, 0.35),
+	"absorb": Color(0.35, 0.95, 0.75), "reflect": Color(0.95, 0.95, 0.6),
 }
 
-const SCENES := ["chain", "dodge", "crit", "counter", "ranged", "random", "aftercut", "adept", "skills", "skills2", "skills3", "skills4", "skills5", "skills6", "skills7", "skills8", "skills9", "skills10", "skills11", "skills12", "skills13", "skills14", "skills15", "skills16"]
+const SCENES := ["chain", "dodge", "crit", "counter", "ranged", "random", "aftercut", "adept", "skills", "skills2", "skills3", "skills4", "skills5", "skills6", "skills7", "skills8", "skills9", "skills10", "skills11", "skills12", "skills13", "skills14", "skills15", "skills16", "skills17"]
 const TITLES := {
 	"chain": "1 HIT CHAIN",
 	"dodge": "2 DODGE AND RUN-UP",
@@ -73,6 +75,7 @@ const TITLES := {
 	"skills14": "9 SKILLS - GRIT DESPERADO AETHER",
 	"skills15": "9 SKILLS - MOMENTUM RALLY",
 	"skills16": "9 SKILLS - PETRIFY",
+	"skills17": "9 SKILLS - TERRA REVERSAL ABSORB REFLECT",
 }
 
 ## Random-only mode: loop random battles forever and skip the scripted demos.

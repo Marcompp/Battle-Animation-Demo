@@ -1534,9 +1534,12 @@ func _draw_fx() -> void:
 				var pts := PackedVector2Array()
 				for v in [Vector2(0, -15), Vector2(7, -11), Vector2(7, 3), Vector2(0, 12), Vector2(-7, 3), Vector2(-7, -11)]:
 					pts.append(sp + v * sz)
-				L.draw_colored_polygon(pts, Color(0.45, 0.8, 1.0, 0.35 * life))
+				# (Absorb / Reflect tint it with their skill color)
+				var pcol: Color = e.get("col", Color(0.45, 0.8, 1.0))
+				L.draw_colored_polygon(pts, Color(pcol.r, pcol.g, pcol.b, 0.35 * life))
 				pts.append(pts[0])
-				L.draw_polyline(pts, Color(0.85, 0.97, 1.0, life), 1.5)
+				var pedge := pcol.lerp(Color.WHITE, 0.7) if e.has("col") else Color(0.85, 0.97, 1.0)
+				L.draw_polyline(pts, Color(pedge.r, pedge.g, pedge.b, life), 1.5)
 				L.draw_line(sp + Vector2(0, -10) * sz, sp + Vector2(0, 7) * sz, Color(1, 1, 1, 0.6 * life), 1.0)
 			"knife":
 				var p: Vector2 = e["p"]

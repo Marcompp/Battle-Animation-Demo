@@ -16246,17 +16246,25 @@ func impact(a: Fighter, d: Fighter, heavy: bool) -> void:
 			fx.append({"type": "spark", "p": d.position + Vector2(-_away(a, d) * 9, -22), "v": Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(40, 100),
 				"col": SKILL_COLORS["ward"], "life": 1.0, "age": 0.0})
 	if d.shielded:
-		# Pavise: a barrier takes the blow, nothing gets through
+		# Pavise: a barrier takes the blow, nothing gets through (Absorb and
+		# Reflect are the same barrier in their own color: Absorb's sparks
+		# sink into the defender, Reflect's fly back at the attacker)
 		var away := _away(a, d)
-		_proc_label(d, "pavise")
+		var sk := d.shield_skill if d.shield_skill != "" else "pavise"
+		_proc_label(d, sk)
 		sfx("block")
 		d.glint = 1.0
 		flash = 0.3
 		shake = 2.0
-		fx.append({"type": "pavise", "p": d.position + Vector2(-away * 10, -18), "life": 1.0, "age": 0.0})
+		var bar := {"type": "pavise", "p": d.position + Vector2(-away * 10, -18), "life": 1.0, "age": 0.0}
+		if sk != "pavise":
+			bar["col"] = SKILL_COLORS[sk]
+		fx.append(bar)
+		var spark_col: Color = Color(0.7, 0.92, 1.0) if sk == "pavise" else SKILL_COLORS[sk]
+		var sdir := away if sk == "absorb" else -away
 		for i in 12:
 			fx.append({"type": "spark", "p": d.position + Vector2(-away * 10, -18 + rng.randf_range(-8, 8)),
-				"v": Vector2(-away * rng.randf_range(40, 110), rng.randf_range(-60, 30)), "col": Color(0.7, 0.92, 1.0),
+				"v": Vector2(sdir * rng.randf_range(40, 110), rng.randf_range(-60, 30)), "col": spark_col,
 				"life": 1.0, "age": 0.0})
 		_knock(d, away, 2.0)
 		return
