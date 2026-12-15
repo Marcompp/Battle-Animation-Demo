@@ -32,6 +32,10 @@ func anim_melee(a: Fighter, d: Fighter, outcome: String) -> void:
 		await _whip_lash(a, d, outcome)
 	elif a.lizard or a.lionman:
 		await _lizard_bite(a, d, outcome)
+	elif a.ox:
+		await _ox_gore(a, d, outcome)
+	elif a.gnomeng:
+		await _mech_strike(a, d, outcome)
 	elif a.yeti or a.monk or a.golem or a.zombie or a.mummy or a.faceless:
 		await _yeti_strike(a, d, outcome)
 	elif a.martial or a.muaythai:
@@ -441,7 +445,10 @@ func anim_ranged(a: Fighter, d: Fighter, outcome: String) -> void:
 	if a.centurion:
 		await _javelin(a, d, outcome)  # a pilum
 		return
-	if a.caveman or a.oni or a.golem:
+	if a.gnomeng:
+		await _claw_zap(a, d, outcome)
+		return
+	if a.caveman or a.oni or a.golem or a.sasquatch:
 		await _rock_throw(a, d, outcome)
 		return
 	if a.weapon_type == "axe":
@@ -1299,7 +1306,7 @@ func _javelin(a: Fighter, d: Fighter, outcome: String) -> void:
 
 
 func _cls(f: Fighter) -> String:
-	for id in ["matador", "poledancer", "prisoner", "blowdart", "mamluk", "muaythai", "rajput", "hashashin", "vamphunter", "lionman", "treant", "hydra", "zombie", "wyvern", "gobtower", "urumi", "mummy", "onmyoji", "koboldshaman", "faceless", "vandal", "telekinetic", "mimic", "slimey", "outlaw", "spy", "gobslinger", "highlander", "berserker", "magitek", "mgolem", "khan", "centurion", "jitte", "elfmage", "yamabushi", "jaguar", "dogsoldier", "dryad", "cossack", "magister"]:
+	for id in ["matador", "poledancer", "prisoner", "blowdart", "mamluk", "muaythai", "rajput", "hashashin", "vamphunter", "lionman", "treant", "hydra", "zombie", "wyvern", "gobtower", "urumi", "mummy", "onmyoji", "koboldshaman", "faceless", "vandal", "telekinetic", "mimic", "slimey", "outlaw", "spy", "gobslinger", "highlander", "berserker", "magitek", "mgolem", "khan", "centurion", "jitte", "elfmage", "yamabushi", "jaguar", "dogsoldier", "dryad", "cossack", "magister", "spider", "ox", "gnomeng", "sasquatch", "xiaolin"]:
 		if f.get(id):
 			return id
 	if f.skelarcher:
@@ -21499,3 +21506,817 @@ func anim_binding_sigil(a: Fighter, d: Fighter) -> void:
 		await wait(1)
 	a.position.x = x0
 	await wait(6)
+
+# ---- the giant spider, the ox, the gnome engineer, the sasquatch, the xiaolin ----
+
+
+const SILK_COL := Color(0.92, 0.94, 1.0)
+const GNOMENG_COL := Color(0.5, 1.0, 0.85)
+const PALM_COL := Color(1.0, 0.85, 0.35)
+
+
+## The ox in melee: the head goes down and it drives in horns first, or from
+## low it hooks them up through the foe.
+func _ox_gore(a: Fighter, d: Fighter, outcome: String) -> void:
+	var dir := a.facing
+	if a.stance == "low":
+		a.set_pose("lowwind")
+		if outcome == "miss":
+			_dodge(d, _away(a, d))
+		await wait(6)
+		a.set_pose("slash_up")
+		_arc(a, 70, -80, 22, Color.WHITE)
+		if outcome != "miss":
+			impact(a, d, false)
+		a.stance = "high"
+		await wait(14)
+		return
+	var windup: int = {"neutral": 9, "dodged": 7, "high": 5}.get(a.stance, 9)
+	a.set_pose("lowwind", {"scrape": 1.0})
+	_dust(a.position + Vector2(dir * 6, 0))
+	if outcome == "miss":
+		_dodge(d, _away(a, d))
+	await wait(windup)
+	a.set_pose("slash")
+	_streak_fx(a.position + Vector2(dir * 34, -22), 22.0)
+	if outcome != "miss":
+		impact(a, d, false)
+	a.stance = "low"
+	await wait(14)
+
+
+## The gnome engineer in melee: one magitek claw winds back and punches
+## straight out, or from low swings up in an uppercut; sparks fly off it.
+func _mech_strike(a: Fighter, d: Fighter, outcome: String) -> void:
+	var dir := a.facing
+	var low := a.stance == "low"
+	var windup: int = {"neutral": 8, "dodged": 6, "high": 5, "low": 6}.get(a.stance, 8)
+	a.set_pose("thrust_wind", {"grip": 0.0, "charge": 0.5, "ext": 13.0})
+	if outcome == "miss":
+		_dodge(d, _away(a, d))
+	await wait(windup)
+	if low:
+		a.set_pose("flick", {"grip": 0.0, "echo": 2, "ext": 20.0, "arm": -35})
+		_arc(a, 60, -70, 20, GNOMENG_COL)
+	else:
+		a.set_pose("thrust", {"grip": 0.0, "echo": 2, "ext": 22.0})
+		_streak_fx(a.position + Vector2(dir * 20, -20), 18.0)
+	if outcome != "miss":
+		impact(a, d, false)
+		_aether_sparks(d.position + Vector2(-dir * 4, -20), 6)
+	a.stance = "high" if low else "low"
+	await wait(14)
+
+
+func _aether_sparks(p: Vector2, n: int) -> void:
+	for i in n:
+		fx.append({"type": "spark", "p": p, "v": Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(40, 120),
+			"col": GNOMENG_COL, "life": 1.0, "age": 0.0})
+
+
+## The gnome engineer at range: both claws come together, a current builds
+## between them, and leaps across the field.
+func _claw_zap(a: Fighter, d: Fighter, outcome: String) -> void:
+	var dir := a.facing
+	var c1 := a.position + Vector2(dir * 22, -22)
+	var c2 := a.position + Vector2(dir * 18, -38)
+	a.set_pose("ready", {"claw": _fig_pt(a, c1), "claw2": _fig_pt(a, c2), "grip": 1.0, "charge": 1.0})
+	sfx("charge", 1.5, -4.0)
+	for i in 5:
+		_aether_arc(c1, c2, 1.0)
+		await wait(4)
+	var to := d.position + Vector2(0, -18)
+	if outcome == "miss":
+		_dodge(d, _away(a, d))
+		await wait(3)
+	a.set_pose("thrust", {"claw": _fig_pt(a, c1 + Vector2(dir * 4, 0)), "claw2": _fig_pt(a, c2 + Vector2(dir * 4, 4)), "grip": 1.0, "charge": 1.0})
+	sfx("thunder", 1.4, -4.0)
+	for i in 3:
+		_aether_arc((c1 + c2) * 0.5 + Vector2(dir * 4, 0), to, 1.4)
+		if i == 0 and outcome != "miss":
+			impact(a, d, outcome == "crit")
+			_aether_sparks(to, 10)
+		await wait(4)
+	a.stance = "neutral"
+	await wait(10)
+	a.set_pose("ready")
+	await wait(4)
+
+
+## Giant spider far critical: the abdomen swings up over its back and shoots
+## a strand of silk across the field; the web splats on the foe, and they are
+## reeled in, heels dragging, to the fangs.
+func anim_web_snare(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	a.set_pose("ready", {"dip": 0.8})
+	for i in 10:
+		a.set_pose("ready", {"dip": 0.8, "spin": float(i + 1) / 10.0})
+		await wait(1)
+	await wait(8)
+	var from := a.position + Vector2(-dir * 12, -42)
+	var to := d.position + Vector2(0, -20)
+	var strand := {"type": "webline", "a": from, "b": from, "sag": -10.0, "life": 1.0, "age": 0.0}
+	fx.append(strand)
+	sfx("throw")
+	for i in 9:
+		strand["b"] = from.lerp(to, float(i + 1) / 9.0)
+		await wait(1)
+	var web := {"type": "web", "p": to, "r": 3.0, "life": 1.0, "age": 0.0}
+	fx.append(web)
+	d.reacting = true
+	d.set_pose("hurt", {"lean": 14})
+	_light_hit(a, d)
+	for i in 6:
+		web["r"] = 3.0 + (i + 1) * 2.2
+		await wait(1)
+	_callout("SKREEEE!", a.position + Vector2(0, -66), Color(1.0, 0.55, 0.4))
+	sfx("roar", 1.8, -4.0)
+	await wait(12)
+	# hand over hand it hauls them in
+	var x0 := d.position.x
+	var x1 := a.position.x + dir * (_reach(a, d) - 6.0)
+	var n := maxi(1, int(absf(x1 - x0) / 2.6))
+	for i in n:
+		var f := float(i + 1) / n
+		d.position.x = lerpf(x0, x1, f)
+		d.set_pose("hurt", {"lean": 18 + (i / 5 % 2) * 6})
+		a.set_pose("ready", {"spin": 1.0, "paw": 0.5 + 0.5 * sin(i * 0.7), "dip": 0.4})
+		web["p"] = d.position + Vector2(0, -20)
+		strand["b"] = web["p"]
+		strand["sag"] = lerpf(-10.0, 0.0, f)
+		if i % 6 == 0:
+			_dust(d.position)
+		await wait(1)
+	strand["life"] = 0.0
+	a.set_pose("crit_ready")
+	a.glint = 1.0
+	await wait(10)
+	a.set_pose("slash", {"maw": 1.0, "lunge": 10})
+	_bite_fx(d)
+	_venom(d.position + Vector2(0, -20), 14)
+	impact(a, d, true)
+	for i in 10:
+		web["life"] = 1.0 - float(i + 1) / 10.0
+		web["p"] = d.position + Vector2(0, -20)
+		await wait(1)
+	await wait(16)
+	d.reacting = false
+	d.set_pose("hurt")
+	a.set_pose("ready")
+	a.stance = "neutral"
+	await _tween_dim(0.0, 12)
+
+
+## Giant spider close critical: it springs back and forth over the foe,
+## winding them in silk with every pass until only a cocoon is left; then it
+## climbs a thread out of sight, and drops on them fangs first.
+func anim_cocoon(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	var x0 := a.position.x
+	await _crit_charge(a)
+	d.reacting = true
+	d.set_pose("hurt")
+	var tall: float = 50.0 if d.mounted or d.bear or d.dragon or d.elephant else 38.0
+	var wide := 21.0 if tall > 40.0 else (15.0 if d.front_pad > 8.0 else 9.0)
+	var coc := {"type": "cocoon", "p": d.position, "grow": 0.0, "w": wide, "h": tall, "life": 1.0, "age": 0.0}
+	fx.append(coc)
+	var strand := {"type": "webline", "a": d.position, "b": a.position, "sag": 0.0, "life": 1.0, "age": 0.0}
+	fx.append(strand)
+	var near := x0
+	var far := clampf(d.position.x + dir * absf(d.position.x - x0), 22.0, W - 22.0)
+	for k in 4:
+		var s0 := near if k % 2 == 0 else far
+		var s1 := far if k % 2 == 0 else near
+		a.set_pose("jump")
+		sfx("swing", 1.5)
+		for i in 12:
+			var f := float(i + 1) / 12.0
+			a.position = Vector2(lerpf(s0, s1, f), GROUND - sin(f * PI) * (tall + 12.0))
+			coc["grow"] = (k + f) / 4.0
+			strand["a"] = d.position + Vector2(0, -tall * (k + f) / 4.0)
+			strand["b"] = a.position + Vector2(0, -14)
+			await wait(1)
+		a.position.y = GROUND
+		a.facing = 1 if d.position.x > a.position.x else -1
+		a.set_pose("ready", {"dip": 0.8})
+		_light_hit(a, d)
+		await wait(4)
+	strand["life"] = 0.0
+	await wait(8)
+	# up the thread...
+	a.set_pose("crouch_low")
+	await wait(6)
+	var thread := {"type": "webline", "a": Vector2(a.position.x, -10), "b": a.position + Vector2(0, -20), "sag": 0.0, "life": 1.0, "age": 0.0}
+	fx.append(thread)
+	a.set_pose("jump", {"gallop": true})
+	for i in 18:
+		a.position.y = lerpf(GROUND, -40.0, pow(float(i + 1) / 18.0, 1.6))
+		thread["b"] = a.position + Vector2(0, -20)
+		await wait(1)
+	thread["life"] = 0.0
+	# ...the cocoon twitches...
+	for i in 24:
+		coc["p"] = d.position + Vector2(1.5 if (i / 2) % 2 == 0 else -1.5, 0)
+		await wait(1)
+	coc["p"] = d.position
+	# ...and down
+	a.position.x = d.position.x
+	a.set_pose("plunge", {"paw": 1.0, "maw": 1.0})
+	a.trail = true
+	for i in 9:
+		a.position.y = lerpf(-40.0, GROUND - tall * 0.55, float(i + 1) / 9.0)
+		await wait(1)
+	a.trail = false
+	_bite_fx(d)
+	_venom(d.position + Vector2(0, -24), 18)
+	impact(a, d, true)
+	shake = 8.0
+	coc["life"] = 0.0
+	for i in 18:
+		fx.append({"type": "spark", "p": d.position + Vector2(rng.randf_range(-8, 8), -rng.randf_range(4, tall)),
+			"v": Vector2(rng.randf_range(-90, 90), rng.randf_range(-70, 30)), "col": SILK_COL, "life": 1.0, "age": 0.0})
+	await wait(8)
+	var p0 := a.position
+	a.set_pose("jump")
+	for i in 12:
+		var f := float(i + 1) / 12.0
+		a.position = p0.lerp(Vector2(x0, GROUND), f) - Vector2(0, sin(f * PI) * 22.0)
+		await wait(1)
+	a.position = Vector2(x0, GROUND)
+	a.facing = dir
+	_dust(a.position)
+	a.set_pose("ready")
+	await wait(12)
+	d.reacting = false
+	d.set_pose("hurt")
+	a.stance = "neutral"
+	await _tween_dim(0.0, 12)
+
+
+## Ox far critical: it paws the earth, lowers its horns and charges; it does
+## not stop when it hits. The foe is driven back across the field, earth
+## turning over in a furrow behind, and tossed off the end of the row.
+func anim_plough_the_field(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	for k in 3:
+		for i in 6:
+			a.set_pose("lowwind", {"scrape": float(i + 1) / 6.0})
+			await wait(1)
+		a.set_pose("lowwind", {"scrape": 0.0})
+		_furrow(a.position + Vector2(dir * 8, 0), dir, 8)
+		sfx("thud", 1.1, -4.0)
+		await wait(5)
+	_callout("MRROOOO!", a.position + Vector2(0, -60), Color(1.0, 0.85, 0.6))
+	sfx("roar", 0.8)
+	a.set_pose("windup")
+	await wait(16)
+	a.trail = true
+	var stop := d.position.x - dir * (_reach(a, d) - 8.0)
+	var k := 0
+	while (stop - a.position.x) * dir > 0.5:
+		a.position.x = move_toward(a.position.x, stop, 7.0)
+		a.set_pose("charge", {"gore": 1.0})
+		if k % 3 == 0:
+			_dust(a.position + Vector2(-dir * 14, 0))
+			shake = maxf(shake, 2.0)
+		k += 1
+		await wait(1)
+	_light_hit(a, d)
+	shake = 5.0
+	d.reacting = true
+	# on it goes, the foe on its horns
+	var gap := d.position.x - a.position.x
+	var edge := 26.0 if dir < 0 else W - 26.0
+	var n := 0
+	while (edge - d.position.x) * dir > 0.5 or n < 14:
+		if (edge - d.position.x) * dir > 0.5:
+			a.position.x += dir * minf(2.6, absf(edge - d.position.x))
+			d.position.x = a.position.x + gap
+		a.set_pose("charge", {"gore": 1.0})
+		d.set_pose("hurt", {"lean": -30, "stance": 10})
+		if n % 3 == 0:
+			_furrow(d.position, -dir, 5)
+			shake = maxf(shake, 2.5)
+		if n % 9 == 8:
+			_light_hit(a, d)
+		n += 1
+		await wait(1)
+	a.trail = false
+	a.set_pose("slash_up", {"toss": 1.0})
+	_arc(a, 60, -90, 24, Color(1, 0.95, 0.85))
+	impact(a, d, true)
+	d.reacting = true
+	await _toss_up(d, 44.0, 20)
+	_furrow(d.position, dir, 14)
+	await wait(20)
+	d.reacting = false
+	d.set_pose("hurt")
+	a.set_pose("ready")
+	a.stance = "neutral"
+	await _tween_dim(0.0, 12)
+
+
+## Clods of earth thrown up from the ground at p, away along dir.
+func _furrow(p: Vector2, dir: int, n: int) -> void:
+	for i in n:
+		fx.append({"type": "spark", "p": p + Vector2(rng.randf_range(-5, 5), -1), "v": Vector2(dir * rng.randf_range(-10, 90), -rng.randf_range(40, 150)),
+			"col": Color(0.42, 0.28, 0.16) if i % 2 == 0 else Color(0.58, 0.42, 0.24), "life": 1.0, "age": 0.0})
+
+
+## Ox close critical: the foe hits it as hard as they can. It chews. They hit
+## it again. It looks at them ("...MOO."), turns round without hurrying, and
+## kicks them with both hind hooves.
+func anim_stubborn(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	a.set_pose("idle")
+	await wait(8)
+	d.reacting = true
+	for k in 2:
+		d.set_pose("windup")
+		await wait(7)
+		d.set_pose("slash" if k == 0 else "slash_up")
+		var cp := a.position + Vector2(dir * 18, -24 + k * 5)
+		sfx("parry", 0.7)
+		fx.append({"type": "parry", "p": cp, "life": 1.0, "age": 0.0})
+		_sparks(cp, dir, 5)
+		_text_pop("TINK", cp + Vector2(-8, -24 - k * 8), Color(0.85, 0.88, 0.95))
+		await wait(13)
+	d.set_pose("ready")
+	await wait(12)
+	_callout("...MOO.", a.position + Vector2(0, -58), Color(1.0, 0.95, 0.8))
+	await wait(30)
+	# about face
+	a.set_pose("crouch_low")
+	await wait(5)
+	a.facing = -dir
+	a.set_pose("idle")
+	await wait(14)
+	a.glint = 1.0
+	a.set_pose("lowwind")
+	await wait(9)
+	a.set_pose("ready", {"buck": 0.5})
+	await wait(2)
+	a.set_pose("ready", {"buck": 1.0})
+	_streak_fx(d.position + Vector2(-dir * 14, -22), 30.0)
+	impact(a, d, true)
+	shake = 9.0
+	d.reacting = true
+	d.set_pose("hurt", {"lean": -30})
+	_dust(a.position + Vector2(-dir * 8, 0))
+	await _toss_up(d, 24.0, 16)
+	a.set_pose("idle")
+	_dust(a.position + Vector2(dir * 10, 0))
+	await wait(14)
+	d.reacting = false
+	d.set_pose("hurt")
+	a.facing = dir
+	a.set_pose("ready")
+	a.stance = "neutral"
+	await _tween_dim(0.0, 12)
+
+
+## Gnome engineer far critical: he lobs a brass box into the field; it lands,
+## sprouts three legs and a barrel ("SENTRY UP!"), rattles off a burst of
+## aether bolts, overcharges for one great beam, and blows itself to bits
+## ("WARRANTY VOID.").
+func anim_sentry_gun(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	a.set_pose("windup", {"grip": 0.2, "ext": 14.0})
+	var box := {"type": "loot", "kind": "turret", "p": a.position + Vector2(-dir * 14, -24), "spin": 0.0, "rate": 0.0, "dir": float(dir), "open": 0.0,
+		"hot": 0.0, "kick": 0.0, "life": 1.0, "age": 0.0}
+	fx.append(box)
+	await wait(12)
+	a.set_pose("slash", {"grip": 1.0, "ext": 20.0})
+	var p0: Vector2 = box["p"]
+	# it needs room for the barrel, wherever the two of them stand
+	var p1 := Vector2(lerpf(a.position.x, d.position.x, 0.42), GROUND)
+	for i in 18:
+		var f := float(i + 1) / 18.0
+		box["p"] = p0.lerp(p1, f) - Vector2(0, sin(f * PI) * 34.0)
+		box["spin"] = dir * f * TAU
+		await wait(1)
+	box["spin"] = 0.0
+	sfx("thud")
+	_dust(p1)
+	shake = 3.0
+	await wait(8)
+	_callout("SENTRY UP!", a.position + Vector2(0, -56), GNOMENG_COL)
+	for i in 10:
+		box["open"] = float(i + 1) / 10.0
+		if i % 3 == 0:
+			sfx("click", 1.2 + i * 0.05)
+		await wait(1)
+	a.set_pose("ready")
+	await wait(12)
+	d.reacting = true
+	var mz := p1 + Vector2(dir * 15, -12)
+	for k in 7:
+		box["hot"] = 0.6
+		box["kick"] = 2.0
+		var hit := d.position + Vector2(rng.randf_range(-4, 4), -rng.randf_range(12, 28))
+		fx.append({"type": "beam", "a": mz, "b": hit, "w": 1.2, "col": GNOMENG_COL, "life": 1.0, "age": 0.0})
+		sfx("click", 0.7, 4.0)
+		_light_hit(a, d)
+		_aether_sparks(hit, 2)
+		d.set_pose("hurt", {"lean": -8 - (k % 2) * 8})
+		await wait(2)
+		box["hot"] = 0.1
+		box["kick"] = 0.0
+		await wait(3)
+	# overcharge
+	a.set_pose("crit_ready", {"charge": 1.0, "grip": 1.0})
+	_callout("MORE POWER!", a.position + Vector2(0, -56), Color(1.0, 0.9, 0.5))
+	sfx("charge", 1.3)
+	for i in 26:
+		box["hot"] = float(i + 1) / 26.0
+		box["p"] = p1 + Vector2(rng.randf_range(-1, 1), 0) * float(i) / 18.0
+		if i % 4 == 0:
+			_aether_sparks(mz, 2)
+		await wait(1)
+	var ray := {"type": "beam", "a": mz, "b": d.position + Vector2(dir * 4, -20), "w": 7.0, "col": GNOMENG_COL, "hold": true, "life": 1.0, "age": 0.0}
+	fx.append(ray)
+	sfx("boom", 1.2)
+	flash = 0.8
+	impact(a, d, true)
+	shake = 8.0
+	for i in 14:
+		ray["b"] = d.position + Vector2(dir * 4, -20)
+		ray["w"] = 7.0 + sin(i * 2.0) * 1.5
+		box["kick"] = 3.0
+		_aether_sparks(d.position + Vector2(0, -20), 1)
+		await wait(1)
+	ray["hold"] = false
+	# and that was the last of it
+	box["hot"] = 0.0
+	for i in 12:
+		box["p"] = p1 + Vector2(1.5 if i % 2 == 0 else -1.5, 0)
+		if i % 3 == 0:
+			fx.append({"type": "puff", "p": p1 + Vector2(rng.randf_range(-4, 4), -14), "v": Vector2(rng.randf_range(-20, 20), -70), "r": 1.8, "col": Color(0.45, 0.45, 0.48),
+				"life": 0.5, "age": 0.0})
+		await wait(1)
+	box["life"] = 0.0
+	sfx("boom", 1.6, -5.0)
+	shake = 4.0
+	for i in 16:
+		fx.append({"type": "spark", "p": p1 + Vector2(0, -10), "v": Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(50, 150),
+			"col": Color(0.9, 0.7, 0.3) if i % 2 == 0 else Color(1.0, 0.5, 0.2), "life": 1.0, "age": 0.0})
+	_callout("WARRANTY VOID.", a.position + Vector2(0, -56), Color(1.0, 0.8, 0.5))
+	a.set_pose("ready")
+	await wait(26)
+	d.reacting = false
+	d.set_pose("hurt")
+	a.stance = "neutral"
+	await _tween_dim(0.0, 12)
+
+
+## Gnome engineer close critical: one claw picks the foe up by the middle
+## ("HOLD STILL."), the other knocks on them three times like a stuck boiler,
+## CLANG, CLANG, CLANG; then the current goes through both arms, and he
+## drops them.
+func anim_percussive_maintenance(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	var mid := Vector2(0, -20)
+	a.set_pose("thrust_wind", {"grip": 1.0, "ext": 13.0})
+	await wait(8)
+	a.set_pose("ready", {"claw": _fig_pt(a, d.position + mid), "grip": 0.7})
+	_light_hit(a, d)
+	sfx("click", 0.8)
+	d.reacting = true
+	d.set_pose("hurt")
+	await wait(6)
+	for i in 14:
+		d.position.y = GROUND - 18.0 * sin(float(i + 1) / 14.0 * PI * 0.5)
+		a.set_pose("ready", {"claw": _fig_pt(a, d.position + mid), "grip": 0.4})
+		await wait(1)
+	_callout("HOLD STILL.", a.position + Vector2(0, -62), GNOMENG_COL)
+	await wait(20)
+	for k in 3:
+		var head := d.position + Vector2(-dir * 2, -34)
+		a.set_pose("ready", {"claw": _fig_pt(a, d.position + mid), "grip": 0.4, "claw2": _fig_pt(a, head + Vector2(-dir * 16, -18))})
+		await wait(7)
+		a.set_pose("ready", {"claw": _fig_pt(a, d.position + mid), "grip": 0.4, "claw2": _fig_pt(a, head)})
+		_light_hit(a, d)
+		sfx("armor", 0.9 + k * 0.1, 4.0)
+		_text_pop("CLANG!", head + Vector2(-12 + (k - 1) * 14, -16 - k * 12), Color(1.0, 0.9, 0.5))
+		d.set_pose("hurt", {"lean": -12 + (k % 2) * 24})
+		shake = 3.0
+		await wait(8)
+	# full current
+	sfx("thunder", 1.2)
+	for i in 24:
+		var both := {"claw": _fig_pt(a, d.position + mid), "grip": 0.4, "charge": 1.0, "claw2": _fig_pt(a, d.position + Vector2(0, -36))}
+		a.set_pose("ready", both)
+		if i % 4 == 0:
+			_aether_arc(d.position + Vector2(rng.randf_range(-9, 9), -36), d.position + Vector2(rng.randf_range(-9, 9), 0), 1.0)
+			d.flash = 0.8
+		d.set_pose("hurt", {"lean": -20 if (i / 2) % 2 == 0 else 14})
+		await wait(1)
+	a.set_pose("slash", {"grip": 1.0})
+	for i in 5:
+		d.position.y = lerpf(GROUND - 18.0, GROUND, float(i + 1) / 5.0)
+		await wait(1)
+	d.position.y = GROUND
+	impact(a, d, true)
+	_aether_sparks(d.position + Vector2(0, -14), 16)
+	_dust(d.position)
+	shake = 7.0
+	await wait(16)
+	_callout("GOOD AS NEW!", a.position + Vector2(0, -56), Color(1.0, 0.9, 0.5))
+	a.set_pose("ready")
+	await wait(20)
+	d.reacting = false
+	d.set_pose("hurt")
+	a.stance = "neutral"
+	await _tween_dim(0.0, 12)
+
+
+## Sasquatch far critical: the picture goes grainy. He strides through the
+## frame, turns to look straight at the camera, CLICK, and is gone. The foe
+## looks about; nothing. He is behind them.
+func anim_blurry_footage(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	await _tween_dim(0.0, 8)
+	var film := {"type": "film", "life": 1.0, "age": 0.0}
+	fx.append(film)
+	sfx("click")
+	var x0 := a.position.x
+	var xm := x0 + dir * minf(34.0, absf(d.position.x - x0) * 0.4)
+	var n := 48
+	for i in n:
+		var f := float(i + 1) / n
+		a.position.x = lerpf(x0, xm, f)
+		var step := sin(f * TAU * 2.0)
+		a.set_pose("idle", {"lean": 12, "crouch": 4, "stance": 8.0 * step, "arm": 92.0 - step * 34.0, "sword": 130, "look": f > 0.45 and f < 0.9})
+		if i % 12 == 0:
+			sfx("click", 0.8, -6.0)
+		await wait(1)
+	a.set_pose("idle", {"lean": 10, "crouch": 4, "stance": 8, "arm": 70, "sword": 130, "look": true})
+	await wait(10)
+	_callout("CLICK!", Vector2(W * 0.5, 60), Color.WHITE)
+	sfx("click", 1.3, 6.0)
+	flash = 1.0
+	a.alpha = 0.0
+	await wait(8)
+	film["life"] = 0.0
+	# gone: a few leaves where he stood
+	for i in 8:
+		fx.append({"type": "feather", "p": a.position + Vector2(rng.randf_range(-10, 10), -rng.randf_range(10, 40)), "v": Vector2(rng.randf_range(-30, 30), -20),
+			"ph": rng.randf() * TAU, "col": Color(0.4, 0.6, 0.25) if i % 2 == 0 else Color(0.7, 0.5, 0.2), "life": 1.0, "age": 0.0})
+	d.reacting = true
+	await wait(16)
+	var df := d.facing
+	for k in 2:
+		d.facing = -d.facing
+		d.set_pose("idle")
+		await wait(13)
+	d.facing = df
+	d.set_pose("ready")
+	_callout("...HUH!", d.position + Vector2(0, -56), Color(0.9, 0.95, 1.0))
+	await wait(16)
+	await _tween_dim(0.6, 8)
+	# room behind them, or failing that back in front
+	var bx := d.position.x + dir * (a.reach + 2.0)
+	if bx < 18.0 or bx > W - 18.0:
+		bx = d.position.x - dir * _reach(a, d)
+	a.position.x = bx
+	a.facing = 1 if d.position.x > bx else -1
+	a.set_pose("windup")
+	for i in 8:
+		a.alpha = float(i + 1) / 8.0
+		await wait(1)
+	a.glint = 1.0
+	await wait(16)
+	a.set_pose("slash", {"echo": 3, "crouch": 7})
+	_arc(a, -120, 80, 28, Color(1, 0.95, 0.8))
+	impact(a, d, true)
+	shake = 8.0
+	_dust(d.position)
+	await wait(26)
+	d.reacting = false
+	d.set_pose("hurt")
+	a.set_pose("ready")
+	a.stance = "neutral"
+	await _tween_dim(0.0, 12)
+
+
+## Sasquatch close critical: he backhands the foe, turns to the nearest pine,
+## hugs it round the trunk, and heaves.
+func anim_tree_hugger(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	a.set_pose("lowwind")
+	await wait(5)
+	a.set_pose("slash_up", {"echo": 2})
+	_arc(a, 80, -90, 26, Color.WHITE)
+	_light_hit(a, d)
+	d.set_pose("hurt", {"lean": -16})
+	await wait(10)
+	# a pine shoots up behind him
+	var foot := a.position + Vector2(-dir * 12, 1)
+	var up := -PI / 2.0
+	var tall := clampf(absf(d.position.x - foot.x) / 50.0, 1.0, 1.6)  # tall enough to reach them
+	var tree := {"type": "loot", "kind": "pine", "p": foot, "spin": up, "rate": 0.0, "grow": 0.1, "life": 1.0, "age": 0.0}
+	fx.append(tree)
+	for i in 10:
+		tree["grow"] = tall * float(i + 1) / 10.0
+		await wait(1)
+	_dust(foot)
+	await wait(8)
+	for k in 3:
+		a.set_pose("ready", {"lean": -14 - k * 4, "crouch": 5, "noweapon": true, "arm": 150})
+		sfx("thud", 1.0 - k * 0.1)
+		shake = 2.5 + k
+		_dust(foot)
+		for i in 6:
+			tree["spin"] = up + dir * 0.05 * sin(i * 1.6) * (k + 1)
+			fx.append({"type": "feather", "p": foot + Vector2(rng.randf_range(-12, 12), -rng.randf_range(30, 56)), "v": Vector2(rng.randf_range(-20, 20), 0),
+				"ph": rng.randf() * TAU, "col": Color(0.22, 0.5, 0.26), "life": 0.8, "age": 0.0})
+			await wait(1)
+		await wait(4)
+	_callout("HRAAAGH!", a.position + Vector2(0, -74), Color(0.8, 1.0, 0.6))
+	a.set_pose("crit_ready", {"noweapon": true})
+	await wait(10)
+	# and over it goes
+	d.reacting = true
+	var lie := up + dir * PI * 0.47
+	var fall := 18
+	for i in fall:
+		var f := float(i + 1) / fall
+		tree["spin"] = lerpf(up, lie, f * f)
+		if i == 12:
+			a.set_pose("slash", {"noweapon": true})
+			d.set_pose("hurt", {"crouch": 8})
+		await wait(1)
+	impact(a, d, true)
+	sfx("boom", 0.8, -2.0)
+	shake = 10.0
+	for k in 3:
+		_dust(foot + Vector2(dir * (18 + k * 16), 0))
+	d.set_pose("hurt", {"crouch": 12, "lean": -30})
+	await wait(26)
+	for i in 14:
+		tree["life"] = 1.0 - float(i + 1) / 14.0
+		await wait(1)
+	tree["life"] = 0.0
+	d.reacting = false
+	d.set_pose("hurt")
+	a.set_pose("ready")
+	a.stance = "neutral"
+	await _tween_dim(0.0, 12)
+
+
+## Xiaolin far critical: staff on his back, palms together, one slow breath;
+## a ring of light opens under him. He thrusts out a single palm, and a palm
+## of golden light the size of a house comes down on the foe.
+func anim_golden_palm(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	a.set_pose("idle", {"stow": true, "pray": true, "crouch": 5, "stance": 9, "lean": 0})
+	_callout("...BREATHE.", a.position + Vector2(0, -56), PALM_COL)
+	for i in 36:
+		if i % 12 == 0:
+			fx.append({"type": "circle", "p": a.position, "col": PALM_COL, "life": 1.0, "age": 0.0})
+		var ang := rng.randf() * TAU
+		fx.append({"type": "spark", "p": a.position + Vector2(0, -20) + Vector2.from_angle(ang) * 22.0, "v": -Vector2.from_angle(ang) * 100.0,
+			"col": PALM_COL, "life": 0.8, "age": 0.0})
+		await wait(1)
+	await _tween_dim(0.85, 8)
+	a.set_pose("thrust_wind", {"stow": true, "arm": 170})
+	await wait(8)
+	var palm := {"type": "goldpalm", "p": Vector2(d.position.x, -40), "r": 2.2, "dir": dir, "life": 0.0001, "age": 0.0}
+	fx.append(palm)
+	sfx("shine", 0.6)
+	a.set_pose("thrust", {"stow": true, "arm": -50, "lean": -6, "crouch": 2})
+	for i in 14:
+		palm["life"] = float(i + 1) / 14.0
+		palm["p"] = Vector2(d.position.x, lerpf(-40.0, 62.0, float(i + 1) / 14.0))
+		await wait(1)
+	await wait(16)
+	d.reacting = true
+	a.set_pose("thrust", {"stow": true, "arm": 30, "echo": 2})
+	sfx("whoosh", 0.7, 6.0)
+	for i in 6:
+		palm["p"] = Vector2(d.position.x, lerpf(62.0, GROUND - 20.0, float(i + 1) / 6.0))
+		await wait(1)
+	impact(a, d, true)
+	sfx("boom", 0.8)
+	flash = 1.0
+	shake = 10.0
+	d.set_pose("hurt", {"crouch": 12})
+	for s in [-1, 0, 1]:
+		_dust(d.position + Vector2(s * 16, 0))
+	for r in [4.0, 14.0]:
+		fx.append({"type": "kiring", "p": d.position + Vector2(0, -6), "r": r, "life": 1.0, "age": 0.0})
+	for i in 20:
+		fx.append({"type": "spark", "p": d.position + Vector2(rng.randf_range(-20, 20), -4), "v": Vector2(rng.randf_range(-100, 100), -rng.randf_range(30, 130)),
+			"col": PALM_COL, "life": 1.0, "age": 0.0})
+	await wait(20)
+	for i in 14:
+		palm["life"] = 1.0 - float(i + 1) / 14.0
+		await wait(1)
+	palm["life"] = 0.0
+	a.set_pose("idle", {"stow": true, "pray": true})
+	await wait(16)
+	d.reacting = false
+	d.set_pose("hurt")
+	a.set_pose("ready")
+	a.stance = "neutral"
+	await _tween_dim(0.0, 12)
+
+
+## Xiaolin close critical: the five animals. Staff on his back, he passes
+## through them a blow at a time: the tiger's claw, the leopard's fist, the
+## snake's fingers, the crane's kick, and the dragon, spinning up from the
+## ground.
+func anim_five_animals(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	a.set_pose("ready", {"stow": true, "pray": true})
+	await wait(10)
+	d.reacting = true
+	var chest := Vector2(-dir * 3, -22)
+	# tiger
+	_callout("TIGER", a.position + Vector2(-dir * 10, -58), Color(1.0, 0.65, 0.25))
+	a.set_pose("windup", {"stow": true})
+	await wait(7)
+	a.set_pose("slash", {"stow": true, "arm": 15})
+	_claw_fx(a, d, true)
+	_light_hit(a, d)
+	d.set_pose("hurt", {"lean": -10})
+	await wait(13)
+	# leopard: two short fast fists
+	_callout("LEOPARD", a.position + Vector2(-dir * 10, -73), Color(1.0, 0.9, 0.4))
+	for k in 3:
+		a.set_pose("ready", {"stow": true, "arm": 150})
+		await wait(2)
+		a.set_pose("thrust", {"stow": true, "arm": -5 + k * 12})
+		_light_hit(a, d)
+		d.set_pose("hurt", {"lean": -6 - k * 5})
+		await wait(4)
+	await wait(6)
+	# snake: the fingers dart, under and up
+	_callout("SNAKE", a.position + Vector2(-dir * 10, -88), Color(0.55, 1.0, 0.45))
+	a.set_pose("crouch_low", {"stow": true, "arm": 60})
+	await wait(8)
+	a.set_pose("thrust", {"stow": true, "crouch": 8, "lean": 34, "arm": -22})
+	_streak_fx(d.position + chest, 22.0)
+	_venom(d.position + chest, 8)
+	_light_hit(a, d)
+	d.set_pose("hurt", {"lean": -24})
+	await wait(13)
+	# crane: up on one leg, wings wide, and the kick
+	_callout("CRANE", a.position + Vector2(-dir * 10, -103), Color(0.92, 0.96, 1.0))
+	a.set_pose("crit_ready", {"stow": true, "kick": 0.45, "kang": 45.0, "arm": -35, "wings": true})
+	await wait(14)
+	a.set_pose("crit_ready", {"stow": true, "kick": 1.0, "kang": -38.0, "lean": -20, "arm": -60, "wings": true})
+	_arc(a, 60, -70, 22, Color(0.92, 0.96, 1.0))
+	_feathers(d.position + Vector2(0, -26), 8, Color(0.95, 0.97, 1.0))
+	_light_hit(a, d)
+	d.set_pose("hurt", {"lean": -34})
+	await wait(14)
+	# dragon: round and up
+	a.set_pose("crouch_low", {"stow": true})
+	a.glint = 1.0
+	_callout("DRAGON", a.position + Vector2(-dir * 10, -118), PALM_COL)
+	await wait(14)
+	a.trail = true
+	for i in 12:
+		var f := float(i + 1) / 12.0
+		a.position.y = GROUND - sin(f * PI * 0.5) * 30.0
+		a.set_pose("slash_up", {"stow": true, "arm": -80, "echo": 2})
+		if i % 3 == 1:
+			a.facing = -a.facing
+		fx.append({"type": "ember", "p": a.position + Vector2(cos(f * TAU * 2.0) * 12.0, -18), "v": Vector2(0, -40), "r": 3.0, "col": PALM_COL, "life": 1.0, "age": 0.0})
+		if i == 2:
+			impact(a, d, true)
+			d.reacting = true
+			d.set_pose("hurt", {"lean": -40})
+		if i >= 2:
+			d.position.y = GROUND - sin(minf(1.0, (i - 1) / 10.0) * PI * 0.5) * 34.0
+		await wait(1)
+	a.facing = dir
+	await wait(5)
+	for i in 10:
+		var f := float(i + 1) / 10.0
+		a.position.y = GROUND - 30.0 * (1.0 - f * f)
+		d.position.y = GROUND - 34.0 * (1.0 - f * f)
+		a.set_pose("jump", {"stow": true})
+		await wait(1)
+	a.position.y = GROUND
+	d.position.y = GROUND
+	a.trail = false
+	shake = 6.0
+	_dust(d.position)
+	a.set_pose("idle", {"stow": true, "pray": true})
+	await wait(26)
+	d.reacting = false
+	d.set_pose("hurt")
+	a.set_pose("ready")
+	a.stance = "neutral"
+	await _tween_dim(0.0, 12)

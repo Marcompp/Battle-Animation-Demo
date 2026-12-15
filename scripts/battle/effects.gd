@@ -775,6 +775,106 @@ func _draw_fx() -> void:
 							L.draw_circle(vp[i], vr + 0.7, Color(0.45, 0.05, 0.14, vl))
 							L.draw_circle(vp[i], vr, Color(0.94, 0.32, 0.48, vl))
 							L.draw_circle(vp[i] + Vector2(-0.3, -0.3), vr * 0.45, Color(1.0, 0.76, 0.84, vl))
+			"webline":
+				# a strand of silk from a to b, sagging, with fine cross threads
+				var wa: Vector2 = e["a"]
+				var wb: Vector2 = e["b"]
+				var wl := clampf(life, 0.0, 1.0)
+				var wsg: float = e.get("sag", 4.0)
+				var wn := 10
+				var wprev := wa
+				for i in range(1, wn + 1):
+					var wf := float(i) / wn
+					var wq := wa.lerp(wb, wf) + Vector2(0, sin(wf * PI) * wsg)
+					L.draw_line(wprev, wq, Color(0.55, 0.58, 0.7, 0.5 * wl), 2.2)
+					L.draw_line(wprev, wq, Color(0.95, 0.96, 1.0, wl), 1.0)
+					if i % 3 == 0:
+						L.draw_line(wq + Vector2(-1, -2), wq + Vector2(1, 2), Color(0.9, 0.92, 1.0, 0.7 * wl), 0.6)
+					wprev = wq
+			"web":
+				# a splat of web: spokes and sagging rings round p, "r" across
+				var wc: Vector2 = e["p"]
+				var wr: float = e["r"]
+				var wbl := clampf(life, 0.0, 1.0)
+				var wcl := Color(0.95, 0.96, 1.0, 0.9 * wbl)
+				for i in 8:
+					var wd := Vector2.from_angle(i * TAU / 8.0 + 0.2)
+					var wd2 := Vector2.from_angle((i + 1) * TAU / 8.0 + 0.2)
+					L.draw_line(wc, wc + wd * wr, wcl, 0.8)
+					for k in 3:
+						var wrr := wr * (0.35 + k * 0.28)
+						var wm := (wd + wd2).normalized() * wrr * 0.78
+						L.draw_line(wc + wd * wrr, wc + wm, wcl, 0.7)
+						L.draw_line(wc + wm, wc + wd2 * wrr, wcl, 0.7)
+			"cocoon":
+				# silk wound round the foe from the feet up, as far as "grow"
+				var ocp: Vector2 = e["p"]
+				var og := clampf(float(e["grow"]), 0.0, 1.0)
+				var ow: float = e.get("w", 9.0)
+				var oh: float = e.get("h", 36.0)
+				var ol := clampf(life, 0.0, 1.0)
+				if og > 0.02:
+					var opts := PackedVector2Array()
+					for i in 9:
+						var of := og * i / 8.0
+						opts.append(ocp + Vector2(-ow * (0.55 + 0.45 * sin(minf(1.0, of * 1.05) * PI)), 1.0 - oh * of))
+					for i in range(8, -1, -1):
+						var of := og * i / 8.0
+						opts.append(ocp + Vector2(ow * (0.55 + 0.45 * sin(minf(1.0, of * 1.05) * PI)), 1.0 - oh * of))
+					L.draw_colored_polygon(opts, Color(0.84, 0.86, 0.93, (0.45 + 0.45 * og) * ol))
+					var on := int(og * 11.0)
+					for i in on:
+						var oy := 1.0 - oh * (i + 0.5) / 11.0
+						var oxw := ow * (0.55 + 0.45 * sin((i + 0.5) / 11.0 * PI))
+						var osl := 2.0 if i % 2 == 0 else -2.0
+						L.draw_line(ocp + Vector2(-oxw, oy - osl), ocp + Vector2(oxw, oy + osl), Color(1, 1, 1, 0.9 * ol), 0.8)
+			"film":
+				# a shaky old film frame over the whole field: sepia, scratches,
+				# corner marks, a blinking REC
+				var fa := clampf(life, 0.0, 1.0)
+				L.draw_rect(Rect2(0, 20, W, PANEL_Y - 20), Color(0.5, 0.38, 0.18, 0.34 * fa))
+				for i in 40:
+					var fq := Vector2(rng.randf_range(0, W), rng.randf_range(20, PANEL_Y - 1))
+					L.draw_rect(Rect2(fq, Vector2(1, 1)), Color(1, 1, 0.9, 0.4 * fa) if i % 2 == 0 else Color(0.1, 0.05, 0, 0.5 * fa))
+				var fx1 := rng.randf_range(10, W - 10)
+				L.draw_line(Vector2(fx1, 20), Vector2(fx1 + 1, PANEL_Y), Color(1, 1, 0.9, 0.25 * fa), 1.0)
+				var fw := Color(1, 1, 1, 0.9 * fa)
+				for fc2 in [Vector2(14, 32), Vector2(W - 14, 32), Vector2(14, PANEL_Y - 8), Vector2(W - 14, PANEL_Y - 8)]:
+					var fcv: Vector2 = fc2
+					var fsx := 10.0 if fcv.x < W * 0.5 else -10.0
+					var fsy := 8.0 if fcv.y < 90.0 else -8.0
+					L.draw_line(fcv, fcv + Vector2(fsx, 0), fw, 1.0)
+					L.draw_line(fcv, fcv + Vector2(0, fsy), fw, 1.0)
+				if fmod(e["age"], 0.5) < 0.3:
+					L.draw_circle(Vector2(22, 41), 2.2, Color(1, 0.15, 0.1, fa))
+				_text(L, "REC", Vector2(28, 39), 1, fw)
+				_text(L, "1967", Vector2(W - 36, 39), 1, fw)
+			"goldpalm":
+				# a colossal open palm of golden light, fingers up, "r" its scale
+				var gp: Vector2 = e["p"]
+				var gr: float = e["r"]
+				var ga := clampf(life, 0.0, 1.0)
+				var gd := float(e.get("dir", 1))
+				var G := func(x: float, y: float) -> Vector2: return gp + Vector2(x * gd, y) * gr
+				for pass_i in 2:
+					var gc := Color(0.75, 0.42, 0.05, 0.85 * ga) if pass_i == 0 else Color(1.0, 0.82, 0.32, 0.9 * ga)
+					var gg := 1.2 if pass_i == 0 else 0.0
+					for fi in [[-5.4, -6.0, -7.4, -15.0], [-1.9, -7.4, -2.4, -18.6], [1.8, -7.4, 2.2, -18.0], [5.2, -6.0, 6.6, -14.4], [6.0, 3.0, 11.6, -3.8]]:
+						var gq0: Vector2 = G.call(fi[0], fi[1])
+						var gq1: Vector2 = G.call(fi[2], fi[3])
+						L.draw_line(gq0, gq1, gc, 3.2 * gr + gg * 2.0)
+						L.draw_circle(gq1, 1.6 * gr + gg, gc)
+					var gb := PackedVector2Array()
+					for i in 14:
+						var gan := i * TAU / 14.0
+						gb.append(G.call(cos(gan) * 7.4, sin(gan) * 8.0) + Vector2(cos(gan) * gd, sin(gan)) * gg)
+					L.draw_colored_polygon(gb, gc)
+				var gi := Color(1.0, 0.97, 0.8, ga)
+				L.draw_arc(G.call(0.0, 0.0), 4.0 * gr, 0.0, TAU, 24, gi, 1.0)
+				for i in 8:
+					var gan: float = i * TAU / 8.0 + e["age"] * 1.5
+					L.draw_line(G.call(cos(gan) * 1.2, sin(gan) * 1.2), G.call(cos(gan) * 4.0, sin(gan) * 4.0), gi, 0.8)
+				L.draw_line(G.call(-6.0, -3.6), G.call(5.6, -4.6), Color(0.8, 0.5, 0.1, 0.7 * ga), 0.8)
 			"redmist":
 				# the berserker's red mist: the whole field washed in blood-red
 				L.draw_rect(Rect2(-8, -8, W + 16, PANEL_Y + 8), Color(0.75, 0.05, 0.05, 0.32 * minf(1.0, life * 2.0)))
@@ -1860,6 +1960,49 @@ func _draw_loot(L: CanvasItem, e: Dictionary) -> void:
 				L.draw_line(R.call(-11.0 + i * 7.0, -2.2), R.call(-11.6 + i * 7.0, 2.2), Color(0.36, 0.23, 0.12, al), 0.8)
 			L.draw_circle(R.call(17.0, 0.0), 2.0, Color(0.82, 0.66, 0.42, al))
 			L.draw_circle(R.call(-17.0, 0.0), 2.4, Color(0.82, 0.66, 0.42, al))
+		"pine":
+			# a whole pine tree, "p" the foot of its trunk and the crown along
+			# +x before the turn: spin -90 degrees stands it upright
+			var gw: float = e.get("grow", 1.0)  # 0..1 as it shoots up
+			var N := func(x: float, y: float) -> Vector2: return R.call(x * gw, y * gw)
+			var tk := Color(0.42, 0.27, 0.15, al)
+			L.draw_line(N.call(0.0, 0.0), N.call(22.0, 0.0), Color(0.1, 0.06, 0.06, al), 5.0 * gw)
+			L.draw_line(N.call(0.0, 0.0), N.call(22.0, 0.0), tk, 3.2 * gw)
+			for s in [-1.0, 0.0, 1.0]:
+				L.draw_line(N.call(0.5, 0.0), N.call(-4.0 + absf(s), s * 4.0), tk, 1.4)
+			for k in 4:
+				var bx := 12.0 + k * 10.5
+				var bw := 12.5 - k * 2.3
+				L.draw_colored_polygon(PackedVector2Array([N.call(bx - 1.2, -bw - 1.2), N.call(bx + 17.5, 0.0), N.call(bx - 1.2, bw + 1.2)]), Color(0.05, 0.12, 0.08, al))
+				L.draw_colored_polygon(PackedVector2Array([N.call(bx, -bw), N.call(bx + 16.0, 0.0), N.call(bx, bw)]), Color(0.16, 0.4, 0.22, al))
+				L.draw_colored_polygon(PackedVector2Array([N.call(bx, -bw), N.call(bx + 16.0, 0.0), N.call(bx + 2.0, -bw * 0.3)]), Color(0.27, 0.55, 0.3, al))
+		"turret":
+			# the gnome's sentry gun, "p" its feet: "open" 0 is a brass box, 1
+			# stands on three legs with the barrel out; "hot" lights the coils
+			var td: float = e.get("dir", 1.0)
+			var op: float = e.get("open", 0.0)
+			var hot: float = e.get("hot", 0.0)
+			var T := func(x: float, y: float) -> Vector2: return c + Vector2(x * td, y - op * 7.0).rotated(sp)
+			var tb := Color(0.8, 0.6, 0.2, al)
+			var ti := Color(0.3, 0.32, 0.37, al)
+			var tg := Color(0.5, 1.0, 0.85, al)
+			if op > 0.05:
+				for lx in [-6.0, 1.0, 6.0]:
+					L.draw_line(T.call(lx * 0.3, -1.0), c + Vector2(lx * op * td, 0.0), Color(0.07, 0.04, 0.1, al), 3.0)
+					L.draw_line(T.call(lx * 0.3, -1.0), c + Vector2(lx * op * td, 0.0), ti, 1.6)
+				var rc: float = e.get("kick", 0.0)
+				L.draw_line(T.call(3.0 - rc, -5.0), T.call(4.0 + op * 10.0 - rc, -5.0), Color(0.07, 0.04, 0.1, al), 4.2)
+				L.draw_line(T.call(3.0 - rc, -5.0), T.call(4.0 + op * 10.0 - rc, -5.0), ti, 2.6)
+				for k in 2:
+					L.draw_line(T.call(6.6 + k * 3.0 - rc, -7.0), T.call(6.6 + k * 3.0 - rc, -3.0), tb.lerp(tg, hot), 1.4)
+				if hot > 0.0:
+					L.draw_circle(T.call(15.0, -5.0), 2.0 + hot * 5.0, Color(0.5, 1.0, 0.85, 0.4 * hot * al))
+					L.draw_circle(T.call(15.0, -5.0), 1.0 + hot * 2.0, Color(0.95, 1.0, 1.0, hot * al))
+			L.draw_colored_polygon(PackedVector2Array([T.call(-6.0, 1.0), T.call(6.0, 1.0), T.call(6.0, -9.6), T.call(-6.0, -9.6)]), Color(0.07, 0.04, 0.1, al))
+			L.draw_colored_polygon(PackedVector2Array([T.call(-5.0, 0.0), T.call(5.0, 0.0), T.call(5.0, -8.6), T.call(-5.0, -8.6)]), tb)
+			L.draw_line(T.call(-5.0, -8.0), T.call(5.0, -8.0), Color(1.0, 0.86, 0.5, al), 1.0)
+			L.draw_circle(T.call(0.0, -4.4), 2.4, ti)
+			L.draw_circle(T.call(0.0, -4.4), 1.5, tg)
 		"rock":
 			var rr: float = e.get("r", 5.0)
 			L.draw_circle(c, rr, Color(0.5, 0.48, 0.45, al))
