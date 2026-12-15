@@ -41,6 +41,8 @@ func _damage_pop(d: Fighter) -> void:
 	if d.pending_dmg <= 0:
 		return
 	var crit := d.pending_crit
+	if crit:
+		crit_at = t
 	# blows that skip impact() (echoes, counters, some specials) still sound
 	if Time.get_ticks_msec() - _hit_ms > 80:
 		sfx("crit" if crit else "hit")
@@ -198,6 +200,9 @@ func _update_fx(delta: float) -> void:
 				e["life"] -= delta * 0.5
 			"loot":
 				e["spin"] += delta * float(e.get("rate", 0.0))
+			"vine":
+				if e.get("fade", false):
+					e["life"] -= delta * 2.0
 			"redmist":
 				e["life"] -= delta * float(e.get("decay", 0.5))
 			"tide", "coil":
@@ -734,6 +739,42 @@ func _draw_fx() -> void:
 						L.draw_circle(mp2 + Vector2(sp.x * cw2, -shh + sp.y * chh), 1.5 * mg, Color(1, 1, 0.95))
 			"loot":
 				_draw_loot(L, e)
+			"vine":
+				# the dryad's thorned vine along the bezier a -> b -> c, grown
+				# in as far as "grow" (0..1); "bloom" opens roses along it
+				var va: Vector2 = e["a"]
+				var vb: Vector2 = e["b"]
+				var vc: Vector2 = e["c"]
+				var vg := clampf(float(e["grow"]), 0.0, 1.0)
+				var vl := clampf(life, 0.0, 1.0)
+				if vg > 0.01:
+					var vn := 14
+					var vm := maxi(1, ceili(vn * vg))
+					var vp := PackedVector2Array()
+					for i in vm + 1:
+						var k := minf(float(i) / vn, vg)
+						vp.append(va.lerp(vb, k).lerp(vb.lerp(vc, k), k))
+					var vw: float = e.get("w", 2.0)
+					for i in vm:
+						L.draw_line(vp[i], vp[i + 1], Color(0.08, 0.16, 0.06, vl), lerpf(vw, 0.8, float(i) / vn) + 1.0)
+					for i in vm:
+						L.draw_line(vp[i], vp[i + 1], Color(0.26, 0.52, 0.18, vl), lerpf(vw, 0.8, float(i) / vn))
+						if vp[i].distance_to(vp[i + 1]) < 0.3:
+							continue
+						var vd := (vp[i + 1] - vp[i]).normalized()
+						var vnn := Vector2(-vd.y, vd.x) * (1.0 if i % 4 < 2 else -1.0)
+						if i % 2 == 1:
+							L.draw_colored_polygon(PackedVector2Array([vp[i] - vd, vp[i] + vd, vp[i] + vnn * 2.4]), Color(0.9, 0.86, 0.68, vl))
+						elif i % 4 == 2:
+							L.draw_colored_polygon(PackedVector2Array([vp[i], vp[i] + vnn * 2.2 + vd * 1.2, vp[i] + vd * 3.2, vp[i] - vnn * 0.4 + vd * 1.4]),
+								Color(0.4, 0.72, 0.26, vl))
+					var vbl: float = e.get("bloom", 0.0)
+					if vbl > 0.0:
+						for i in range(3, vm + 1, 4):
+							var vr := 2.4 * vbl
+							L.draw_circle(vp[i], vr + 0.7, Color(0.45, 0.05, 0.14, vl))
+							L.draw_circle(vp[i], vr, Color(0.94, 0.32, 0.48, vl))
+							L.draw_circle(vp[i] + Vector2(-0.3, -0.3), vr * 0.45, Color(1.0, 0.76, 0.84, vl))
 			"redmist":
 				# the berserker's red mist: the whole field washed in blood-red
 				L.draw_rect(Rect2(-8, -8, W + 16, PANEL_Y + 8), Color(0.75, 0.05, 0.05, 0.32 * minf(1.0, life * 2.0)))
@@ -827,21 +868,26 @@ func _draw_fx() -> void:
 			"page":
 				# a torn page of the grimoire, scrawled with glyphs, catching
 				# violet fire as "burn" rises
+				# ("gcol" recolours the glyphs and the fire: the magister's pages
+				# shine gold instead)
 				var pgp: Vector2 = e["p"]
 				var pgb: float = e["burn"]
+				var pgc: Color = e.get("gcol", Color(0.7, 0.35, 1.0))
+				var pga := clampf(life * 3.0, 0.0, 1.0)
 				var ux := Vector2.from_angle(e["rot"]) * 2.6
 				var uy := Vector2.from_angle(e["rot"] + PI / 2.0) * 3.4
 				if pgb > 0.0:
-					L.draw_circle(pgp, 5.0 + pgb * 3.0, Color(0.7, 0.35, 1.0, 0.25 * pgb))
-				L.draw_colored_polygon(PackedVector2Array([pgp - ux - uy, pgp + ux - uy, pgp + ux + uy, pgp - ux + uy]),
-					Color(0.9, 0.84, 0.64).lerp(Color(0.35, 0.2, 0.4), pgb * 0.6))
+					L.draw_circle(pgp, 5.0 + pgb * 3.0, Color(pgc.r, pgc.g, pgc.b, 0.25 * pgb * pga))
+				var ppc := Color(0.9, 0.84, 0.64).lerp(Color(0.35, 0.2, 0.4) if not e.has("gcol") else Color(1.0, 0.98, 0.9), pgb * 0.6)
+				ppc.a = pga
+				L.draw_colored_polygon(PackedVector2Array([pgp - ux - uy, pgp + ux - uy, pgp + ux + uy, pgp - ux + uy]), ppc)
 				for i in 3:
 					var gy := uy * (-0.55 + i * 0.5)
-					L.draw_line(pgp - ux * 0.6 + gy, pgp + ux * 0.5 + gy, Color(0.55, 0.2, 0.8), 0.6)
+					L.draw_line(pgp - ux * 0.6 + gy, pgp + ux * 0.5 + gy, Color(pgc.r * 0.75, pgc.g * 0.55, pgc.b * 0.8, pga), 0.6)
 				if pgb > 0.0:
 					for i in 5:
 						var pfa: float = i * TAU / 5.0 + e["age"] * 6.0
-						L.draw_circle(pgp + Vector2.from_angle(pfa) * 3.6, 0.8 + pgb * 1.2, Color(0.8, 0.5, 1.0, 0.75 * pgb))
+						L.draw_circle(pgp + Vector2.from_angle(pfa) * 3.6, 0.8 + pgb * 1.2, Color(pgc.r, pgc.g, pgc.b, 0.75 * pgb * pga).lightened(0.2))
 			"tide":
 				# a breaking wave: a sloped back rising to a curling crest at "x"
 				# (facing "dir"), "h" tall, foam along its lip and spray

@@ -125,6 +125,7 @@ func _process(delta: float) -> void:
 	position = Vector2(rng.randf_range(-shake, shake), rng.randf_range(-shake, shake)).round() if shake > 0.3 else Vector2.ZERO
 	banner_t = maxf(0.0, banner_t - delta)
 	_update_fx(delta)
+	_update_stage(delta)
 	queue_redraw()
 	fx_layer.queue_redraw()
 	ui_layer.queue_redraw()
