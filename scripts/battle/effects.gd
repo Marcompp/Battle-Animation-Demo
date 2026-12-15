@@ -456,11 +456,11 @@ func _draw_fx() -> void:
 				L.draw_line(p + Vector2(-8, -g - 3), p + Vector2(8, -g - 3), Color(0.6, 0.1, 0.1, life), 1.0)
 				L.draw_line(p + Vector2(-8, g + 3), p + Vector2(8, g + 3), Color(0.6, 0.1, 0.1, life), 1.0)
 			"slice":
-				# one level horizontal cut that opens out fast
+				# one long cut that opens out fast: level, or along "ang"
 				var p: Vector2 = e["p"]
-				var g := minf(1.0, e["age"] * 14.0) * 24.0
-				L.draw_line(p + Vector2(-g * 1.2, 0), p + Vector2(g * 1.2, 0), Color(0.6, 0.8, 1.0, life * 0.5), 4.0)
-				L.draw_line(p + Vector2(-g, 0), p + Vector2(g, 0), Color(1, 1, 1, life), 2.0)
+				var g := Vector2.from_angle(float(e.get("ang", 0.0))) * minf(1.0, e["age"] * 14.0) * float(e.get("len", 48.0)) * 0.5
+				L.draw_line(p - g * 1.2, p + g * 1.2, Color(0.6, 0.8, 1.0, life * 0.5), 4.0)
+				L.draw_line(p - g, p + g, Color(1, 1, 1, life), 2.0)
 			"harpoon":
 				# the thrown harpoon on its rope, still tied to the rider's hand
 				var hf: Fighter = e["f"]
@@ -929,6 +929,143 @@ func _draw_fx() -> void:
 					var gan: float = i * TAU / 8.0 + e["age"] * 1.5
 					L.draw_line(G.call(cos(gan) * 1.2, sin(gan) * 1.2), G.call(cos(gan) * 4.0, sin(gan) * 4.0), gi, 0.8)
 				L.draw_line(G.call(-6.0, -3.6), G.call(5.6, -4.6), Color(0.8, 0.5, 0.1, 0.7 * ga), 0.8)
+			"ghostship":
+				# a drowned galleon made of green mist: "p" the middle of its
+				# waterline, "dir" the way it faces, "a" how far it has faded in
+				var gp: Vector2 = e["p"]
+				var gd: float = e["dir"]
+				var gt: float = e["age"]
+				var ga: float = clampf(float(e["a"]), 0.0, 1.0) * clampf(life, 0.0, 1.0)
+				var G := func(x: float, y: float) -> Vector2: return gp + Vector2(x * gd, y + sin(gt * 1.6 + x * 0.01) * 1.5)
+				var hl := Color(0.1, 0.34, 0.28, 0.85 * ga)
+				var rim := Color(0.5, 1.0, 0.75, 0.9 * ga)
+				var sl := Color(0.5, 0.95, 0.75, 0.42 * ga)
+				for m in [[-30.0, 52.0, 13.0], [0.0, 66.0, 17.0], [28.0, 50.0, 12.0]]:
+					var mx: float = m[0]
+					var mh: float = m[1]
+					var mw: float = m[2]
+					L.draw_line(G.call(mx, -12.0), G.call(mx, -mh), rim, 1.2)
+					for k in 2:
+						var y0: float = -mh + 5.0 + k * (mh - 18.0) * 0.5
+						var y1: float = y0 + (mh - 18.0) * 0.44
+						# a torn sail, bellied by a wind nobody else can feel
+						L.draw_colored_polygon(PackedVector2Array([G.call(mx - mw, y0), G.call(mx + mw, y0), G.call(mx + mw + 5.0, (y0 + y1) * 0.5), G.call(mx + mw * 0.9, y1),
+							G.call(mx + mw * 0.3, y1 - 4.0), G.call(mx - mw * 0.2, y1 + 1.0), G.call(mx - mw * 0.9, y1 - 2.0)]), sl)
+						L.draw_line(G.call(mx - mw - 1.0, y0), G.call(mx + mw + 1.0, y0), rim, 1.0)
+				L.draw_line(G.call(44.0, -17.0), G.call(64.0, -27.0), rim, 1.2)
+				L.draw_colored_polygon(PackedVector2Array([G.call(0.0, -66.0), G.call(-13.0, -64.0), G.call(-11.0, -61.0), G.call(-13.0, -57.0), G.call(0.0, -58.0)]), Color(0.05, 0.15, 0.13, 0.9 * ga))
+				L.draw_circle(G.call(-5.0, -61.6), 1.6, rim)
+				var hull := PackedVector2Array([G.call(-54.0, -26.0), G.call(-36.0, -22.0), G.call(-32.0, -13.0), G.call(28.0, -12.0), G.call(50.0, -18.0), G.call(40.0, 2.0), G.call(-46.0, 2.0)])
+				L.draw_colored_polygon(hull, hl)
+				hull.append(hull[0])
+				L.draw_polyline(hull, rim, 1.0)
+				for i in 5:
+					var pq: Vector2 = G.call(-26.0 + i * 12.5, -6.0)
+					L.draw_rect(Rect2(pq - Vector2(2, 2), Vector2(4, 4)), Color(0.02, 0.08, 0.07, ga))
+					L.draw_line(pq, pq + Vector2(gd * 3.5, 0), rim, 1.4)
+				for i in 9:
+					L.draw_circle(gp + Vector2(-60.0 + i * 15.0 + sin(gt * 1.3 + i) * 5.0, 3.0 + (i % 3) * 2.0), 8.0, Color(0.6, 1.0, 0.85, 0.13 * ga))
+			"ghostball":
+				# a cannonball with the grave's light round it
+				var bq: Vector2 = e["p"]
+				var bv: Vector2 = e["v"]
+				for i in 4:
+					L.draw_circle(bq - bv * (i + 1) * 0.5, 3.4 - i * 0.6, Color(0.4, 1.0, 0.7, 0.35 - i * 0.07))
+				L.draw_circle(bq, 4.0, Color(0.45, 1.0, 0.75, 0.9))
+				L.draw_circle(bq, 2.8, Color(0.06, 0.1, 0.1))
+				L.draw_circle(bq + Vector2(-1, -1), 0.8, Color(0.7, 1.0, 0.85))
+			"pirateskull":
+				# the skeleton pirate's head, hat and all, off on its own: "rot"
+				# tumbles it, "jaw" 0..1 drops the jaw, "dir" the way it looks
+				var kp: Vector2 = e["p"]
+				var kd: float = e["dir"]
+				var kr: float = e["rot"]
+				var kj: float = e["jaw"]
+				var kl: Dictionary = e["pal"]
+				var K := func(x: float, y: float) -> Vector2: return kp + Vector2(x * kd, y).rotated(kr) * 1.35
+				for pass_i in 2:
+					var ink := pass_i == 0
+					var gr := 0.8 if ink else 0.0
+					var dark := Color(0.07, 0.04, 0.1)
+					L.draw_circle(K.call(-0.3, -0.6), (3.2 + gr) * 1.35, dark if ink else Color(kl["skin"]))
+					L.draw_line(K.call(0.4, 1.5), K.call(3.4, 1.3), dark if ink else Color(kl["skin"]), 2.8 + gr * 2.0)
+					L.draw_line(K.call(0.0, 2.8 + kj * 2.4), K.call(3.0, 3.1 + kj * 3.0), dark if ink else Color(kl["bone2"]), 2.0 + gr * 2.0)
+					if not ink:
+						for i in 4:
+							L.draw_line(K.call(0.4 + i * 0.8, 3.6 + kj * 2.6), K.call(-0.2 + i * 0.8, 7.0 + kj * 2.6 + (i % 2)), kl["weed"], 1.2)
+						for i in 3:
+							L.draw_line(K.call(-2.6 - i * 1.8, -4.6 - i * 1.0 + i * i * 0.6), K.call(-4.4 - i * 1.8, -5.6 - i * 0.4 + i * i * 0.6), kl["plume"], 2.6 - i * 0.5)
+					L.draw_colored_polygon(PackedVector2Array([K.call(-6.4 - gr, -1.4 + gr), K.call(-4.6, -6.0 - gr), K.call(0.8, -7.0 - gr), K.call(3.4, -5.6 - gr), K.call(6.2 + gr, -3.2), K.call(3.0, -2.2 + gr)]),
+						dark if ink else Color(kl["hat"]))
+				L.draw_line(K.call(-6.2, -1.5), K.call(3.0, -2.3), kl["gold"], 1.0)
+				L.draw_line(K.call(3.0, -2.3), K.call(6.0, -3.2), kl["gold"], 1.0)
+				L.draw_circle(K.call(1.0, -4.6), 1.2, kl["skin"])
+				L.draw_circle(K.call(1.8, -0.4), 1.6, Color(0.06, 0.04, 0.07))
+				L.draw_circle(K.call(1.9, -0.4), 0.9, kl["eye"])
+			"thread":
+				# a surgeon's thread through every point of "pts"
+				var tp8: Array = e["pts"]
+				var tc8 := Color(0.95, 0.25, 0.3, clampf(life, 0.0, 1.0))
+				for i in range(1, tp8.size()):
+					L.draw_line(tp8[i - 1], tp8[i], Color(0.2, 0.03, 0.06, 0.6 * tc8.a), 2.2)
+					L.draw_line(tp8[i - 1], tp8[i], tc8, 1.0)
+			"needle":
+				# a needle in flight, point first along "ang"
+				var np: Vector2 = e["p"]
+				var nd := Vector2.from_angle(float(e["ang"]))
+				var nn := Vector2(-nd.y, nd.x)
+				L.draw_line(np - nd * 7.0, np, Color(0.07, 0.04, 0.1), 3.0)
+				L.draw_line(np - nd * 7.0 + nn, np - nd * 3.0, Color(0.85, 0.9, 0.96), 1.2)
+				L.draw_line(np - nd * 3.0, np, Color(1, 1, 1), 1.2)
+			"flysword":
+				# a sword flying by itself, "p" its middle and "ang" the way it
+				# points: the jian, or ("ghost") a blade of nothing but light
+				var fs: Vector2 = e["p"]
+				var fd9 := Vector2.from_angle(float(e["ang"]))
+				var fn9 := Vector2(-fd9.y, fd9.x)
+				var fz: float = e.get("s", 1.0)
+				var fgh: bool = e.get("ghost", false)
+				var fa9 := clampf(life, 0.0, 1.0) * float(e.get("a", 1.0))
+				var fc9: Color = e.get("col", Color(0.6, 0.85, 1.0))
+				L.draw_line(fs - fd9 * 13.0 * fz, fs + fd9 * 14.0 * fz, Color(fc9.r, fc9.g, fc9.b, 0.32 * fa9), 6.0 * fz)
+				if not fgh:
+					L.draw_line(fs - fd9 * 12.5 * fz, fs + fd9 * 13.5 * fz, Color(0.07, 0.04, 0.1, fa9), 3.4 * fz)
+				L.draw_colored_polygon(PackedVector2Array([fs - fd9 * 7.0 * fz + fn9 * 1.2 * fz, fs + fd9 * 10.0 * fz + fn9 * fz, fs + fd9 * 13.0 * fz, fs + fd9 * 10.0 * fz - fn9 * fz, fs - fd9 * 7.0 * fz - fn9 * 1.2 * fz]),
+					Color(0.94, 0.97, 1.0, fa9))
+				L.draw_line(fs - fd9 * 7.0 * fz - fn9 * 2.6 * fz, fs - fd9 * 7.0 * fz + fn9 * 2.6 * fz, Color(0.85, 0.9, 1.0, fa9) if fgh else Color(0.8, 0.74, 0.5, fa9), 1.4 * fz)
+				L.draw_line(fs - fd9 * 12.0 * fz, fs - fd9 * 7.0 * fz, Color(fc9.r, fc9.g, fc9.b, fa9) if fgh else Color(0.2, 0.28, 0.42, fa9), 1.6 * fz)
+			"bamboo":
+				# a tall stalk of bamboo: "x" its foot, "h" its height, "grow"
+				# 0..1, "bend" how far the tip leans, "cut" 0..1 slides the top
+				# off a slanting cut and lets it fall
+				var mbh: float = float(e["h"]) * clampf(float(e["grow"]), 0.0, 1.0)
+				var mbx: float = e["x"]
+				var mbb: float = e["bend"]
+				var mbc: float = e["cut"]
+				var mbp: float = e["ph"]
+				var mbl := clampf(life, 0.0, 1.0)
+				var cu := 0.42
+				var cg := Color(0.42, 0.66, 0.3, mbl) if int(mbp) % 2 == 0 else Color(0.34, 0.56, 0.28, mbl)
+				var Q := func(u: float) -> Vector2:
+					var q := Vector2(mbx + mbb * u * u, GROUND + 1.0 - mbh * u + absf(mbb) * 0.25 * u * u)
+					if mbc > 0.0 and u > cu:
+						q += Vector2(signf(mbb + 0.1) * (6.0 * minf(1.0, mbc * 3.0) + 26.0 * mbc * mbc * u), 4.0 * minf(1.0, mbc * 3.0) + 110.0 * mbc * mbc)
+					return q
+				for i in 8:
+					var u0 := float(i) / 8.0
+					var u1 := float(i + 1) / 8.0
+					if mbc > 0.0 and u0 < cu and u1 > cu:
+						u1 = cu - 0.01
+					var q0: Vector2 = Q.call(u0)
+					var q1: Vector2 = Q.call(u1)
+					L.draw_line(q0, q1, Color(0.08, 0.14, 0.08, mbl), 4.4 - i * 0.22)
+					L.draw_line(q0, q1, cg, 2.8 - i * 0.18)
+					L.draw_line(q0 + Vector2(-0.7, 0), q1 + Vector2(-0.6, 0), cg.lightened(0.3), 0.7)
+					L.draw_line(q1 + Vector2(-2.0, 0), q1 + Vector2(2.0, 0), cg.darkened(0.35), 1.0)
+					if i >= 4 and mbh > 20.0:
+						for s in [-1.0, 1.0]:
+							var lv := Vector2(s * 9.0, 3.5 + sin(float(e["age"]) * 3.0 + i + s + mbp) * 1.6)
+							L.draw_colored_polygon(PackedVector2Array([q1, q1 + lv * 0.5 + Vector2(0, -1.6), q1 + lv, q1 + lv * 0.5 + Vector2(0, 1.0)]), cg.lightened(0.1))
 			"redmist":
 				# the berserker's red mist: the whole field washed in blood-red
 				L.draw_rect(Rect2(-8, -8, W + 16, PANEL_Y + 8), Color(0.75, 0.05, 0.05, 0.32 * minf(1.0, life * 2.0)))
@@ -2095,6 +2232,12 @@ func _draw_loot(L: CanvasItem, e: Dictionary) -> void:
 			L.draw_line(R.call(-1.0, -2.0), R.call(-1.0, 2.0), Color(0.8, 0.7, 0.4, al), 1.0)
 			L.draw_line(R.call(-0.6, 0.0), R.call(10.0, 0.0), Color(0.85, 0.88, 0.92, al), 1.6)
 			L.draw_line(R.call(0.0, -0.4), R.call(9.0, -0.4), Color(1, 1, 1, al * 0.7), 0.5)
+		"fish":
+			# a whole herring, of all things
+			var fb := Color(0.55, 0.7, 0.82, al)
+			L.draw_colored_polygon(PackedVector2Array([R.call(5.0, 0.0), R.call(1.6, -2.2), R.call(-3.0, -0.8), R.call(-3.0, 0.8), R.call(1.6, 2.2)]), fb)
+			L.draw_colored_polygon(PackedVector2Array([R.call(-2.6, 0.0), R.call(-5.4, -2.4), R.call(-4.6, 0.0), R.call(-5.4, 2.4)]), fb.darkened(0.2))
+			L.draw_circle(R.call(3.2, -0.6), 0.6, Color(0.05, 0.05, 0.08, al))
 		"sack":
 			var sk := Color(0.62, 0.48, 0.3, al)
 			L.draw_circle(R.call(0.0, 0.6), 4.0, sk)

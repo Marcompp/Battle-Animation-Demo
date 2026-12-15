@@ -3393,10 +3393,73 @@ func _roster(x: float, fc: int) -> Dictionary:
 	swiftelk.skills = {"vantage": 0, "pursuit": 0, "deadeye": 15}
 	swiftelk.def = 4
 	swiftelk.eva = 4
+	var nibgrub := _make("NIBGRUB", "FANG SPEAR", 31, 15, 84, 14, x, fc, Color(0.75, 1.0, 0.4), {
+		"hair": Color("#2a2a1a"), "skin": Color("#6f9a44"), "arm": Color("#6f9a44"), "arm2": Color("#52742f"), "tunic": Color("#7a4a30"),
+		"tunic2": Color("#56331f"), "coat": Color("#56331f"), "pants": Color("#4a3e2e"), "boots": Color("#52742f"), "belt": Color("#3a2a1c"),
+		"ear": Color("#c07060"), "rope": Color("#c8b078"), "eye": Color("#f0e040"), "body": Color("#7a5636"), "body2": Color("#4a3220"),
+		"leg": Color("#8a6440"), "leg2": Color("#563c26"), "mark": Color("#f2b430"), "fang": Color("#f4ead0"), "eyes": Color("#ff4a30"),
+		"blanket": Color("#8a2a34"), "silk": Color("#eef0f8"), "grip": Color("#5a3a1e"), "blade": Color("#f4ead0"), "blade_hi": Color("#ffffff"),
+		"gold": Color("#f2b430"), "band": Color("#7a4a30")})
+	nibgrub.weapon_type = "spear"
+	nibgrub.goblin = true
+	nibgrub.mounted = true
+	nibgrub.spiderrider = true
+	nibgrub.size = 0.85
+	nibgrub.long_hair = false
+	nibgrub.cape = false
+	nibgrub.bulk = 0.8
+	nibgrub.reach = 44.0
+	nibgrub.front_pad = 14.0
+	nibgrub.skills = {"sidestep": 12, "pursuit": 0}
+	nibgrub.def = 3
+	nibgrub.eva = 8
+	var saltbones := _make("SALTBONES", "RUSTY FLINTLOCK", 32, 17, 84, 12, x, fc, Color(0.45, 1.0, 0.7), {
+		"hair": Color("#dcd6bc"), "skin": Color("#dcd6bc"), "bone2": Color("#a8a48c"), "arm": Color("#dcd6bc"), "arm2": Color("#a8a48c"),
+		"tunic": Color("#dcd6bc"), "tunic2": Color("#a8a48c"), "coat": Color("#2c4250"), "pants": Color("#dcd6bc"), "boots": Color("#33281f"),
+		"belt": Color("#4a3422"), "sash": Color("#8e2a34"), "hat": Color("#1c1a22"), "plume": Color("#b8323c"), "weed": Color("#4a8a52"),
+		"gold": Color("#c8a040"), "barrel": Color("#6e6a66"), "stock": Color("#5e4028"), "grip": Color("#5e4028"), "rust": Color("#8a4a24"),
+		"blade": Color("#b4b8bc"), "blade_hi": Color("#e8ecec"), "band": Color("#8e2a34"), "eye": Color("#60ffa8")})
+	saltbones.weapon_type = "bow"
+	saltbones.skeleton = true
+	saltbones.skelpirate = true
+	saltbones.long_hair = false
+	saltbones.cape = false
+	saltbones.skills = {"leech": 0, "deadeye": 15, "desperado": 0}
+	saltbones.def = 1
+	saltbones.eva = 10
+	var theodoric := _make("THEODORIC", "BONE SAW", 31, 15, 88, 14, x, fc, Color(0.8, 1.0, 0.95), {
+		"hair": Color("#b8b4b0"), "skin": Color("#e8c0a0"), "arm": Color("#ece8de"), "arm2": Color("#c8c4ba"), "linen": Color("#f4f2ea"),
+		"tunic": Color("#2e3440"), "tunic2": Color("#20242e"), "coat": Color("#2e3440"), "pants": Color("#3a3430"), "boots": Color("#1e1a18"),
+		"belt": Color("#6a4426"), "apron": Color("#e8e2d0"), "stain": Color("#b04a44"), "cap": Color("#1c1c26"), "lens": Color("#a8f0f0"),
+		"gold": Color("#d0a040"), "wood": Color("#9a6a3c"), "grip": Color("#6a4426"), "blade": Color("#c4ccd4"), "blade_hi": Color("#ffffff"),
+		"band": Color("#1c1c26"), "eye": Color("#101820")})
+	theodoric.weapon_type = "dagger"
+	theodoric.chirurgion = true
+	theodoric.long_hair = false
+	theodoric.cape = false
+	theodoric.bulk = 0.5
+	theodoric.reach = 30.0
+	theodoric.skills = {"sol": 12, "luna": 15}
+	theodoric.def = 3
+	theodoric.eva = 8
+	var yunfeng := _make("YUN FENG", "JIAN", 30, 15, 90, 14, x, fc, Color(0.7, 0.9, 1.0), {
+		"hair": Color("#16141c"), "skin": Color("#f2d2b4"), "arm": Color("#f4f6fa"), "arm2": Color("#c8d2e0"), "tunic": Color("#f4f6fa"),
+		"tunic2": Color("#d4deec"), "coat": Color("#e8eef6"), "pants": Color("#c0ccdc"), "boots": Color("#2c3448"), "belt": Color("#3a78b8"),
+		"sash": Color("#3a78b8"), "jade": Color("#58c890"), "tassel": Color("#d83040"), "saya": Color("#24304a"), "gold": Color("#c8d0dc"),
+		"grip": Color("#24304a"), "blade": Color("#e4ecf4"), "blade_hi": Color("#ffffff"), "band": Color("#3a78b8"), "eye": Color("#100c14")})
+	yunfeng.weapon_type = "sword"
+	yunfeng.wuxia = true
+	yunfeng.long_hair = true
+	yunfeng.cape = false
+	yunfeng.bulk = 0.3
+	yunfeng.reach = 36.0
+	yunfeng.skills = {"astra": 10, "sidestep": 12, "vantage": 0}
+	yunfeng.def = 2
+	yunfeng.eva = 12
 	mortis.def = 2
 	mortis.eva = 6
 	wren.eva = 2
-	var r := {"drider": xylith, "meteorhammer": shenyue, "nun": agnes, "plainsrider": swiftelk, "spider": silkmaw, "ox": hornsby, "gnomeng": fizzwick, "sasquatch": mossback, "xiaolin": weilong, "dryad": hazel, "cossack": bohdan, "magister": isariel, "elfmage": saelir, "yamabushi": jogen, "jaguar": yaotl, "dogsoldier": ironhawk, "mgolem": mk9, "khan": ulagai, "centurion": varro, "jitte": heisuke, "magitek": zelka, "outlaw": rennick, "spy": fenwick, "gobslinger": skab, "highlander": duncan, "berserker": grimkel, "vandal": gunderic, "telekinetic": ezra, "mimic": lockjaw, "slimey": bloop, "snailknight": limax, "lizwitch": kooka, "lizbandit": skarz, "golem": korrum, "skeleton": calaver, "skelarcher": ossia, "skelrider": mortis, "matador": esteban, "poledancer": roxy, "prisoner": dutch, "blowdart": itzel, "mamluk": baybars, "muaythai": sombat, "rajput": vikram, "hashashin": hassan, "vamphunter": gideon, "lionman": khamar, "treant": oakheart, "hydra": hyrrax, "zombie": barnaby, "wyvern": vespix, "gobtower": gribgrot, "urumi": nila, "mummy": amenkhet, "onmyoji": haruaki, "koboldshaman": yipzik, "faceless": nobody, "abyssal": scylla, "kraken": krakaur, "maid": maisie, "archmage": meridius, "buccaneer": silas, "skald": einar, "minoknight": asterion, "horseknight": bayard, "demonlord": morgrath, "saboteur": vesk, "maori": tamati, "miner": durgan, "fallen": noctiel, "eaglewarrior": cuauhtli, "vampire": lucien, "tengu": tarobo, "alchemist": thaddeus, "gravedigger": mortimer, "hero": corin, "werewolf": fenrik, "reaper": morvain, "psychic": nyssa, "gladiator": cassian, "reindeer": tuva, "flail": baldric, "fishrider": marel, "ninja": hayate, "minotaur": astera, "jester": jinx, "pirate": brannock, "horsemage": liora, "dragoon": draven, "valkyrie": hilde, "janissary": kasim, "musketeer": gaspard, "nightlady": selene, "lizard": sserra, "goblin": snik, "bearrider": bjorn, "crossbow": ulric, "martial": lin, "gunslinger": della, "birdrider": wren, "magigirl": mira, "wolfrider": talla, "bard": orla, "inquisitor": severin, "artificer": brixa, "merchant": gilbert, "miko": sayo, "elder": tobias, "gnome": pip, "birdarcher": iona, "zulu": themba, "mistress": cordelia, "kunoichi": ayame, "sohei": genkai, "deepcaller": nhala, "plaguedoc": corvus, "witchhunter": mathilde, "ringmaster": augustus, "yeti": kangri, "occultist": malachai, "monk": anselm, "gazer": vorloth, "landsknecht": jorg, "cowboy": dusty, "adventurer": vera, "kobold": skrik, "lord": alaric, "pharaoh": sethepra, "exorcist": ambrose, "horsesamurai": munetaka, "druid": caerwyn, "immortal": kaveh, "deathknight": valdrak, "blacksmith": brom, "farmer": hobb, "tiger": sunstripe, "judge": aldous, "slime": gloop, "demon": azrath, "imp": fitch, "succubus": velvette, "banshee": moira, "acrobat": anya, "clown": boffo, "slimegirl": gella, "harpy": kestra, "angel": auriel, "fury": nemessa, "truevalkyrie": brynja, "necromancer": mordecai, "merman": nerios, "lamia": zahira, "bayonet": holt, "camelsword": tariq, "dragon": vaernyx, "brigand": grusk, "corsair": morwen, "viking": sigrun, "wolf": ashfang, "elephant": kesh, "phantom": roux, "assassin": shae, "bear": ursok, "armormage": isolde, "armoraxe": gorm, "armorbow": bastia, "armorsword": odran, "armorstaff": marek, "witch": hesper, "dancer": amara, "priest": osric, "sword": vorn, "axe": brakk, "spear": halde, "bow": wynn, "staff": pell,
+	var r := {"spiderrider": nibgrub, "skelpirate": saltbones, "chirurgion": theodoric, "wuxia": yunfeng, "drider": xylith, "meteorhammer": shenyue, "nun": agnes, "plainsrider": swiftelk, "spider": silkmaw, "ox": hornsby, "gnomeng": fizzwick, "sasquatch": mossback, "xiaolin": weilong, "dryad": hazel, "cossack": bohdan, "magister": isariel, "elfmage": saelir, "yamabushi": jogen, "jaguar": yaotl, "dogsoldier": ironhawk, "mgolem": mk9, "khan": ulagai, "centurion": varro, "jitte": heisuke, "magitek": zelka, "outlaw": rennick, "spy": fenwick, "gobslinger": skab, "highlander": duncan, "berserker": grimkel, "vandal": gunderic, "telekinetic": ezra, "mimic": lockjaw, "slimey": bloop, "snailknight": limax, "lizwitch": kooka, "lizbandit": skarz, "golem": korrum, "skeleton": calaver, "skelarcher": ossia, "skelrider": mortis, "matador": esteban, "poledancer": roxy, "prisoner": dutch, "blowdart": itzel, "mamluk": baybars, "muaythai": sombat, "rajput": vikram, "hashashin": hassan, "vamphunter": gideon, "lionman": khamar, "treant": oakheart, "hydra": hyrrax, "zombie": barnaby, "wyvern": vespix, "gobtower": gribgrot, "urumi": nila, "mummy": amenkhet, "onmyoji": haruaki, "koboldshaman": yipzik, "faceless": nobody, "abyssal": scylla, "kraken": krakaur, "maid": maisie, "archmage": meridius, "buccaneer": silas, "skald": einar, "minoknight": asterion, "horseknight": bayard, "demonlord": morgrath, "saboteur": vesk, "maori": tamati, "miner": durgan, "fallen": noctiel, "eaglewarrior": cuauhtli, "vampire": lucien, "tengu": tarobo, "alchemist": thaddeus, "gravedigger": mortimer, "hero": corin, "werewolf": fenrik, "reaper": morvain, "psychic": nyssa, "gladiator": cassian, "reindeer": tuva, "flail": baldric, "fishrider": marel, "ninja": hayate, "minotaur": astera, "jester": jinx, "pirate": brannock, "horsemage": liora, "dragoon": draven, "valkyrie": hilde, "janissary": kasim, "musketeer": gaspard, "nightlady": selene, "lizard": sserra, "goblin": snik, "bearrider": bjorn, "crossbow": ulric, "martial": lin, "gunslinger": della, "birdrider": wren, "magigirl": mira, "wolfrider": talla, "bard": orla, "inquisitor": severin, "artificer": brixa, "merchant": gilbert, "miko": sayo, "elder": tobias, "gnome": pip, "birdarcher": iona, "zulu": themba, "mistress": cordelia, "kunoichi": ayame, "sohei": genkai, "deepcaller": nhala, "plaguedoc": corvus, "witchhunter": mathilde, "ringmaster": augustus, "yeti": kangri, "occultist": malachai, "monk": anselm, "gazer": vorloth, "landsknecht": jorg, "cowboy": dusty, "adventurer": vera, "kobold": skrik, "lord": alaric, "pharaoh": sethepra, "exorcist": ambrose, "horsesamurai": munetaka, "druid": caerwyn, "immortal": kaveh, "deathknight": valdrak, "blacksmith": brom, "farmer": hobb, "tiger": sunstripe, "judge": aldous, "slime": gloop, "demon": azrath, "imp": fitch, "succubus": velvette, "banshee": moira, "acrobat": anya, "clown": boffo, "slimegirl": gella, "harpy": kestra, "angel": auriel, "fury": nemessa, "truevalkyrie": brynja, "necromancer": mordecai, "merman": nerios, "lamia": zahira, "bayonet": holt, "camelsword": tariq, "dragon": vaernyx, "brigand": grusk, "corsair": morwen, "viking": sigrun, "wolf": ashfang, "elephant": kesh, "phantom": roux, "assassin": shae, "bear": ursok, "armormage": isolde, "armoraxe": gorm, "armorbow": bastia, "armorsword": odran, "armorstaff": marek, "witch": hesper, "dancer": amara, "priest": osric, "sword": vorn, "axe": brakk, "spear": halde, "bow": wynn, "staff": pell,
 		"mage": serin, "horse": brenn, "pegasus": skye, "horsesword": kael, "horseaxe": rusk, "horsebow": nessa, "horsestaff": tamsin, "camel": adeya, "drake": torvik, "gryphon": galen, "armor": thorne, "rogue": vex, "fencer": luce, "samurai": kaito, "balrog": skorgath, "centaur": thessor, "hussar": stanislaw, "hoplite": damon, "executioner": voss, "slinger": isko, "amazon": kalliste, "centauress": ilyra, "caveman": thag, "oni": akagane, "dullahan": averil, "horseman": absalom, "kitsune": kohaku, "gorgon": euryale, "siren": ligeia, "mermaid": coralie, "basilisk": ophirax, "cockatrice": gallix}
 	for k in r:
 		r[k].class_title = CLASS_TITLES.get(k, k.to_upper())
