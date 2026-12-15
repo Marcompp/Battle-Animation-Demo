@@ -92,6 +92,10 @@ const STAGE_LOOKS := {
 	"cloudsea": {"looks": ["night"], "moon": Vector2(72, 36)},
 	"searock": {"looks": ["dusk", "night", "fog"], "moon": Vector2(104, 34), "dusk": Vector2(104, 58)},
 	"mushroomforest": {"looks": ["dusk", "night", "rain", "fog"], "moon": Vector2(136, 32), "dusk": Vector2(136, 50)},
+	"gorgongarden": {"looks": ["dusk", "night", "rain", "fog"], "moon": Vector2(178, 30), "dusk": Vector2(176, 50)},
+	"prehistoric": {"looks": ["night", "rain", "fog"], "moon": Vector2(146, 30)},
+	"angkor": {"looks": ["dusk", "night", "rain", "fog"], "moon": Vector2(178, 30), "dusk": Vector2(178, 50)},
+	"riceterraces": {"looks": ["dusk", "night", "rain", "fog"], "moon": Vector2(172, 25), "dusk": Vector2(172, 34), "puddles": false},
 }
 
 # sky: eight 12px bands down to the horizon. tint, sat and lift recolour the

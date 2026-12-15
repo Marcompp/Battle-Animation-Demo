@@ -53,7 +53,7 @@ func _damage_pop(d: Fighter) -> void:
 ## A number that hops up over a fighter's head, bounces once, then fades.
 func _number_pop(f: Fighter, s: String, col: Color, sc: int = 2) -> void:
 	var w := s.length() * 4 * sc - sc
-	var top := -50.0 if f.mounted or f.bear or f.elephant or f.dragon else -40.0
+	var top := -50.0 if f.mounted or f.bear or f.elephant or f.dragon or f.sphinx else -40.0
 	fx.append({"type": "number", "s": s, "p": f.position + Vector2(-w / 2.0, top), "y": 0.0, "vy": -110.0,
 		"bounced": false, "sc": sc, "col": col, "life": 1.0, "age": 0.0})
 
@@ -170,6 +170,9 @@ func _update_fx(delta: float) -> void:
 				if not e.get("hold", false):
 					e["life"] -= delta * 2.2
 					e["h"] *= 0.94
+			"riddle":
+				if not e.get("hold", false):
+					e["life"] -= delta * 2.2
 			"ember":
 				e["p"] += e["v"] * delta
 				e["v"] *= 0.96
@@ -1930,6 +1933,19 @@ func _draw_fx() -> void:
 					var cl: Color = [Color(0.3, 1.0, 0.6), Color(0.4, 0.9, 1.0), Color(0.8, 0.5, 1.0)][b]
 					cl.a = 0.4 * aa
 					L.draw_polyline(pts, cl, 5.0 - b)
+			"riddle":
+				# a burning question mark, swelling in and bobbing; it bursts
+				# outward as it fades
+				var ql: float = clampf(life, 0.0, 1.0)
+				var qr: float = e["r"] * minf(1.0, e["age"] * 5.0) * (1.6 - 0.6 * ql)
+				var qp: Vector2 = e["p"] + Vector2(0, sin(e["age"] * 4.0) * 1.5)
+				var qc: Color = e["col"]
+				for pass_i in 2:
+					var c2 := Color(0.12, 0.05, 0.1, ql) if pass_i == 0 else Color(qc.r, qc.g, qc.b, ql)
+					var qw := 5.0 if pass_i == 0 else 2.6
+					L.draw_arc(qp + Vector2(0, -qr * 0.55), qr * 0.55, -PI, PI * 0.5, 18, c2, qw)
+					L.draw_line(qp + Vector2(0, -1.0), qp + Vector2(0, qr * 0.45), c2, qw)
+					L.draw_circle(qp + Vector2(0, qr * 0.95), qw * 0.55, c2)
 			"claw":
 				# three parallel rakes drawn in along the swipe
 				var p: Vector2 = e["p"]

@@ -488,6 +488,7 @@ func run_scene(sc: String) -> void:
 				"spiderrider": {"crit": "3 FAR SPIDER RIDER CRITICAL - WEB SWING", "counter": "4 CLOSE SPIDER RIDER CRITICAL - HOP AND STAB"},
 				"skelpirate": {"crit": "3 SKELETON PIRATE CRITICAL - GHOST BROADSIDE", "counter": "4 SKELETON PIRATE CRITICAL - USE YOUR HEAD"},
 				"chirurgion": {"crit": "3 FAR CHIRURGION CRITICAL - SUTURES", "counter": "4 CLOSE CHIRURGION CRITICAL - OPEN SURGERY"},
+				"sphinx": {"crit": "3 FAR SPHINX CRITICAL - WRONG ANSWER", "counter": "4 CLOSE SPHINX CRITICAL - THE THREE AGES"},
 				"wuxia": {"crit": "3 FAR WUXIA CRITICAL - TEN THOUSAND SWORDS", "counter": "4 CLOSE WUXIA CRITICAL - BAMBOO DANCE"},
 				"meteorhammer": {"crit": "3 FAR METEOR HAMMER CRITICAL - FALLING STAR", "counter": "4 CLOSE METEOR HAMMER CRITICAL - COILING DRAGON"},
 				"nun": {"crit": "3 FAR NUN CRITICAL - ROSE WINDOW", "counter": "4 CLOSE NUN CRITICAL - VESPERS"},
@@ -1372,7 +1373,12 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 		# the crit is chosen by distance (and weapon)
 		# a dagger's lunge is short: anything within sword range counts as close
 		var close := absf(d.position.x - a.position.x) <= maxf(_reach(a, d), REACH) + RUN_SLACK
-		if a.drider:
+		if a.sphinx:
+			if close:
+				await anim_three_ages(a, d)
+			else:
+				await anim_wrong_answer(a, d)
+		elif a.drider:
 			if close:
 				await anim_eight_stilettos(a, d)
 			else:

@@ -171,6 +171,7 @@ var deathknight := false  # a death knight: black spiked plate, horned helm with
 var blacksmith := false  # a blacksmith: bald, bushy black beard, bare arms, leather apron, tongs at the belt; a forge hammer ("hot": glowing)
 var farmer := false  # a farmer: straw hat, a stalk of straw in the mouth, red shirt, blue overalls; a pitchfork
 var tiger := false  # a tiger (set wolf too, for its moves): long striped body, round head, white ruff, ringed tail
+var sphinx := false  # a sphinx (set wolf too, for its moves): a winged lioness with a woman's head in a striped nemes; strikes with her claws
 var kitsune := false  # a kitsune (set wolf too, for its moves): a slim golden fox, five white-tipped tails, red face markings, blue foxfire
 var basilisk := false  # a basilisk (set wolf too, for its moves): a giant serpent reared up from its coils, a crown of crimson spines, burning eyes, fangs
 var cockatrice := false  # a cockatrice (set wolf too, for its moves): a rooster's head, comb and wattles, leathery wings, scaly legs, a serpent's tail
@@ -654,6 +655,26 @@ const SPIDERRIDE := {
 }
 
 
+## The sphinx merges these over the bear's: she strikes with her forepaws
+## ("claw" / "claw2", see _sphinx), and at rest sits up on her haunches.
+const SPHINX_POSES := {
+	"idle": {"sit": 1.0, "wing": 0.0}, "ready": {"wing": 0.2, "maw": 0.0},
+	"run": {"wing": 0.4}, "run2": {"wing": 0.4},
+	"windup": {"rise": 0.6, "lunge": -2, "claw": -38, "wing": 0.7, "maw": 0.4},
+	"slash": {"rise": 0.12, "lunge": 8, "claw": 28, "wing": 0.45, "maw": 0.7, "dip": 0.2},
+	"lowwind": {"dip": 0.5, "claw": 125, "wing": 0.2, "maw": 0.0},
+	"slash_up": {"rise": 0.4, "lunge": 7, "claw": -36, "wing": 0.8, "maw": 0.7},
+	"hurt": {"dip": 0.4, "wing": 0.6, "maw": 0.5}, "dodge": {"lunge": -7, "rise": 0.2, "wing": 0.8},
+	"crit_ready": {"rise": 0.95, "claw": -32, "claw2": -58, "wing": 1.0, "maw": 0.5},
+	"crit_dash": {"wing": 0.9}, "charge": {"wing": 0.7, "maw": 0.4},
+	"jump": {"rise": 0.5, "claw": -30, "claw2": -50, "wing": 1.0, "maw": 0.4},
+	"plunge": {"rise": 0.1, "lunge": 6, "claw": 35, "claw2": 15, "wing": 0.9, "maw": 0.8, "dip": 0.2},
+	"through": {"claw": 5, "wing": 0.8, "maw": 0.6}, "flick": {"claw": -30, "maw": 0.0},
+	"thrust_wind": {"claw": 150, "maw": 0.2}, "thrust": {"claw": 0, "wing": 0.4, "maw": 0.7},
+	"crouch_low": {"down": 0.35, "dip": 0.6, "wing": 0.1}, "fallen": {"wing": 0.3},
+}
+
+
 func set_pose(n: String, extra: Dictionary = {}) -> void:
 	if weapon_type == "tome" and TOME_POSES.has(n):
 		pose = TOME_POSES[n].duplicate()
@@ -683,6 +704,8 @@ func set_pose(n: String, extra: Dictionary = {}) -> void:
 		pose.merge(BEAR_POSES.get(n, {}), true)
 	elif elephant or reindeer:
 		pose.merge(ELEPHANT_POSES.get(n, {}), true)
+	if sphinx:
+		pose.merge(SPHINX_POSES.get(n, {}), true)
 	if weapon_type == "flail":
 		pose.merge(FLAIL_FLING.get(n, {}), true)
 	elif weapon_type == "whip":
@@ -744,7 +767,7 @@ func _draw() -> void:
 	# ground shadow stays on the floor during jumps
 	var gy := (ground_y - position.y) / S
 	draw_set_transform(Vector2(0, gy), 0.0, Vector2(1, 0.3))
-	draw_circle(Vector2.ZERO, 22.0 if elephant else (17.0 if mounted or bear or drider else (20.0 if dragon else (13.0 if wolf else (12.0 if broom or gazer else 9.0)))), Color(0, 0, 0, 0.28 * alpha))
+	draw_circle(Vector2.ZERO, 22.0 if elephant else (17.0 if mounted or bear or drider or sphinx else (20.0 if dragon else (13.0 if wolf else (12.0 if broom or gazer else 9.0)))), Color(0, 0, 0, 0.28 * alpha))
 
 	for g in ghosts:
 		var gc := ghost_col
@@ -819,6 +842,9 @@ func _figure(p: Dictionary, off: Vector2, fc: int, col: Color, mono: bool) -> vo
 		return
 	if cockatrice:
 		_cockatrice(p, col, mono)
+		return
+	if sphinx:
+		_sphinx(p, col, mono)
 		return
 	if tiger:
 		_tiger(p, col, mono)
@@ -11951,3 +11977,173 @@ func _jian(hand: Vector2, sw_d: Vector2, perp: Vector2, hf: float, col: Color, m
 	_line(hand + perp * 1.9 + sw_d * 0.8, hand, _c("gold", col, mono), 1.2)
 	_line(hand - perp * 1.9 + sw_d * 0.8, hand, _c("gold", col, mono), 1.2)
 	_tip = _tp(hand + sw_d * 18.4)
+
+
+## The sphinx: a lioness's body, a pair of great banded wings, and a woman's
+## head under a striped nemes. Bear pose keys (rise, maw, dip, lunge, down,
+## gallop) and howl (chin up), plus: sit (0..1, upright on her haunches), wing
+## (0 folded .. 1 spread), fly (wings beating), and claw / claw2 (degrees: the
+## near / far foreleg swings out that way, talons bared; 0 is straight at the foe).
+func _sphinx(p: Dictionary, col: Color, mono: bool) -> void:
+	var gallop: bool = p.get("gallop", false)
+	var ph := t * 3.2 if gallop else 0.0
+	var rise := float(p.get("rise", 0.0))
+	var maw := float(p.get("maw", 0.0))
+	var dip := float(p.get("dip", 0.0))
+	var down := float(p.get("down", 0.0))
+	var sit := float(p.get("sit", 0.0))
+	var wing := float(p.get("wing", 0.15))
+	if p.get("fly", false):
+		wing = 0.6 + sin(t * 15.0) * 0.4
+	elif gallop:
+		wing += sin(t * 9.0) * 0.12
+	var fur := _c("horse", col, mono)
+	var fur2 := _c("horse2", col, mono)
+	var pale := _c("belly", col, mono)
+	var breath := sin(t * 2.4) * 0.4
+	var sink := sit * 5.0 + down * 8.0  # how far the body has settled
+	_base += Vector2(float(p.get("lunge", 0.0)), sink)
+	_pivot = Vector2(-9, -11)
+	var floor_y := -1.0 - sink
+	# the body tips up about the hips; the head, legs and tail follow, level
+	var tilt := -deg_to_rad(rise * 45.0 + sit * 30.0)
+	var piv := _pivot
+	var B := func(x: float, y: float) -> Vector2: return piv + (Vector2(x, y) - piv).rotated(tilt)
+	# far wing
+	_sphinx_wing(B.call(4.0, -22.5), wing + 0.06, 0.94, 0.28, col, mono)
+	# the tail: a long curl up to a dark tuft
+	var tw := sin(t * 2.0) * 1.4 + (2.0 if gallop else 0.0)
+	var tl := [B.call(-13.0, -18.5), Vector2(-18.5, -14.5), Vector2(-23.0, -15.0 + tw * 0.6), Vector2(-25.5, -19.0 + tw), Vector2(-24.0, -23.0 + tw)]
+	for i in 4:
+		_line(tl[i], tl[i + 1], fur, 2.0 - i * 0.2)
+	_circ(tl[4], 1.7, _c("mane", col, mono))
+	_line(tl[4], tl[4] + Vector2(1.2, -2.8), _c("mane", col, mono), 1.4)
+	# far legs
+	_sphinx_leg(Vector2(-7.5, -13.5), floor_y, ph + 0.5, gallop, 13.0, true, fur2, col, mono)
+	if p.has("claw2"):
+		_sphinx_swipe(B.call(9.5, -16.0), float(p["claw2"]), fur2, col, mono)
+	else:
+		_sphinx_leg(B.call(9.0, -14.0), floor_y, ph, gallop, 14.5, false, fur2, col, mono)
+	# body: deep chest, tucked waist, a round haunch
+	_poly([B.call(-14.0, -16.0), B.call(-12.0, -21.0), B.call(-4.0, -21.8 + breath), B.call(4.0, -23.4 + breath), B.call(10.0, -23.6),
+		B.call(12.6, -18.0), B.call(9.0, -12.4), B.call(2.0, -12.4), B.call(-5.0, -14.0), B.call(-12.0, -12.0)], fur)
+	_poly([B.call(9.0, -12.6), B.call(12.4, -18.0), B.call(10.6, -21.0), B.call(8.4, -16.0)], pale)
+	_circ(Vector2(-9.6, -15.6), 4.7, fur)
+	if not mono:
+		_line(B.call(-4.0, -14.6), B.call(2.0, -13.0), fur2, 0.7)
+	# near hind leg
+	_sphinx_leg(Vector2(-10.5, -13.0), floor_y, ph, gallop, 13.0, true, fur, col, mono)
+	# near wing, over the back
+	_sphinx_wing(B.call(2.0, -21.0), wing, 1.0, 0.0, col, mono)
+	# neck and head
+	var nb: Vector2 = B.call(9.0, -21.5)
+	var hd := nb + Vector2(2.4 + dip * 3.5 + down * 4.0, -10.0 + dip * 4.0 + down * 8.0)
+	_sphinx_head(nb, hd, -float(p.get("howl", 0.0)) * 0.5 + dip * 0.25 + down * 0.5, maw, down > 0.8, col, mono)
+	# the near foreleg, striking or planted
+	if p.has("claw"):
+		_sphinx_swipe(B.call(6.5, -16.0), float(p["claw"]), fur, col, mono)
+	else:
+		_tip = _tp(_sphinx_leg(B.call(6.0, -14.0), floor_y, ph + 0.5, gallop, 14.5, false, fur, col, mono))
+
+
+## One of the sphinx's legs from its top down to the ground; a paw that cannot
+## reach (she is rearing) hangs, tucked. Returns where the paw is.
+func _sphinx_leg(top: Vector2, floor_y: float, phase: float, gallop: bool, ln: float, hind: bool, c: Color, col: Color, mono: bool) -> Vector2:
+	var sw := sin(phase * TAU) * 7.0 if gallop else 0.0
+	var lift := maxf(0.0, cos(phase * TAU)) * 4.0 if gallop else 0.0
+	var foot := Vector2(top.x + sw, minf(floor_y, top.y + ln) - lift)
+	if foot.y < floor_y - 1.0 and not gallop:
+		foot += Vector2(3.0, -3.0)
+	var knee := top.lerp(foot, 0.5) + Vector2(-1.4 if hind else 0.5, 0)
+	_line(top, knee, c, 3.6)
+	_line(knee, foot, c, 2.6)
+	_line(foot, foot + Vector2(2.2, 0.2), c, 2.4)
+	if not mono:
+		for i in 2:
+			_line(foot + Vector2(3.0, -0.3 + i * 0.9), foot + Vector2(4.3, 0.3 + i * 0.8), _c("blade", col, mono), 0.7)
+	return foot + Vector2(4.0, 0.4)
+
+
+## A foreleg flung out at "deg" with the talons bared.
+func _sphinx_swipe(top: Vector2, deg: float, c: Color, col: Color, mono: bool) -> void:
+	var d := Vector2.from_angle(deg_to_rad(deg))
+	var n := Vector2(-d.y, d.x)
+	var elbow := top + Vector2.from_angle(deg_to_rad(deg + 24.0)) * 6.5
+	var paw := top + d * 13.0
+	_line(top, elbow, c, 3.8)
+	_line(elbow, paw, c, 3.0)
+	_circ(paw, 2.3, c)
+	var cl := _c("blade", col, mono)
+	for i in 3:
+		var root := paw + d * 1.4 + n * (i - 1) * 1.6
+		var bend := root + d * 2.4 + n * 0.1
+		_line(root, bend, cl, 1.1)
+		_line(bend, bend + d * 1.6 + n * 1.1, cl, 0.8)
+	_tip = _tp(paw + d * 5.0)
+
+
+## One of the sphinx's wings: feathers fanned from a short arm, banded gold,
+## turquoise and lapis like a tomb painting. w: 0 folded along the back, 1
+## spread high; shade darkens the far one.
+func _sphinx_wing(root: Vector2, w: float, sc: float, shade: float, col: Color, mono: bool) -> void:
+	w = clampf(w, 0.0, 1.1)
+	var cs := [_c("wing", col, mono), _c("wing2", col, mono), _c("wing3", col, mono)]
+	if not mono:
+		for i in 3:
+			cs[i] = cs[i].darkened(shade)
+	var wrist := root + Vector2.from_angle(deg_to_rad(lerpf(-166.0, -112.0, w))) * lerpf(6.0, 11.0, w) * sc
+	var ends := [1.0, 0.66, 0.34]
+	for band in 3:
+		for k in range(6, -1, -1):
+			var f := k / 6.0
+			var from := wrist.lerp(root, f * 0.8)
+			var ang := lerpf(lerpf(-172.0, -197.0, f), lerpf(-98.0, -186.0, f), w)
+			var ln := lerpf(lerpf(15.0, 10.0, f), lerpf(20.0, 10.0, f), w) * sc
+			_line(from, from + Vector2.from_angle(deg_to_rad(ang)) * ln * ends[band], cs[band], 2.5)
+	_line(root, wrist, cs[2], 2.2)
+
+
+## The sphinx's head on its neck: a calm face with kohl round the eye, under a
+## gold and lapis nemes with a cobra at the brow; a broad collar at the breast.
+func _sphinx_head(nb: Vector2, hd: Vector2, ang: float, maw: float, shut: bool, col: Color, mono: bool) -> void:
+	var H := func(x: float, y: float) -> Vector2: return hd + Vector2(x, y).rotated(ang)
+	var skin := _c("skin", col, mono)
+	var gold := _c("gold", col, mono)
+	var blue := _c("helm", col, mono)
+	# the cloth gathered behind the neck
+	_poly([H.call(-1.0, -3.6), H.call(-4.4, -1.6), H.call(-6.8, 4.4), H.call(-5.2, 6.6), H.call(-1.2, 5.0)], blue)
+	_line(nb, H.call(-0.2, 2.2), skin, 3.6)
+	# broad collar: gold, turquoise, gold
+	_poly([nb + Vector2(-3.4, -2.6), nb + Vector2(3.0, -3.4), nb + Vector2(4.6, 0.6), nb + Vector2(2.6, 4.0), nb + Vector2(-2.6, 2.6)], gold)
+	if not mono:
+		_line(nb + Vector2(-2.6, 0.6), nb + Vector2(2.2, 2.2), _c("wing2", col, mono), 0.9)
+		_line(nb + Vector2(2.2, 2.2), nb + Vector2(3.8, -0.6), _c("wing2", col, mono), 0.9)
+	# face
+	_circ(H.call(0.5, 0.0), 3.4, skin)
+	_poly([H.call(0.6, 1.6), H.call(3.7, 0.8), H.call(3.2, 3.2), H.call(1.4, 3.8)], skin)
+	_poly([H.call(3.4, -1.0), H.call(4.7, 0.7), H.call(3.4, 1.0)], skin)
+	# nemes: crown and the front lappet, striped
+	_poly([H.call(-3.9, 0.2), H.call(-3.5, -3.0), H.call(-1.0, -4.6), H.call(2.4, -4.2), H.call(3.9, -2.0), H.call(1.4, -1.8),
+		H.call(0.2, 0.2), H.call(-0.4, 3.4), H.call(0.4, 8.0), H.call(-2.8, 8.2), H.call(-3.6, 4.0)], gold)
+	if not mono:
+		for i in 3:
+			_line(H.call(-3.5 + i * 1.7, -2.6 - i * 0.6), H.call(-1.8 + i * 1.5, -0.2 - i * 0.8), blue, 0.8)
+		for i in 4:
+			_line(H.call(-3.4 + i * 0.1, 1.4 + i * 1.9), H.call(-0.4 + i * 0.2, 1.2 + i * 1.9), blue, 0.8)
+	_line(H.call(1.2, -2.2), H.call(3.8, -2.4), blue, 0.8)
+	_line(H.call(3.4, -2.8), H.call(4.4, -4.8), gold, 0.9)
+	_circ(H.call(4.5, -5.0), 0.7, gold)
+	_eye = _tp(H.call(2.3, -0.4))
+	if mono:
+		return
+	var kohl := Color(0.08, 0.05, 0.12, col.a)
+	_line(H.call(0.5, 0.2), H.call(3.4, -0.6), kohl, 0.7)
+	if not shut:
+		var eg := _c("eye", col, mono)
+		draw_circle(_eye, 1.5, Color(eg.r, eg.g, eg.b, 0.3 * col.a))
+		draw_rect(Rect2(_eye - Vector2(0.4, 0.4), Vector2(1, 1)), eg)
+	if maw > 0.3:
+		_circ(H.call(2.8, 2.0), 0.6 + maw * 0.6, Color(0.45, 0.06, 0.1, col.a))
+		_line(H.call(2.4, 1.3), H.call(2.5, 2.1), Color(1, 0.98, 0.9, col.a), 0.5)
+	else:
+		_line(H.call(2.2, 2.1), H.call(3.5, 1.9), _c("lips", col, mono), 0.7)

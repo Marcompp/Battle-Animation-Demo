@@ -32,6 +32,8 @@ func anim_melee(a: Fighter, d: Fighter, outcome: String) -> void:
 		await _whip_lash(a, d, outcome)
 	elif a.lizard or a.lionman:
 		await _lizard_bite(a, d, outcome)
+	elif a.sphinx:
+		await _sphinx_claw(a, d, outcome)
 	elif a.ox:
 		await _ox_gore(a, d, outcome)
 	elif a.yeti or a.monk or a.golem or a.zombie or a.mummy or a.faceless:
@@ -1312,7 +1314,7 @@ func _javelin(a: Fighter, d: Fighter, outcome: String) -> void:
 
 
 func _cls(f: Fighter) -> String:
-	for id in ["matador", "poledancer", "prisoner", "blowdart", "mamluk", "muaythai", "rajput", "hashashin", "vamphunter", "lionman", "treant", "hydra", "zombie", "wyvern", "gobtower", "urumi", "mummy", "onmyoji", "koboldshaman", "faceless", "vandal", "telekinetic", "mimic", "slimey", "outlaw", "spy", "gobslinger", "highlander", "berserker", "magitek", "mgolem", "khan", "centurion", "jitte", "elfmage", "yamabushi", "jaguar", "dogsoldier", "dryad", "cossack", "magister", "spider", "ox", "gnomeng", "sasquatch", "xiaolin", "drider", "meteorhammer", "nun", "plainsrider", "spiderrider", "skelpirate", "chirurgion", "wuxia"]:
+	for id in ["matador", "poledancer", "prisoner", "blowdart", "mamluk", "muaythai", "rajput", "hashashin", "vamphunter", "lionman", "treant", "hydra", "zombie", "wyvern", "gobtower", "urumi", "mummy", "onmyoji", "koboldshaman", "faceless", "vandal", "telekinetic", "mimic", "slimey", "outlaw", "spy", "gobslinger", "highlander", "berserker", "magitek", "mgolem", "khan", "centurion", "jitte", "elfmage", "yamabushi", "jaguar", "dogsoldier", "dryad", "cossack", "magister", "spider", "ox", "gnomeng", "sasquatch", "xiaolin", "drider", "meteorhammer", "nun", "plainsrider", "spiderrider", "skelpirate", "chirurgion", "wuxia", "sphinx"]:
 		if f.get(id):
 			return id
 	if f.skelarcher:
@@ -23775,4 +23777,154 @@ func anim_bamboo_dance(a: Fighter, d: Fighter) -> void:
 		await wait(1)
 	a.facing = dir
 	await _spring_to(a, x0, 46.0, 20)
+	await _crit_done(a, d)
+
+
+# ---- the sphinx ----
+
+const SPHINX_COL := Color(1.0, 0.85, 0.45)
+
+
+## Sphinx: a forepaw comes down with the talons out, or from a low stance
+## rakes back up. Claws only, never a bite.
+func _sphinx_claw(a: Fighter, d: Fighter, outcome: String) -> void:
+	var rising := a.stance == "low"
+	var windup: int = {"neutral": 8, "dodged": 6, "high": 3, "low": 4}.get(a.stance, 8)
+	a.set_pose("lowwind" if rising else "windup")
+	if outcome == "miss":
+		_dodge(d, _away(a, d))
+	await wait(windup)
+	a.set_pose("slash_up" if rising else "slash")
+	_claw_arc(a, rising)
+	if outcome != "miss":
+		_claw_fx(a, d, not rising)
+		impact(a, d, false)
+	a.stance = "high" if rising else "low"
+	await wait(14)
+
+
+## The sweep of the sphinx's paw, out in front of her chest.
+func _claw_arc(a: Fighter, rising: bool) -> void:
+	fx.append({"type": "arc", "c": a.position + Vector2(a.facing * 18, -26), "facing": a.facing, "from": 70.0 if rising else -110.0,
+		"to": -90.0 if rising else 70.0, "r": 20.0, "col": SPHINX_COL, "life": 1.0, "age": 0.0})
+
+
+## Sphinx far critical: she sits, unhurried, and asks. A riddle hangs burning
+## over the foe while the sand stirs; they have no answer ("WRONG!"), so she
+## takes wing, hangs above them, and stoops claws first: one paw, then the other,
+## then both together.
+func anim_wrong_answer(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	a.set_pose("idle")
+	await wait(10)
+	_callout("ANSWER ME THIS...", a.position + Vector2(0, -104), SPHINX_COL)
+	var q := {"type": "riddle", "p": d.position + Vector2(0, -66 - _tall(d)), "r": 11.0, "col": SPHINX_COL, "hold": true, "life": 1.0, "age": 0.0}
+	fx.append(q)
+	sfx("shine", 0.7)
+	for i in 54:
+		if i % 5 == 0:
+			_sand(d.position, dir if i % 10 == 0 else -dir, 2)
+		a.set_pose("idle", {"wing": i / 54.0 * 0.5})
+		await wait(1)
+	q["col"] = Color(1.0, 0.25, 0.2)
+	q["hold"] = false
+	_callout("WRONG!", a.position + Vector2(0, -74), Color(1.0, 0.4, 0.3))
+	a.glint = 1.0
+	shake = 3.0
+	await wait(16)
+	# up, on beating wings, to hang over the foe
+	var p0 := a.position
+	var p1 := Vector2(clampf(d.position.x - dir * 64.0, 24.0, W - 24.0), GROUND - 50.0)
+	_dust(a.position)
+	sfx("wind")
+	for i in 26:
+		var f := float(i + 1) / 26.0
+		a.position = p0.lerp(p1, f * f * (3.0 - 2.0 * f))
+		a.set_pose("jump", {"fly": true, "claw": 60, "claw2": 75, "rise": 0.35})
+		if i % 8 == 0:
+			_feathers(a.position + Vector2(-dir * 10, -24), 2, Color(0.25, 0.75, 0.75))
+		await wait(1)
+	for i in 12:
+		a.position.y = p1.y + sin(i * 0.5) * 1.5
+		a.set_pose("crit_ready", {"fly": true, "rise": 0.6})
+		await wait(1)
+	# the stoop
+	a.trail = true
+	a.set_pose("plunge")
+	sfx("whoosh", 1.2)
+	p1 = a.position
+	var p2 := Vector2(d.position.x - dir * (_reach(a, d) - 8.0), GROUND)
+	for i in 8:
+		var f := float(i + 1) / 8.0
+		a.position = p1.lerp(p2, f * f)
+		await wait(1)
+	a.position = p2
+	a.trail = false
+	_dust(a.position)
+	d.reacting = true
+	for k in 2:
+		a.set_pose("slash" if k == 0 else "slash_up")
+		_claw_arc(a, k == 1)
+		_claw_fx(a, d, k == 0)
+		_light_hit(a, d)
+		shake = 4.0
+		d.set_pose("hurt", {"lean": -14 - k * 8})
+		await wait(8)
+	a.set_pose("crit_ready")
+	await wait(9)
+	a.set_pose("plunge", {"lunge": 8})
+	_claw_arc(a, false)
+	_claw_fx(a, d, true)
+	_claw_fx(a, d, false)
+	impact(a, d, true)
+	shake = 8.0
+	_sand(d.position, dir, 18)
+	await wait(26)
+	await _crit_done(a, d)
+
+
+## Sphinx close critical, the old riddle acted out: on FOUR legs a low rake, on
+## TWO she rears and brings both paws down, and on THREE, one paw lifted high
+## and held there, comes the blow that ends it.
+func anim_three_ages(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	var over := Vector2(0, -78)
+	d.reacting = true
+	# four
+	a.set_pose("crouch_low")
+	_callout("FOUR LEGS...", a.position + over, SPHINX_COL)
+	await wait(18)
+	a.set_pose("slash_up", {"rise": 0.1, "claw": 5})
+	_claw_arc(a, true)
+	_claw_fx(a, d, false)
+	_light_hit(a, d)
+	d.set_pose("hurt", {"lean": -12})
+	await wait(14)
+	# two
+	a.set_pose("crit_ready")
+	_callout("TWO LEGS...", a.position + over, SPHINX_COL)
+	await wait(18)
+	a.set_pose("plunge")
+	_claw_arc(a, false)
+	_claw_fx(a, d, true)
+	_light_hit(a, d)
+	shake = 4.0
+	_dust(a.position + Vector2(dir * 16, 0))
+	d.set_pose("hurt", {"lean": -20, "crouch": 6})
+	await wait(14)
+	# three
+	a.set_pose("ready", {"claw": -36, "wing": 1.0, "howl": 0.3})
+	_callout("THREE!", a.position + over, Color(1.0, 0.5, 0.35))
+	a.glint = 1.0
+	sfx("shine")
+	await wait(26)
+	a.set_pose("slash", {"lunge": 12})
+	_claw_arc(a, false)
+	_claw_fx(a, d, true)
+	fx.append({"type": "slice", "p": d.position + Vector2(0, -20 - _tall(d) * 0.6), "ang": 0.8 * dir, "len": 56.0, "life": 1.0, "age": 0.0})
+	impact(a, d, true)
+	shake = 7.0
+	await wait(26)
 	await _crit_done(a, d)
