@@ -9,6 +9,9 @@ func _draw_ui() -> void:
 	L.draw_rect(Rect2(0, 0, W, 20), Color(0, 0, 0.1, 0.45))
 	_text(L, caption, Vector2(4, 3), 1, Color(1, 0.95, 0.7))
 	var st: String = "B:" + ("MIX " if _stage_mode() == "mix" else "") + STAGE_NAMES[stage]
+	var lk := " V:" + look.to_upper()
+	if STAGE_LOOKS.has(stage) and caption.length() + st.length() + lk.length() <= 61:
+		st += lk  # (left out when a long caption needs the room)
 	_text(L, st, Vector2(W - 3 - st.length() * 4, 3), 1, Color(0.75, 0.8, 0.95))
 	_text(L, "1-9 SCENE 0 RAND E FOE:" + _enemy_mode().to_upper() + " P YOU:" + _player_mode().to_upper()
 		+ " R REDO TAB SLOW" + (" ON" if slow else ""), Vector2(4, 12), 1, Color(0.75, 0.8, 0.95))

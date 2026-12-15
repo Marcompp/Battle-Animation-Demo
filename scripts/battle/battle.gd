@@ -1,7 +1,7 @@
 extends "res://scripts/battle/roster.gd"
 ## Entry point attached to main.tscn: setup, input and the frame loop.
 ## The code is layered, each file extending the one before:
-##   base -> stages -> effects -> animations -> scenes -> ui -> roster -> battle
+##   base -> looks -> stages -> effects -> animations -> scenes -> ui -> roster -> battle
 
 
 
@@ -24,6 +24,7 @@ func _ready() -> void:
 	add_child(ui_layer)
 	fx_layer.draw.connect(_draw_fx)
 	ui_layer.draw.connect(_draw_ui)
+	_build_looks()
 	_main()
 
 
@@ -51,6 +52,10 @@ func _check_lists() -> void:
 	names.sort()
 	stages.sort()
 	assert(names == stages, "STAGE_NAMES must name exactly the stages in STAGE_MODES (and \"mix\")")
+	for st: String in STAGE_LOOKS:
+		assert(st in STAGE_MODES, "STAGE_LOOKS names an unknown stage: " + st)
+		for l: String in STAGE_LOOKS[st]["looks"]:
+			assert(LOOKS.has(l), "STAGE_LOOKS gives " + st + " an unknown look: " + l)
 
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -84,6 +89,8 @@ func _unhandled_input(e: InputEvent) -> void:
 			stage_override = _cycle(STAGE_MODES, cur, dir)
 			start_with = current
 			get_tree().reload_current_scene()
+		elif k == KEY_V:
+			_cycle_look(dir)
 		elif k == KEY_R:
 			start_with = current
 			get_tree().reload_current_scene()
@@ -109,6 +116,29 @@ func _unhandled_input(e: InputEvent) -> void:
 				banner_t = 0.0
 
 
+## V: step through the looks this stage has, live. With a "mix" stage the list
+## ends in "auto", which goes back to rolling a look for each battle.
+func _cycle_look(dir: int) -> void:
+	sfx("click")
+	var all := _looks_of(stage)
+	var said: String = STAGE_NAMES[stage]
+	if all.size() == 1:
+		said += "\nHAS ONE LOOK"
+	else:
+		var cur := look
+		if _stage_mode() == "mix":
+			all.append("auto")
+			if look_override == "auto":
+				cur = "auto"
+		look_override = _cycle(all, cur, dir)
+		if look_override != "auto":
+			_set_look(look_override)
+		said += "\n" + look_override.to_upper()
+	if not paused:
+		banner = said
+		banner_t = 1.2
+
+
 ## Step through a list by dir (+1 forward, -1 back), wrapping at both ends.
 ## An unknown cur starts at the first entry forward, or the last backward.
 func _cycle(list: Array, cur: String, dir: int) -> String:
@@ -126,6 +156,7 @@ func _process(delta: float) -> void:
 	banner_t = maxf(0.0, banner_t - delta)
 	_update_fx(delta)
 	_update_stage(delta)
+	_update_look()
 	queue_redraw()
 	fx_layer.queue_redraw()
 	ui_layer.queue_redraw()

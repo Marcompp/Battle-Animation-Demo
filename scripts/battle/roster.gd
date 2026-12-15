@@ -2640,7 +2640,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	itzel.long_hair = false
 	itzel.cape = false
 	itzel.bulk = 0.4
-	itzel.skills = {"headshot": 14}
+	itzel.skills = {"headshot": 14, "vantage": 0}
 	itzel.def = 1
 	itzel.eva = 14
 	var baybars := _make("BAYBARS", "KILIJ", 34, 16, 84, 10, x, fc, Color(1.0, 0.85, 0.45), {
@@ -2974,7 +2974,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	bloop.skills = {"endure": 0, "absorb": 25, "rally": 0, "leech": 0, "regen": 15}
 	bloop.def = 0
 	bloop.eva = 35
-	var rennick := _make("RENNICK", "YEW LONGBOW", 28, 15, 90, 12, x, fc, Color(0.55, 1.0, 0.5), {
+	var rennick := _make("RENNICK", "YEW LONGBOW", 29, 15, 90, 12, x, fc, Color(0.55, 1.0, 0.5), {
 		"hair": Color("#5a3a1e"), "skin": Color("#e0b08a"), "arm": Color("#3e5a2a"), "arm2": Color("#2e4420"),
 		"tunic": Color("#3e5a2a"), "tunic2": Color("#2e4420"), "coat": Color("#4a6a30"), "pants": Color("#5a4a34"),
 		"boots": Color("#4a3220"), "belt": Color("#6a4a2a"), "hood": Color("#2e5a26"), "mask": Color("#2a2620"),

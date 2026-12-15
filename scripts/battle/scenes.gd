@@ -36,6 +36,7 @@ func _pick_stage() -> void:
 	stage = _stage_mode()
 	if stage == "mix":
 		stage = STAGE_MODES[rng.randi_range(0, STAGE_MODES.size() - 2)]
+	_pick_look(_stage_mode() == "mix")
 
 
 func _pick_enemy() -> void:

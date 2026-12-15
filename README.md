@@ -4,7 +4,7 @@
 Open the project and run `main.tscn`.
 
 **Keys:** 1-9 pick a scene, 0 random-only mode, E/P cycle the foe/player,
-B the stage, H the HP bar style (Shift goes backward), R replays,
+B the stage, V its look (dusk, night, rain, snow, fog), H the HP bar style (Shift goes backward), R replays,
 TAB slow motion.
 
 ## Layout
@@ -16,6 +16,7 @@ scripts/
   battle/                  the battle director, split into layers;
                            each file extends the one above it
     base.gd                constants, exported options, shared state, wait(), pixel font
+    looks.gd               other times of day and weather for the stages
     stages.gd              backdrops: _draw() and one _bg_* painter per stage
     effects.gd             particles, pops and slashes on fx_layer
     animations.gd          shared melee/ranged/crit moves and every class special
@@ -39,6 +40,8 @@ Where to add things:
 - **A new stage:** add a `_bg_*` painter (and its `match` case in `_draw`)
   in `stages.gd`, its name in `STAGE_NAMES`, and the id in `STAGE_MODES`
   and the `stage_choice` `@export_enum` in `base.gd`.
+- **A new look for a stage:** list it in `STAGE_LOOKS` in `looks.gd`; the
+  notes at the top of that file say what the painter then has to do.
 - **A new class:** add the fighter in `roster.gd`, its drawing in
   `fighter.gd`, its special in `animations.gd`, its scene titles in
   `scenes.gd`, and the id in `CLASSES` and both class `@export_enum` lines
