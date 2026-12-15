@@ -849,6 +849,60 @@ func _draw_fx() -> void:
 					L.draw_circle(Vector2(22, 41), 2.2, Color(1, 0.15, 0.1, fa))
 				_text(L, "REC", Vector2(28, 39), 1, fw)
 				_text(L, "1967", Vector2(W - 36, 39), 1, fw)
+			"rosewindow":
+				# a rose window of stained glass, lit from behind: "grow" 0..1 lights
+				# it ring by ring from the middle, "crack" 0..1 runs cracks across it
+				var wp: Vector2 = e["p"]
+				var wr: float = e["r"]
+				var wg: float = e["grow"]
+				var wc: float = e["crack"]
+				var glass := [Color(0.95, 0.25, 0.3), Color(0.25, 0.5, 1.0), Color(1.0, 0.8, 0.25), Color(0.3, 0.85, 0.45), Color(0.75, 0.4, 1.0)]
+				var lead := Color(0.1, 0.08, 0.14, clampf(wg * 2.0, 0.0, 1.0))
+				L.draw_circle(wp, wr * 1.3, Color(1.0, 0.95, 0.75, 0.1 * wg))
+				L.draw_circle(wp, wr, Color(0.1, 0.08, 0.14, 0.85 * clampf(wg * 2.0, 0.0, 1.0)))
+				var shim := 0.06 * sin(e["age"] * 5.0)
+				for ring in 2:
+					# two rings of petals, the outer ones twice as many
+					var lit := clampf(wg * 3.0 - 1.0 - ring, 0.0, 1.0)
+					if lit <= 0.0:
+						continue
+					var wn := 8 * (ring + 1)
+					var r0 := wr * (0.28 if ring == 0 else 0.62)
+					var r1 := wr * (0.58 if ring == 0 else 0.93)
+					for i in wn:
+						var a0 := TAU * (i + 0.08) / wn
+						var a1 := TAU * (i + 0.92) / wn
+						var am := (a0 + a1) * 0.5
+						var pc: Color = glass[(i * 2 + ring) % glass.size() if ring == 0 else (i + i / 5) % glass.size()]
+						pc = pc.lightened(0.12 + shim + 0.5 * wc)
+						pc.a = 0.92 * lit
+						L.draw_colored_polygon(PackedVector2Array([wp + Vector2.from_angle(a0) * r0, wp + Vector2.from_angle(a0) * (r1 * 0.9), wp + Vector2.from_angle(am) * r1,
+							wp + Vector2.from_angle(a1) * (r1 * 0.9), wp + Vector2.from_angle(a1) * r0]), pc)
+				var mid := clampf(wg * 3.0, 0.0, 1.0)
+				L.draw_circle(wp, wr * 0.24, Color(1.0, 0.95, 0.7, mid))
+				L.draw_line(wp + Vector2(0, -wr * 0.2), wp + Vector2(0, wr * 0.2), Color(0.85, 0.3, 0.3, mid), 1.6)
+				L.draw_line(wp + Vector2(-wr * 0.14, -wr * 0.05), wp + Vector2(wr * 0.14, -wr * 0.05), Color(0.85, 0.3, 0.3, mid), 1.6)
+				L.draw_arc(wp, wr, 0.0, TAU, 40, lead, 2.4)
+				L.draw_arc(wp, wr * 0.6, 0.0, TAU, 32, lead, 1.2)
+				if wc > 0.0:
+					for i in 7:
+						var cq := wp
+						var ca := TAU * i / 7.0 + 0.3
+						for j in 4:
+							var cn := cq + Vector2.from_angle(ca + (0.5 if (i + j) % 2 == 0 else -0.5)) * wr * 0.28 * wc
+							L.draw_line(cq, cn, Color(1, 1, 1, 0.95), 1.0)
+							cq = cn
+			"pane":
+				# a long splinter of stained glass, glowing, its point along "ang"
+				var np: Vector2 = e["p"]
+				var nd := Vector2.from_angle(e["ang"])
+				var nx := Vector2(-nd.y, nd.x)
+				var nl: float = e["len"]
+				var nc: Color = e["col"]
+				L.draw_line(np - nd * nl * 0.5, np + nd * nl * 0.65, Color(nc.r, nc.g, nc.b, 0.3 * life), 6.0)
+				L.draw_colored_polygon(PackedVector2Array([np + nd * nl * 0.6, np + nx * 2.2, np - nd * nl * 0.4, np - nx * 2.2]), Color(0.1, 0.08, 0.14, life))
+				L.draw_colored_polygon(PackedVector2Array([np + nd * nl * 0.5, np + nx * 1.5, np - nd * nl * 0.3, np - nx * 1.5]), Color(nc.r, nc.g, nc.b, life))
+				L.draw_line(np - nd * nl * 0.2, np + nd * nl * 0.4, nc.lightened(0.6), 0.7)
 			"goldpalm":
 				# a colossal open palm of golden light, fingers up, "r" its scale
 				var gp: Vector2 = e["p"]
