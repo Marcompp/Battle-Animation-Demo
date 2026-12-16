@@ -96,6 +96,14 @@ const STAGE_LOOKS := {
 	"prehistoric": {"looks": ["night", "rain", "fog"], "moon": Vector2(146, 30)},
 	"angkor": {"looks": ["dusk", "night", "rain", "fog"], "moon": Vector2(178, 30), "dusk": Vector2(178, 50)},
 	"riceterraces": {"looks": ["dusk", "night", "rain", "fog"], "moon": Vector2(172, 25), "dusk": Vector2(172, 34), "puddles": false},
+	"saltflats": {"looks": ["dusk", "night", "rain", "fog"], "moon": Vector2(112, 32), "dusk": Vector2(112, 54), "wet": Vector2(122, 168)},
+	"tulipfields": {"looks": ["dusk", "night", "rain", "fog"], "moon": Vector2(84, 31), "dusk": Vector2(84, 50), "wet": Vector2(128, 168)},
+	"dragonvalley": {"looks": ["dusk", "night", "rain", "fog"], "moon": Vector2(84, 34), "dusk": Vector2(84, 48)},
+	"lakepalace": {"looks": ["night", "rain", "fog"], "moon": Vector2(24, 34), "wet": Vector2(130, 168)},
+	"hornocal": {"looks": ["dusk", "night", "rain", "snow"], "moon": Vector2(166, 25), "dusk": Vector2(166, 30)},
+	"socotra": {"looks": ["dusk", "night", "rain", "fog"], "moon": Vector2(104, 32), "dusk": Vector2(108, 54)},
+	"swamptown": {"looks": ["dusk", "night", "rain", "fog"], "moon": Vector2(152, 34), "dusk": Vector2(152, 54), "wet": Vector2(108, 168), "puddles": false},
+	"magitekcity": {"looks": ["night", "rain", "snow"], "moon": Vector2(84, 34), "wet": Vector2(108, 168)},
 }
 
 # sky: eight 12px bands down to the horizon. tint, sat and lift recolour the
