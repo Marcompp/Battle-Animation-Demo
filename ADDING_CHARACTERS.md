@@ -157,7 +157,7 @@ skills use `0`:
 - **Chance, usually 10-25:** absorb, adept, aether, astra, cancel, counter, deadeye, disarm,
   eclipse, headshot, hex, ignis, luna, meteor, miracle, parry, pavise, reflect, regen, reversal,
   sever, sidestep, sol, terra, topple, triforce, vengeance
-- **Chance, kept low:** silencer (3-15), bane (5-10), petrify (6-7)
+- **Chance, kept low:** silencer (3-15), bane (5-15), petrify (3-7)
 
 What each one does is written above `_turn()` in `scenes.gd`. Luna never triggers for a `tome`
 user, whose magic already ignores DEF, and Ignis needs DEF above 0.
@@ -205,6 +205,30 @@ Rules for criticals:
   screen is 256 wide and the ground is `GROUND`.
 - **Try it on a horse, a beast and someone small.** `_tall(d)` gives a big foe's extra height, and
   `_hefty(d)` says whether they are too big to throw.
+
+### How a critical should feel
+
+A critical is a bigger blow in the same fight, not a break from it.
+
+- **Keep it snappy.** The hit should land about 45-100 frames after `_crit_charge()`, and the whole
+  thing should take about 140-190 with the charge-up and recovery.
+- **Too long? Cut beats, not frames of motion.** Drop a setup or a pause. Sped-up movement looks
+  fast-forwarded.
+- **Build it from blows that land**, with light hits on the way to the real one. A joke sketch with
+  the hit as its punchline stops the battle.
+- **The attacker drives it.** The foe only reacts to being hit: no lines, no double takes, no part
+  to play.
+- **Have one strong picture** and hold it long enough to read (about 20 frames). A story told in
+  several pictures doesn't survive at this speed.
+- **Match the idea to the character.** Apparitions suit mythic and magical fighters; a plain soldier
+  should win with weapon, shield and footwork. It should make sense to someone who doesn't know the
+  history behind it.
+- **One short caption at most, and none is fine.** A `_callout()` starts fading at once. To give
+  people time to read it, set `"hold"` to `true` on it (it is `fx.back()` right after the call), then
+  to `false` when it may fade.
+
+The exception is a critical where the words are the point, like the scribe's
+`anim_formal_complaint`. Even then only the attacker speaks, and every line goes with a blow.
 
 Useful helpers: `_spring_to` (leap), `_fig_pt` (screen point to figure space), `_whip_tip`
 (where the weapon's tip is), `_embers`, `_sparks`, `_bite_fx`, `_tween_dim`, `sfx("name")`.

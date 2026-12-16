@@ -974,6 +974,12 @@ func _shoot(a: Fighter, d: Fighter, outcome: String) -> void:
 		else:
 			await _flint_shot(a, d, outcome)
 		return
+	if a.woodelf and outcome == "crit":
+		if current == "counter" or (current != "crit" and rng.randi_range(0, 1) == 1):
+			await anim_harts_leap(a, d)
+		else:
+			await anim_from_the_canopy(a, d)
+		return
 	if a.taseti and outcome == "crit":
 		if current == "counter" or (current != "crit" and rng.randi_range(0, 1) == 1):
 			await anim_pupil_smiter(a, d)
@@ -1132,10 +1138,11 @@ const SPELL_COLORS := {"fire": Color(1, 0.55, 0.2), "thunder": Color(1, 1, 0.5),
 	"stonegaze": Color(0.75, 1.0, 0.45), "venom": Color(0.45, 0.95, 0.3), "blackflame": Color(0.6, 0.25, 0.9), "fallenstar": Color(0.85, 0.3, 0.4),
 	"fling": Color(0.45, 0.9, 1.0), "arcbolt": Color(0.5, 1.0, 0.85), "popshot": Color(0.5, 1.0, 0.85), "starmote": Color(1.0, 0.88, 0.45),
 	"aria": Color(1.0, 0.86, 0.45), "hymn": Color(0.65, 0.88, 1.0),
-	"wedges": Color(1.0, 0.82, 0.45), "tablet": Color(0.9, 0.62, 0.4)}
+	"wedges": Color(1.0, 0.82, 0.45), "tablet": Color(0.9, 0.62, 0.4),
+	"faelight": Color(0.45, 1.0, 0.88), "briar": Color(0.5, 0.9, 0.4)}
 ## What a caster's weapon reads as while a spell is up: "FIRE TOME", "HEX WAND",
 ## the gazer's bare "GAZE"; the gorgon's spells have names of their own.
-const SPELL_NAMES := {"stonegaze": "STONE GAZE", "venom": "VENOM SPIT", "blackflame": "BLACK FLAME", "fallenstar": "FALLEN STAR", "fling": "TELEKINESIS", "arcbolt": "AETHER CANNON", "popshot": "POP CANNON", "starmote": "STAR MOTES", "aria": "SOARING ARIA", "hymn": "VALKYRIE HYMN", "wedges": "WEDGE SCRIPT", "tablet": "CLAY TABLET"}
+const SPELL_NAMES := {"stonegaze": "STONE GAZE", "venom": "VENOM SPIT", "blackflame": "BLACK FLAME", "fallenstar": "FALLEN STAR", "fling": "TELEKINESIS", "arcbolt": "AETHER CANNON", "popshot": "POP CANNON", "starmote": "STAR MOTES", "aria": "SOARING ARIA", "hymn": "VALKYRIE HYMN", "wedges": "WEDGE SCRIPT", "tablet": "CLAY TABLET", "faelight": "FAE LIGHTS", "briar": "BRIAR RING"}
 
 
 func _spell_label(f: Fighter, spell: String) -> String:
@@ -1147,7 +1154,7 @@ func _spell_label(f: Fighter, spell: String) -> String:
 ## The sound each spell lands with (thunder's comes from its bolts).
 const SPELL_SOUNDS := {"fire": "fire", "wind": "wind", "hex": "dark", "starlight": "shine", "song": "song",
 	"ooze": "water", "soul": "fenrir", "abyss": "fenrir", "occult": "dark", "gaze": "eclipse", "purge": "purge",
-	"stonegaze": "eclipse", "venom": "water", "blackflame": "dark", "fallenstar": "eclipse", "fling": "wind", "starmote": "shine", "aria": "song", "hymn": "song", "wedges": "shine", "tablet": "cast"}
+	"stonegaze": "eclipse", "venom": "water", "blackflame": "dark", "fallenstar": "eclipse", "fling": "wind", "starmote": "shine", "aria": "song", "hymn": "song", "wedges": "shine", "tablet": "cast", "faelight": "shine"}
 
 
 ## Armored mage critical: two heavy stomps to anchor the plate, then the tome
@@ -1258,6 +1265,10 @@ func _cast(a: Fighter, d: Fighter, outcome: String) -> void:
 			await _spell_wedges(a, tp, crit)
 		"tablet":
 			await _spell_tablet(tp, crit)
+		"faelight":
+			await _spell_faelight(a, tp, crit)
+		"briar":
+			await _spell_briar(tp, crit)
 	if outcome != "miss":
 		impact(a, d, crit)
 	await wait(16)
@@ -1345,7 +1356,7 @@ func _javelin(a: Fighter, d: Fighter, outcome: String) -> void:
 
 
 func _cls(f: Fighter) -> String:
-	for id in ["capoeirista", "scribe", "varangian", "tlingit", "praetorian", "luchador", "sharktooth", "falxman", "hwarang", "nihang", "agojie", "shotelai", "chasqui", "maasai", "taseti", "opera", "flower", "paladin", "trooper", "draugr", "diver", "katar", "trex", "matador", "poledancer", "prisoner", "blowdart", "mamluk", "muaythai", "rajput", "hashashin", "vamphunter", "lionman", "treant", "hydra", "zombie", "wyvern", "gobtower", "urumi", "mummy", "onmyoji", "koboldshaman", "faceless", "vandal", "telekinetic", "mimic", "slimey", "outlaw", "spy", "gobslinger", "highlander", "berserker", "magitek", "mgolem", "khan", "centurion", "jitte", "elfmage", "yamabushi", "jaguar", "dogsoldier", "dryad", "cossack", "magister", "spider", "ox", "gnomeng", "sasquatch", "xiaolin", "drider", "meteorhammer", "nun", "plainsrider", "spiderrider", "skelpirate", "chirurgion", "wuxia", "sphinx"]:
+	for id in ["fairy", "cyclops", "ogre", "hobgoblin", "woodelf", "seaelf", "lowelf", "darkelf", "capoeirista", "scribe", "varangian", "tlingit", "praetorian", "luchador", "sharktooth", "falxman", "hwarang", "nihang", "agojie", "shotelai", "chasqui", "maasai", "taseti", "opera", "flower", "paladin", "trooper", "draugr", "diver", "katar", "trex", "matador", "poledancer", "prisoner", "blowdart", "mamluk", "muaythai", "rajput", "hashashin", "vamphunter", "lionman", "treant", "hydra", "zombie", "wyvern", "gobtower", "urumi", "mummy", "onmyoji", "koboldshaman", "faceless", "vandal", "telekinetic", "mimic", "slimey", "outlaw", "spy", "gobslinger", "highlander", "berserker", "magitek", "mgolem", "khan", "centurion", "jitte", "elfmage", "yamabushi", "jaguar", "dogsoldier", "dryad", "cossack", "magister", "spider", "ox", "gnomeng", "sasquatch", "xiaolin", "drider", "meteorhammer", "nun", "plainsrider", "spiderrider", "skelpirate", "chirurgion", "wuxia", "sphinx"]:
 		if f.get(id):
 			return id
 	if f.skelarcher:
@@ -25428,18 +25439,23 @@ func anim_laying_on_of_hands(a: Fighter, d: Fighter) -> void:
 const TROOPER_COL := Color(1.0, 0.45, 0.3)
 
 
+## The colour a magitek gun fires in: the trooper's red, or the Low-Elf's own.
+func _mt_col(a: Fighter) -> Color:
+	return a.pal["glow"] if a.lowelf else TROOPER_COL
+
+
 ## One bolt out of the magitek gun, from the muzzle toward `to`, `speed` pixels
 ## a frame; returns its fx, so the caller can wait for it to arrive.
 func _mt_bolt(a: Fighter, to: Vector2, speed: float, big: bool) -> Dictionary:
 	var m := _whip_tip(a)
-	var e := {"type": "mtbolt", "p": m, "v": (to - m).normalized() * speed * 60.0, "col": TROOPER_COL, "big": big, "life": 1.0, "age": 0.0}
+	var e := {"type": "mtbolt", "p": m, "v": (to - m).normalized() * speed * 60.0, "col": _mt_col(a), "big": big, "life": 1.0, "age": 0.0}
 	fx.append(e)
 	sfx("gun", 0.8 if big else 1.25, 2.0 if big else -3.0)
-	_embers(m, 2, 2.0, TROOPER_COL)
+	_embers(m, 2, 2.0, _mt_col(a))
 	return e
 
 
-## The trooper's ordinary shot: the gun comes up, whines, and lets off three
+## The trooper's ordinary shot (and the Low-Elf's): the gun comes up, whines, and lets off three
 ## bolts, the last of them the one that counts.
 func _trooper_burst(a: Fighter, d: Fighter, outcome: String) -> void:
 	var dir := a.facing
@@ -25461,7 +25477,7 @@ func _trooper_burst(a: Fighter, d: Fighter, outcome: String) -> void:
 		await wait(1)
 	if outcome != "miss":
 		last["life"] = 0.0
-		_embers(aim, 8, 4.0, TROOPER_COL)
+		_embers(aim, 8, 4.0, _mt_col(a))
 		impact(a, d, false)
 	_mk_vent(_whip_tip(a), Vector2(dir * 6.0, -14.0), 1.6, false)
 	await wait(12)
@@ -25646,30 +25662,35 @@ func _thorn_bits(p: Vector2, n: int) -> void:
 			"col": Color(0.5, 0.62, 0.28) if i % 2 == 0 else Color(0.75, 0.62, 0.42), "life": 1.0, "age": 0.0})
 
 
-## Agojie far critical: a wall of acacia thorn heaves up in front of the foe,
-## who feels quite safe behind it. She trained on these. She goes up it
-## barefoot, stands on the top, and comes down on them machete first.
-func anim_wall_of_thorns(a: Fighter, d: Fighter) -> void:
-	var dir := a.facing
-	await _crit_charge(a)
-	a.set_pose("ready")
-	var land := d.position.x - dir * _reach(a, d)
-	var wx := land - dir * 10.0
-	var wall := {"type": "thornwall", "x": wx, "grow": 0.0, "shake": 0.0, "life": 1.0, "age": 0.0}
-	fx.append(wall)
+## The Agojie's wall "wall" heaves up out of the ground (run it without await,
+## so she can be on her way already).
+func _raise_thorns(wall: Dictionary) -> void:
 	sfx("thud", 0.8)
 	for i in 24:
 		wall["grow"] = smoothstep(0.0, 1.0, (i + 1) / 24.0)
 		shake = maxf(shake, 1.5)
 		if i % 4 == 0:
-			_earth_burst(wx, 3)
+			_earth_burst(wall["x"], 3)
 		await wait(1)
-	d.reacting = true
-	d.set_pose("idle", {"lean": -8})
-	_callout("SAFE.", d.position + Vector2(0, -52 - _tall(d)), Color.WHITE)
-	await wait(34)
-	_callout("CONQUER OR DIE!", a.position + Vector2(0, -66), AGOJIE_COL)
-	await wait(22)
+
+
+## Agojie far critical: a wall of acacia thorn heaves up between her and the
+## foe, and she is already running at it. She trained on these. Up it barefoot,
+## a stamp on the top that sends the thorns flying, and down on them machete
+## first.
+func anim_wall_of_thorns(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	var land := d.position.x - dir * _reach(a, d)
+	var wx := land - dir * 10.0
+	var wall := {"type": "thornwall", "x": wx, "grow": 0.0, "shake": 0.0, "life": 1.0, "age": 0.0}
+	fx.append(wall)
+	_raise_thorns(wall)
+	_callout("CONQUER OR DIE!", a.position + Vector2(0, -108), AGOJIE_COL)  # high up, clear of her on the wall
+	var cry: Dictionary = fx.back()
+	cry["hold"] = true
+	a.set_pose("ready")
+	await wait(10)
 	# straight at it, and straight up it
 	a.trail = true
 	await _run_to(a, wx - dir * 12.0, 7.0)
@@ -25684,12 +25705,22 @@ func anim_wall_of_thorns(a: Fighter, d: Fighter) -> void:
 		wall["shake"] = 1.0
 		_thorn_bits(a.position, 5)
 	a.trail = false
-	a.set_pose("idle", {"arm": -70, "sword": -80})
+	cry["hold"] = false
+	# the stamp on the top: thorns in their face
+	a.set_pose("idle", {"arm": -70, "sword": -80, "crouch": 4})
 	a.glint = 1.0
-	d.set_pose("ready", {"lean": -24})
-	await wait(22)
-	_callout("...", d.position + Vector2(dir * 6, -52 - _tall(d)), Color.WHITE)
-	await wait(20)
+	wall["shake"] = 1.0
+	sfx("thud", 1.3)
+	var top := Vector2(wx + dir * 6.0, GROUND - 42.0)
+	for i in 14:
+		var to := d.position + Vector2(rng.randf_range(-7, 7), -22.0 - _tall(d) + rng.randf_range(-12, 10))
+		fx.append({"type": "spark", "p": top, "v": (to - top) * 6.6, "col": Color(0.95, 0.9, 0.76) if i % 3 != 0 else Color(0.5, 0.62, 0.28), "life": 1.0, "age": 0.0})
+	await wait(8)
+	d.reacting = true
+	_light_hit(a, d)
+	d.set_pose("hurt", {"lean": -14})
+	a.set_pose("idle", {"arm": -70, "sword": -80})
+	await wait(14)
 	a.trail = true
 	sfx("whoosh", 1.1)
 	for i in 12:
@@ -25873,60 +25904,94 @@ func _hook_round(a: Fighter, d: Fighter) -> void:
 		await wait(7)
 
 
-## Shotelai close critical: the foe gets behind a good stout wall of a shield.
-## He raps on it, twice, to be sure. Then he remembers what the bend in the
-## sword is for.
-func anim_around_the_shield(a: Fighter, d: Fighter) -> void:
+## One of the Shotelai's cuts from behind the foe's guard: it jerks them
+## "px" pixels towards him, bent forward by "lean".
+func _hook_jerk(a: Fighter, d: Fighter, px: float, lean: float) -> void:
+	_light_hit(a, d)
+	var x0 := d.position.x
+	for i in 5:
+		var f := smoothstep(0.0, 1.0, (i + 1) / 5.0)
+		d.position.x = x0 - a.facing * px * f
+		d.set_pose("hurt", {"lean": lean * f, "crouch": 4})
+		await wait(1)
+
+
+## Shotelai close critical: the straight cut rings off the foe's guard, so he
+## goes round it, which is what the bend in the sword is for. Over the
+## shoulder, then round the back, each one jerking them towards him; then the
+## hook settles behind the neck, and he rips it through on his way past.
+func anim_around_the_guard(a: Fighter, d: Fighter) -> void:
 	var dir := a.facing
+	var face0 := d.facing
 	await _crit_charge(a)
-	var near := d.position.x - dir * (_reach(a, d) + 3.0)
+	var off := _reach(a, d)
+	var near := d.position.x - dir * off
 	if (near - a.position.x) * dir > 0.0:
 		a.position.x = near
 	d.reacting = true
-	var sx := d.position.x - dir * (13.0 + d.front_pad)
-	var guard := {"type": "bigshield", "p": Vector2(sx, GROUND + 1.0), "up": 0.0, "knock": 0.0, "facing": float(-dir), "life": 1.0, "age": 0.0}
-	fx.append(guard)
-	sfx("block", 0.8)
+	# the front door is shut
+	a.set_pose("windup")
+	await wait(6)
+	a.set_pose("slash", {"echo": 2})
+	_arc(a, -110, 40, 24, Color.WHITE)
+	var clash := d.position + Vector2(-dir * (9.0 + d.front_pad * 0.5), -22.0 - _tall(d) * 0.7)
+	sfx("parry")
+	fx.append({"type": "parry", "p": clash, "life": 1.0, "age": 0.0})
+	_sparks(clash, -dir, 10)
+	shake = 2.5
+	await wait(4)
+	a.set_pose("slash_up", {"lean": -12})
+	await wait(6)
+	# over the shoulder
+	a.set_pose("windup", {"lean": -12})
+	await wait(6)
+	a.set_pose("thrust", {"arm": -36, "sword": 5, "echo": 2})
+	_arc(a, -130, -10, 30, SHOTEL_COL)
+	await _hook_jerk(a, d, 4.0, 16.0)
+	await wait(5)
+	# round the back, low
+	a.set_pose("lowwind")
+	await wait(6)
+	a.set_pose("thrust", {"arm": 30, "sword": 10, "crouch": 7, "echo": 2})
+	_arc(a, 110, 0, 30, SHOTEL_COL)
+	await _hook_jerk(a, d, 4.0, 24.0)
+	await wait(5)
+	# the hook, behind the neck
+	var x0 := a.position.x
+	var x1 := d.position.x - dir * (off - 11.0)
 	for i in 8:
-		guard["up"] = (i + 1) / 8.0
-		d.set_pose("ready", {"crouch": 5, "lean": 4})
-		await wait(1)
-	await wait(14)
-	for k in 2:
-		a.set_pose("windup")
-		await wait(9)
-		a.set_pose("slash", {"sword": 20})
-		sfx("parry")
-		guard["knock"] = 1.0
-		_callout("KNOCK", Vector2(sx - dir * 10.0, GROUND - 66.0 - k * 12.0), SHOTEL_COL)
-		_sparks(Vector2(sx - dir * 4.0, GROUND - 24.0), -dir, 8)
-		shake = 2.5
-		await wait(15)
-	_callout("HA!", d.position + Vector2(dir * 8, -54 - _tall(d)), Color.WHITE)
-	a.set_pose("idle", {"lean": -2})
-	await wait(34)
-	_callout("...", a.position + Vector2(0, -62), SHOTEL_COL)
-	await wait(34)
-	# slowly, over the rim and round the back
-	for i in 26:
-		var f := smoothstep(0.0, 1.0, (i + 1) / 26.0)
-		a.set_pose("thrust", {"arm": lerpf(-60.0, -34.0, f), "sword": lerpf(-70.0, 2.0, f), "lean": lerpf(0.0, 24.0, f)})
+		var f := smoothstep(0.0, 1.0, (i + 1) / 8.0)
+		a.position.x = lerpf(x0, x1, f)
+		a.set_pose("thrust", {"arm": lerpf(-75.0, -38.0, f), "sword": lerpf(-70.0, 4.0, f), "lean": lerpf(0.0, 18.0, f)})
 		await wait(1)
 	a.glint = 1.0
 	sfx("shine", 1.3)
-	d.set_pose("ready", {"crouch": 5, "lean": 12})
-	await wait(26)
-	a.set_pose("windup", {"arm": -30, "sword": 40, "lean": -10, "echo": 2})
-	_arc(a, -60, 80, 24, Color.WHITE)
+	await wait(20)
+	# and through
+	sfx("whoosh", 1.1)
 	impact(a, d, true)
 	d.reacting = true
-	d.set_pose("hurt", {"lean": 34, "crouch": 6})
+	d.set_pose("hurt", {"lean": 36, "crouch": 7})
 	shake = 8.0
-	for i in 14:
-		guard["up"] = 1.0 - (i + 1) / 14.0
-		await wait(1)
-	guard["life"] = 0.0
-	await wait(18)
+	var past := clampf(d.position.x + dir * (off + 12.0), 18.0, W - 18.0)
+	var passes := (past - d.position.x) * dir > 24.0
+	if passes:
+		a.trail = true
+		while absf(past - a.position.x) > 0.5:
+			a.position.x = move_toward(a.position.x, past, 8.0)
+			a.set_pose("through", {"echo": 2})
+			await wait(1)
+		a.trail = false
+		_dust(a.position)
+	else:
+		# no room behind them: he pulls it back out the way it came
+		a.set_pose("lowwind", {"echo": 2})
+	await wait(24)
+	if passes:
+		a.facing = -dir
+		d.facing = dir
+	else:
+		d.facing = face0
 	await _crit_done(a, d)
 
 
@@ -26212,18 +26277,25 @@ func _stick_arrows(list: Array) -> void:
 			e["v"] = Vector2.ZERO
 
 
-## The Ta-Seti's power shot, aimed "high" pixels above the chest: looses it
-## and returns as it arrives.
-func _seti_shot(a: Fighter, d: Fighter, high: float) -> void:
+## Looses the Ta-Seti's arrow at d, "high" pixels above the chest, and returns
+## as it arrives. A "power" shot glows and leaves a streak behind it.
+func _seti_shot(a: Fighter, d: Fighter, high: float, power := true) -> void:
+	await _seti_shot_at(a, d.position + Vector2(-a.facing * 4, -21 - _tall(d) * 0.8 - high), power)
+
+
+## The same, at a point on the screen.
+func _seti_shot_at(a: Fighter, to: Vector2, power := true) -> void:
 	var dir := a.facing
 	var from := _whip_tip(a)
-	var to := d.position + Vector2(-dir * 4, -21 - _tall(d) * 0.8 - high)
+	if (to.x - from.x) * dir < 24.0:
+		from.x = to.x - dir * 24.0  # point blank: it still has to fly forward
 	a.set_pose("aim", {"draw": 0.0, "nock": false})
 	var e := _seti_arrow(a, from, (to - from).normalized() * 640.0)
-	e["power"] = true
+	e["power"] = power
 	e["glow"] = Color(1.0, 0.85, 0.4, 0.5)
 	while (to.x - float(e["p"].x)) * dir > 10.0 and e["life"] > 0.0:
-		_streak_fx(Vector2(e["p"]) - Vector2(dir * 10, 0), 22.0)
+		if power:
+			_streak_fx(Vector2(e["p"]) - Vector2(dir * 10, 0), 22.0)
 		await wait(1)
 	e["life"] = 0.0
 
@@ -26301,53 +26373,51 @@ func anim_land_of_the_bow(a: Fighter, d: Fighter) -> void:
 
 
 ## Ta-Seti close critical: old travellers called her people the pupil
-## smiters. A look down the arrow, very close; a breath; and then they see why.
+## smiters. Two quick arrows to rock the foe back; then the light goes, all but
+## a glint on her arrowhead and another in their eye, and the last arrow joins
+## the two. (exchange() plays the crit charge-up before a bow's critical.)
 func anim_pupil_smiter(a: Fighter, d: Fighter) -> void:
-	var dir := a.facing
-	a.set_pose("aim", {"draw": 0.3})
-	_callout("LOOK AT ME.", a.position + Vector2(0, -68), TASETI_COL)
-	await wait(40)
-	var eye := {"type": "eyeband", "open": 0.0, "lid": 1.0, "iris": 1.0, "facing": float(dir), "skin": a.pal["skin"], "life": 1.0, "age": 0.0}
-	fx.append(eye)
-	sfx("whoosh", 0.7)
-	for i in 10:
-		eye["open"] = smoothstep(0.0, 1.0, (i + 1) / 10.0)
-		a.set_pose("aim", {"draw": 0.3 + 0.07 * (i + 1)})
-		await wait(1)
-	for i in 12:
-		eye["lid"] = 1.0 - smoothstep(0.0, 1.0, (i + 1) / 12.0)
-		await wait(1)
-	await wait(22)
-	# narrowing on the mark
+	var dim0 := dim
+	for k in 2:
+		for i in 5:
+			a.set_pose("aim", {"draw": (i + 1) / 5.0})
+			await wait(1)
+		await _seti_shot(a, d, -4.0 + k * 8.0, false)
+		d.reacting = true
+		_light_hit(a, d)
+		d.set_pose("hurt", {"lean": -10 - k * 8})
+		await wait(4)
+	# the mark
+	var gleam := {"type": "eyegleam", "f": d, "k": 0.0, "life": 1.0, "age": 0.0}
+	fx.append(gleam)
 	sfx("shine", 1.5)
-	for i in 26:
-		var f := (i + 1) / 26.0
-		eye["iris"] = 1.0 - f
-		eye["lid"] = f * 0.42
+	_callout("LOOK AT ME.", a.position + Vector2(0, -68), TASETI_COL)
+	var line: Dictionary = fx.back()
+	line["hold"] = true
+	for i in 12:
+		var f := (i + 1) / 12.0
+		dim = lerpf(dim0, 0.9, f)
+		gleam["k"] = f
+		a.set_pose("aim", {"draw": f})
 		await wait(1)
-	await wait(18)
-	for i in 6:
-		eye["open"] = 1.0 - (i + 1) / 6.0
+	for i in 22:
+		a.glint = 1.0
+		if i == 10:
+			line["hold"] = false
 		await wait(1)
-	eye["life"] = 0.0
-	d.reacting = true
-	d.set_pose("ready", {"lean": -8})
-	_callout("!", d.position + Vector2(0, -54 - _tall(d)), Color.WHITE)
-	a.glint = 1.0
-	await wait(14)
-	await _seti_shot(a, d, 12.0)
+	a.glint = 0.0
+	await _seti_shot_at(a, _eye_pt(d))
+	var eye := _eye_pt(d)
+	gleam["life"] = 0.0
+	dim = dim0
 	impact(a, d, true)
 	d.reacting = true
 	d.set_pose("hurt", {"lean": -38})
 	shake = 9.0
-	var head := d.position + Vector2(0, -35 - _tall(d))
-	fx.append({"type": "kiring", "p": head, "r": 3.0, "life": 1.0, "age": 0.0})
-	fx.append({"type": "slice", "p": head, "len": 68.0, "life": 1.0, "age": 0.0})
-	_embers(head, 12, 5.0, TASETI_COL)
-	await wait(24)
-	_callout("MY EYE!", d.position + Vector2(0, -58 - _tall(d)), Color.WHITE)
-	d.set_pose("hurt", {"crouch": 6, "lean": 18})
-	await wait(34)
+	fx.append({"type": "kiring", "p": eye, "r": 3.0, "life": 1.0, "age": 0.0})
+	fx.append({"type": "slice", "p": eye, "len": 68.0, "life": 1.0, "age": 0.0})
+	_embers(eye, 12, 5.0, TASETI_COL)
+	await wait(36)
 	await _crit_done(a, d)
 
 
@@ -27951,6 +28021,1205 @@ func anim_guard_drill(a: Fighter, d: Fighter) -> void:
 	d.set_pose("hurt", {"lean": -38, "crouch": 7})
 	shake = 10.0
 	_dust(d.position)
+	_dust(a.position)
+	await wait(28)
+	await _crit_done(a, d)
+
+
+# ---- the Wood Elf, the Sea Elf corsair, the Low-Elf and the Dark Elf ----
+
+
+const WOODELF_COL := Color(0.75, 1.0, 0.45)
+const SEAELF_COL := Color(0.45, 0.95, 0.95)
+const DARKELF_COL := Color(0.75, 0.45, 1.0)
+
+
+## The angle, in degrees as in the poses, from the Wood Elf's bow to a point.
+func _elf_aim(a: Fighter, to: Vector2) -> float:
+	var v := to - (a.position + Vector2(0, -24))
+	return rad_to_deg(atan2(v.y, maxf(1.0, v.x * a.facing)))
+
+
+## One arrow from the Wood Elf's bow to a point on the screen, at any angle. It
+## is loosed from the pose she is in, and the call returns as it arrives.
+func _elf_arrow(a: Fighter, to: Vector2, power: bool) -> void:
+	var from := _whip_tip(a)
+	var dist := from.distance_to(to)
+	var v := (to - from) / maxf(1.0, dist)
+	var e := _seti_arrow(a, from, v * 660.0)
+	e["power"] = power
+	e["glow"] = Color(WOODELF_COL, 0.5)
+	for i in maxi(2, int((dist - 8.0) / 11.0)):
+		if power:
+			_embers(e["p"], 1, 2.0, WOODELF_COL)
+		await wait(1)
+	e["life"] = 0.0
+
+
+## Wood Elf far critical: a bough swings in over the field and she is up on it
+## in one leap. Two quick arrows down from there, a third at full draw, and she
+## drops back to the ground in a shower of leaves. (exchange() plays the crit
+## charge-up before a bow's critical.)
+func anim_from_the_canopy(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	var x0 := a.position.x
+	var perch := Vector2(clampf(d.position.x - dir * 62.0, 24.0, W - 24.0), GROUND - 52.0)
+	var bough := {"type": "canopy", "p": perch, "facing": float(dir), "grow": 0.0, "bob": 0.0, "life": 1.0, "age": 0.0}
+	fx.append(bough)
+	sfx("whoosh", 0.8, 3.0)
+	a.set_pose("crouch_low")
+	for i in 10:
+		bough["grow"] = smoothstep(0.0, 1.0, (i + 1) / 16.0)
+		await wait(1)
+	# up
+	a.trail = true
+	for i in 16:
+		var f := (i + 1) / 16.0
+		bough["grow"] = smoothstep(0.0, 1.0, minf(1.0, (i + 11) / 16.0))
+		a.position = Vector2(lerpf(x0, perch.x, f), lerpf(GROUND, perch.y, f) - sin(f * PI) * 26.0)
+		a.set_pose("jump" if f < 0.75 else "ready", {"sword": -40})
+		await wait(1)
+	a.trail = false
+	a.position = perch
+	_leaves(perch + Vector2(0, 8), 10)
+	sfx("thud", 1.4, -4.0)
+	# two quick ones, then the one she waits for
+	var aim := d.position + Vector2(-dir * 2.0, -20.0 - _tall(d) * 0.7)
+	var ang := _elf_aim(a, aim)
+	for k in 2:
+		for i in 6:
+			bough["bob"] = 3.0 * sin((i + 1) / 6.0 * PI) if k == 0 else 0.0
+			a.position.y = perch.y + float(bough["bob"])
+			a.set_pose("aim", {"sword": ang, "draw": (i + 1) / 6.0, "lean": 6, "stance": 5})
+			await wait(1)
+		await wait(1)
+		a.set_pose("aim", {"sword": ang, "draw": 0.0, "nock": false, "lean": 6, "stance": 5})
+		await _elf_arrow(a, aim + Vector2(0, -5.0 + k * 9.0), false)
+		d.reacting = true
+		_light_hit(a, d)
+		d.set_pose("hurt", {"lean": -12 - k * 10, "crouch": 3 + k * 2})
+	for i in 10:
+		a.set_pose("aim", {"sword": ang, "draw": (i + 1) / 10.0, "lean": 4, "stance": 6, "crouch": 4})
+		await wait(1)
+	a.glint = 1.0
+	sfx("shine", 1.4)
+	await wait(9)
+	a.set_pose("aim", {"sword": ang, "draw": 0.0, "nock": false, "lean": 0, "stance": 6, "crouch": 4})
+	_leaves(perch + Vector2(dir * 8, 6), 6)
+	await _elf_arrow(a, aim, true)
+	impact(a, d, true)
+	d.reacting = true
+	d.set_pose("hurt", {"lean": -34, "crouch": 7})
+	shake = 8.0
+	_leaves(aim, 10)
+	_embers(aim, 14, 7.0, WOODELF_COL)
+	_dust(d.position)
+	await wait(18)
+	# down, and the bough swings away
+	a.set_pose("jump", {"sword": -40})
+	for i in 14:
+		var f := (i + 1) / 14.0
+		a.position = Vector2(lerpf(perch.x, perch.x - dir * 12.0, f), lerpf(perch.y, GROUND, f * f))
+		bough["grow"] = 1.0 - smoothstep(0.0, 1.0, f)
+		await wait(1)
+	bough["life"] = 0.0
+	a.position.y = GROUND
+	_dust(a.position)
+	a.set_pose("crouch_low", {"sword": 20})
+	await wait(8)
+	await _crit_done(a, d)
+
+
+## Wood Elf close critical: she runs in, springs off the foe's chest with both
+## feet, and looses an arrow from upside down at the top of the backflip. She
+## lands with the next one already drawn. (exchange() plays the crit charge-up
+## before a bow's critical.)
+func anim_harts_leap(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	var kick_x := d.position.x - dir * (17.0 + d.front_pad)
+	await _run_to(a, kick_x - dir * 16.0, 11.0, {"sword": 20})
+	for i in 5:
+		var f := (i + 1) / 5.0
+		a.position = Vector2(lerpf(kick_x - dir * 16.0, kick_x, f), GROUND - 15.0 * f)
+		a.set_pose("jump", {"kick": f, "kang": 6.0, "sword": -60, "lean": -14})
+		await wait(1)
+	_light_hit(a, d)
+	sfx("thud", 1.2)
+	d.reacting = true
+	d.set_pose("hurt", {"lean": -24})
+	shake = 4.0
+	_leaves(d.position + Vector2(-dir * 8, -22), 8)
+	await wait(3)
+	# over backwards, and an arrow from the top
+	var land := clampf(kick_x - dir * 58.0, 20.0, W - 20.0)
+	var aim := d.position + Vector2(-dir * 3.0, -22.0 - _tall(d) * 0.6)
+	a.trail = true
+	var n := 26
+	for i in n:
+		var f := (i + 1) / float(n)
+		# quick into the turn, slow at the top, quick out of it
+		var spin := f - sin(f * TAU) * -0.09
+		a.position = Vector2(lerpf(kick_x, land, f), GROUND - 15.0 * (1.0 - f) - sin(f * PI) * 46.0)
+		var rot := -360.0 * spin
+		var loosed := i >= 13
+		a.set_pose("aim", {"rot": rot, "sword": _elf_aim(a, aim) - rot, "draw": 0.0 if loosed else minf(1.0, f * 2.4), "nock": not loosed, "lean": 0, "stance": 3, "crouch": 0})
+		if i == 13:
+			_elf_arrow(a, aim, false)
+		elif i == 19:
+			_light_hit(a, d)
+			d.set_pose("hurt", {"lean": -10, "crouch": 5})
+		await wait(1)
+	a.trail = false
+	a.position = Vector2(land, GROUND)
+	_dust(a.position)
+	sfx("thud", 1.4, -3.0)
+	var ang := _elf_aim(a, aim)
+	for i in 8:
+		a.set_pose("aim", {"sword": ang, "draw": (i + 1) / 8.0, "crouch": 6, "stance": 10, "lean": -4})
+		await wait(1)
+	a.glint = 1.0
+	sfx("shine", 1.4)
+	await wait(8)
+	a.set_pose("aim", {"sword": ang, "draw": 0.0, "nock": false, "crouch": 6, "stance": 10, "lean": -8})
+	_streak_fx((a.position + d.position) * 0.5 + Vector2(0, -19), 50.0)
+	await _elf_arrow(a, aim, true)
+	impact(a, d, true)
+	d.reacting = true
+	d.set_pose("hurt", {"lean": -36})
+	shake = 8.0
+	_embers(aim, 14, 7.0, WOODELF_COL)
+	_leaves(aim, 10)
+	await wait(28)
+	await _crit_done(a, d)
+
+
+## Sea Elf far critical: the saber comes up out of a low sweep and the sea
+## comes up after it, a serpent of water that arches over the whole field and
+## goes down through the foe with its jaws open.
+func anim_serpent_of_the_deep(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	a.set_pose("lowwind", {"crouch": 7})
+	var swell := {"type": "surf", "p": a.position + Vector2(dir * 12, 0), "dir": float(dir), "h": 2.0, "hold": true, "life": 1.0, "age": 0.0}
+	fx.append(swell)
+	sfx("water", 0.8)
+	for i in 14:
+		swell["h"] = 2.0 + 20.0 * smoothstep(0.0, 1.0, (i + 1) / 14.0)
+		shake = maxf(shake, 1.0)
+		await wait(1)
+	a.set_pose("slash_up", {"echo": 3})
+	_arc(a, 80, -100, 24, SEAELF_COL)
+	swell["hold"] = false
+	shake = 4.0
+	var snake := {"type": "seaserpent", "a": Vector2(a.position.x + dir * 18.0, GROUND + 2.0), "b": Vector2(d.position.x, GROUND + 2.0), "facing": float(dir),
+		"s": 0.0, "jaw": 0.0, "life": 1.0, "age": 0.0}
+	fx.append(snake)
+	sfx("roar", 0.8, -2.0)
+	var dur := 40
+	var bitten := false
+	for i in int(dur * 1.85):
+		var s := (i + 1) / float(dur)
+		snake["s"] = s
+		snake["jaw"] = smoothstep(0.45, 0.8, s)
+		if i == 12:
+			a.set_pose("crit_ready", {"sword": -60})  # the blade held up, conducting it
+		if not bitten and (s >= 1.0 or _serpent_at(snake, s).y > GROUND - 30.0 - _tall(d) and s > 0.5):
+			bitten = true
+			a.set_pose("slash", {"echo": 2})
+			impact(a, d, true)
+			sfx("water", 0.7, 4.0)
+			d.reacting = true
+			shake = 10.0
+		if bitten:
+			snake["b"] = Vector2(d.position.x, GROUND + 2.0)  # the knockback carries it along
+			d.set_pose("hurt", {"lean": -30 + (i % 4) * 3, "crouch": 7})
+			if i % 2 == 0:
+				fx.append({"type": "droplet", "p": d.position + Vector2(rng.randf_range(-12, 12), rng.randf_range(-30, -4)),
+					"v": Vector2(rng.randf_range(-70, 70), rng.randf_range(-110, -30)), "r": rng.randf_range(1.0, 2.2), "col": Color(0.7, 0.95, 1.0), "life": 1.0, "age": 0.0})
+		await wait(1)
+	snake["life"] = 0.0
+	await wait(10)
+	await _crit_done(a, d)
+
+
+## Sea Elf close critical: out past the foe with one cut and back with the
+## next, a wave at the heels each way; then the two waves meet under the foe
+## and the last cut goes up with them.
+func anim_ebb_and_flow(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	var near := d.position.x - dir * (26.0 + d.front_pad)
+	var far := clampf(d.position.x + dir * (28.0 + d.front_pad), 16.0, W - 16.0)
+	for k in 2:
+		var s := dir if k == 0 else -dir
+		var x0 := a.position.x
+		var x1 := far if k == 0 else near
+		a.set_pose("lowwind", {"crouch": 7})
+		await wait(6)
+		var wave := {"type": "surf", "p": Vector2(x0, GROUND), "dir": float(s), "h": 6.0, "hold": true, "life": 1.0, "age": 0.0}
+		fx.append(wave)
+		sfx("water", 1.1 + k * 0.15)
+		a.trail = true
+		a.set_pose("through", {"echo": 2})
+		for i in 9:
+			var f := (i + 1) / 9.0
+			a.position.x = lerpf(x0, x1, f)
+			wave["p"] = Vector2(lerpf(x0, d.position.x + s * 8.0, f), GROUND)
+			wave["h"] = 6.0 + 18.0 * f
+			if i == 4:
+				_light_hit(a, d)
+				fx.append({"type": "slice", "p": d.position + Vector2(0, -20), "len": 46.0, "life": 1.0, "age": 0.0})
+				d.reacting = true
+				d.set_pose("hurt", {"lean": -24.0 if s == dir else 22.0, "crouch": 4})
+			await wait(1)
+		wave["hold"] = false
+		a.trail = false
+		a.facing = -s
+		a.set_pose("ready")
+		await wait(5)
+	# the two waves meet
+	a.set_pose("lowwind", {"crouch": 8})
+	a.glint = 1.0
+	var meet: Array = []
+	for s: float in [-1.0, 1.0]:
+		var w := {"type": "surf", "p": Vector2(d.position.x - s * 26.0, GROUND), "dir": s, "h": 4.0, "hold": true, "life": 1.0, "age": 0.0}
+		fx.append(w)
+		meet.append(w)
+	sfx("water", 0.7, 4.0)
+	for i in 12:
+		var f := smoothstep(0.0, 1.0, (i + 1) / 12.0)
+		for w: Dictionary in meet:
+			w["h"] = 4.0 + 40.0 * f
+			w["p"] = Vector2(d.position.x - float(w["dir"]) * (26.0 - 20.0 * f), GROUND)
+		await wait(1)
+	a.set_pose("slash_up", {"echo": 3})
+	_arc(a, 85, -100, 26, SEAELF_COL)
+	impact(a, d, true)
+	d.reacting = true
+	d.set_pose("hurt", {"lean": -30})
+	shake = 9.0
+	for i in 22:
+		fx.append({"type": "droplet", "p": d.position + Vector2(rng.randf_range(-14, 14), rng.randf_range(-40, -10)),
+			"v": Vector2(rng.randf_range(-80, 80), rng.randf_range(-170, -60)), "r": rng.randf_range(1.0, 2.6), "col": Color(0.7, 0.95, 1.0), "life": 1.0, "age": 0.0})
+	for w: Dictionary in meet:
+		w["hold"] = false
+	if _hefty(d):
+		await wait(20)
+	else:
+		await _toss_up(d, 30.0, 24)
+	a.set_pose("slash_up", {"sword": -40, "arm": -30})
+	await wait(10)
+	await _crit_done(a, d)
+
+
+## Low-Elf far critical: three spare cells go up round the foe, and the shot
+## goes into the first of them. It jumps from cell to cell, faster every time,
+## until there is a cage of light round the foe; then all three let go at once.
+func anim_prism_cage(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	var lc: Color = a.pal["glow"]
+	var c := d.position + Vector2(0, -20 - _tall(d) * 0.6)
+	var spots := [c + Vector2(-dir * 36.0, 12.0), c + Vector2(0, -44.0), c + Vector2(dir * 36.0, 12.0)]
+	var cells: Array = []
+	a.set_pose("aim", {"noweapon": true, "sword": -60, "lean": -6})
+	sfx("throw", 1.2)
+	var from := a.position + Vector2(dir * 8, -30)
+	for i in 3:
+		spots[i].x = clampf(spots[i].x, 8.0, W - 8.0)
+		var q := {"type": "prismcell", "p": from, "col": lc, "lit": 0.0, "life": 1.0, "age": i * 0.4}
+		fx.append(q)
+		cells.append(q)
+	for i in 18:
+		var f := 1.0 - pow(1.0 - (i + 1) / 18.0, 2.0)
+		for k in 3:
+			cells[k]["p"] = from.lerp(spots[k], f) + Vector2(0, -sin(f * PI) * 16.0)
+		if i >= 6:
+			a.set_pose("aim", {"charge": (i - 5) / 12.0})
+		await wait(1)
+	await wait(6)
+	# into the first one
+	var rays: Array = []
+	var shot := {"type": "beam", "a": _whip_tip(a), "b": spots[0], "w": 2.6, "col": lc, "life": 1.0, "age": 0.0}
+	fx.append(shot)
+	sfx("gun", 1.1)
+	a.set_pose("aim", {"lean": -9, "sword": -4})
+	cells[0]["lit"] = 1.0
+	await wait(4)
+	for k in 8:
+		var i0 := k % 3
+		var i1 := (k + 1) % 3
+		var ray := {"type": "beam", "a": spots[i0], "b": spots[i1], "w": 1.4 + k * 0.2, "col": lc, "hold": true, "life": 1.0, "age": 0.0}
+		fx.append(ray)
+		rays.append(ray)
+		cells[i1]["lit"] = 1.0
+		sfx("gun", 1.3 + k * 0.12, -4.0)
+		_embers(spots[i1], 3, 3.0, lc)
+		if i0 == 2:  # this side runs straight through the foe
+			_light_hit(a, d)
+			d.reacting = true
+			d.set_pose("hurt", {"lean": -10 - k * 2, "crouch": 4})
+		await wait(6 - mini(3, k / 2))
+	# the cage holds for a moment, humming
+	for i in 10:
+		for q: Dictionary in cells:
+			q["lit"] = 1.0 + 0.4 * sin(i * 1.6)
+		shake = maxf(shake, 1.5)
+		await wait(1)
+	for r: Dictionary in rays:
+		r["life"] = 0.0
+	for k in 3:
+		fx.append({"type": "beam", "a": spots[k], "b": c, "w": 5.0, "col": lc, "life": 1.6, "age": 0.0})
+		_embers(spots[k], 8, 5.0, lc)
+		cells[k]["life"] = 0.0
+	sfx("boom", 1.2)
+	flash = 0.6
+	impact(a, d, true)
+	d.reacting = true
+	d.set_pose("hurt", {"lean": -36, "crouch": 5})
+	shake = 10.0
+	fx.append({"type": "kiring", "p": c, "r": 6.0, "life": 1.0, "age": 0.0})
+	_embers(c, 24, 10.0, lc)
+	_mk_vent(_whip_tip(a), Vector2(dir * 5.0, -16.0), 2.0, false)
+	await wait(30)
+	await _crit_done(a, d)
+
+
+## Low-Elf close critical: the stock across the jaw, the muzzle in the ribs,
+## and the whole cell let go at once. The kick of it slides the two apart.
+func anim_contact_shot(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	var lc: Color = a.pal["glow"]
+	await _run_to(a, d.position.x - dir * (21.0 + d.front_pad), 8.0, {"sword": -50})
+	a.set_pose("aim", {"sword": -70, "lean": -8, "crouch": 3})
+	await wait(5)
+	a.set_pose("aim", {"sword": -158, "lean": 26, "crouch": 4, "stance": 11})
+	_arc(a, -70, 20, 15, Color(1, 0.95, 0.8))
+	_light_hit(a, d)
+	sfx("armor", 1.1)
+	d.reacting = true
+	d.set_pose("hurt", {"lean": -26})
+	shake = 3.0
+	await wait(9)
+	# half a step back, so that the muzzle fits between them
+	var xs := a.position.x
+	for i in 5:
+		a.position.x = lerpf(xs, d.position.x - dir * (33.0 + d.front_pad), (i + 1) / 5.0)
+		a.set_pose("aim", {"sword": lerpf(-158.0, 0.0, (i + 1) / 5.0), "lean": 10, "crouch": 5})
+		await wait(1)
+	a.set_pose("aim", {"sword": -6, "lean": 24, "crouch": 6, "stance": 12})
+	_light_hit(a, d)
+	d.set_pose("hurt", {"lean": 20, "crouch": 4})
+	for i in 20:
+		var f := (i + 1) / 20.0
+		a.set_pose("aim", {"sword": -6, "lean": 24 + (i % 2), "crouch": 6, "stance": 12, "charge": f})
+		var m := _whip_tip(a)
+		for k in 2:
+			fx.append({"type": "spark", "p": m, "v": Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(60, 190), "col": lc, "life": 1.0, "age": 0.0})
+		if i % 5 == 0:
+			sfx("charge", 1.4 + f * 0.8, -6.0)
+		shake = maxf(shake, 2.0 * f)
+		await wait(1)
+	var muzzle := _whip_tip(a)
+	var blast := {"type": "beam", "a": muzzle, "b": Vector2(d.position.x + dir * 240.0, muzzle.y - 14.0), "w": 13.0, "col": lc, "hold": true, "life": 1.0, "age": 0.0}
+	fx.append(blast)
+	sfx("gun", 0.6, 4.0)
+	sfx("boom", 0.8)
+	flash = 0.9
+	impact(a, d, true)
+	d.reacting = true
+	shake = 12.0
+	fx.append({"type": "kiring", "p": muzzle, "r": 5.0, "life": 1.0, "age": 0.0})
+	fx.append({"type": "kiring", "p": muzzle + Vector2(dir * 24, -2), "r": 2.0, "life": 1.0, "age": 0.0})
+	_embers(d.position + Vector2(dir * 8, -22), 24, 10.0, lc)
+	var push := 8.0 if _hefty(d) else 20.0
+	var xa := a.position.x
+	var xd := d.position.x
+	for i in 16:
+		var f := 1.0 - pow(1.0 - (i + 1) / 16.0, 2.0)
+		a.position.x = clampf(xa - dir * 30.0 * f, 18.0, W - 18.0)
+		d.position.x = clampf(xd + dir * push * f, 20.0, W - 20.0)
+		a.set_pose("aim", {"sword": -34.0 * (1.0 - f), "lean": -18, "crouch": 6, "stance": 12})
+		d.set_pose("hurt", {"lean": -38, "crouch": 5})
+		blast["w"] = 13.0 * (1.0 - pow(i / 16.0, 2.0))
+		blast["a"] = _whip_tip(a)
+		if i % 4 == 0:
+			_dust(a.position)
+		await wait(1)
+	blast["life"] = 0.0
+	for i in 3:
+		_mk_vent(_whip_tip(a), Vector2(dir * rng.randf_range(0, 10), -rng.randf_range(12, 26)), 2.2, i > 0)
+	await wait(20)
+	await _crit_done(a, d)
+
+
+## The pose a fighter would strike for "n", without them striking it.
+func _pose_for(f: Fighter, n: String, extra: Dictionary = {}) -> Dictionary:
+	var keep := f.pose
+	f.set_pose(n, extra)
+	var got := f.pose
+	f.pose = keep
+	return got
+
+
+## Dark Elf far critical: the glaive's butt on the ground, and a shadow runs
+## out from it to the foe's own. That one stands up behind its owner, half as
+## big again, with red eyes, and turns the foe's own weapon on them; the Dark
+## Elf arrives for the last blow, and they strike it together.
+func anim_your_own_shadow(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	a.set_pose("ready", {"arm": 40, "sword": -88, "lean": 0, "crouch": 1})
+	sfx("thud", 0.8)
+	sfx("dark", 0.9)
+	shake = 3.0
+	var run := {"type": "shadowrun", "x0": a.position.x, "x1": a.position.x, "life": 1.0, "age": 0.0}
+	fx.append(run)
+	for i in 12:
+		run["x1"] = lerpf(a.position.x, d.position.x + dir * 20.0, smoothstep(0.0, 1.0, (i + 1) / 12.0))
+		await wait(1)
+	# it gets up
+	var big := 1.0 if _hefty(d) else 1.5
+	var back := clampf(d.position.x + dir * (22.0 + d.front_pad * 0.5), 12.0, W - 12.0)
+	var shade := {"pos": d.position, "pose": _pose_for(d, "ready"), "facing": d.facing, "a": 0.0, "shade": Color(0.06, 0.02, 0.12), "size": 0.3}
+	d.clones = [shade]
+	sfx("charge", 0.6)
+	for i in 14:
+		var f := smoothstep(0.0, 1.0, (i + 1) / 14.0)
+		shade["a"] = f * 0.95
+		shade["size"] = lerpf(0.3, big, f)
+		shade["pos"] = Vector2(lerpf(d.position.x, back, f), GROUND)
+		run["x0"] = lerpf(a.position.x, d.position.x, f)
+		await wait(1)
+	shade["pose"] = _pose_for(d, "windup")
+	await wait(18)
+	# its blows, while the Dark Elf comes on
+	var stop := d.position.x - dir * (_reach(a, d) - 4.0)
+	a.trail = true
+	for k in 2:
+		shade["pose"] = _pose_for(d, "slash" if k == 0 else "slash_up")
+		_light_hit(a, d)
+		fx.append({"type": "slice", "p": d.position + Vector2(0, -22), "len": 56.0, "life": 1.0, "age": 0.0})
+		sfx("dark", 1.3 + k * 0.2, -4.0)
+		d.reacting = true
+		d.set_pose("hurt", {"lean": 24 - k * 10, "crouch": 4 + k * 2})
+		for i in 9:
+			a.position.x = move_toward(a.position.x, stop, 7.0)
+			a.set_pose("run" if (i / 3) % 2 == 0 else "run2")
+			await wait(1)
+	while absf(stop - a.position.x) > 0.5:
+		a.position.x = move_toward(a.position.x, stop, 8.0)
+		await wait(1)
+	a.trail = false
+	a.set_pose("thrust_wind")
+	a.glint = 1.0
+	shade["pose"] = _pose_for(d, "windup")
+	await wait(8)
+	a.set_pose("thrust", {"echo": 2})
+	shade["pose"] = _pose_for(d, "slash")
+	_streak_fx(d.position + Vector2(-dir * 6, -22), 54.0)
+	fx.append({"type": "slice", "p": d.position + Vector2(0, -20), "len": 76.0, "life": 1.0, "age": 0.0})
+	impact(a, d, true)
+	d.reacting = true
+	d.set_pose("hurt", {"lean": -10, "crouch": 8})
+	shake = 9.0
+	_embers(d.position + Vector2(0, -20), 20, 9.0, DARKELF_COL)
+	await wait(16)
+	for i in 12:
+		var f := (i + 1) / 12.0
+		shade["a"] = 0.95 * (1.0 - f)
+		shade["size"] = lerpf(big, 0.6, f)
+		run["life"] = maxf(0.01, 1.0 - f)
+		await wait(1)
+	run["life"] = 0.0
+	d.clones = []
+	await _crit_done(a, d)
+
+
+## Dark Elf close critical: a low reap and a rising one, and where the second
+## cut went a black moon stays hanging round the foe. The Dark Elf goes up
+## over its horn and brings the glaive down through the middle of it.
+func anim_black_moon(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	var x0 := d.position.x - dir * _reach(a, d)
+	a.position.x = x0
+	a.set_pose("windup", {"crouch": 6})
+	await wait(6)
+	a.set_pose("slash", {"crouch": 8, "sword": 30, "arm": 50, "echo": 3})
+	_arc(a, -20, 80, 28, DARKELF_COL)
+	_light_hit(a, d)
+	d.reacting = true
+	d.set_pose("hurt", {"lean": 18, "crouch": 8})
+	await wait(9)
+	a.set_pose("slash_up", {"echo": 3})
+	_light_hit(a, d)
+	sfx("dark", 0.9)
+	var moon := {"type": "blackmoon", "p": d.position + Vector2(dir * 2.0, -22.0 - _tall(d) * 0.6), "facing": float(-dir), "r": 36.0 + _tall(d), "grow": 0.0, "life": 1.0, "age": 0.0}
+	fx.append(moon)
+	var d0 := dim
+	for i in 10:
+		var f := (i + 1) / 10.0
+		moon["grow"] = f
+		dim = lerpf(d0, 0.85, f)
+		d.set_pose("hurt", {"lean": -24, "crouch": 2})
+		await wait(1)
+	a.set_pose("crouch_low")
+	await wait(6)
+	# over the horn of it
+	var high := 58.0 + _tall(d)
+	a.trail = true
+	for i in 12:
+		var f := (i + 1) / 12.0
+		a.position = Vector2(lerpf(x0, d.position.x - dir * 16.0, f), GROUND - high * sin(f * PI * 0.5))
+		a.set_pose("jump", {"arm": -110, "sword": -120})
+		await wait(1)
+	a.glint = 1.0
+	sfx("shine", 0.8)
+	await wait(10)
+	for i in 6:
+		var f := (i + 1) / 6.0
+		a.position = Vector2(lerpf(d.position.x - dir * 16.0, x0 + dir * 4.0, f), GROUND - high * (1.0 - f * f))
+		a.set_pose("plunge", {"echo": 2, "sword": 40, "arm": 30})
+		await wait(1)
+	a.trail = false
+	a.position.y = GROUND
+	a.set_pose("slash", {"crouch": 8, "sword": 35, "echo": 3})
+	fx.append({"type": "slice", "p": moon["p"], "len": 90.0, "life": 1.0, "age": 0.0})
+	moon["life"] = 0.0
+	dim = d0
+	for i in 26:
+		var v := Vector2.from_angle(deg_to_rad(-150.0 + i * 9.0)) * Vector2(-dir, 1)
+		fx.append({"type": "shard", "p": Vector2(moon["p"]) + v * (float(moon["r"]) - 6.0), "v": v * rng.randf_range(30, 110) + Vector2(0, -40), "rot": rng.randf() * TAU,
+			"spin": rng.randf_range(-9, 9), "s": rng.randf_range(2.0, 4.5), "col": Color(0.2, 0.08, 0.34) if i % 3 > 0 else DARKELF_COL, "life": 1.0, "age": 0.0})
+	impact(a, d, true)
+	d.reacting = true
+	d.set_pose("hurt", {"lean": -36, "crouch": 7})
+	shake = 10.0
+	_dust(a.position)
+	_dust(d.position)
+	await wait(28)
+	await _crit_done(a, d)
+
+
+# ---- the Fairy, the Cyclops, the Ogre and the Hobgoblin ----
+
+const FAIRY_COL := Color(0.45, 1.0, 0.88)
+const FAIRY_GOLD := Color(1.0, 0.92, 0.5)
+const ROCK_COL := Color(0.58, 0.5, 0.44)
+
+
+## Fae dust: slow glitter in the Fairy's two colours.
+func _fae_dust(p: Vector2, n: int, spread: float, sp: float) -> void:
+	for i in n:
+		fx.append({"type": "ember", "p": p + Vector2(rng.randf_range(-spread, spread), rng.randf_range(-spread, spread)), "v": Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(sp * 0.3, sp),
+			"r": rng.randf_range(0.8, 1.8), "col": FAIRY_COL if i % 2 == 0 else FAIRY_GOLD, "life": 1.0, "age": 0.0})
+
+
+## Broken rock flung from p, mostly towards dir (0 for every way).
+func _rock_bits(p: Vector2, n: int, dir: int, sp: float) -> void:
+	for i in n:
+		fx.append({"type": "shard", "p": p + Vector2(rng.randf_range(-6, 6), rng.randf_range(-6, 6)), "v": Vector2(rng.randf_range(-0.5, 0.5) + dir * rng.randf_range(0.1, 0.9), -rng.randf_range(0.2, 1.0)) * sp,
+			"rot": rng.randf() * TAU, "spin": rng.randf_range(-9, 9), "s": rng.randf_range(1.8, 4.6), "col": ROCK_COL.darkened(rng.randf_range(0.0, 0.4)), "life": 1.0, "age": 0.0})
+
+
+## Fae Lights, a spell of the Fairy's: little lights leave the wand one after
+## another, corkscrew across and go out in the foe.
+func _spell_faelight(a: Fighter, tp: Vector2, big: bool) -> void:
+	var from := _whip_tip(a)
+	var to := tp + Vector2(0, -18)
+	var lights: Array = []
+	var n := 7 if big else 4
+	for i in n:
+		var e := {"type": "faemote", "p": from, "r": 2.6, "col": FAIRY_COL if i % 2 == 0 else FAIRY_GOLD, "k": -i * 0.2, "ph": i * 1.9, "life": 1.0, "age": i * 0.1}
+		fx.append(e)
+		lights.append(e)
+	var side := (to - from).normalized().orthogonal()
+	while not lights.is_empty():
+		for e: Dictionary in lights.duplicate():
+			e["k"] = float(e["k"]) + 1.0 / 24.0
+			var k := clampf(float(e["k"]), 0.0, 1.0)
+			e["p"] = from.lerp(to, k * k * (3.0 - 2.0 * k)) + side * sin(k * TAU * 1.5 + float(e["ph"])) * 15.0 * sin(k * PI)
+			if k >= 1.0:
+				e["life"] = 0.0
+				lights.erase(e)
+				_fae_dust(to, 5, 3.0, 70.0)
+		await wait(1)
+
+
+## Briar Ring, the other: thorns come up out of the ground round the foe and
+## lean in on them, flowering.
+func _spell_briar(tp: Vector2, big: bool) -> void:
+	var n := 5 if big else 4
+	for i in n:
+		for s: float in [-1.0, 1.0]:
+			var x := tp.x + s * (26.0 - i * 5.0)
+			fx.append({"type": "rockspike", "x": x, "h": 18.0 + i * 6.0, "w": 6.0, "lean": -s * (9.0 + i), "col": Color(0.2, 0.52, 0.25) if i % 2 == 0 else Color(0.3, 0.64, 0.3), "life": 1.0, "age": 0.0})
+			_fae_dust(Vector2(x - s * 6.0, GROUND - 14.0 - i * 5.0), 2, 2.0, 30.0)
+		sfx("swing", 1.2 + i * 0.1, -4.0)
+		shake = maxf(shake, 1.0)
+		await wait(4)
+	_bloom_burst(tp + Vector2(0, -20), 12, 80.0)
+
+
+## The Fairy turns into a light, which is returned, or back out of one ("on"
+## false).
+func _fae_light(a: Fighter, on: bool, light: Dictionary = {}) -> Dictionary:
+	var c := a.position + Vector2(0, -28)
+	_fae_dust(c, 12, 5.0, 90.0)
+	sfx("shine", 1.4, -3.0)
+	if on:
+		light = {"type": "faemote", "p": c, "r": 5.0, "col": FAIRY_COL, "life": 1.0, "age": 0.0}
+		fx.append(light)
+	else:
+		light["life"] = 0.0
+	a.alpha = 0.0 if on else 1.0
+	return light
+
+
+## Fairy far critical: she turns into a light and flies three times round the
+## foe, winding them up in a ribbon of it; then she is herself again, with the
+## loose end in her hand and a great bow on the front of them, and she pulls.
+## (exchange() plays the crit charge-up before a caster's critical.)
+func anim_tied_with_a_bow(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	var tall := _tall(d)
+	var wide := 19.0 + d.front_pad * 0.4 + (6.0 if tall > 0.0 else 0.0)
+	var ribbon := {"type": "faeribbon", "p": d.position, "facing": float(dir), "r": wide, "h": 30.0 + tall, "turns": 0.0, "bow": 0.0, "end": Vector2.ZERO, "col": FAIRY_COL, "life": 1.0, "age": 0.0}
+	var light := _fae_light(a, true)
+	var p0: Vector2 = light["p"]
+	var s0 := _ribbon_at(ribbon, 0.0)
+	for i in 12:
+		var f := smoothstep(0.0, 1.0, (i + 1) / 12.0)
+		light["p"] = p0.lerp(Vector2(s0.x, s0.y), f) - Vector2(0, sin(f * PI) * 18.0)
+		_fae_dust(light["p"], 1, 2.0, 20.0)
+		await wait(1)
+	fx.append(ribbon)
+	for i in 33:
+		var u := (i + 1) / 11.0
+		ribbon["turns"] = u
+		var q := _ribbon_at(ribbon, u)
+		light["p"] = Vector2(q.x, q.y)
+		light["r"] = 5.0 + q.z * 1.5
+		if i % 3 == 0:
+			_fae_dust(light["p"], 1, 2.0, 25.0)
+		if i % 11 == 5:
+			_light_hit(a, d)
+			sfx("shine", 1.1 + i * 0.02, -5.0)
+			d.reacting = true
+			d.set_pose("hurt", {"lean": -10 + i * 0.4, "crouch": 3})
+		await wait(1)
+	a.position = Vector2(clampf(d.position.x - dir * (52.0 + d.front_pad), 18.0, W - 18.0), GROUND)
+	var q0: Vector2 = light["p"]
+	for i in 6:
+		light["p"] = q0.lerp(a.position + Vector2(0, -28), (i + 1) / 6.0)
+		ribbon["end"] = light["p"]
+		ribbon["bow"] = (i + 1) / 6.0
+		await wait(1)
+	_fae_light(a, false, light)
+	a.set_pose("cast", {"arm": -10, "lean": 8, "wand": -10})
+	await wait(1)
+	for i in 14:
+		ribbon["bow"] = 1.0 + 0.18 * sin(i * 0.9) * (1.0 - i / 14.0)
+		ribbon["end"] = _whip_tip(a)
+		await wait(1)
+	# and pull
+	a.glint = 1.0
+	sfx("swing", 1.5)
+	for i in 5:
+		var f := (i + 1) / 5.0
+		a.position.x = clampf(a.position.x - dir * 2.0, 16.0, W - 16.0)
+		a.set_pose("cast_up", {"arm": lerpf(-10.0, -150.0, f), "lean": -22.0 * f, "wand": lerpf(-10.0, -170.0, f), "stance": 9})
+		ribbon["r"] = lerpf(wide, 7.0, f)
+		ribbon["bow"] = 1.0 - 0.7 * f
+		ribbon["end"] = _whip_tip(a)
+		d.set_pose("hurt", {"lean": 0, "crouch": 1 + int(f * 4.0), "stance": 2})
+		await wait(1)
+	ribbon["life"] = 0.0
+	impact(a, d, true)
+	d.reacting = true
+	d.set_pose("hurt", {"lean": -30})
+	shake = 8.0
+	var c := d.position + Vector2(0, -22 - tall * 0.6)
+	fx.append({"type": "kiring", "p": c, "r": 6.0, "life": 1.0, "age": 0.0})
+	_fae_dust(c, 34, 8.0, 150.0)
+	sfx("shine", 0.9, 2.0)
+	await wait(28)
+	await _crit_done(a, d)
+
+
+## Fairy close critical: the dandelion grows as tall as a tree. She flies up to
+## it and blows, and every seed there is goes through the foe, carrying them
+## off their feet. (exchange() plays the crit charge-up.)
+func anim_make_a_wish(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	var x0 := a.position.x
+	a.set_pose("cast", {"arm": -60, "wand": -88, "noweapon": true})
+	var foot := Vector2(x0 + dir * 3.0, GROUND + 1.0)
+	var head := Vector2(x0 + dir * 1.0, GROUND - 78.0)
+	var bloom := {"type": "bigdandelion", "foot": foot, "p": foot, "r": 2.0, "left": 1.0, "col": FAIRY_GOLD, "life": 1.0, "age": 0.0}
+	fx.append(bloom)
+	sfx("charge", 1.5)
+	var back := clampf(x0 - dir * 36.0, 14.0, W - 14.0)
+	for i in 18:
+		var f := smoothstep(0.0, 1.0, (i + 1) / 18.0)
+		bloom["p"] = foot.lerp(head, f)
+		bloom["r"] = 2.0 + 21.0 * f * f
+		a.position = Vector2(lerpf(x0, back, f), GROUND - 50.0 * f)
+		await wait(1)
+	_callout("MAKE A WISH!", Vector2((x0 + d.position.x) * 0.5, GROUND - 122.0), FAIRY_GOLD)
+	var wish: Dictionary = fx.back()
+	wish["hold"] = true
+	a.set_pose("cast", {"arm": -120, "lean": -20, "noweapon": true})
+	await wait(14)
+	# the breath
+	a.set_pose("cast", {"arm": 60, "lean": 30, "noweapon": true, "hair": -2})
+	sfx("wind", 1.2, 2.0)
+	var seeds: Array = []
+	var aim := d.position + Vector2(0, -20 - _tall(d) * 0.6)
+	for i in 30:
+		bloom["left"] = 1.0 - (i + 1) / 30.0
+		for k in 2:
+			var v := Vector2.from_angle(rng.randf() * TAU) * float(bloom["r"]) * rng.randf_range(0.3, 1.0)
+			var s := {"type": "faeseed", "p": head + v, "from": head + v, "mid": (head + aim) * 0.5 + Vector2(dir * 16.0, -26.0 + rng.randf_range(-14, 14)), "to": aim + Vector2(dir * 12.0 + rng.randf_range(-8, 8), rng.randf_range(-16, 14)),
+				"k": 0.0, "col": FAIRY_COL if k == 0 else FAIRY_GOLD, "v": Vector2(dir, 0), "life": 1.0, "age": 0.0}
+			fx.append(s)
+			seeds.append(s)
+		_fly_seeds(seeds)
+		if i == 13:
+			wish["hold"] = false
+		if i in [13, 19, 25]:
+			_light_hit(a, d)
+			d.reacting = true
+			d.set_pose("hurt", {"lean": -12 - i * 0.6, "crouch": 2, "stance": 9})
+		await wait(1)
+	for i in 11:
+		_fly_seeds(seeds)
+		await wait(1)
+	impact(a, d, true)
+	d.reacting = true
+	d.set_pose("hurt", {"lean": -36})
+	shake = 8.0
+	fx.append({"type": "kiring", "p": aim, "r": 6.0, "life": 1.0, "age": 0.0})
+	_fae_dust(aim, 36, 10.0, 140.0)
+	var up := 0.0 if _hefty(d) else 28.0
+	for i in 26:
+		var f := (i + 1) / 26.0
+		d.position.y = GROUND - sin(f * PI) * up
+		_fly_seeds(seeds)
+		bloom["life"] = 1.0 - f * 0.99
+		await wait(1)
+	d.position.y = GROUND
+	if up > 0.0:
+		_dust(d.position)
+	bloom["life"] = 0.0
+	for s: Dictionary in seeds:
+		s["life"] = 0.0
+	# back down to earth
+	a.set_pose("cast", {"lean": 4})
+	var y0 := a.position.y
+	for i in 10:
+		a.position.y = lerpf(y0, GROUND, smoothstep(0.0, 1.0, (i + 1) / 10.0))
+		await wait(1)
+	await _crit_done(a, d)
+
+
+## One frame of the Fairy's seeds, along their curves and out past the foe.
+func _fly_seeds(seeds: Array) -> void:
+	for s: Dictionary in seeds:
+		var k := float(s["k"]) + 1.0 / 14.0
+		s["k"] = k
+		var p0: Vector2 = s["p"]
+		if k > 1.0:
+			s["p"] = p0 + (s["v"] as Vector2) * 4.0 + Vector2(0, sin(k * 5.0) * 0.6 - 0.8)
+			s["life"] = maxf(0.0, float(s["life"]) - 0.09)
+			continue
+		var f: Vector2 = s["from"]
+		var m: Vector2 = s["mid"]
+		var q: Vector2 = s["to"]
+		var p1 := f.lerp(m, k).lerp(m.lerp(q, k), k)
+		s["p"] = p1
+		if p1.distance_to(p0) > 0.1:
+			s["v"] = (p1 - p0).normalized()
+
+
+## Cyclops far critical: he digs a boulder out of the ground, tosses it up and
+## bats it across the field with the hammer. He is right behind it, and the
+## hammer comes down on whatever the rock has left standing.
+func anim_batter_up(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	a.set_pose("slash", {"crouch": 9, "lean": 40, "arm": 70, "sword": 160})
+	_dust(a.position + Vector2(dir * 18, 0))
+	shake = 3.0
+	sfx("thud", 0.8)
+	await wait(8)
+	var p0 := a.position + Vector2(dir * 24, -6)
+	var rock := {"type": "stone", "p": p0, "r": 9.0, "power": false, "life": 1.0, "age": 0.0}
+	fx.append(rock)
+	_rock_bits(p0, 6, 0, 110.0)
+	a.set_pose("slash_up", {"arm": -40, "sword": 150})
+	for i in 20:
+		var f := (i + 1) / 20.0
+		rock["p"] = p0 + Vector2(dir * 8.0 * f, -62.0 * sin(f * PI * 0.86) - 8.0 * f)
+		if i == 8:
+			a.set_pose("windup", {"lean": -18, "crouch": 5, "stance": 11, "arm": -160, "sword": -190})
+		await wait(1)
+	a.glint = 1.0
+	a.set_pose("thrust", {"arm": -12, "sword": -8, "echo": 4, "lean": 18})
+	_arc(a, -130, 10, 36, Color(1.0, 0.8, 0.5))
+	var b0: Vector2 = rock["p"]
+	fx.append({"type": "kiring", "p": b0, "r": 4.0, "life": 1.0, "age": 0.0})
+	_rock_bits(b0, 5, dir, 120.0)
+	sfx("boom", 1.3, -2.0)
+	shake = 5.0
+	await wait(3)
+	var b1 := d.position + Vector2(-dir * 6, -20 - _tall(d) * 0.6)
+	for i in 8:
+		rock["p"] = b0.lerp(b1, (i + 1) / 8.0)
+		_streak_fx(Vector2(rock["p"]) - Vector2(dir * 14, 0), 24.0)
+		if i == 3:
+			a.set_pose("run", {"arm": -100, "sword": -120})
+			a.trail = true
+		if i >= 3:
+			a.position.x += dir * 4.0
+		await wait(1)
+	rock["life"] = 0.0
+	_light_hit(a, d)
+	sfx("boom", 1.0)
+	shake = 7.0
+	_rock_bits(b1, 20, dir, 190.0)
+	_dust(d.position)
+	d.reacting = true
+	d.set_pose("hurt", {"lean": -30, "crouch": 5})
+	# the leap
+	var x0 := a.position.x
+	var x1 := d.position.x - dir * (_reach(a, d) - 3.0)
+	for i in 16:
+		var f := (i + 1) / 16.0
+		a.position = Vector2(lerpf(x0, x1, f), GROUND - sin(f * PI) * 34.0)
+		a.set_pose("windup", {"lean": -12, "arm": -120, "sword": -140})
+		await wait(1)
+	a.trail = false
+	a.position.y = GROUND
+	a.set_pose("slash", {"echo": 4, "crouch": 8, "sword": 42, "arm": 45})
+	_arc(a, -130, 60, 38, Color(1.0, 0.8, 0.5))
+	impact(a, d, true)
+	d.reacting = true
+	d.set_pose("hurt", {"lean": 14, "crouch": 9})
+	sfx("boom", 0.8, 2.0)
+	shake = 12.0
+	fx.append({"type": "tremor", "p": Vector2(d.position.x, GROUND), "col": Color(1.0, 0.86, 0.6), "r": 6.0, "life": 1.0, "age": 0.0})
+	for s: int in [-1, 1]:
+		_dust(d.position + Vector2(s * 12, 0))
+	_rock_bits(Vector2(d.position.x, GROUND - 4.0), 10, 0, 150.0)
+	await wait(28)
+	await _crit_done(a, d)
+
+
+## Cyclops close critical: the hammer rings on the ground and a column of rock
+## comes up under the foe. He knocks it out from beneath them, goes all the
+## way round with the swing, and meets them on the way down.
+func anim_pillar_and_pound(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	a.set_pose("windup", {"lean": -16})
+	await wait(6)
+	a.set_pose("slash", {"crouch": 9, "echo": 3})
+	_arc(a, -120, 80, 34, Color(1.0, 0.8, 0.5))
+	sfx("boom", 0.9)
+	shake = 6.0
+	_dust(a.position + Vector2(dir * 22, 0))
+	await wait(4)
+	var high := 46.0 - _tall(d)
+	var pillar := {"type": "stonepillar", "x": d.position.x, "h": 0.0, "w": 26.0 + (14.0 if _tall(d) > 0.0 else 0.0), "life": 1.0, "age": 0.0}
+	fx.append(pillar)
+	_light_hit(a, d)
+	_rock_bits(Vector2(d.position.x, GROUND), 10, 0, 140.0)
+	d.reacting = true
+	d.set_pose("hurt", {"lean": -6, "crouch": 7, "stance": 10})
+	for i in 7:
+		var f := 1.0 - pow(1.0 - (i + 1) / 7.0, 3.0)
+		pillar["h"] = high * f
+		d.position.y = GROUND - high * f
+		shake = maxf(shake, 3.0)
+		await wait(1)
+	a.set_pose("lowwind", {"crouch": 6, "lean": 8, "arm": 150, "sword": 190, "stance": 12})
+	await wait(14)
+	a.glint = 1.0
+	a.set_pose("thrust", {"arm": 40, "sword": 20, "echo": 4, "lean": 24})
+	_arc(a, 120, 0, 34, Color(1.0, 0.8, 0.5))
+	pillar["life"] = 0.0
+	sfx("boom", 1.2)
+	shake = 8.0
+	for i in 5:
+		_rock_bits(Vector2(d.position.x, GROUND - high * (i + 0.5) / 5.0), 5, dir, 200.0)
+	await wait(4)
+	# round he goes
+	for i in 9:
+		var f := (i + 1) / 9.0
+		a.set_pose("windup", {"lean": lerpf(20.0, -14.0, f), "arm": lerpf(40.0, -130.0, f), "sword": lerpf(20.0, -170.0, f), "echo": 2})
+		d.position.y = GROUND - high * (1.0 - 0.45 * f * f)
+		d.set_pose("hurt", {"lean": -20} if _hefty(d) else {"lean": -30, "rot": -40.0 * f, "stance": 9})
+		await wait(1)
+	a.set_pose("slash", {"echo": 4, "crouch": 8, "sword": 40, "arm": 40, "lean": 34})
+	_arc(a, -130, 70, 38, Color(1.0, 0.85, 0.55))
+	var y0 := d.position.y
+	for i in 3:
+		d.position.y = lerpf(y0, GROUND, (i + 1) / 3.0)
+		await wait(1)
+	impact(a, d, true)
+	d.reacting = true
+	d.set_pose("hurt", {"lean": 12, "crouch": 10})
+	sfx("boom", 0.7, 3.0)
+	shake = 12.0
+	fx.append({"type": "tremor", "p": Vector2(d.position.x, GROUND), "col": Color(1.0, 0.86, 0.6), "r": 6.0, "life": 1.0, "age": 0.0})
+	for s: int in [-1, 0, 1]:
+		_dust(d.position + Vector2(s * 12, 0))
+	await wait(30)
+	await _crit_done(a, d)
+
+
+## Ogre far critical: "FEE!" "FI!" "FO!" - one stride to a word, and each time
+## the foot comes down the ground throws the foe about. "FUM!" is the axe.
+func anim_fee_fi_fo_fum(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	var words := ["FEE!", "FI!", "FO!"]
+	var said := {}
+	var x0 := a.position.x
+	var stop := d.position.x - dir * (_reach(a, d) - 3.0)
+	for k in 3:
+		var xa := lerpf(x0, stop, k / 3.0)
+		var xb := lerpf(x0, stop, (k + 1) / 3.0)
+		for i in 10:
+			var f := (i + 1) / 10.0
+			a.position = Vector2(lerpf(xa, xb, f), GROUND - sin(f * PI) * (8.0 + k * 2.0))
+			a.set_pose("ready", {"lean": -8.0 + 20.0 * f, "stance": 12 if f < 0.7 else 8, "crouch": 1, "arm": 30, "sword": -75, "kick": sin(f * PI), "kang": 35.0})
+			await wait(1)
+		a.position.y = GROUND
+		a.set_pose("ready", {"lean": 16, "crouch": 7, "stance": 11, "arm": 40, "sword": -60})
+		said["life"] = 0.0  # one word at a time
+		_callout(words[k], Vector2(a.position.x, GROUND - 84.0), Color(1.0, 0.9, 0.45))
+		said = fx.back()
+		sfx("boom", 1.1 - k * 0.12)
+		shake = 5.0 + k * 1.5
+		_dust(a.position + Vector2(dir * 8, 0))
+		fx.append({"type": "tremor", "p": Vector2(a.position.x, GROUND), "col": Color(1.0, 0.86, 0.6), "r": 8.0, "life": 1.0, "age": 0.0})
+		fx.append({"type": "rockspike", "x": d.position.x + (k - 1) * 9.0, "h": 15.0 + k * 5.0, "w": 9.0, "lean": (k - 1) * 5.0, "col": ROCK_COL, "life": 1.0, "age": 0.0})
+		_light_hit(a, d)
+		d.reacting = true
+		d.set_pose("hurt", {"lean": -20 if k % 2 == 0 else 12, "crouch": 2, "stance": 9})
+		for i in 8:
+			d.position.y = GROUND - sin((i + 1) / 8.0 * PI) * (6.0 + k * 4.0)
+			await wait(1)
+		d.position.y = GROUND
+	a.set_pose("windup", {"lean": -20, "arm": -125, "sword": -165, "crouch": 1})
+	a.glint = 1.0
+	await wait(10)
+	a.set_pose("slash", {"echo": 4, "crouch": 9, "lean": 38, "arm": 42, "sword": 38})
+	_arc(a, -130, 70, 40, Color(1.0, 0.95, 0.7))
+	said["life"] = 0.0
+	_callout("FUM!", Vector2(a.position.x, GROUND - 88.0), Color(1.0, 0.55, 0.3))
+	fx.append({"type": "slice", "p": d.position + Vector2(0, -22), "len": 70.0, "life": 1.0, "age": 0.0})
+	impact(a, d, true)
+	d.reacting = true
+	d.set_pose("hurt", {"lean": -34, "crouch": 7})
+	sfx("boom", 0.7, 3.0)
+	shake = 13.0
+	_dust(d.position)
+	_rock_bits(Vector2(d.position.x, GROUND - 3.0), 14, dir, 160.0)
+	await wait(30)
+	await _crit_done(a, d)
+
+
+## Ogre close critical: dinner, made tender. The gut first, then the flat of
+## the axe one way and the other, and then the edge of it, straight down
+## through the foe and a good way into the ground.
+func anim_tenderizer(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	var near := d.position.x - dir * (20.0 + d.front_pad)
+	var xs := a.position.x
+	a.set_pose("ready", {"lean": -24, "crouch": 4, "stance": 10, "arm": 120, "sword": 100})
+	await wait(5)
+	for i in 5:
+		a.position.x = lerpf(xs, near, (i + 1) / 5.0)
+		await wait(1)
+	a.set_pose("ready", {"lean": -14, "crouch": 2, "stance": 12, "arm": 130, "sword": 120})
+	_light_hit(a, d)
+	sfx("thud", 0.7, 3.0)
+	shake = 5.0
+	fx.append({"type": "kiring", "p": d.position + Vector2(-dir * 6, -18), "r": 4.0, "life": 1.0, "age": 0.0})
+	d.reacting = true
+	d.set_pose("hurt", {"lean": -34, "crouch": 4})
+	for i in 8:
+		d.position.x = clampf(d.position.x + dir * 1.5, 20.0, W - 20.0)
+		await wait(1)
+	var out := d.position.x - dir * (_reach(a, d) - 3.0)
+	# the flat of the axe, forehand and back
+	for k in 2:
+		a.set_pose("windup" if k == 0 else "lowwind", {"flat": true, "lean": -12 if k == 0 else 26})
+		for i in 6:
+			a.position.x = move_toward(a.position.x, out, 4.0)
+			await wait(1)
+		a.set_pose("thrust" if k == 0 else "slash_up", {"flat": true, "echo": 3, "arm": 8 if k == 0 else -30, "sword": 12 if k == 0 else -35, "lean": 22 if k == 0 else 4})
+		_arc(a, -110 if k == 0 else 80, 20 if k == 0 else -60, 36, Color(1.0, 0.95, 0.7))
+		_light_hit(a, d)
+		sfx("armor", 0.8, 3.0)
+		shake = 5.0
+		fx.append({"type": "kiring", "p": d.position + Vector2(0, -26 - _tall(d) * 0.6), "r": 3.0, "life": 1.0, "age": 0.0})
+		d.set_pose("hurt", {"lean": 24 if k == 0 else -30, "crouch": 7 if k == 0 else 1})
+		await wait(8)
+	a.set_pose("windup", {"lean": -22, "arm": -120, "sword": -160, "crouch": 0})
+	a.glint = 1.0
+	await wait(13)
+	a.set_pose("slash", {"echo": 4, "crouch": 10, "lean": 44, "arm": 50, "sword": 52})
+	_arc(a, -130, 80, 40, Color(1.0, 0.95, 0.7))
+	var rift := {"type": "groundrift", "x": d.position.x, "facing": float(dir), "len": 54.0, "grow": 0.0, "life": 1.0, "age": 0.0}
+	fx.append(rift)
+	fx.append({"type": "cut", "p": d.position + Vector2(0, -18), "life": 1.0, "age": 0.0})
+	impact(a, d, true)
+	d.reacting = true
+	d.set_pose("hurt", {"lean": -20, "crouch": 10})
+	sfx("boom", 0.7, 3.0)
+	shake = 13.0
+	_rock_bits(Vector2(d.position.x, GROUND - 2.0), 18, 0, 190.0)
+	for i in 26:
+		rift["grow"] = 1.0 - pow(1.0 - minf(1.0, (i + 1) / 7.0), 2.0)
+		await wait(1)
+	for i in 10:
+		rift["life"] = 1.0 - (i + 1) / 10.5
+		await wait(1)
+	rift["life"] = 0.0
+	await _crit_done(a, d)
+
+
+## Hobgoblin far critical: an iron trap on a chain goes skidding across the
+## ground and shuts on the foe's legs. He is already in the air over them, and
+## a foe who cannot move is an easy thing to hit.
+func anim_iron_jaws(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	a.set_pose("lowwind", {"crouch": 8, "arm": 130})
+	var hand := a.position + Vector2(-dir * 8, -8)
+	var trap := {"type": "jawtrap", "p": hand, "open": 1.0, "s": 13.0, "chain": hand + Vector2(dir * 4, -6), "life": 1.0, "age": 0.0}
+	fx.append(trap)
+	sfx("armor", 1.2)
+	await wait(8)
+	a.set_pose("slash", {"arm": 50, "sword": 110, "crouch": 7})
+	sfx("throw")
+	var x0 := a.position.x + dir * 10.0
+	for i in 12:
+		trap["p"] = Vector2(lerpf(x0, d.position.x, (i + 1) / 12.0), GROUND)
+		trap["chain"] = a.position + Vector2(dir * 9, -14)
+		fx.append({"type": "spark", "p": trap["p"], "v": Vector2(-dir * rng.randf_range(30, 110), -rng.randf_range(10, 70)), "col": Color(1.0, 0.8, 0.4), "life": 1.0, "age": 0.0})
+		await wait(1)
+	for i in 3:
+		trap["open"] = 1.0 - (i + 1) / 3.0
+		trap["s"] = 13.0 + (i + 1) * 1.5
+		await wait(1)
+	_light_hit(a, d)
+	sfx("parry", 0.8, 3.0)
+	sfx("armor", 0.8, 4.0)
+	shake = 6.0
+	_sparks(Vector2(d.position.x, GROUND - 12.0), dir, 10)
+	d.reacting = true
+	d.set_pose("hurt", {"lean": 24, "crouch": 7, "stance": 4})
+	trap.erase("chain")
+	await wait(4)
+	var stop := d.position.x - dir * (_reach(a, d) - 4.0)
+	a.trail = true
+	await _run_to(a, stop - dir * 26.0, 8.0)
+	var xa := a.position.x
+	for i in 9:
+		var f := (i + 1) / 9.0
+		a.position = Vector2(lerpf(xa, stop - dir * 6.0, f), GROUND - 44.0 * sin(f * PI * 0.5))
+		a.set_pose("jump", {"arm": -115, "sword": -140, "lean": -16})
+		await wait(1)
+	a.glint = 1.0
+	await wait(9)
+	for i in 5:
+		var f := (i + 1) / 5.0
+		a.position = Vector2(lerpf(stop - dir * 6.0, stop, f), GROUND - 44.0 * (1.0 - f * f))
+		a.set_pose("plunge", {"echo": 2, "arm": 10, "sword": 10})
+		await wait(1)
+	a.trail = false
+	a.position.y = GROUND
+	a.set_pose("slash", {"echo": 3, "crouch": 8})
+	_arc(a, -125, 80, 26, Color(1.0, 0.9, 0.8))
+	fx.append({"type": "slice", "p": d.position + Vector2(0, -20), "len": 64.0, "life": 1.0, "age": 0.0})
+	impact(a, d, true)
+	d.reacting = true
+	d.set_pose("hurt", {"lean": -32, "crouch": 6})
+	shake = 9.0
+	trap["life"] = 0.0
+	for i in 9:
+		fx.append({"type": "shard", "p": Vector2(d.position.x, GROUND - 8.0), "v": Vector2(rng.randf_range(-110, 110), -rng.randf_range(60, 170)), "rot": rng.randf() * TAU, "spin": rng.randf_range(-12, 12),
+			"s": rng.randf_range(1.8, 3.6), "col": Color(0.6, 0.63, 0.7), "life": 1.0, "age": 0.0})
+	sfx("armor", 1.1, 3.0)
+	_dust(a.position)
+	await wait(26)
+	await _crit_done(a, d)
+
+
+## Hobgoblin close critical: how they teach it in the barracks. A boot to the
+## knee, the pommel under the chin, the steel cap between the eyes; then a
+## step back and the falchion, all the way round.
+func anim_barracks_brawl(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	var near := d.position.x - dir * (17.0 + d.front_pad)
+	await _run_to(a, near - dir * 4.0, 7.0, {"arm": 100, "sword": 150})
+	# the boot
+	a.set_pose("ready", {"lean": -14, "kick": 0.3, "kang": 60.0, "arm": 60, "sword": 120})
+	await wait(5)
+	a.set_pose("ready", {"lean": -22, "kick": 1.0, "kang": 18.0, "arm": 60, "sword": 120})
+	_light_hit(a, d)
+	sfx("thud", 1.2)
+	shake = 3.0
+	d.reacting = true
+	d.set_pose("hurt", {"lean": 26, "crouch": 8})
+	await wait(9)
+	# the pommel
+	a.position.x = near
+	a.set_pose("lowwind", {"crouch": 7, "arm": 70, "sword": 150})
+	await wait(4)
+	a.set_pose("slash_up", {"arm": -42, "sword": 110, "lean": 6, "crouch": 0})
+	_arc(a, 70, -60, 14, Color(1.0, 0.9, 0.8))
+	_light_hit(a, d)
+	sfx("armor", 1.2, 2.0)
+	shake = 4.0
+	d.set_pose("hurt", {"lean": -30, "crouch": 1})
+	await wait(9)
+	# the cap
+	a.set_pose("ready", {"lean": -26, "arm": 60, "sword": 140, "crouch": 2})
+	await wait(5)
+	a.position.x += dir * 3.0
+	a.set_pose("ready", {"lean": 46, "arm": 110, "sword": 170, "crouch": 3, "stance": 11, "hair": 4})
+	_light_hit(a, d)
+	sfx("armor", 0.8, 4.0)
+	shake = 6.0
+	flash = 0.4
+	fx.append({"type": "kiring", "p": d.position + Vector2(-dir * 5, -30 - _tall(d) * 0.5), "r": 4.0, "life": 1.0, "age": 0.0})
+	d.set_pose("hurt", {"lean": -38, "crouch": 3})
+	await wait(10)
+	# a step back, and round
+	var xs := a.position.x
+	var stop := d.position.x - dir * (_reach(a, d) - 2.0)
+	for i in 8:
+		var f := (i + 1) / 8.0
+		a.position.x = lerpf(xs, stop, f)
+		a.set_pose("windup", {"arm": lerpf(110.0, -150.0, f), "sword": lerpf(170.0, -190.0, f), "lean": lerpf(20.0, -16.0, f), "echo": 2})
+		await wait(1)
+	a.glint = 1.0
+	await wait(9)
+	a.set_pose("thrust", {"arm": 18, "sword": 14, "echo": 4, "lean": 30, "stance": 15})
+	_arc(a, -150, 60, 30, Color(1.0, 0.85, 0.75))
+	fx.append({"type": "slice", "p": d.position + Vector2(0, -20), "len": 84.0, "life": 1.0, "age": 0.0})
+	impact(a, d, true)
+	d.reacting = true
+	d.set_pose("hurt", {"lean": -36, "crouch": 6})
+	shake = 10.0
 	_dust(a.position)
 	await wait(28)
 	await _crit_done(a, d)
