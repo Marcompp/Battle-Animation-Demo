@@ -53,7 +53,7 @@ func _damage_pop(d: Fighter) -> void:
 ## A number that hops up over a fighter's head, bounces once, then fades.
 func _number_pop(f: Fighter, s: String, col: Color, sc: int = 2) -> void:
 	var w := s.length() * 4 * sc - sc
-	var top := -50.0 if f.mounted or f.bear or f.elephant or f.dragon or f.sphinx or f.trex or f.flower else -40.0
+	var top := -50.0 if f.mounted or f.bear or f.elephant or f.dragon or f.sphinx or f.trex or f.flower or f.gnomemech else -40.0
 	fx.append({"type": "number", "s": s, "p": f.position + Vector2(-w / 2.0, top), "y": 0.0, "vy": -110.0,
 		"bounced": false, "sc": sc, "col": col, "life": 1.0, "age": 0.0})
 
@@ -175,7 +175,7 @@ func _update_fx(delta: float) -> void:
 				e["p"] += Vector2(sin(e["age"] * 6.0 + e["ph"]) * 14.0, -34.0 - float(e["r"]) * 9.0) * delta
 				if e["p"].y < float(e["top"]) + 2.0 or e["age"] > 4.0:
 					e["life"] = 0.0
-			"curtain", "aircrack", "daisy", "dawn", "reticle", "thornwall", "lionmane", "bowline", "eyegleam", "rungu", "ringpost", "luchacomet", "sharkfin", "bigshark", "draco", "frieze", "splitrock", "swordstar", "bladewheel", "wedge", "claytablet", "starbull", "roda", "dromon", "axerune", "daylightraven", "canopy", "prismcell", "shadowrun", "blackmoon", "seaserpent", "faemote", "faeribbon", "bigdandelion", "faeseed", "stonepillar", "groundrift", "jawtrap":
+			"curtain", "aircrack", "daisy", "dawn", "reticle", "thornwall", "lionmane", "bowline", "eyegleam", "rungu", "ringpost", "luchacomet", "sharkfin", "bigshark", "draco", "frieze", "splitrock", "swordstar", "bladewheel", "wedge", "claytablet", "starbull", "roda", "dromon", "axerune", "daylightraven", "canopy", "prismcell", "shadowrun", "blackmoon", "seaserpent", "faemote", "faeribbon", "bigdandelion", "faeseed", "stonepillar", "groundrift", "jawtrap", "butterfly", "fluttergale", "orcaxe", "qistream", "paperseal", "burrow":
 				pass  # held by the animation too
 			"ghostspear":
 				if e.get("fade", false):
@@ -185,6 +185,10 @@ func _update_fx(delta: float) -> void:
 				e["v"] += Vector2(0, 260.0) * delta
 				e["rot"] = float(e["rot"]) + float(e["spin"]) * delta
 				e["life"] -= delta * 0.9
+			"galepetal":
+				e["p"] += (e["v"] + Vector2(0, sin(float(e["age"]) * 9.0 + float(e["ph"])) * 34.0)) * delta
+				e["v"] *= 0.985
+				e["life"] -= delta * 1.5
 			"mtbolt":
 				e["p"] += e["v"] * delta
 				if e["p"].x < -30 or e["p"].x > W + 30 or e["p"].y > GROUND + 2.0:
@@ -2036,6 +2040,20 @@ func _draw_fx() -> void:
 				_draw_groundrift(L, e)
 			"jawtrap":
 				_draw_jawtrap(L, e)
+			"butterfly":
+				_draw_butterfly(L, e)
+			"fluttergale":
+				_draw_fluttergale(L, e)
+			"galepetal":
+				_draw_galepetal(L, e)
+			"orcaxe":
+				_draw_orcaxe(L, e)
+			"qistream":
+				_draw_qistream(L, e)
+			"paperseal":
+				_draw_paperseal(L, e)
+			"burrow":
+				_draw_burrow(L, e)
 			"canopy":
 				_draw_canopy(L, e)
 			"seaserpent":
@@ -3893,3 +3911,166 @@ func _draw_jawtrap(L: CanvasItem, e: Dictionary) -> void:
 			L.draw_colored_polygon(PackedVector2Array([m - v * 2.2, tip, m + v * 2.2]), Color(0.9, 0.92, 0.96, la))
 			L.draw_line(m - v * 2.2, tip, ink, 0.8)
 		L.draw_polyline(arc, Color(0.56, 0.58, 0.66, la), 3.0)
+
+
+## A butterfly at "p", "s" px across a wing, beating as it goes (slowly if
+## "rest" is set).
+func _draw_butterfly(L: CanvasItem, e: Dictionary) -> void:
+	var la := clampf(float(e["life"]), 0.0, 1.0)
+	_butterfly(L, e["p"], float(e["s"]), float(e["age"]) * (5.0 if e.get("rest", false) else 22.0), e["col"], la)
+
+
+func _butterfly(L: CanvasItem, p: Vector2, s: float, beat: float, c: Color, la: float) -> void:
+	var w := s * (0.3 + 0.7 * absf(cos(beat)))
+	L.draw_circle(p, s * 1.5, Color(c.r, c.g, c.b, 0.16 * la))
+	for sd: float in [-1.0, 1.0]:
+		for m in 2:
+			var o := 0.8 if m == 0 else 0.0
+			var cc := Color(0.1, 0.07, 0.25, la) if m == 0 else Color(c, la)
+			L.draw_colored_polygon(PackedVector2Array([p, p + Vector2(sd * (w * 0.5), -s - o), p + Vector2(sd * (w + o), -s * 0.9 - o), p + Vector2(sd * (w * 0.9 + o), -s * 0.1)]), cc)
+			L.draw_colored_polygon(PackedVector2Array([p, p + Vector2(sd * (w * 0.8 + o), s * 0.1), p + Vector2(sd * (w * 0.6 + o), s * 0.9 + o)]), cc.lightened(0.25 * m))
+	L.draw_line(p + Vector2(0, -s * 0.5), p + Vector2(0, s * 0.5), Color(1, 1, 1, la), 1.0)
+
+
+## The storm one wingbeat can raise: a funnel of wind standing at "p", "r" wide
+## at the top and "h" high, full of butterflies. "grow" 0..1.
+func _draw_fluttergale(L: CanvasItem, e: Dictionary) -> void:
+	var p: Vector2 = e["p"]
+	var g := clampf(float(e["grow"]), 0.0, 1.0)
+	var la := clampf(float(e["life"]), 0.0, 1.0)
+	var h := float(e["h"]) * g
+	if h < 4.0:
+		return
+	var age: float = e["age"]
+	for i in 9:
+		# the wind: broken hoops, wider as they climb
+		var k := i / 8.0
+		var r := lerpf(5.0, float(e["r"]), pow(k, 0.8)) * g
+		var c := p + Vector2(sin(age * 5.0 + k * 4.0) * 5.0 * k, -h * k)
+		for j in 2:
+			var a0 := age * (15.0 - k * 5.0) + i * 1.3 + j * PI
+			var pts := PackedVector2Array()
+			for n in 9:
+				var an := a0 + n * 0.26
+				pts.append(c + Vector2(cos(an) * r, sin(an) * r * 0.26))
+			var front := sin(a0 + 1.0) > 0.0
+			L.draw_polyline(pts, Color(0.75, 0.88, 1.0, (0.75 if front else 0.3) * la), 2.6 if front else 1.4)
+	for i in 16:
+		var k := fmod(i * 0.618 + age * 0.35, 1.0)
+		var r := lerpf(7.0, float(e["r"]) + 5.0, pow(k, 0.8)) * g
+		var an := age * 9.0 + i * 2.4
+		var q := p + Vector2(sin(age * 5.0 + k * 4.0) * 5.0 * k + cos(an) * r, -h * k + sin(an) * r * 0.28)
+		var c: Color = [Color(0.5, 0.72, 1.0), Color(1.0, 0.86, 0.42), Color(0.85, 0.62, 1.0)][i % 3]
+		_butterfly(L, q, 4.4 if sin(an) > 0.0 else 3.0, age * 22.0 + i, c, la * (1.0 if sin(an) > 0.0 else 0.55))
+
+
+## A petal on the Fairy Lady's wind.
+func _draw_galepetal(L: CanvasItem, e: Dictionary) -> void:
+	var p: Vector2 = e["p"]
+	var v := Vector2.from_angle(float(e["age"]) * 9.0 + float(e["ph"])) * 3.4
+	var n := v.orthogonal() * (0.2 + 0.35 * absf(sin(float(e["age"]) * 7.0 + float(e["ph"]))))
+	var c := Color(e["col"], clampf(float(e["life"]) * 2.0, 0.0, 1.0))
+	L.draw_colored_polygon(PackedVector2Array([p - v, p + n, p + v, p - n]), c)
+	L.draw_line(p - v * 0.5, p + v * 0.5, Color(1, 1, 1, 0.6 * c.a), 1.0)
+
+
+## The Orc's axe out of his hand: "p" is the eye of the head, "ang" which way
+## the haft points (degrees, for someone facing right), "s" the scale. At -90
+## the edge faces straight at the foe, with the haft hanging down.
+func _draw_orcaxe(L: CanvasItem, e: Dictionary) -> void:
+	var f: float = e["facing"]
+	var pl: Dictionary = e["pal"]
+	var s: float = e["s"]
+	var d := Vector2.from_angle(deg_to_rad(float(e["ang"])))
+	var n := Vector2(-d.y, d.x)
+	d.x *= f
+	n.x *= f
+	d *= s
+	n *= s
+	var c: Vector2 = e["p"]
+	var ink := Color(0.07, 0.04, 0.1)
+	var edge := PackedVector2Array([c - d * 8.0 + n * 6.2, c - d * 5.0 + n * 8.6, c - d * 1.0 + n * 9.8, c + d * 3.4 + n * 9.2, c + d * 8.4 + n * 5.6])
+	var head := PackedVector2Array([c + d * 2.6 - n * 1.2, c - d * 2.4 - n * 1.2, c - d * 2.6 + n * 3.0]) + edge + PackedVector2Array([c + d * 2.8 + n * 3.2])
+	var spike := PackedVector2Array([c - d * 1.4 - n * 0.8, c + d * 1.4 - n * 0.8, c + d * 0.2 - n * 5.6])
+	L.draw_line(c - d * 18.6, c + d * 3.2, ink, 4.6)
+	L.draw_polyline(head + PackedVector2Array([head[0]]), ink, 2.4)
+	L.draw_polyline(spike + PackedVector2Array([spike[0]]), ink, 2.4)
+	L.draw_line(c - d * 18.0, c + d * 2.6, pl["grip"], 2.5)
+	L.draw_colored_polygon(spike, pl["blade"])
+	L.draw_colored_polygon(head, pl["blade"])
+	L.draw_polyline(edge, pl["blade_hi"], 1.4)
+	L.draw_line(c - d * 1.2 + n * 3.4, c - d * 2.2 + n * 6.6, pl["paint"], 1.2)
+	L.draw_line(c + d * 1.0 + n * 3.4, c + d * 1.8 + n * 6.8, pl["paint"], 1.2)
+
+
+## The breath of life going out of "a" and into "b", drawn out in three
+## strands; "k" 0..1 is how far it has got.
+func _draw_qistream(L: CanvasItem, e: Dictionary) -> void:
+	var a: Vector2 = e["a"]
+	var b: Vector2 = e["b"]
+	var k := clampf(float(e["k"]), 0.0, 1.0)
+	if k < 0.05 or a.distance_to(b) < 2.0:
+		return
+	var la := clampf(float(e["life"]), 0.0, 1.0)
+	var c: Color = e["col"]
+	var age: float = e["age"]
+	var n := (b - a).normalized().orthogonal()
+	for m in 3:
+		for s in 3:
+			var pts := PackedVector2Array()
+			for i in 15:
+				var u := i / 14.0 * k
+				var swell := sin(u * PI)
+				pts.append(a.lerp(b, u) + n * sin(u * 9.0 - age * 16.0 + s * 2.1) * 5.5 * swell - Vector2(0, swell * 8.0))
+			L.draw_polyline(pts, [Color(c.r, c.g, c.b, 0.22 * la), Color(c, 0.8 * la), Color(1, 1, 1, la)][m], [6.0, 2.6, 1.0][m])
+	for i in 5:
+		var u := fmod(age * 1.6 + i * 0.2, 1.0)
+		if u < k:
+			L.draw_circle(a.lerp(b, u) - Vector2(0, sin(u * PI) * 8.0), 3.4 * (1.0 - u * 0.4), Color(1, 1, 1, 0.75 * la))
+
+
+## The Jiangshi's paper seal, off his face: "rot" turns it.
+func _draw_paperseal(L: CanvasItem, e: Dictionary) -> void:
+	var p: Vector2 = e["p"]
+	var d := Vector2.from_angle(float(e["rot"]) + PI * 0.5) * 5.6
+	var n := d.orthogonal().normalized() * 2.4
+	var la := clampf(float(e["life"]), 0.0, 1.0)
+	var pts := PackedVector2Array([p - d - n, p - d + n, p + d + n, p + d - n])
+	L.draw_colored_polygon(pts, Color(1.0, 0.88, 0.35, la))
+	pts.append(pts[0])
+	L.draw_polyline(pts, Color(0.07, 0.04, 0.1, la), 1.0)
+	L.draw_line(p - d * 0.7, p + d * 0.7, Color(0.8, 0.1, 0.1, la), 1.2)
+	for i in 3:
+		var q := p + d * (i - 1) * 0.45
+		L.draw_line(q - n * 0.6, q + n * 0.6, Color(0.8, 0.1, 0.1, la), 1.0)
+
+
+## Earth heaved up by the gnome's machine as it goes by underneath: a mound at
+## "x", "h" high, with a furrow of turned soil behind it from "x0".
+func _draw_burrow(L: CanvasItem, e: Dictionary) -> void:
+	var x: float = e["x"]
+	var x0: float = e["x0"]
+	var h: float = e["h"]
+	var la := clampf(float(e["life"]), 0.0, 1.0)
+	var ink := Color(0.07, 0.04, 0.1, la)
+	var n := int(absf(x - x0) / 7.0)
+	for i in n:
+		var q := Vector2(lerpf(x0, x, float(i) / n), GROUND + 1.5)
+		var r := 3.4 + (i * 7) % 3
+		L.draw_circle(q, r + 1.0, ink)
+		L.draw_circle(q, r, Color(0.4, 0.28, 0.2, la))
+		L.draw_circle(q + Vector2(-1, -1.2), r * 0.5, Color(0.58, 0.43, 0.3, la))
+	if h < 2.0:
+		return
+	for m in 2:
+		var o := 1.4 if m == 0 else 0.0
+		var pts := PackedVector2Array()
+		for i in 11:
+			var k := i / 10.0
+			var bump := sin(k * PI) * h + (sin(i * 2.3 + float(e["age"]) * 40.0) * 1.6 if i > 0 and i < 10 else 0.0)
+			pts.append(Vector2(x + (k - 0.5) * (h * 2.4 + o * 2.0), GROUND + 3.0 - bump - o))
+		pts.append(Vector2(x + h * 0.9, GROUND + 5.0 + o))
+		pts.append(Vector2(x - h * 0.9, GROUND + 5.0 + o))
+		L.draw_colored_polygon(pts, ink if m == 0 else Color(0.46, 0.32, 0.22, la))
+	for i in 4:
+		L.draw_circle(Vector2(x + (i - 1.5) * h * 0.45, GROUND - h * (0.35 + 0.15 * (i % 2))), h * 0.16, Color(0.66, 0.5, 0.36, la))
