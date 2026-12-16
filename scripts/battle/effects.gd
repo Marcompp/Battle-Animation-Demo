@@ -123,8 +123,9 @@ func _update_fx(delta: float) -> void:
 			"holycross":
 				e["life"] -= delta * 1.1
 			"text":
-				e["p"] += Vector2(0, -12.0 * delta)
-				e["life"] -= delta * 1.2
+				if not e.get("hold", false):
+					e["p"] += Vector2(0, -12.0 * delta)
+					e["life"] -= delta * 1.2
 			"number":
 				e["vy"] += 520.0 * delta
 				e["y"] += e["vy"] * delta

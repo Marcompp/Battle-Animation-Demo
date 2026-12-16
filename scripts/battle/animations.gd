@@ -27442,14 +27442,15 @@ func anim_bull_of_heaven(a: Fighter, d: Fighter) -> void:
 			sfx("click", 1.2 + i * 0.025, 3.0)
 		await wait(1)
 	a.set_pose("cast_up")
-	_callout("GO BULL OF HEAVEN!", Vector2(W * 0.5, 98.0), SCRIBE_COL)
+	var words := _hold_line("GO BULL OF HEAVEN!", Vector2(W * 0.5, 98.0))
 	sfx("roar", 0.6, 3.0)
 	flash = 0.4
 	shake = 4.0
-	for i in 14:
+	for i in 22:
 		bull["solid"] = minf(1.0, (i + 1) / 8.0)
 		bull["dip"] = 0.5 + 0.5 * sin(i * 0.5)
 		await wait(1)
+	words["hold"] = false  # it only starts to fade once the bull moves
 	# down out of the sky behind her, and over the ground
 	var start := Vector2(a.position.x - dir * 90.0, GROUND)
 	for i in 11:
@@ -27492,17 +27493,29 @@ func anim_bull_of_heaven(a: Fighter, d: Fighter) -> void:
 	await _crit_done(a, d)
 
 
+## A line the scribe reads out, which stays lit until its "hold" is turned off
+## (or its "life" is set to 0, to make room for the next one).
+func _hold_line(s: String, over: Vector2) -> Dictionary:
+	_callout(s, over, SCRIBE_COL)
+	var e: Dictionary = fx.back()
+	e["hold"] = true
+	return e
+
+
 ## Scribe close critical: the oldest written complaint in the world, about
 ## some bad copper, delivered by hand. One tablet to the head, then another,
-## then the whole file, and the top copy is the size of a door.
+## then the whole file, and the top copy is the size of a door. She reads it out
+## as she throws it; the foe doesn't get a word in.
 func anim_formal_complaint(a: Fighter, d: Fighter) -> void:
 	var dir := a.facing
 	a.weapon = "COMPLAINTS"
 	d.reacting = true
 	var head := d.position + Vector2(0, -32 - _tall(d))
+	var says := Vector2(a.position.x, GROUND - 92.0)
 	for k in 2:
 		a.set_pose("cast_up", {"open": false})
-		await wait(5 - k * 2)
+		var words := _hold_line("TO EA-NASIR -" if k == 0 else "YOUR COPPER IS BAD.", says)
+		await wait(14 + k * 6)
 		a.set_pose("cast", {"open": false, "noweapon": true, "lean": 16})
 		var e := _claytab(a.position + Vector2(dir * 12, -34), 0.8)
 		sfx("throw", 1.0 + k * 0.1)
@@ -27517,13 +27530,15 @@ func anim_formal_complaint(a: Fighter, d: Fighter) -> void:
 		_clay_bits(head, 12)
 		d.set_pose("hurt", {"lean": -24 if k == 0 else 14, "crouch": k * 3})
 		shake = 2.5
-		await wait(5)
+		await wait(6 + k * 4)
+		words["life"] = 0.0
+	var more := _hold_line("AND FURTHERMORE -", says)
 	var n := 10
 	for i in n:
 		a.set_pose("ready", {"carry": i + 1, "arm": 30, "lean": -2 - i * 0.6})
 		if i % 2 == 0:
 			sfx("click", 0.7 + i * 0.06, 4.0)
-		await wait(1)
+		await wait(2)
 	await wait(4)
 	a.set_pose("cast", {"open": false, "noweapon": true, "lean": 26})
 	sfx("whoosh", 0.8, 3.0)
@@ -27549,6 +27564,7 @@ func anim_formal_complaint(a: Fighter, d: Fighter) -> void:
 			d.set_pose("hurt", {"crouch": 9, "lean": -14})
 		await wait(1)
 	a.set_pose("cast_up", {"open": false, "noweapon": true})
+	more["life"] = 0.0
 	var last := _claytab(Vector2(d.position.x, 14.0), 2.4)
 	last["glow"] = 1.0
 	for i in 8:
@@ -27566,7 +27582,9 @@ func anim_formal_complaint(a: Fighter, d: Fighter) -> void:
 	shake = 11.0
 	sfx("thud", 0.8, 3.0)
 	_dust(d.position)
+	var sign_off := _hold_line("SIGNED - NANNI.", says)
 	await wait(28)
+	sign_off["hold"] = false
 	await _crit_done(a, d)
 
 
