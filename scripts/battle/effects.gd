@@ -28,7 +28,7 @@ func _text_pop(s: String, p: Vector2, col: Color = Color.WHITE) -> void:
 ## throws sound wherever an animation spawns them, with no call in each one.
 const FX_SOUNDS := {
 	"arc": "swing", "slice": "swing", "streak": "whoosh",
-	"arrow": "arrow", "knife": "knife", "card": "knife", "shuriken": "knife",
+	"arrow": "arrow", "knife": "knife", "card": "knife", "shuriken": "knife", "quoit": "knife",
 	"handaxe": "handaxe", "spinaxe": "handaxe", "javelin": "throw", "harpoon": "throw",
 	"bolt": "thunder", "roar": "roar", "coin": "coin", "stone": "throw", "pumpkin": "throw", "loot": "throw",
 }
@@ -134,7 +134,7 @@ func _update_fx(delta: float) -> void:
 					e["bounced"] = true
 				if e["age"] > 0.9:
 					e["life"] -= delta * 2.5
-			"handaxe":
+			"handaxe", "quoit":
 				e["p"] += e["v"] * delta
 			"pavise":
 				e["life"] -= delta * 1.4
@@ -174,7 +174,7 @@ func _update_fx(delta: float) -> void:
 				e["p"] += Vector2(sin(e["age"] * 6.0 + e["ph"]) * 14.0, -34.0 - float(e["r"]) * 9.0) * delta
 				if e["p"].y < float(e["top"]) + 2.0 or e["age"] > 4.0:
 					e["life"] = 0.0
-			"curtain", "aircrack", "daisy", "dawn", "reticle":
+			"curtain", "aircrack", "daisy", "dawn", "reticle", "thornwall", "bigshield", "lionmane", "bowline", "eyeband", "rungu", "ringpost", "luchacomet", "sharkfin", "bigshark", "draco", "frieze", "splitrock", "swordstar", "bladewheel":
 				pass  # held by the animation too
 			"ghostspear":
 				if e.get("fade", false):
@@ -2005,6 +2005,44 @@ func _draw_fx() -> void:
 				for i in 7:
 					L.draw_circle(dyh + Vector2.from_angle(i * TAU / 7.0) * 3.2 * dyg, 1.8 * dyg, Color(1, 1, 0.96))
 				L.draw_circle(dyh, 1.9 * dyg, Color(1.0, 0.8, 0.2))
+			"quoit":
+				_draw_quoit(L, e)
+			"ringpost":
+				_draw_ringpost(L, e)
+			"luchacomet":
+				_draw_luchacomet(L, e)
+			"sharkfin":
+				_draw_sharkfin(L, e)
+			"bigshark":
+				_draw_bigshark(L, e)
+			"draco":
+				_draw_draco(L, e)
+			"frieze":
+				_draw_frieze(L, e)
+			"splitrock":
+				_draw_splitrock(L, e)
+			"swordstar":
+				_draw_swordstar(L, e)
+			"bladewheel":
+				_draw_bladewheel(L, e)
+			"thornwall":
+				_draw_thornwall(L, e)
+			"bigshield":
+				_draw_bigshield(L, e)
+			"lionmane":
+				_draw_lionmane(L, e)
+			"bowline":
+				_draw_bowline(L, e)
+			"eyeband":
+				_draw_eyeband(L, e)
+			"rungu":
+				# the Maasai throwing club, end over end
+				var rgp: Vector2 = e["p"]
+				var rgv := Vector2.from_angle(float(e["age"]) * 22.0 * float(e["spin"]))
+				L.draw_line(rgp - rgv * 7.0, rgp + rgv * 5.0, Color(0.07, 0.04, 0.1), 4.0)
+				L.draw_circle(rgp + rgv * 6.0, 4.0, Color(0.07, 0.04, 0.1))
+				L.draw_line(rgp - rgv * 6.0, rgp + rgv * 5.0, e["pal"]["grip"], 2.0)
+				L.draw_circle(rgp + rgv * 6.0, 3.0, e["pal"]["grip"])
 			"dawn":
 				_draw_dawn(L, e)
 			"mtbolt":
@@ -2112,6 +2150,14 @@ func _draw_fx() -> void:
 				var T := p + ad * 5.0
 				L.draw_line(p - ad * 8.0, p + ad * 8.0, Color(0.07, 0.04, 0.1), 3.0)
 				L.draw_line(p - ad * 7.0, p + ad * 7.0, pal["grip"], 2.0)
+				if e.get("star", false):
+					# the Chasqui's star-headed mace, end over end
+					for i in 6:
+						var sv := ad.rotated(i * TAU / 6.0)
+						var sn := Vector2(-sv.y, sv.x)
+						L.draw_colored_polygon(PackedVector2Array([T + sn * 2.2, T + sv * 6.5, T - sn * 2.2]), pal["blade"])
+					L.draw_circle(T, 2.4, pal["blade_hi"])
+					continue
 				L.draw_colored_polygon(PackedVector2Array([T - ad * 3.0 + ap, T + ad * 2.0 + ap, T + ad * 4.5 + ap * 7.0, T - ad * 5.5 + ap * 7.0]), pal["blade"])
 			"scythe":
 				# the thrown reaper's scythe, spinning end over end in a pale blur
@@ -2724,3 +2770,529 @@ func _draw_dawn(L: CanvasItem, e: Dictionary) -> void:
 		if low > PI * 0.49:
 			pts.remove_at(24)  # a whole circle: the ends meet
 		L.draw_colored_polygon(pts, Color(1.0, 0.82 + k * 0.06, 0.4 + k * 0.2, 0.17 * a))
+
+
+## The Agojie's wall of acacia thorn at "x": "grow" (0..1) is how much of it
+## has come up, "shake" (decays) rattles it.
+func _draw_thornwall(L: CanvasItem, e: Dictionary) -> void:
+	var g: float = e["grow"]
+	if g < 0.03:
+		return
+	var sh: float = e["shake"]
+	e["shake"] = maxf(0.0, sh - 0.06)
+	var x: float = e["x"] + sin(float(e["age"]) * 60.0) * sh * 1.5
+	for pass_i in 2:
+		for i in 15:
+			var h := absf(fmod(sin(i * 12.9898 + 4.1) * 43758.5453, 1.0))
+			var h2 := absf(fmod(sin(i * 78.233 + 1.7) * 24634.634, 1.0))
+			var a := Vector2(x + (h - 0.5) * 22.0, GROUND + 2.0 - (i % 5) * 9.0 * g)
+			var b := a + Vector2((h2 - 0.5) * 30.0, -(10.0 + h * 12.0) * g)
+			b.y = maxf(b.y, GROUND - 48.0 * g)
+			var m := (a + b) * 0.5 + Vector2((h - 0.5) * 12.0, 3.0 - h2 * 6.0)
+			var c := Color(0.07, 0.04, 0.1) if pass_i == 0 else Color(0.42, 0.3, 0.2).lerp(Color(0.6, 0.46, 0.3), h2)
+			var w := 4.0 if pass_i == 0 else 2.0
+			L.draw_line(a, m, c, w)
+			L.draw_line(m, b, c, w * 0.8)
+			if pass_i == 0:
+				continue
+			for k in 4:
+				var q := a.lerp(m, k / 2.0) if k < 2 else m.lerp(b, (k - 1) / 2.0)
+				var s := 1.0 if (i + k) % 2 == 0 else -1.0
+				L.draw_line(q, q + Vector2(s * 4.2, -2.6) * g, Color(0.95, 0.9, 0.76), 1.0)
+			L.draw_circle(b, 2.4 * g, Color(0.36, 0.48, 0.2))
+			L.draw_circle(m + Vector2(2, -2), 1.8 * g, Color(0.5, 0.62, 0.28))
+
+
+## The great shield the Shotelai's foe hides behind, its foot at "p": "up"
+## (0..1) raises it, "knock" (decays) rocks it.
+func _draw_bigshield(L: CanvasItem, e: Dictionary) -> void:
+	var up: float = e["up"]
+	if up < 0.03:
+		return
+	var kn: float = e["knock"]
+	e["knock"] = maxf(0.0, kn - 0.08)
+	var fc: float = e["facing"]
+	var p: Vector2 = e["p"] + Vector2(sin(float(e["age"]) * 50.0) * kn * 2.0, 0)
+	var ht := 46.0 * up
+	var body := PackedVector2Array([p + Vector2(-5, 0), p + Vector2(5, 0), p + Vector2(5.0 + maxf(fc, 0.0) * 2.0, -ht * 0.5), p + Vector2(4, -ht), p + Vector2(-4, -ht),
+		p + Vector2(-5.0 + minf(fc, 0.0) * 2.0, -ht * 0.5)])
+	L.draw_colored_polygon(body, Color(0.46, 0.52, 0.62))
+	L.draw_line(p + Vector2(fc * 1.0, -3.0 * up), p + Vector2(fc * 1.0, -ht + 3.0 * up), Color(0.72, 0.78, 0.88), 2.0)
+	for i: float in [0.1, 0.9]:
+		L.draw_line(p + Vector2(-4.4, -ht * i), p + Vector2(4.4, -ht * i), Color(0.85, 0.7, 0.35), 1.6)
+	body.append(body[0])
+	L.draw_polyline(body, Color(0.07, 0.04, 0.1), 1.6)
+	L.draw_circle(p + Vector2(fc * 2.0, -ht * 0.5), 3.6, Color(0.07, 0.04, 0.1))
+	L.draw_circle(p + Vector2(fc * 2.0, -ht * 0.5), 2.6, Color(0.85, 0.7, 0.35))
+
+
+## The mane the Maasai warrior sees on the foe "f": tufts all round the head
+## and two round ears; "grow" is 0..1.
+func _draw_lionmane(L: CanvasItem, e: Dictionary) -> void:
+	var f: Fighter = e["f"]
+	var g: float = e["grow"]
+	if g < 0.03 or f.alpha < 0.05:
+		return
+	var k := Fighter.S * f.size
+	var c := f.position + Vector2(f.facing * (f._eye.x - 1.6), f._eye.y + 0.4) * k
+	if f._eye.length() < 6.0:
+		c = f.position + Vector2(f.facing * 18.0, -24.0)  # a beast that keeps no eye point
+	var r := 4.4 * k
+	if f.trex or f.dragon:
+		r *= 2.0  # a head that size wants a mane to match
+	for pass_i in 2:
+		var gr := 1.0 - pass_i
+		for i in 18:
+			var v := Vector2.from_angle(i * TAU / 18.0)
+			var n := Vector2(-v.y, v.x)
+			var ln := r + ((6.0 if i % 2 == 0 else 4.4) + sin(float(e["age"]) * 5.0 + i) * 0.5) * g
+			var col := Color(0.07, 0.04, 0.1) if pass_i == 0 else (Color(0.72, 0.38, 0.12) if i % 2 == 0 else Color(0.92, 0.6, 0.2))
+			L.draw_colored_polygon(PackedVector2Array([c + v * (r - 0.6 - gr) + n * (1.6 + gr), c + v * (r - 0.6 - gr) - n * (1.6 + gr), c + v * (ln + gr * 1.6)]), col)
+		for s: float in [-1.0, 1.0]:
+			L.draw_circle(c + Vector2(s * r * 0.9, -r * 1.25), (2.3 + gr) * g, Color(0.07, 0.04, 0.1) if pass_i == 0 else Color(0.92, 0.6, 0.2))
+
+
+## The bowmen of Ta-Seti, standing in two ranks around "x" and reaching back
+## from it: "rise" (0..1) brings them up out of the ground, "draw" (0..1) bends
+## their bows at the sky.
+func _draw_bowline(L: CanvasItem, e: Dictionary) -> void:
+	var fc: float = e["facing"]
+	var rise: float = e["rise"]
+	var dr: float = e["draw"]
+	for row in 2:
+		for i in 9:
+			var x: float = float(e["x"]) + fc * (44.0 - i * 17.0 - row * 8.0)
+			if x < -10.0 or x > W + 10.0:
+				continue
+			var y := GROUND - 3.0 - (1 - row) * 7.0 + (1.0 - rise) * 12.0
+			var c := Color(0.95, 0.7, 0.3, (0.34 if row == 0 else 0.5) * rise)
+			var hd := Vector2(x, y - 30.0)
+			L.draw_line(Vector2(x - 3, y), Vector2(x, y - 13), c, 2.6)
+			L.draw_line(Vector2(x + 4, y), Vector2(x, y - 13), c, 2.6)
+			L.draw_line(Vector2(x, y - 13), Vector2(x - fc, y - 26), c, 5.0)
+			L.draw_circle(hd, 3.4, c)
+			L.draw_line(hd + Vector2(-fc, -3), hd + Vector2(-fc * 3.5, -10), c, 1.8)
+			var ax := Vector2.from_angle(lerpf(-0.2, -1.01, dr)) * Vector2(fc, 1)
+			var ay := Vector2(-ax.y, ax.x)
+			var s := Vector2(x - fc, y - 23)
+			var h := s + ax * 10.0
+			L.draw_line(s, h, c, 2.0)
+			var pts := PackedVector2Array()
+			for k in 9:
+				var u := -1.0 + k * 0.25
+				pts.append(h + ay * u * 14.0 + ax * (4.0 * (1.0 - u * u) - 1.0))
+			L.draw_polyline(pts, c, 1.6)
+			var st := h - ax * (2.0 + dr * 8.0)
+			L.draw_line(pts[0], st, c, 0.8)
+			L.draw_line(pts[8], st, c, 0.8)
+
+
+## A band across the screen with the Ta-Seti's eye in it, kohl-lined and very
+## close: "open" (0..1) opens the band, "lid" (0..1) shuts the eye, "iris"
+## (0..1) is how wide the pupil is.
+func _draw_eyeband(L: CanvasItem, e: Dictionary) -> void:
+	var op: float = e["open"]
+	if op < 0.03:
+		return
+	var fc: float = e["facing"]
+	var ink := Color(0.05, 0.03, 0.06)
+	var cy := 78.0
+	var ht := 31.0 * op
+	for b: Array in [[ht + 3.0, Color(1.0, 0.82, 0.4)], [ht + 1.0, ink], [ht, e["skin"]]]:
+		var h: float = b[0]
+		L.draw_colored_polygon(PackedVector2Array([Vector2(-8, cy - h + 5 * fc), Vector2(W + 8, cy - h - 5 * fc), Vector2(W + 8, cy + h - 5 * fc), Vector2(-8, cy + h + 5 * fc)]), b[1])
+	if op < 0.8:
+		return
+	var c := Vector2(W * 0.5 + fc * 10.0, cy)
+	var lid: float = e["lid"]
+	var o := 1.0 - lid
+	# the brow comes down as the eye narrows
+	L.draw_polyline(PackedVector2Array([c + Vector2(-fc * 50, -15), c + Vector2(-fc * 18, -24 + lid * 5.0), c + Vector2(fc * 18, -22 + lid * 6.0), c + Vector2(fc * 40, -13 + lid * 7.0)]), ink, 5.0)
+	var upper := PackedVector2Array()
+	var lower := PackedVector2Array()
+	for i in 17:
+		var u := -1.0 + i / 8.0
+		var b := 1.0 - u * u
+		upper.append(c + Vector2(u * 34.0, b * (4.0 * lid - 14.0 * o)))
+		lower.append(c + Vector2(u * 34.0, b * 10.0 * maxf(o, 0.45)))
+	if o > 0.06:
+		var pts := upper.duplicate()
+		for i in range(15, 0, -1):
+			pts.append(lower[i])
+		L.draw_colored_polygon(pts, Color(0.97, 0.94, 0.88))
+		# the iris, kept inside the lids by drawing it in upright strips
+		var ic := c + Vector2(fc * 5.0, -1.0)
+		var rings := [[11.0, Color(0.32, 0.16, 0.05)], [9.6, Color(0.85, 0.55, 0.15)], [2.2 + float(e["iris"]) * 4.0, ink]]
+		for ring: Array in rings:
+			var rr: float = ring[0]
+			for i in range(-11, 12):
+				if absf(i) >= rr:
+					continue
+				var u := (ic.x + i - c.x) / 34.0
+				var b := 1.0 - u * u
+				var hh := sqrt(rr * rr - i * i)
+				var y0 := maxf(c.y + b * (4.0 * lid - 14.0 * o), ic.y - hh)
+				var y1 := minf(c.y + b * 10.0 * maxf(o, 0.45), ic.y + hh)
+				if y1 > y0:
+					L.draw_line(Vector2(ic.x + i, y0), Vector2(ic.x + i, y1), ring[1], 1.2)
+		if o > 0.5:
+			L.draw_circle(ic + Vector2(-4, -4), 1.8, Color.WHITE)
+	# kohl: both lids, and the long line out to the temple
+	L.draw_polyline(upper, ink, 4.0)
+	L.draw_polyline(lower, ink, 2.0)
+	L.draw_line(c + Vector2(-fc * 33, 0), c + Vector2(-fc * 58, 3), ink, 4.0)
+	L.draw_line(c + Vector2(fc * 33, 0), c + Vector2(fc * 40, 4), ink, 3.0)
+	# the arrow she is looking along
+	var n := Vector2(c.x - fc * 150, cy + ht - 4)
+	var q := Vector2(c.x + fc * 62, cy + ht - 10)
+	L.draw_line(n, q, ink, 4.0)
+	L.draw_line(n, q, Color(0.78, 0.58, 0.32), 2.0)
+	L.draw_colored_polygon(PackedVector2Array([q + Vector2(0, -4), q + Vector2(fc * 18, -1), q + Vector2(0, 4)]), Color(0.9, 0.93, 1.0))
+
+
+## One of the Nihang's steel quoits at "p", spinning flat: "tilt" (0..1) is how
+## far open its ring is seen.
+func _draw_quoit(L: CanvasItem, e: Dictionary) -> void:
+	var p: Vector2 = e["p"]
+	var tl := absf(sin(float(e["age"]) * 9.0)) * 0.35 + 0.3
+	for pass_i in 2:
+		var pts := PackedVector2Array()
+		for i in 17:
+			var a := i * TAU / 16.0
+			pts.append(p + Vector2(cos(a) * 7.5, sin(a) * 7.5 * tl))
+		L.draw_polyline(pts, Color(0.07, 0.04, 0.1) if pass_i == 0 else Color(0.82, 0.88, 0.96), 4.0 if pass_i == 0 else 2.0)
+	var g := float(e["age"]) * 26.0
+	L.draw_circle(p + Vector2(cos(g) * 7.5, sin(g) * 7.5 * tl), 1.5, Color.WHITE)
+
+
+## A corner of the Luchador's ring at "x": the post, its pad and three ropes
+## running off to the side "side"; "rise" (0..1) brings it up, "dip" (decays)
+## sags the ropes.
+func _draw_ringpost(L: CanvasItem, e: Dictionary) -> void:
+	var r: float = e["rise"]
+	if r < 0.03:
+		return
+	var dip: float = e["dip"]
+	e["dip"] = maxf(0.0, dip - 0.05)
+	var x: float = e["x"]
+	var side: float = e["side"]
+	var ink := Color(0.07, 0.04, 0.1)
+	var base := GROUND + 2.0 + (1.0 - r) * 46.0
+	for i in 3:
+		var y := base - 14.0 - i * 13.0
+		if y > GROUND + 2.0:
+			continue
+		var pts := PackedVector2Array()
+		for k in 5:
+			pts.append(Vector2(x + side * k * 10.0, y + sin(k / 4.0 * PI) * (1.5 + sin(dip * 24.0) * dip * 5.0)))
+		L.draw_polyline(pts, ink, 4.0)
+		L.draw_polyline(pts, [Color(0.95, 0.3, 0.25), Color(0.96, 0.95, 0.9), Color(0.3, 0.5, 0.95)][i], 2.0)
+	var h := minf(46.0, 46.0 * r)
+	L.draw_rect(Rect2(x - 4.0, GROUND + 2.0 - h, 8.0, h), ink)
+	L.draw_rect(Rect2(x - 3.0, GROUND + 3.0 - h, 6.0, h - 1.0), Color(0.62, 0.66, 0.74))
+	L.draw_rect(Rect2(x - 3.0, GROUND + 3.0 - h, 2.0, h - 1.0), Color(0.85, 0.88, 0.94))
+	if r > 0.5:
+		L.draw_rect(Rect2(x - 5.0, base - 45.0, 10.0, 9.0), ink)
+		L.draw_rect(Rect2(x - 4.0, base - 44.0, 8.0, 7.0), Color(1.0, 0.78, 0.25))
+
+
+## The comet the Luchador comes down as: a burning head at "p" and a tail of
+## fire streaming back against "v".
+func _draw_luchacomet(L: CanvasItem, e: Dictionary) -> void:
+	var p: Vector2 = e["p"]
+	var d := (e["v"] as Vector2).normalized()
+	var n := Vector2(-d.y, d.x)
+	var g: float = e["age"]
+	var layers := [[17.0, 92.0, Color(0.3, 0.5, 1.0, 0.35)], [13.0, 70.0, Color(1.0, 0.5, 0.15, 0.5)], [8.5, 46.0, Color(1.0, 0.85, 0.4, 0.65)]]
+	for k in 3:
+		var w: float = layers[k][0]
+		var ln: float = float(layers[k][1]) * (1.0 + sin(g * 40.0 + k * 2.0) * 0.1)
+		L.draw_colored_polygon(PackedVector2Array([p + n * w, p - n * w, p - d * ln + n * sin(g * 30.0 + k) * 4.0]), layers[k][2])
+		L.draw_circle(p, w, layers[k][2])
+
+
+## A shark's fin cutting the water at "x", "up" (0..1) out of it, its wake
+## trailing behind the way it is going ("dir").
+func _draw_sharkfin(L: CanvasItem, e: Dictionary) -> void:
+	var up: float = e["up"]
+	if up < 0.03:
+		return
+	var dir: float = e["dir"]
+	var b := Vector2(float(e["x"]), float(e["y"]))
+	var h := 17.0 * up
+	var pts := PackedVector2Array([b + Vector2(dir * 9.0, 0), b + Vector2(dir * 3.0, -h * 0.7), b + Vector2(-dir * 5.0, -h), b + Vector2(-dir * 4.0, -h * 0.45), b + Vector2(-dir * 6.5, 0)])
+	L.draw_colored_polygon(pts, Color(0.3, 0.38, 0.48))
+	L.draw_line(b + Vector2(dir * 7.0, -1), b + Vector2(-dir * 3.0, -h * 0.9), Color(0.55, 0.64, 0.74), 1.5)
+	pts.append(pts[0])
+	L.draw_polyline(pts, Color(0.05, 0.05, 0.12), 1.5)
+	for i in 4:
+		var w := b + Vector2(-dir * (7.0 + i * 8.0), 1.0 + sin(float(e["age"]) * 14.0 + i) * 0.8)
+		L.draw_line(w, w - Vector2(dir * (7.0 - i), 0), Color(0.92, 0.98, 1.0, 0.85 - i * 0.18), 2.0 - i * 0.3)
+	L.draw_line(b + Vector2(dir * 9.0, 0), b + Vector2(dir * 13.0, -2.0), Color(0.95, 1.0, 1.0, 0.9), 1.6)
+
+
+## A great shark standing on its tail, nose at "p" pointing straight up: "open"
+## (0..1) is its mouth, "facing" the side its belly is on.
+func _draw_bigshark(L: CanvasItem, e: Dictionary) -> void:
+	var p: Vector2 = e["p"]
+	var f: float = e["facing"]
+	var op: float = e["open"]
+	var a: float = e["life"]
+	var ink := Color(0.05, 0.05, 0.12, a)
+	var back := Color(0.3, 0.4, 0.52, a)
+	var pale := Color(0.88, 0.93, 0.96, a)
+	var P := func(x: float, y: float) -> Vector2: return p + Vector2(x * f, y)
+	var gape := op * 9.0
+	# the back half with the snout, the belly half with the jaw
+	var backp := PackedVector2Array([P.call(-4.0 - gape, 0.0), P.call(-11.0 - gape * 0.7, 12.0), P.call(-17.0, 34.0), P.call(-18.0, 60.0), P.call(-12.0, 96.0), P.call(0.0, 96.0), P.call(0.0, 26.0), P.call(-2.0 - gape * 0.5, 16.0)])
+	var bell := PackedVector2Array([P.call(5.0 + gape, 7.0), P.call(2.0 + gape * 0.4, 17.0), P.call(0.0, 26.0), P.call(0.0, 96.0), P.call(10.0, 96.0), P.call(15.0, 60.0), P.call(14.0, 34.0), P.call(10.0 + gape * 0.8, 15.0)])
+	var fin := PackedVector2Array([P.call(-16.0, 40.0), P.call(-30.0, 62.0), P.call(-17.0, 58.0)])
+	var pec := PackedVector2Array([P.call(8.0, 44.0), P.call(24.0, 68.0), P.call(9.0, 60.0)])
+	L.draw_colored_polygon(fin, back)
+	L.draw_colored_polygon(pec, back.darkened(0.15))
+	L.draw_colored_polygon(PackedVector2Array([P.call(-4.0 - gape * 0.8, 6.0), P.call(4.0 + gape * 0.8, 10.0), P.call(1.0, 30.0)]), Color(0.55, 0.12, 0.18, a))
+	L.draw_colored_polygon(backp, back)
+	L.draw_colored_polygon(bell, pale)
+	for poly: PackedVector2Array in [backp, bell, fin, pec]:
+		poly.append(poly[0])
+		L.draw_polyline(poly, ink, 1.5)
+	for i in 4:
+		var u := P.call(-3.0 - gape * lerpf(0.95, 0.5, i / 3.0), 3.0 + i * 4.0) as Vector2
+		L.draw_colored_polygon(PackedVector2Array([u, u + Vector2(0, 3.4), u + Vector2(f * 4.0, 1.6)]), Color(1, 1, 1, a))
+		var l := P.call(4.0 + gape * lerpf(0.95, 0.4, i / 3.0), 8.0 + i * 3.2) as Vector2
+		L.draw_colored_polygon(PackedVector2Array([l, l + Vector2(0, 3.0), l + Vector2(-f * 3.6, 1.4)]), Color(1, 1, 1, a))
+	L.draw_circle(P.call(-9.0 - gape * 0.4, 19.0), 2.2, ink)
+	L.draw_circle(P.call(-9.4 - gape * 0.4, 18.4), 0.8, Color(1, 1, 1, a))
+	for i in 3:
+		L.draw_line(P.call(-7.0, 33.0 + i * 4.0), P.call(-1.0, 35.0 + i * 4.0), ink, 1.2)
+
+
+## The draco, the Dacians' wolf-headed standard, flying free: "pts" is where
+## its head has lately been (newest first) and its long cloth body follows
+## them; "open" (0..1) is its mouth.
+func _draw_draco(L: CanvasItem, e: Dictionary) -> void:
+	var pts: Array = e["pts"]
+	if pts.size() < 3:
+		return
+	var ink := Color(0.07, 0.04, 0.1)
+	var g: float = e["age"]
+	var n := pts.size()
+	for pass_i in 2:
+		for i in range(n - 2, 0, -1):
+			var f := i / float(n)
+			var a: Vector2 = pts[i]
+			var b: Vector2 = pts[i + 1]
+			var sway := Vector2(0, sin(g * 13.0 - i * 0.7) * 3.0 * f)
+			var w := lerpf(11.0, 2.0, f)
+			L.draw_line(a + sway, b + sway, ink if pass_i == 0 else (Color(0.82, 0.2, 0.18) if (i / 3) % 2 == 0 else Color(0.95, 0.72, 0.25)), w + (3.0 if pass_i == 0 else 0.0))
+	var h: Vector2 = pts[0]
+	var d := (h - (pts[2] as Vector2)).normalized()
+	if d.length() < 0.5:
+		d = Vector2(1, 0)
+	var u := Vector2(d.y, -d.x)
+	if u.y > 0.0:
+		u = -u
+	var op: float = e["open"]
+	var up := PackedVector2Array([h - d * 9.0 + u * 6.0, h - d * 2.0 + u * 8.0, h + d * 15.0 + u * (3.0 + op * 5.0), h + d * 14.0 + u * (0.5 + op * 4.0), h - d * 4.0])
+	var lo := PackedVector2Array([h - d * 9.0 - u * 4.0, h - d * 4.0, h + d * 11.0 - u * (1.0 + op * 6.0), h + d * 9.0 - u * (4.0 + op * 6.0), h - d * 3.0 - u * 6.0])
+	var ear := PackedVector2Array([h - d * 8.0 + u * 5.0, h - d * 12.0 + u * 14.0, h - d * 2.0 + u * 7.0])
+	var bz := Color(0.85, 0.66, 0.3)
+	for poly: PackedVector2Array in [ear, lo, up]:
+		L.draw_colored_polygon(poly, bz)
+		poly.append(poly[0])
+		L.draw_polyline(poly, ink, 1.5)
+	for i in 3:
+		var q := h + d * (4.0 + i * 3.6) + u * (0.2 + op * (1.6 + i))
+		L.draw_colored_polygon(PackedVector2Array([q - d * 1.4, q + d * 1.4, q - u * 3.4]), Color(1, 1, 0.94))
+	L.draw_circle(h + d * 1.0 + u * 4.6, 1.8, Color(0.8, 0.1, 0.1))
+	L.draw_circle(h + d * 1.4 + u * 5.0, 0.7, Color.WHITE)
+
+
+## One carved man of the frieze at p (his feet), facing f: "arm" and "wp" are
+## the angles of his arm and weapon, "lean" tips him over; "cap" gives him the
+## Dacian's peaked cap, otherwise a crested helmet ("split" opens it in two).
+func _frieze_man(L: CanvasItem, p: Vector2, f: float, arm: float, wp: float, lean: float, cap: bool, split: bool, legs: bool, c: Color) -> void:
+	var dn := Vector2(sin(lean) * f, -cos(lean))
+	var fw := Vector2(cos(lean) * f, sin(lean))
+	var hip := p + dn * 15.0
+	var sh := hip + dn * 14.0
+	var hd := sh + dn * 7.0
+	if legs:
+		L.draw_line(p + Vector2(-5, 0), hip, c, 4.5)
+		L.draw_line(p + Vector2(f * 7.0, 0), hip, c, 4.5)
+	L.draw_colored_polygon(PackedVector2Array([hip - fw * 5.5 - dn * 5.0, hip + fw * 5.5 - dn * 5.0, sh + fw * 6.0, sh - fw * 6.0]), c)
+	L.draw_circle(hd, 4.6, c)
+	var ad := Vector2(cos(arm) * f, sin(arm))
+	var hn := sh + ad * 11.0
+	L.draw_line(sh, hn, c, 4.0)
+	var wd := Vector2(cos(wp) * f, sin(wp))
+	if cap:
+		L.draw_colored_polygon(PackedVector2Array([hd - fw * 5.0 + dn * 1.0, hd - fw * 2.0 + dn * 9.0, hd + fw * 5.0 + dn * 8.0, hd + fw * 5.0 + dn * 1.0]), c)
+		var q := hn + wd * 8.0
+		L.draw_line(hn - wd * 6.0, q, c, 2.6)
+		for i in 5:
+			var e := q + wd.rotated(f * (0.1 + i * 0.26)) * 5.0
+			L.draw_line(q, e, c, 3.0)
+			q = e
+	elif split:
+		for s: float in [-1.0, 1.0]:
+			L.draw_colored_polygon(PackedVector2Array([hd + fw * s * 5.0 + dn * 5.0, hd + fw * s * 11.0 + dn * 8.0, hd + fw * s * 8.0 + dn * 13.0, hd + fw * s * 4.0 + dn * 10.0]), c)
+		L.draw_line(hn, hn + wd * 12.0, c, 2.4)
+	else:
+		L.draw_line(hd - fw * 5.0 + dn * 4.0, hd + fw * 4.0 + dn * 8.0, c, 4.0)
+		L.draw_line(hn, hn + wd * 12.0, c, 2.4)
+		var sc := sh + fw * 8.0 - dn * 5.0
+		L.draw_colored_polygon(PackedVector2Array([sc + Vector2(-4, -11), sc + Vector2(4, -11), sc + Vector2(4, 11), sc + Vector2(-4, 11)]), c)
+
+
+## The story of the fight, carved on a marble column and filling the screen:
+## "cover" (0..1) brings it in, "turn" (0..2) winds it from scene to scene, "crack"
+## (0..1) breaks it. "foot" is 0 for a foe on foot, 1 for a rider, 2 a beast.
+func _draw_frieze(L: CanvasItem, e: Dictionary) -> void:
+	var cv: float = e["cover"]
+	if cv < 0.02:
+		return
+	var f: float = e["facing"]
+	var top := 22.0
+	var bot := lerpf(top, GROUND + 14.0, cv)
+	var stone := Color(0.84, 0.81, 0.74)
+	var lit := Color(0.96, 0.94, 0.88)
+	var shade := Color(0.58, 0.54, 0.5)
+	L.draw_rect(Rect2(-8, top, W + 16, bot - top), stone)
+	for i in 8:
+		# the round of the column: darker toward both sides
+		var ew := 8.0 * (8 - i)
+		L.draw_rect(Rect2(-8, top, ew, bot - top), Color(0.35, 0.3, 0.32, 0.06))
+		L.draw_rect(Rect2(W + 8 - ew, top, ew, bot - top), Color(0.35, 0.3, 0.32, 0.06))
+	if cv >= 0.98:
+		var tn: float = e["turn"]
+		for k in 3:
+			var cx := W * 0.5 + f * (k - tn) * (W + 20.0)
+			if absf(cx - W * 0.5) > W + 30.0:
+				continue
+			var y := GROUND - 8.0 - (cx - W * 0.5) * 0.06
+			for pass_i in 3:
+				# a shadow, a lit edge, then the figure itself
+				var o: Vector2 = [Vector2(2, 2), Vector2(-1, -1), Vector2.ZERO][pass_i]
+				var c: Color = [shade, lit, Color(0.76, 0.72, 0.65)][pass_i]
+				var a := Vector2(cx - f * 34.0, y) + o
+				var b := Vector2(cx + f * 30.0, y) + o
+				var foot := int(e["foot"])
+				if foot == 1:
+					b += Vector2(0, -16)
+				var arm: float = [0.5, -2.2, 0.35][k]
+				var wp: float = [-0.9, -2.4, 0.2][k]
+				if k == 2:
+					a.x += f * 16.0
+				_frieze_man(L, a, f, arm, wp, [0.0, -0.22, 0.4][k], true, false, true, c)
+				if foot > 0:
+					# a four-legged body, under the rider or on its own
+					var hb := Vector2(cx + f * 34.0, y - 20.0) + o
+					for s: float in [-13.0, -8.0, 9.0, 14.0]:
+						L.draw_line(hb + Vector2(s, 0), hb + Vector2(s * 1.1, 20), c, 4.0)
+					L.draw_line(hb + Vector2(-13, 0), hb + Vector2(13, 0), c, 14.0)
+					L.draw_line(hb + Vector2(-f * 12, -2), hb + Vector2(-f * 22, -15), c, 8.0)
+					L.draw_line(hb + Vector2(-f * 21, -15), hb + Vector2(-f * 30, -10), c, 6.0)
+				if foot < 2:
+					_frieze_man(L, b, -f, [0.4, 0.2, 2.2][k], [-1.2, -0.3, 2.6][k], [0.0, -0.1, -0.55][k], false, k == 2, foot == 0, c)
+			# trees and a fortress wall, to fill the corners
+			for s: float in [-1.0, 1.0]:
+				var tp := Vector2(cx + s * 100.0, y)
+				L.draw_line(tp, tp + Vector2(0, -44), shade, 5.0)
+				for i in 3:
+					L.draw_circle(tp + Vector2((i - 1) * 8.0, -50.0 - (i % 2) * 8.0), 9.0, shade)
+					L.draw_circle(tp + Vector2((i - 1) * 8.0 - 1.0, -51.0 - (i % 2) * 8.0), 8.0, Color(0.76, 0.72, 0.65))
+			var by := y - 92.0
+			for i in 11:
+				L.draw_rect(Rect2(cx - 124.0 + i * 24.0, by - (i % 2) * 2.0, 18, 8), shade)
+				L.draw_rect(Rect2(cx - 125.0 + i * 24.0, by - 1.0 - (i % 2) * 2.0, 18, 8), lit)
+		# the band's two slanting borders
+		for y: float in [top + 12.0, GROUND + 2.0]:
+			L.draw_line(Vector2(-8, y + f * 6.0), Vector2(W + 8, y - f * 6.0), shade, 6.0)
+			L.draw_line(Vector2(-8, y + f * 6.0 - 2.0), Vector2(W + 8, y - f * 6.0 - 2.0), lit, 2.0)
+	var ck: float = e["crack"]
+	if ck > 0.01:
+		var c0 := Vector2(W * 0.5 + f * 24.0, 88.0)
+		for i in 9:
+			var v := Vector2.from_angle(i * TAU / 9.0 + 0.3)
+			var q := c0
+			for k in 5:
+				if k / 5.0 > ck:
+					break
+				var nx := q + v.rotated(sin(i * 7.3 + k * 3.1) * 0.7) * 27.0
+				nx.y = clampf(nx.y, top, bot)
+				L.draw_line(q, nx, Color(0.1, 0.06, 0.1), 3.0 - k * 0.4)
+				q = nx
+	L.draw_line(Vector2(-8, top), Vector2(W + 8, top), Color(0.07, 0.04, 0.1), 3.0)
+	L.draw_line(Vector2(-8, bot), Vector2(W + 8, bot), Color(0.07, 0.04, 0.1), 3.0)
+
+
+## The Hwarang's boulder, standing at "x" with its foot at "y": "cut" (0..1)
+## draws the line of the stroke down it, "part" (0..1) lets the halves fall away.
+func _draw_splitrock(L: CanvasItem, e: Dictionary) -> void:
+	var x: float = e["x"]
+	var y: float = e["y"]
+	var pt: float = e["part"]
+	var a: float = e["life"]
+	var ink := Color(0.07, 0.04, 0.1, a)
+	# the outline of each half, from the top of the cut round to its foot
+	var halves := [[-1.0, [Vector2(-2, -62), Vector2(-13, -58), Vector2(-22, -42), Vector2(-21, -24), Vector2(-27, -8), Vector2(-25, 0), Vector2(1, 0)]],
+		[1.0, [Vector2(-2, -62), Vector2(9, -56), Vector2(16, -44), Vector2(22, -30), Vector2(21, -14), Vector2(26, 0), Vector2(1, 0)]]]
+	for hv: Array in halves:
+		var s: float = hv[0]
+		var piv := Vector2(x + s * 24.0, y)
+		var rot := s * pt * 1.15
+		var T := func(v: Vector2) -> Vector2: return piv + (Vector2(x, y) + v - piv).rotated(rot) + Vector2(s * pt * 6.0, 0)
+		var pts := PackedVector2Array()
+		for v: Vector2 in hv[1]:
+			pts.append(T.call(v))
+		L.draw_colored_polygon(pts, Color(0.46, 0.47, 0.52, a) if s < 0.0 else Color(0.38, 0.39, 0.45, a))
+		L.draw_line(T.call(Vector2(s * 8.0, -50)), T.call(Vector2(s * 15.0, -34)), Color(0.64, 0.66, 0.7, a), 2.0)
+		L.draw_line(T.call(Vector2(s * 12.0, -22)), T.call(Vector2(s * 19.0, -10)), Color(0.27, 0.28, 0.34, a), 2.0)
+		L.draw_circle(T.call(Vector2(s * 12.0, -56)), 4.0, Color(0.35, 0.5, 0.28, a))
+		L.draw_circle(T.call(Vector2(s * 18.0, -44)), 2.6, Color(0.42, 0.58, 0.32, a))
+		pts.append(pts[0])
+		if pt > 0.0:
+			L.draw_polyline(pts, ink, 1.6)
+	if pt <= 0.0:
+		var rim := PackedVector2Array()
+		for v: Vector2 in halves[0][1]:
+			rim.append(Vector2(x, y) + v)
+		rim.reverse()
+		for i in range(1, 7):
+			rim.append(Vector2(x, y) + (halves[1][1][i] as Vector2))
+		L.draw_polyline(rim, ink, 1.6)
+	var ct: float = e["cut"]
+	if ct > 0.0 and pt < 0.4:
+		var c0 := Vector2(x - 2, y - 66)
+		L.draw_line(c0, c0.lerp(Vector2(x + 1, y), ct), Color(0.7, 0.92, 1.0, 0.6), 5.0)
+		L.draw_line(c0, c0.lerp(Vector2(x + 1, y), ct), Color.WHITE, 2.0)
+
+
+## The star that comes down to the Hwarang's sword, at "p".
+func _draw_swordstar(L: CanvasItem, e: Dictionary) -> void:
+	var p: Vector2 = e["p"]
+	var r := 9.0 + sin(float(e["age"]) * 20.0) * 2.0
+	L.draw_line(p, p - Vector2(e["tail"]), Color(0.6, 0.85, 1.0, 0.4), 4.0)
+	L.draw_circle(p, r * 0.8, Color(0.6, 0.85, 1.0, 0.35))
+	for i in 4:
+		var v := Vector2.from_angle(i * TAU / 4.0)
+		var n := Vector2(-v.y, v.x)
+		L.draw_colored_polygon(PackedVector2Array([p + n * 2.0, p + v * r * 1.4, p - n * 2.0]), Color(0.95, 0.98, 1.0))
+
+
+## The Nihang's blade whirled so fast it is a wheel of steel round "p", "r"
+## across.
+func _draw_bladewheel(L: CanvasItem, e: Dictionary) -> void:
+	var p: Vector2 = e["p"]
+	var r: float = e["r"]
+	if r < 2.0:
+		return
+	var g := float(e["age"]) * 24.0 * float(e["facing"])
+	L.draw_circle(p, r, Color(0.7, 0.82, 1.0, 0.16))
+	for k in 3:
+		var a0 := g + k * TAU / 3.0
+		for i in 7:
+			var a := a0 - i * 0.16 * float(e["facing"])
+			L.draw_line(p + Vector2.from_angle(a) * r * 0.2, p + Vector2.from_angle(a) * r, Color(0.88, 0.94, 1.0, 0.75 - i * 0.1), 2.2 - i * 0.2)
+	L.draw_arc(p, r, 0.0, TAU, 28, Color(1, 1, 1, 0.6), 1.5)

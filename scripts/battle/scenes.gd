@@ -489,6 +489,16 @@ func run_scene(sc: String) -> void:
 				"skelpirate": {"crit": "3 SKELETON PIRATE CRITICAL - GHOST BROADSIDE", "counter": "4 SKELETON PIRATE CRITICAL - USE YOUR HEAD"},
 				"chirurgion": {"crit": "3 FAR CHIRURGION CRITICAL - SUTURES", "counter": "4 CLOSE CHIRURGION CRITICAL - OPEN SURGERY"},
 				"sphinx": {"crit": "3 FAR SPHINX CRITICAL - WRONG ANSWER", "counter": "4 CLOSE SPHINX CRITICAL - THE THREE AGES"},
+				"luchador": {"crit": "3 FAR LUCHADOR CRITICAL - FROM THE TOP ROPE", "counter": "4 CLOSE LUCHADOR CRITICAL - THREE COUNT"},
+				"sharktooth": {"crit": "3 FAR SHARK-TOOTH CRITICAL - IN THE WATER", "counter": "4 CLOSE SHARK-TOOTH CRITICAL - DO NOT TOUCH"},
+				"falxman": {"crit": "3 FAR FALXMAN CRITICAL - HOWL OF THE DRACO", "counter": "4 CLOSE FALXMAN CRITICAL - CARVED IN STONE"},
+				"hwarang": {"crit": "3 FAR HWARANG CRITICAL - SPLIT ROCK MOUNTAIN", "counter": "4 CLOSE HWARANG CRITICAL - THE MASK DANCE"},
+				"nihang": {"crit": "3 FAR NIHANG CRITICAL - RING OF STEEL", "counter": "4 CLOSE NIHANG CRITICAL - GATKA"},
+				"agojie": {"crit": "3 FAR AGOJIE CRITICAL - WALL OF THORNS", "counter": "4 CLOSE AGOJIE CRITICAL - THE GREAT RAZOR"},
+				"shotelai": {"crit": "3 FAR SHOTELAI CRITICAL - HOOK AND HAUL", "counter": "4 CLOSE SHOTELAI CRITICAL - AROUND THE SHIELD"},
+				"chasqui": {"crit": "3 FAR CHASQUI CRITICAL - THE ROYAL ROAD", "counter": "4 CLOSE CHASQUI CRITICAL - SPECIAL DELIVERY"},
+				"maasai": {"crit": "3 FAR MAASAI WARRIOR CRITICAL - ADUMU", "counter": "4 CLOSE MAASAI WARRIOR CRITICAL - LION HUNT"},
+				"taseti": {"crit": "3 TA-SETI CRITICAL - LAND OF THE BOW", "counter": "4 TA-SETI CRITICAL - PUPIL SMITER"},
 				"diver": {"crit": "3 FAR DIVER CRITICAL - FULL FATHOM FIVE", "counter": "4 CLOSE DIVER CRITICAL - OPEN PORTHOLE"},
 				"katar": {"crit": "3 FAR KATAR CRITICAL - TALL GRASS", "counter": "4 CLOSE KATAR CRITICAL - THREE BLADES"},
 				"opera": {"crit": "3 FAR OPERA SINGER CRITICAL - HIGH C", "counter": "4 CLOSE OPERA SINGER CRITICAL - FINAL CURTAIN"},
@@ -576,7 +586,7 @@ func run_scene(sc: String) -> void:
 				"rapier": {"crit": "3 FAR FENCER CRITICAL - FLECHE", "counter": "4 CLOSE FENCER CRITICAL - FLOURISH PIERCE"},
 				"katana": {"crit": "3 FAR SAMURAI CRITICAL - QUICKDRAW", "counter": "4 CLOSE SAMURAI CRITICAL - SWALLOW RETURN"},
 			}[_cls(doer)][sc]
-		if sc == "crit" and (doer.weapon_type in ["spear", "dagger", "rapier", "katana", "sabre", "holystaff"] or doer.opera or doer.trooper or doer.paladin or doer.bear or doer.wolf or doer.dragon or doer.werewolf or doer.pirate or doer.janissary or doer.nightlady or doer.lizard or doer.goblin or doer.martial or doer.magigirl or doer.bard or doer.inquisitor or doer.merchant or doer.elder or doer.gnome or doer.zulu or doer.mistress or doer.kunoichi or doer.plaguedoc or doer.ringmaster or doer.yeti or doer.monk or doer.landsknecht or doer.adventurer or doer.pharaoh or doer.druid or doer.deathknight or doer.blacksmith or doer.judge or doer.demon or doer.succubus or doer.acrobat or doer.necromancer or doer.merman or doer.lamia or doer.balrog or doer.hoplite or doer.executioner or doer.oni or doer.caveman or doer.angel or doer.fury or (doer.harpy and doer.valkyrie) or doer.banshee or doer.slimegirl or doer.gorgon or doer.siren or doer.alchemist or doer.gravedigger or doer.miner or doer.minoknight or doer.horseknight or doer.demonlord or doer.saboteur or doer.maori or doer.archmage or doer.skald or doer.abyssal or doer.kooka or doer.onmyoji or doer.koboldshaman or doer.faceless or doer.lizbandit or doer.golem or (doer.skeleton and not doer.skelarcher and not doer.skelpirate) or doer.wuxia or doer.matador or doer.poledancer or doer.prisoner or doer.muaythai or doer.rajput or doer.vamphunter or doer.lionman or doer.zombie or doer.mummy or doer.urumi or doer.snailknight or doer.eaglewarrior or doer.fallen or doer.dryad or doer.cossack or doer.gnomeng or doer.sasquatch or doer.xiaolin or doer.drider or doer.meteorhammer or doer.draugr or doer.katar or ((doer.armored or doer.mounted) and doer.weapon_type != "bow")):
+		if sc == "crit" and (doer.weapon_type in ["spear", "dagger", "rapier", "katana", "sabre", "holystaff"] or doer.luchador or doer.sharktooth or doer.falxman or doer.hwarang or doer.nihang or doer.agojie or doer.shotelai or doer.chasqui or doer.opera or doer.trooper or doer.paladin or doer.bear or doer.wolf or doer.dragon or doer.werewolf or doer.pirate or doer.janissary or doer.nightlady or doer.lizard or doer.goblin or doer.martial or doer.magigirl or doer.bard or doer.inquisitor or doer.merchant or doer.elder or doer.gnome or doer.zulu or doer.mistress or doer.kunoichi or doer.plaguedoc or doer.ringmaster or doer.yeti or doer.monk or doer.landsknecht or doer.adventurer or doer.pharaoh or doer.druid or doer.deathknight or doer.blacksmith or doer.judge or doer.demon or doer.succubus or doer.acrobat or doer.necromancer or doer.merman or doer.lamia or doer.balrog or doer.hoplite or doer.executioner or doer.oni or doer.caveman or doer.angel or doer.fury or (doer.harpy and doer.valkyrie) or doer.banshee or doer.slimegirl or doer.gorgon or doer.siren or doer.alchemist or doer.gravedigger or doer.miner or doer.minoknight or doer.horseknight or doer.demonlord or doer.saboteur or doer.maori or doer.archmage or doer.skald or doer.abyssal or doer.kooka or doer.onmyoji or doer.koboldshaman or doer.faceless or doer.lizbandit or doer.golem or (doer.skeleton and not doer.skelarcher and not doer.skelpirate) or doer.wuxia or doer.matador or doer.poledancer or doer.prisoner or doer.muaythai or doer.rajput or doer.vamphunter or doer.lionman or doer.zombie or doer.mummy or doer.urumi or doer.snailknight or doer.eaglewarrior or doer.fallen or doer.dryad or doer.cossack or doer.gnomeng or doer.sasquatch or doer.xiaolin or doer.drider or doer.meteorhammer or doer.draugr or doer.katar or ((doer.armored or doer.mounted) and doer.weapon_type != "bow")):
 			# after a dodge the units are still (nearly) "close" for these, so
 			# the far crit would barely travel: open with it straight
 			# from the starting positions instead
@@ -1234,7 +1244,7 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 		await _tween_dim(0.5, 8)
 	if a.weapon_type == "bow" or d.weapon_type == "bow":
 		kind = "ranged"  # nobody closes in on (or with) an archer
-	if a.bear or a.wolf or a.dragon or a.werewolf or a.elephant or a.reindeer or a.minotaur or a.lizard or a.monk or a.muaythai or a.lionman or a.zombie or a.mummy or a.faceless:
+	if a.bear or a.wolf or a.dragon or a.werewolf or a.elephant or a.reindeer or a.minotaur or a.lizard or a.monk or a.muaythai or a.luchador or a.lionman or a.zombie or a.mummy or a.faceless:
 		kind = "melee"  # a bear has nothing to throw: it always closes in
 	if mods.has("silencer") and a.hashashin:
 		await anim_hashashin_silencer(a, d)
@@ -1393,7 +1403,52 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 		# the crit is chosen by distance (and weapon)
 		# a dagger's lunge is short: anything within sword range counts as close
 		var close := absf(d.position.x - a.position.x) <= maxf(_reach(a, d), REACH) + RUN_SLACK
-		if a.paladin:
+		if a.luchador:
+			if close:
+				await anim_three_count(a, d)
+			else:
+				await anim_top_rope(a, d)
+		elif a.sharktooth:
+			if close:
+				await anim_do_not_touch(a, d)
+			else:
+				await anim_in_the_water(a, d)
+		elif a.falxman:
+			if close:
+				await anim_carved_in_stone(a, d)
+			else:
+				await anim_howl_of_the_draco(a, d)
+		elif a.hwarang:
+			if close:
+				await anim_mask_dance(a, d)
+			else:
+				await anim_split_rock(a, d)
+		elif a.nihang:
+			if close:
+				await anim_gatka(a, d)
+			else:
+				await anim_ring_of_steel(a, d)
+		elif a.agojie:
+			if close:
+				await anim_great_razor(a, d)
+			else:
+				await anim_wall_of_thorns(a, d)
+		elif a.shotelai:
+			if close:
+				await anim_around_the_shield(a, d)
+			else:
+				await anim_hook_and_haul(a, d)
+		elif a.chasqui:
+			if close:
+				await anim_special_delivery(a, d)
+			else:
+				await anim_royal_road(a, d)
+		elif a.maasai:
+			if close:
+				await anim_lion_hunt(a, d)
+			else:
+				await anim_adumu(a, d)
+		elif a.paladin:
 			if close:
 				await anim_laying_on_of_hands(a, d)
 			else:
