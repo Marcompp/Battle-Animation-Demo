@@ -92,8 +92,15 @@ func reset() -> void:
 		f.hits_landed = 0
 		f.disarmed = false
 		f.hexed = false
+		f.spited = false
+		f.focused = false
+		f.hyped = false
+		f.frozen = false
 		f.disarm_t = 0.0
 		f.hex_t = 0.0
+		f.hype_t = 0.0
+		f.ice = 0.0
+		f.riposted = false
 		f.lance_broken = false
 		f.stone = 0.0
 		f.skills = f.base_skills.duplicate()
@@ -161,16 +168,16 @@ func run_scene(sc: String) -> void:
 				[enemy, player, "melee", "hit"],
 				[player, enemy, "melee", "hit", {"skill": "astra", "astra": ["hit", "miss", "hit", "hit", "hit"]}]]
 		"skills2":
-			# Corin starts wounded and carries Wrath + Vengeance for this demo;
+			# Corin starts wounded and carries Wrath + Grudge for this demo;
 			# the foe carries Pavise (only, so the panel stays readable)
-			player.skills = {"wrath": 0, "vengeance": 20}
+			player.skills = {"wrath": 0, "grudge": 20}
 			if not enemy.skills.has("pavise"):
 				enemy.skills = {"pavise": 20}
 			player.hp = 15
 			player.shown_hp = 15
 			plan = [[player, enemy, "melee", "hit", {"pavise": true}],
 				[enemy, player, "melee", "hit"],
-				[player, enemy, "melee", "hit", {"skill": "vengeance"}],
+				[player, enemy, "melee", "hit", {"skill": "grudge"}],
 				[enemy, player, "melee", "miss"],
 				[player, enemy, "melee", "hit", {"skill": "wrath"}]]
 		"skills3":
@@ -349,13 +356,13 @@ func run_scene(sc: String) -> void:
 				[player, enemy, "melee", "hit"],
 				[enemy, player, "melee", "hit"]]
 		"skills20":
-			# Corin starts at half HP with Equalize + Karma: Equalize drags the
-			# foe down to his own HP, then Karma adds all the HP he is missing
-			player.skills = {"equalize": 15, "karma": 15}
+			# Corin starts at half HP with Equality + Karma: the foe's blow
+			# leaves him low, Equality evens out the two HPs, then Karma adds
+			# all the HP he is missing
+			player.skills = {"equality": 15, "karma": 15}
 			player.hp = player.max_hp / 2
 			player.shown_hp = player.hp
-			plan = [[player, enemy, "melee", "hit", {"skill": "equalize"}],
-				[enemy, player, "melee", "miss"],
+			plan = [[enemy, player, "melee", "hit", {"equality": true}],
 				[player, enemy, "melee", "hit", {"skill": "karma"}]]
 		"skills21":
 			# Corin carries Poise + Nox, the foe Echo, Hex and Counter: Poise
@@ -366,6 +373,34 @@ func run_scene(sc: String) -> void:
 				[player, enemy, "melee", "hit", {"counter": true}],
 				[enemy, player, "melee", "miss"],
 				[player, enemy, "melee", "hit", {"skill": "nox"}]]
+		"skills22":
+			# Corin carries Freeze: his first blow freezes the foe, who loses
+			# a turn; his next blow thaws them, and they strike back
+			player.skills = {"freeze": 15}
+			plan = [[player, enemy, "melee", "hit", {"freeze": true}],
+				[enemy, player, "melee", "hit"],
+				[player, enemy, "melee", "hit", {"thaw": true}],
+				[enemy, player, "melee", "hit"]]
+		"skills23":
+			# Corin carries Sap + Riposte, the foe Thorn: Thorn pricks Corin
+			# for a quarter of his blow, Sap drains a quarter of what the foe
+			# has left, then Riposte parries the answer and sends half back
+			player.skills = {"sap": 15, "riposte": 15}
+			enemy.skills = {"thorn": 0}
+			plan = [[player, enemy, "melee", "hit", {"thorn": true, "sap": true}],
+				[enemy, player, "melee", "hit", {"riposte": true}],
+				[player, enemy, "melee", "hit", {"thorn": true}]]
+		"skills24":
+			# Corin carries Spite + Focus + Hype, the foe Disarm: Corin is
+			# Disarmed, then the next blow he survives sets off all three:
+			# Spite cancels the Disarm, Focus doubles his HIT, Hype makes his
+			# CRT 100, and he answers with a critical
+			player.skills = {"spite": 15, "focus": 15, "hype": 15}
+			enemy.skills = {"disarm": 15}
+			plan = [[enemy, player, "melee", "hit", {"disarm": true}],
+				[player, enemy, "melee", "hit"],
+				[enemy, player, "melee", "hit", {"spite": true, "focus": true, "hype": true}],
+				[player, enemy, "melee", "crit"]]
 		"random":
 			# trade blows until someone falls (the loop below stops on a death)
 			var first := _vantage_first()
@@ -675,11 +710,12 @@ func run_scene(sc: String) -> void:
 ## 0. In random battles the to-hit roll happens as the turn starts. A miss
 ##    can still become a hit: LOCK-IN (passive) adds +30 HIT at half HP or
 ##    less, PERFECTION the same at full HP, then DEADEYE may roll to make it
-##    connect anyway. A hit then rolls CRT: the defender's VETERAN halves it
-##    (it does not stop Wrath, All-Out or Bloodthirst).
+##    connect anyway. A hit then rolls CRT: the defender's VETERAN halves it.
 ##    WRATH: at half HP or less, a hit that did not crit becomes a critical.
 ##    ALL-OUT: the same, at full HP. BLOODTHIRST: the same, against a foe at
 ##    half HP or less. Only the turn's first blow; not Adept or follow-ups.
+##    VETERAN halves these sure criticals too: half the time, a plain hit.
+##    HYPE's CRT 100 (see below) is halved by Veteran the same way.
 ##    FAVOR: at half HP or less, every %-chance skill rolls at double chance.
 ##    BRAVADO: the same, at full HP.
 ##    PURSUIT adds +30 HIT against a foe at half HP or less. HIT bonuses
@@ -688,8 +724,8 @@ func run_scene(sc: String) -> void:
 ##    critical that no dodge skill can avoid and Veteran cannot soften
 ##    (Pavise, Parry and Endure still apply). Not inside Astra/Triforce/Aether.
 ## 1. Activation skills (Petrify > Silencer > Astra > Aether > Triforce > Bane >
-##    Eclipse > Sever > Equalize > Meteor > Topple > Luna > Ignis > Nox > Reversal >
-##    Karma > Vengeance > Terra > Sol, at most one) are
+##    Eclipse > Sever > Meteor > Topple > Luna > Ignis > Nox > Reversal >
+##    Karma > Grudge > Terra > Sol, at most one) are
 ##    checked when an attack that will connect begins. A skill that would do
 ##    nothing here does not roll at all, so the next one in line gets the
 ##    chance (see _wasted).
@@ -702,23 +738,21 @@ func run_scene(sc: String) -> void:
 ##      SEVER: the blow takes half the defender's max HP, so it finishes a
 ##             foe at half HP or less. It never procs when a normal blow
 ##             would do as much.
-##      EQUALIZE: the blow brings the defender's HP down to the attacker's.
-##             It never procs when a normal blow would do as much.
 ##      METEOR: 1.5x damage (a Meteor critical is 3x).
-##      TOPPLE: adds how much more max HP the defender has (giant slayer:
-##              nothing against a foe no bigger than the attacker).
+##      TOPPLE: adds the gap between the two max HPs, whichever side is
+##              bigger (nothing between equals).
 ##      LUNA:  ignores the defender's DEF.
 ##      IGNIS: adds the attacker's own DEF to the damage.
 ##      NOX:   adds the attacker's CRT to the damage.
 ##      REVERSAL: adds the defender's own attack (DMG) to the damage.
 ##      KARMA: adds all of the attacker's missing HP to the damage.
-##      VENGEANCE: the same, but only half the missing HP.
-##      TERRA: the opposite of Vengeance: adds half the attacker's current HP.
+##      GRUDGE: the same, but only half the missing HP.
+##      TERRA: the opposite of Grudge: adds half the attacker's current HP.
 ##      SOL:   heals the attacker by the damage dealt.
 ##      SILENCER: the blow is simply fatal (only Pavise can stop it).
 ##      PETRIFY: no blow at all: the foe turns to stone where they stand and
 ##               the battle ends, won, with them still alive. No dodge,
-##               Pavise or Miracle stops it.
+##               Pavise or Miracle stops it, and it overrides Freeze.
 ##    LEECH is passive: every blow that deals damage heals the
 ##    attacker by a quarter of it (at least 1), Astra and Adept strikes too.
 ##    ECHO is passive too: every blow that deals damage is followed by an
@@ -734,9 +768,11 @@ func run_scene(sc: String) -> void:
 ##    GRIT, the defender's, no roll: at half HP or less blows do half damage
 ##    (after Pavise and Ward, before Parry; Silencer ignores it).
 ##    DREAD: the same, while the defender is at full HP as the blow begins.
-##    POISE, passive: its owner is hurt by nothing but attacks. Echo, Counter
-##    and Reflect do no damage to them (a Reflected blow is still stopped),
-##    and Cancel, Disarm and Hex do not stick. Petrify still works.
+##    POISE, passive: its owner is hurt by nothing but attacks. Echo, Counter,
+##    Thorn, Reflect and Riposte do no damage to them (a Reflected blow is still
+##    stopped, a Riposted one still halved), Sap does nothing, Equality does
+##    not lower them, and Cancel, Disarm, Hex and Freeze do not stick.
+##    Petrify still works.
 ##    PAVISE belongs to the defender: it can nullify any connecting blow
 ##    (rolled per strike, so also inside Astra and Adept).
 ##    ABSORB, the defender's: like Pavise (rolled after it), and they heal
@@ -744,6 +780,8 @@ func run_scene(sc: String) -> void:
 ##    REFLECT, the defender's: like Pavise (rolled after Absorb), and the
 ##    damage the blow would have done goes back to the attacker (it can kill).
 ##    PARRY, also the defender's: the weapon catches the blow, half damage.
+##    RIPOSTE, the defender's, rolled after Parry: the same, and the half it
+##    caught goes back to the attacker if the defender survives (it can kill).
 ##    MIRACLE, the defender's last resort: a blow that would kill leaves
 ##    them on 1 HP instead (only if they have more than 1 HP left).
 ##    RESOLVE, the defender's too: at half HP or less, half the blows that
@@ -753,10 +791,26 @@ func run_scene(sc: String) -> void:
 ##    DEADEYE also rolls against a Resolve/Grace/Sidestep dodge and cancels it.
 ##    ENDURE: not a roll. A blow that would kill a defender who was at full
 ##    HP leaves them on 1 HP instead (Silencer ignores it, as it does Miracle).
+##    THORN, the defender's, passive: after a blow that hurts them (and they
+##    survive), a quarter of it (at least 1) goes back to the attacker, after
+##    Rally and before Echo. It can kill.
 ##    COUNTER, the defender's: after a blow that hurts them (and they
 ##    survive), the same damage goes straight back to the attacker.
 ##    REGEN, the defender's: after a blow that hurts them (and they
 ##    survive, after any Counter), they may heal back to full HP.
+##    Then, still after a blow that hurts them and that they survive:
+##    EQUALITY, if they have less HP than the attacker: both go to the
+##    average of the two HPs, capped at the lower max HP (Poise: the attacker
+##    keeps their HP, and the defender rises to it, capped at their own max).
+##    SPITE: their blows do double for the rest of the battle (applied like
+##    Disarm). FOCUS: their hit chance doubles (applied like Hex, at most 100).
+##    HYPE: their CRT is 100 for the rest of the battle. Spite and Disarm
+##    cancel out, whichever comes second, as do Focus and Hex: then the unit
+##    has neither. Each rolls only while its owner lacks it.
+##    FROZEN units (see Freeze) skip their turns and cannot dodge: no Resolve,
+##    Grace or Sidestep, and no evasion in the hit roll. Every blow that
+##    lands on them (not a miss), after all the procs above, thaws them
+##    half the time. A unit that dies frozen shatters first.
 ## 2. Afterwards ADEPT may grant one immediate extra attack (no re-proc).
 ## 3. Finally, if any blow of the turn connected, CANCEL may seal the
 ##    defender's next attack: that turn is skipped. One pending Cancel at most.
@@ -764,6 +818,9 @@ func run_scene(sc: String) -> void:
 ##    (the whole blow, at least 1, before Pavise/Parry and the like), and
 ##    HEX may halve their hit chance (after evasion; Lock-In and the like
 ##    still add their +30 on top). Each sticks once and never rolls again.
+##    Then FREEZE may freeze the defender (not one already frozen), and SAP
+##    may take a quarter of the HP they have left (never below 4 HP, so it
+##    never kills).
 ## VANTAGE (passive) is not part of a turn: in a random battle its owner
 ## opens, unless the foe has Vantage too (then the player does, as usual).
 ## Random battles roll procs for real; scripted scenes only proc when the plan
@@ -781,7 +838,9 @@ func run_scene(sc: String) -> void:
 ##   {"pursuit": true} (on a "miss"), {"bloodthirst": true} (on a "hit"),
 ##   {"headshot": true}, {"skill": "aether", "aether": [outcomes...]},
 ##   {"momentum": true}, {"rally": true}, {"absorb": true}, {"reflect": true},
-##   {"disarm": true}, {"hex": true}
+##   {"disarm": true}, {"hex": true}, {"thorn": true}, {"riposte": true},
+##   {"equality": true}, {"spite": true}, {"focus": true}, {"hype": true},
+##   {"freeze": true}, {"sap": true}, {"thaw": true} (a frozen defender thaws)
 func _turn(s: Array) -> bool:
 	var a: Fighter = s[0]
 	var d: Fighter = s[1]
@@ -789,11 +848,16 @@ func _turn(s: Array) -> bool:
 	var outcome: String = s[3]
 	var opts: Dictionary = s[4] if s.size() > 4 else {}
 	var rolling := current == "random"
+	if a.frozen:
+		# Freeze: the turn is lost (a pending Cancel waits for a turn they could take)
+		await _frozen_turn(a)
+		return false
 	if cancelled.has(a):
 		cancelled.erase(a)
 		await _cancelled(a, d)
 		return false
 	landed = false
+	var sure := false  # Wrath, All-Out or Bloodthirst made this blow a critical (Veteran may soften it)
 	if outcome == "roll":
 		outcome = await _attack_roll(a, d)
 	elif outcome == "miss" and opts.get("lock-in", false) and _locked_in(a):
@@ -805,6 +869,7 @@ func _turn(s: Array) -> bool:
 	elif outcome == "hit" and opts.get("all-out", false) and _all_out(a):
 		await _skill_proc(a, "all-out")
 		outcome = "crit"
+		sure = true
 	elif outcome == "crit" and opts.get("veteran", false) and d.skills.has("veteran"):
 		await _veteran(d)
 		outcome = "hit"
@@ -817,6 +882,7 @@ func _turn(s: Array) -> bool:
 	elif outcome == "hit" and opts.get("bloodthirst", false) and _bloodthirsty(a, d):
 		await _skill_proc(a, "bloodthirst")
 		outcome = "crit"
+		sure = true
 	if opts.get("headshot", false) and a.skills.has("headshot"):
 		await _skill_proc(a, "headshot")
 		outcome = "headshot"
@@ -825,21 +891,29 @@ func _turn(s: Array) -> bool:
 	if outcome == "hit" and a.skills.has("wrath") and a.hp * 2 <= a.max_hp and (rolling or skill == "wrath"):
 		await _skill_proc(a, "wrath")
 		outcome = "crit"
+		sure = true
 	# All-Out (at full HP) and Bloodthirst (foe at half HP or less) do the same
 	# (scripted scenes force them with their opts above)
 	elif outcome == "hit" and rolling and _all_out(a):
 		await _skill_proc(a, "all-out")
 		outcome = "crit"
+		sure = true
 	elif outcome == "hit" and rolling and _bloodthirsty(a, d):
 		await _skill_proc(a, "bloodthirst")
 		outcome = "crit"
+		sure = true
+	# Veteran halves a sure critical too: half the time it is a plain hit
+	if sure and d.skills.has("veteran") and ((rolling and rng.randi_range(0, 99) < 50)
+			or (not rolling and opts.get("veteran", false))):
+		await _veteran(d)
+		outcome = "hit"
 	if skill == "wrath":
 		skill = ""
 	if skill == "" and rolling and outcome != "miss":
-		# what this blow would do with no skill, to keep Bane / Sever / Equalize from
+		# what this blow would do with no skill, to keep Bane / Sever from
 		# procing when they would do less, or turn a kill into a non-kill
-		var plain := _disarm(a, _hit_dmg(a, d) * (2 if outcome in ["crit", "headshot"] else 1))
-		for k in ["petrify", "silencer", "astra", "aether", "triforce", "bane", "eclipse", "sever", "equalize", "meteor", "topple", "luna", "ignis", "nox", "reversal", "karma", "vengeance", "terra", "sol"]:
+		var plain := _status_dmg(a, _hit_dmg(a, d) * (2 if outcome in ["crit", "headshot"] else 1))
+		for k in ["petrify", "silencer", "astra", "aether", "triforce", "bane", "eclipse", "sever", "meteor", "topple", "luna", "ignis", "nox", "reversal", "karma", "grudge", "terra", "sol"]:
 			if a.skills.has(k) and not _wasted(a, d, k, plain) and _proc(a, k):
 				skill = k
 				break
@@ -854,6 +928,8 @@ func _turn(s: Array) -> bool:
 		# not a blow: the foe turns to stone where they stand (no dodge, no
 		# Pavise or Miracle), and the battle is over with them still alive
 		active = a
+		d.frozen = false  # stone overrides ice
+		d.ice = 0.0
 		await anim_petrify(a, d)
 		return true
 	if skill == "astra":
@@ -864,7 +940,7 @@ func _turn(s: Array) -> bool:
 		died = await _aether(a, d, kind, outcome, opts.get("aether", []))
 	else:
 		var mods := {skill: true} if skill != "" else {}
-		for k in ["pavise", "absorb", "reflect", "parry", "miracle", "resolve", "grace", "sidestep", "deadeye", "counter", "echo", "regen", "momentum", "rally"]:
+		for k in ["pavise", "absorb", "reflect", "parry", "miracle", "resolve", "grace", "sidestep", "deadeye", "counter", "echo", "regen", "momentum", "rally", "thorn", "riposte", "equality", "spite", "focus", "hype", "thaw"]:
 			if opts.get(k, false):
 				mods[k] = true
 		died = await exchange(a, d, kind, outcome, mods)
@@ -888,13 +964,24 @@ func _turn(s: Array) -> bool:
 	if landed and a.skills.has("disarm") and not d.disarmed and (opts.get("disarm", false)
 			or _proc(a, "disarm")):
 		if not await _poised(a, d, "disarm"):
-			d.disarmed = true
+			d.disarmed = not d.spited  # Disarm and Spite cancel out
+			d.spited = false
 			await _debuff(a, d, "disarm")
 	if landed and a.skills.has("hex") and not d.hexed and (opts.get("hex", false)
 			or _proc(a, "hex")):
 		if not await _poised(a, d, "hex"):
-			d.hexed = true
+			d.hexed = not d.focused  # Hex and Focus cancel out
+			d.focused = false
 			await _debuff(a, d, "hex")
+	if landed and a.skills.has("freeze") and not d.frozen and (opts.get("freeze", false)
+			or _proc(a, "freeze")):
+		if not await _poised(a, d, "freeze"):
+			await _freeze(a, d)
+	# Sap: a quarter of what the foe has left (never on a foe below 4 HP, where it would do nothing)
+	if landed and a.skills.has("sap") and d.hp >= 4 and (opts.get("sap", false)
+			or _proc(a, "sap")):
+		if not await _poised(a, d, "sap"):
+			await _sap(a, d, d.hp / 4)
 	return false
 
 
@@ -906,7 +993,7 @@ func _poise(f: Fighter) -> void:
 	await wait(22)
 
 
-## True if the defender's Poise stops the Cancel / Disarm / Hex that just
+## True if the defender's Poise stops the Cancel / Disarm / Hex / Freeze / Sap that just
 ## procced: the attacker's label pops, then Poise answers it.
 func _poised(a: Fighter, d: Fighter, k: String) -> bool:
 	if not d.skills.has("poise"):
@@ -931,6 +1018,126 @@ func _debuff(a: Fighter, d: Fighter, k: String) -> void:
 	else:
 		d.hex_t = 1.0
 	await wait(30)
+
+
+## Spite / Focus / Hype procs: a ring rises off the survivor and their HUD
+## number (DMG / HIT / CRT) flashes as it goes up, then stays green (unless the
+## buff only cancelled a Disarm or Hex: then the number is plain again).
+func _buff(f: Fighter, k: String) -> void:
+	_proc_label(f, k)
+	f.glint = 1.0
+	f.flash = 0.5
+	var col: Color = SKILL_COLORS[k]
+	fx.append({"type": "circle", "p": f.position, "col": col, "life": 1.0, "age": 0.0})
+	for i in 14:
+		fx.append({"type": "spark", "p": f.position + Vector2(rng.randf_range(-9, 9), rng.randf_range(-4, 0)),
+			"v": Vector2(rng.randf_range(-10, 10), -rng.randf_range(50, 100)), "col": col, "life": 1.0, "age": 0.0})
+	var label: String = {"spite": "DMG UP", "focus": "HIT UP", "hype": "CRT UP"}[k]
+	_text_pop(label, f.position + Vector2(-label.length() * 2, -68), Color(0.45, 1.0, 0.5))
+	match k:
+		"spite":
+			f.disarm_t = 1.0
+		"focus":
+			f.hex_t = 1.0
+		"hype":
+			f.hype_t = 1.0
+	await wait(30)
+
+
+## Equality: the survivor with less HP than their attacker pulls both to the
+## average of the two, capped at the lower max HP. Against Poise the attacker
+## loses nothing, and the survivor rises to the attacker's HP instead (capped
+## at their own max HP).
+func _equality(o: Fighter, f: Fighter) -> void:
+	_proc_label(o, "equality")
+	o.glint = 1.0
+	var col: Color = SKILL_COLORS["equality"]
+	for x in [o, f]:
+		fx.append({"type": "circle", "p": x.position, "col": col, "life": 1.0, "age": 0.0})
+	await wait(16)
+	var to := mini((o.hp + f.hp) / 2, mini(o.max_hp, f.max_hp))
+	if f.skills.has("poise"):
+		await _poise(f)
+		to = mini(f.hp, o.max_hp)
+	elif f.hp > to:
+		# motes cross from the attacker to the survivor as the HP evens out
+		var from := f.position + Vector2(0, -16)
+		var dest := o.position + Vector2(0, -16)
+		for i in 12:
+			var p := from + Vector2(rng.randf_range(-5, 5), rng.randf_range(-8, 8))
+			fx.append({"type": "spark", "p": p, "v": (dest - p) * 6.0 + Vector2(0, rng.randf_range(-30, 30)),
+				"col": col, "life": 1.0, "age": 0.0})
+		f.pending_dmg = f.hp - to
+		f.pending_crit = false
+		f.hp = to
+		f.flash = 0.7
+		await _drain(f)
+	if to > o.hp:
+		await _heal(o, to - o.hp, col)
+	await wait(8)
+
+
+## Freeze procs: a cold ring closes on the defender, and ice creeps up over
+## them until they stand still, pale blue.
+func _freeze(a: Fighter, d: Fighter) -> void:
+	_proc_label(a, "freeze")
+	a.glint = 1.0
+	var col: Color = SKILL_COLORS["freeze"]
+	fx.append({"type": "circle", "p": d.position, "col": col, "life": 1.0, "age": 0.0})
+	sfx("armor", 1.4, -4.0)
+	d.set_pose("ready")
+	var top := -40.0 if d.mounted else -30.0
+	for i in 20:
+		d.ice = float(i + 1) / 20.0
+		if i % 2 == 0:
+			fx.append({"type": "spark", "p": d.position + Vector2(rng.randf_range(-9, 9), lerpf(-2.0, top, d.ice)),
+				"v": Vector2(rng.randf_range(-20, 20), -rng.randf_range(10, 30)), "col": col.lightened(0.3),
+				"life": 1.0, "age": 0.0})
+		await wait(1)
+	d.frozen = true
+	d.flash = 0.4
+	_text_pop("FROZEN", d.position + Vector2(-11, -68), col)
+	await wait(22)
+
+
+## A frozen unit's lost turn: frost glitters on the ice, and nothing moves.
+func _frozen_turn(a: Fighter) -> void:
+	active = a
+	var col: Color = SKILL_COLORS["freeze"]
+	_text_pop("FROZEN", a.position + Vector2(-11, -58), col)
+	a.flash = 0.3
+	for i in 8:
+		fx.append({"type": "spark", "p": a.position + Vector2(rng.randf_range(-9, 9), rng.randf_range(-30, -4)),
+			"v": Vector2(0, -rng.randf_range(5, 20)), "col": col.lightened(0.4), "life": 1.0, "age": 0.0})
+	await wait(40)
+
+
+## Freeze ends on a blow: the ice breaks and the fighter shakes it off.
+func _thaw(d: Fighter) -> void:
+	_text_pop("THAW", d.position + Vector2(-7, -68), SKILL_COLORS["freeze"])
+	await _shatter(d)
+	d.set_pose("ready")
+	await wait(12)
+
+
+## Sap procs: sickly green motes seep down into the foe and drain a quarter
+## of the HP they have left (so it never kills).
+func _sap(a: Fighter, d: Fighter, amount: int) -> void:
+	_proc_label(a, "sap")
+	a.glint = 1.0
+	var col: Color = SKILL_COLORS["sap"]
+	for i in 14:
+		fx.append({"type": "spark", "p": d.position + Vector2(rng.randf_range(-10, 10), rng.randf_range(-44, -30)),
+			"v": Vector2(rng.randf_range(-8, 8), rng.randf_range(30, 60)), "col": col, "life": 1.0, "age": 0.0})
+	sfx("leech", 0.7)
+	await wait(16)
+	d.hp -= amount
+	d.pending_dmg = amount
+	d.pending_crit = false
+	d.flash = 0.6
+	shake = 1.0
+	await _drain(d)
+	await wait(8)
 
 
 ## Vantage: who opens a random battle. The player does, unless only the
@@ -1023,7 +1230,7 @@ func _skill_proc(a: Fighter, skill: String) -> void:
 	_proc_label(a, skill)
 	a.glint = 1.0
 	a.flash = 0.7
-	if skill in ["wrath", "vengeance", "ignis", "meteor", "terra", "reversal", "equalize", "karma", "nox"]:
+	if skill in ["wrath", "grudge", "ignis", "meteor", "terra", "reversal", "karma", "nox"]:
 		# a burst of embers in the skill's color rising off the attacker
 		for i in 18:
 			fx.append({"type": "spark", "p": a.position + Vector2(rng.randf_range(-9, 9), rng.randf_range(-26, 0)),
@@ -1091,13 +1298,14 @@ func _attack_roll(a: Fighter, d: Fighter, allow_headshot := true) -> String:
 			await _skill_proc(a, "deadeye")
 		else:
 			return "miss"
-	# CRT: the defender's Veteran halves it (All-Out and Bloodthirst turn
-	# the hit into a critical afterwards, in the turn itself, like Wrath)
+	# CRT: the defender's Veteran halves it, Hype's 100 too (All-Out and
+	# Bloodthirst turn the hit into a critical afterwards, in the turn itself,
+	# like Wrath, and Veteran halves those there)
 	var vet := d.skills.has("veteran")
 	var rc := rng.randi_range(0, 99)
-	if rc < a.crt / (2 if vet else 1):
+	if rc < _crt(a) / (2 if vet else 1):
 		return "crit"
-	if vet and rc < a.crt:
+	if vet and rc < _crt(a):
 		await _veteran(d)
 	return "hit"
 
@@ -1178,9 +1386,7 @@ func _wasted(a: Fighter, d: Fighter, k: String, plain: int) -> bool:
 			return plain >= d.hp - 1  # would do no more, or turn a kill into 1 HP
 		"sever":
 			return plain >= d.max_hp / 2
-		"equalize":
-			return plain >= d.hp - a.hp  # the foe would end no higher anyway
-		"vengeance", "karma", "sol":
+		"grudge", "karma", "sol":
 			return a.hp >= a.max_hp  # nothing missing to add / to heal
 		"topple":
 			return _topple_bonus(a, d) <= 0
@@ -1191,13 +1397,13 @@ func _wasted(a: Fighter, d: Fighter, k: String, plain: int) -> bool:
 		"ignis":
 			return a.def <= 0
 		"nox":
-			return a.crt <= 0
+			return _crt(a) <= 0
 	return false
 
 
-## Topple: how much more max HP the defender has (never negative).
+## Topple: the gap between the two max HPs, whichever side is bigger.
 func _topple_bonus(a: Fighter, d: Fighter) -> int:
-	return maxi(0, d.max_hp - a.max_hp)
+	return absi(d.max_hp - a.max_hp)
 
 
 ## Veteran: the defender reads the blow, and a critical becomes a plain hit.
@@ -1207,15 +1413,29 @@ func _veteran(d: Fighter) -> void:
 	await wait(20)
 
 
-## Chance to hit after the defender's evasion (halved for a Hexed attacker).
+## Chance to hit after the defender's evasion (none while frozen): halved for a
+## Hexed attacker, doubled for a Focused one (at most 100).
 func _hit_chance(a: Fighter, d: Fighter) -> int:
-	var c := clampi(a.hit - d.eva, 0, 100)
-	return c / 2 if a.hexed else c
+	var c := clampi(a.hit - (0 if d.frozen else d.eva), 0, 100)
+	if a.hexed:
+		return c / 2
+	if a.focused:
+		return mini(100, c * 2)
+	return c
 
 
-## Disarm: a Disarmed attacker's blow does half (at least 1).
-func _disarm(a: Fighter, amount: int) -> int:
-	return maxi(1, amount / 2) if a.disarmed and amount > 0 else amount
+## Disarm: a Disarmed attacker's blow does half (at least 1). Spite: double.
+func _status_dmg(a: Fighter, amount: int) -> int:
+	if a.disarmed and amount > 0:
+		return maxi(1, amount / 2)
+	if a.spited:
+		return amount * 2
+	return amount
+
+
+## CRT as it stands: 100 once Hype has procced.
+func _crt(f: Fighter) -> int:
+	return 100 if f.hyped else f.crt
 
 
 ## Damage of a plain connecting hit after the defender's DEF (at least 1).
@@ -1251,8 +1471,8 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 			evade = "grace"
 		elif d.skills.has("sidestep") and (mods.has("sidestep") or _proc(d, "sidestep")):
 			evade = "sidestep"
-	if mods.has("headshot"):
-		evade = ""
+	if mods.has("headshot") or d.frozen:
+		evade = ""  # a frozen defender cannot dodge either
 	if evade != "":
 		if a.skills.has("deadeye") and (mods.has("deadeye") or _proc(a, "deadeye")):
 			_proc_label(a, "deadeye")
@@ -1276,7 +1496,7 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 		if mods.has("ignis"):
 			base += a.def
 		if mods.has("nox"):
-			base += a.crt
+			base += _crt(a)
 		if mods.has("topple"):
 			base += _topple_bonus(a, d)
 		if mods.has("reversal"):
@@ -1292,7 +1512,7 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 			_proc_label(a, "impact")
 	if mods.has("karma") and amount > 0:
 		amount += a.max_hp - a.hp
-	if mods.has("vengeance") and amount > 0:
+	if mods.has("grudge") and amount > 0:
 		amount += (a.max_hp - a.hp) / 2
 	if mods.has("terra") and amount > 0:
 		amount += a.hp / 2
@@ -1301,14 +1521,15 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 	if amount > 0 and a.hits_landed > 0 and a.skills.has("momentum") and (current == "random" or mods.has("momentum")):
 		amount += 2 * a.hits_landed
 		_proc_label(a, "momentum")
-	# Disarm: the whole blow at half, before the defender's Pavise, Parry etc.
-	# (so Absorb heals, and Reflect throws back, the halved blow)
-	amount = _disarm(a, amount)
+	# Disarm (half) / Spite (double): the whole blow, before the defender's
+	# Pavise, Parry etc. (so Absorb heals, and Reflect throws back, that blow)
+	amount = _status_dmg(a, amount)
 	if outcome != "miss":
 		a.hits_landed += 1
 	# Pavise, Absorb and Reflect all stop the blow outright; Absorb then heals
 	# what it would have done, Reflect throws it back (after the animation)
 	var blocked := 0
+	var riposte := 0
 	if amount > 0 and d.skills.has("pavise") and (mods.has("pavise") or _proc(d, "pavise")):
 		d.shield_skill = "pavise"
 	elif amount > 0 and d.skills.has("absorb") and (mods.has("absorb") or _proc(d, "absorb")):
@@ -1333,12 +1554,16 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 	if amount > 0 and not mods.has("silencer") and d.skills.has("parry") and (mods.has("parry") or _proc(d, "parry")):
 		amount = maxi(1, amount / 2)
 		d.parried = true
+	elif amount > 1 and not mods.has("silencer") and d.skills.has("riposte") and (mods.has("riposte") or _proc(d, "riposte")):
+		# Riposte: a Parry that sends the half it caught back at the attacker
+		riposte = amount - amount / 2
+		amount = amount / 2
+		d.parried = true
+		d.riposted = true
 	if mods.has("bane") and amount > 0 and d.hp > 1:
 		amount = maxi(amount, d.hp - 1)  # after Parry: a parried Bane still bites to 1 HP
 	if mods.has("sever") and amount > 0 and d.hp > 1:
 		amount = maxi(amount, d.max_hp / 2)  # half their max HP: fatal at half HP or less
-	if mods.has("equalize") and amount > 0:
-		amount = maxi(amount, d.hp - a.hp)  # leaves the foe on the attacker's HP, or less
 	# Endure (no roll) is checked first, so it does not waste a Miracle
 	if amount >= d.hp and d.hp > 1 and not mods.has("silencer") and d.skills.has("endure") and full:
 		amount = d.hp - 1
@@ -1353,7 +1578,7 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 	d.pending_dmg = dealt
 	d.pending_crit = outcome == "crit" or mods.has("silencer")
 	await _face(a, d)
-	var dims := mods.has("luna") or mods.has("bane") or mods.has("eclipse") or mods.has("sever") or mods.has("equalize") or mods.has("nox")
+	var dims := mods.has("luna") or mods.has("bane") or mods.has("eclipse") or mods.has("sever") or mods.has("nox")
 	if dims:
 		await _tween_dim(0.5, 8)
 	if a.weapon_type == "bow" or d.weapon_type == "bow":
@@ -2557,6 +2782,7 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 	d.shield_skill = ""
 	d.shielded = false
 	d.parried = false
+	d.riposted = false
 	d.warded = false
 	d.gritted = false
 	d.dreaded = false
@@ -2569,6 +2795,9 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 	elif shield == "reflect":
 		if await _counter(d, a, blocked, "reflect"):
 			return true
+	if riposte > 0 and d.hp > 0:
+		if await _counter(d, a, riposte, "riposte"):
+			return true
 	if mods.has("sol") and dealt > 0 and a.hp < a.max_hp:
 		await _heal(a, dealt)
 	# Leech is passive: every blow that deals damage drinks a quarter of it back
@@ -2580,6 +2809,10 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 	if d.skills.has("rally") and dealt > 0 and d.hp > 0 and (current == "random" or mods.has("rally")):
 		_proc_label(d, "rally")
 		await _heal(d, maxi(1, dealt / 4), SKILL_COLORS["rally"])
+	# Thorn is passive: a survivor throws a quarter of the blow back
+	if d.skills.has("thorn") and dealt > 0 and d.hp > 0 and (current == "random" or mods.has("thorn")):
+		if await _counter(d, a, maxi(1, dealt / 4), "thorn"):
+			return true
 	# Echo is passive: an aftershock of a quarter of the blow; it can kill
 	if a.skills.has("echo") and dealt > 0 and d.hp > 0 and (current == "random" or mods.has("echo")):
 		await _echo(a, d, maxi(1, dealt / 4))
@@ -2590,11 +2823,35 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 	if dealt > 0 and d.hp > 0 and d.hp < d.max_hp and d.skills.has("regen") and (mods.has("regen") or _proc(d, "regen")):
 		_proc_label(d, "regen")
 		await _heal(d, d.max_hp - d.hp, SKILL_COLORS["regen"])
+	if dealt > 0 and d.hp > 0:
+		await _survive_procs(d, a, mods)
+	# Freeze: every blow that lands may thaw the defender, after the procs above
+	if d.frozen and d.hp > 0 and outcome != "miss" and (mods.has("thaw")
+			or (current == "random" and rng.randi_range(0, 99) < 50)):
+		await _thaw(d)
 	if d.hp <= 0:
 		await die(d)
 		return true
 	await wait(6)
 	return false
+
+
+## A survivor's procs after the blow that hurt them: Equality (when they have
+## less HP than the attacker), then the Spite / Focus / Hype buffs.
+func _survive_procs(d: Fighter, a: Fighter, mods: Dictionary) -> void:
+	if d.hp < a.hp and d.skills.has("equality") and (mods.has("equality") or _proc(d, "equality")):
+		await _equality(d, a)
+	if not d.spited and d.skills.has("spite") and (mods.has("spite") or _proc(d, "spite")):
+		d.spited = not d.disarmed  # Spite and Disarm cancel out
+		d.disarmed = false
+		await _buff(d, "spite")
+	if not d.focused and d.skills.has("focus") and (mods.has("focus") or _proc(d, "focus")):
+		d.focused = not d.hexed  # Focus and Hex cancel out
+		d.hexed = false
+		await _buff(d, "focus")
+	if not d.hyped and d.crt < 100 and d.skills.has("hype") and (mods.has("hype") or _proc(d, "hype")):
+		d.hyped = true
+		await _buff(d, "hype")
 
 
 ## Echo: a pale ring and a second, smaller impact on the defender.
@@ -2621,10 +2878,10 @@ func _echo(a: Fighter, d: Fighter, amount: int) -> void:
 
 
 ## Counter: the defender throws the blow's damage straight back. Returns true
-## if that kills the attacker. Reflect uses it too (its label was already shown
-## on the barrier, so it only changes the color here).
+## if that kills the attacker. Reflect and Riposte use it too (their labels were
+## already shown on the block, so it only changes the color), and so does Thorn.
 func _counter(d: Fighter, a: Fighter, amount: int, skill := "counter") -> bool:
-	if skill == "counter":
+	if skill in ["counter", "thorn"]:
 		_proc_label(d, skill)
 	d.glint = 1.0
 	var from := d.position + Vector2(0, -16)

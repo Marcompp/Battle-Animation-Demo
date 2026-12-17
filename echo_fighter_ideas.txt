@@ -9,5 +9,5 @@ Jester - Sidestep + Bravado + Grace + low HP
 
 Phantom Thief - Grace Build
 
-Minotaur - Wrath + Vengeance?
+Minotaur - Wrath + Grudge?
 

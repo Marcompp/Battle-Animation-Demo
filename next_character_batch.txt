@@ -3,57 +3,108 @@ Planned characters
 World Warriors:
 Japan:
 The Kensei - her basic walk-up involves a vanish step, as does her dodge, has Astra, Adept, Veteran and Poise
-The Yamabushi - with a naginata, armor, cone hat, etc
-The Yuki-Onna - pale, frozen skin, fights with ice magic
+The Akusō - benkei or FF-gilgamesh -like with a naginata, armor, cone hat, etc
+The Yuki-Onna - pale, frozen skin, fights with ice magic - Grace?, Freeze
+The Komuso - fights with flute? 
+The Kyubii - like the kitsune, except with nine long spread out tails, fights with magic (still has the illusory dodge)
+The Tanuki - has the illusory dodge like the kitsune
+The Nekomata - probably takes inspiration from the tiger or sphinx, has the illusory dodge like the Kitsune and fights with claws
+The Sumo - Impact, Grit, Poise
 
 Western:
-The Retiarius
+Platokles the Pankration - white-bearded man in a chiton, has Veteran, Topple, Terra
+The Retiarius - Disarm, Cancel, Sidestep
 The Templar
-The Secutor
+The Secutor - Pavise, Pursuit
 The Chariotter - has Impact and Momentum, and low Eva
+The Swiss Guard
+Halberdier
 
 Eastern:
 The Schollar General - fights using magic through fan, has Veteran, Poise, Perfection
 Fang Tian Hua Ji - warlord on a horse
+Hook Swords - Adept + Parry + Disarm?
+The Tiger Rider - korean woman with a polearm
+Jeet Kune Do - close crit could be the one inch punch
+Drunken Fist - would have idle animation (similar to the capoerista), far crit could involve throwing a drink at foe to cover a jump kick. Would have Sidestep, Reversal and Resolve, I think
 
-American:
-Gaucho - fights with a whip
-Bandeirante 
+Americas:
 Cangaceiro
+The Superhero - fights with fists
+The Bodyguard - tall man in tuxedo and blackglasses, fights with fists
+Bandeirante 
+Gaucho - fights with a whip
 The Saci-Pererê - Fights with wind magic
+The Boxer - Adept, Counter, Endure
+The Hitman - wears a fedora, uses a gun, has Silencer among other things
+The Don
+
+Polinesia:
+Boomerang
 
 Fiction:
-Kyoshi Warrior: fights with a fan, has Parry, Adept and Counter
-The Keyblader: has miracle, sol and Karma
+Kyoshi Warrior - fights with a fan, has Parry, Adept and Counter
+The Keyblader - has miracle, sol and Karma
+
+Pegasus riders:
+Pegasus caster - woman who fights with magic on pegasus-back
+Harrier - archer on a pegasus
 
 Misc:
-The Shaman
+The Gentleman - fights with a cane sword, skills include Poise
 Sling Horseman
 Flail Horseman
-The Amazon
+The Shaman
+The Amazon 
+The Medium
+The Dominatrix - fights with a whip, has Grace, Cancel and Dread(?)
+Unicorn Maiden - a woman in a white gown that rides an unicorn and fights with magic; has Grace, Poise and Miracle
 
 Beasts:
 Animals:
-The Giant Bat: fights with fangs, has Leech plus whatever else - might be worth to look at the nightlady and the vampire's existing bat graphics
-The Eagle: fights with talons, has Vantage
-The Giant Rat: fights with teeth, has Leech and maybe Counter or something else
-The Shark: see the Shark-Tooth Warrior's crit, and the existing Fish Riders for inspiration. Has 
-The Lion: see the lionman and the tiger for inspiration
-The Killer Rabbit: regular-sized rabit that fights with teeth: has Ambush, All-Out and Bloodthirst, but low HP
-The Rhino: has Impact and Momentum
+The Giant Bat - fights with fangs, has Leech plus whatever else - might be worth to look at the nightlady and the vampire's existing bat graphics
+The Eagle - fights with talons, has Vantage
+The Giant Rat - fights with teeth, has Leech and maybe Counter or something else
+The Shark - see the Shark-Tooth Warrior's crit, and the existing Fish Riders for inspiration. Has Bloodthirst and Thorn, maybe?
+The Mammoth - basically a recolor of the Elephant Rider's elephant, except without the rider, fights with tusks
+The Giant Scorpion - can probably take from the giant spider and giant crab, and the old Praetorian Guard crit. Has Sap 
+The Lion - see the lionman and the tiger for inspiration
+The Killer Rabbit - regular-sized rabit that fights with teeth: has Vantage, All-Out and Bloodthirst, but low HP
+The Rhino - has Impact and Momentum
 The Hippo
+The Boar - fights with tusks
+The Giant Jellifish
 
 Monsters:
-The Kaiju: (make it a little bigger than the T-Rex)
-Sandworm: high HP, has Terra
-Magitek Drone: floating magitek drone, attacks much like the Magitek Engineers. Has Headshot, Cancel and Lock-In
+The Mushroom Monster - has Counter, Regen and Sap?
+Magitek Drone - floating magitek drone, attacks much like the Magitek Engineers. Has Headshot, Cancel and Lock-In
+The Kaiju - (make it a little bigger than the T-Rex)
+Gargoyle - probably very similar to the imp, just a bit bigger and gray, fights with a spear
+The Terrasque
+Manticore
+Phoenix - has Regen, Miracle and Ignis (will probably share some design elements with the Eagle)
+Sandworm - high HP, has Terra
+
+Undead:
+The Lich - skeleton caster
+The Ghost  
+The Poetergeist
+Dracolich - skeleton dragon
+
+Ghouls:
+The Ghoul - a corrupted spirit from the Underworld (sort of like a hollow from bleach), looks like a shapeless ghostly black shadow (about half as tall as a human), with a white mask. Fights by biting, the Ranged Crit is basically a Cero. Has Leech, and probably other skills.
+The Giant Ghoul - an unstable ghoul who subsummed many souls, all warring for dominance inside. Basically a giant version of the Ghoul. Very big. Has a lot of HP and Dread. The ranged crit might have it break up into several base Ghouls to attack? Probably still has Leech and maybe Counter?
+The Ghoul Poderio - a ghoul who has grown powerful enough for a conciousness to take tentative charge, and gain cohesion. Now a much more distinct figure, about the size and shape of the ogre, still fully black shadow (see the Dark Elf crit), with a white mask. Fights with claws. Leech + Bloodthirst? Long range crit can be basically a Cero again
+The Ghoul Lorde - the last step of ghoul evolution, when it has reached critical mass and gained full cohesion. Now Human fully sized and shaped, with the same shadowy look to its body, but with skeletal white details, and a mane of hair framing its white mask. Fights by 'casting' black flames. Has Dread, Nox and Eclipse.
 
 Fantasy Races:
 Elves:
-Cave Elf Sentinel: a cave elf (short-ish, tan skin, dark purple hair) in full armor, wielding a shield and spear
-Elk Rider: a wood elf (short-ish, with auburn hair and blue celtic tattoos) who fights with an Elk's antlers
-Low Elf Thief: a low-elf (short-ish dark purple skin, pale pink hair) that wields daggers
+Cave Elf Sentinel - a cave elf (short-ish, tan skin, dark purple hair) in full armor, wielding a shield and spear
+Elk Rider - a wood elf (short-ish, with auburn hair and blue celtic tattoos) who fights with an Elk's antlers
+Low Elf Thief - a low-elf (short-ish dark purple skin, pale pink hair) that wields daggers
 The Sled Rider (santa) - a holiday elf (short-ish, pale skin, dark green hair, wears a red santa costume) fights with the antlers of the reindeer pulling the sled (the Inuit has a sled as part of a crit to draw upon)
+The Dark Elf Rogue
+The Sea Elf Witch
 
 Tritons: short humanoids with fish heads.
 Triton - uses a harpoon
@@ -61,16 +112,47 @@ Triton Fish Rider - a triton who rides a piranha, fights with the piranha's teet
 
 Harpies:
 The Cupid - like a harpy, with light pink wings, wields a bow, has Hex, Disarm, Perfection and Favor
+The Harpy knight - male harpy that fights with a sword and shield, has Parry and Impact and Deadeye
+The Harpy Harpist - female harpy that fights by casting with harp, has Grace, Echo and Deadeye
 
-Saurians:
-Male Saurian - man with triceratops head, dressed like a caveman, fights with Horseman
-Female Saurian - woman with sauropod head and neck, dressed like a cavewoman, fights with club
+Lizardmen:
+Lizardman drake rider
+
+Merfolk:
+Conch - a bearded old merman that fights with a conch (song magic), the far crit involves summoning a shark (see: Shark-tooth Warrior crit). Has Echo, Veteran and Spite
+
+Saurians: tall humanoids with dinossaur heads and features
+Male Saurian - green man with triceratops head, dressed like a caveman, fights with Horseman
+Female Saurian - yellow-orange woman with sauropod head and neck, dressed like a cavewoman, fights with club
+
+Fairies:
+Nymphs: like the dryad
+Nereid - water nymph, has water for hair, fights with water magic
+Pyriad - fire nymph, has fire for hair, fights with fire magic
+
+Demons:
+The Fiend - big demon (ogre-like) fights with claws
+The Ifrit - wears a turban, fights with fire magic
+The Behemoth - very big demon, fights with horns
+The Demon Rider - demon on Thestral-back, uses an axe
+
+Greenskins:
+The Orc Shaman - fights with magic
+The Goblin Rogue - fights with daggers, very low HP, high Eva, Endure, Bane, Hype, and Nox
+
+Gnomes:
+The Leprechaun
 
 Others:
-Pigman: goblin-sized humanoids with pig face.
-Moleman: equivalent of a Dwarf, with a miner helmet, and big furry mole arms, fights with claws - the far away crit will involve tunneling underground
-The Garuda: harpy with bird head, fights with spear
-Reptilian: think the reptites from Chrono Trigger, fight with Telekinesis
+The Alien - fights with a laser gun (counts as magic)
+The Genie - fights with magic
+Pigman - goblin-sized humanoids with pig face.
+Moleman - equivalent of a Dwarf, with a miner helmet, and big furry mole arms, fights with claws - the far away crit will involve tunneling underground
+Reptilian - think the reptites from Chrono Trigger, fight with Telekinesis
+The Hekatonkere - tall like the ogre, has six sets of arms and fights with fists. Has Terra, Rally and Regen
+The Asura - fights with fists? Has Astra, Grit and Veteran?
+Satyr - fights with sling?
+The Garuda - harpy with bird head, fights with spear
 
 Shapeshifters: - users of the signature skill Mimic(?), which triggers at the start of battle, changing their shape and stats to mimic the opponent's, but leaving the Skills and HP the same (we get to see the stats update in the hud after the shapeshifting) Shapeshifting fails/does not happen when opponent is also a shapeshifter?
 The Boogieman - looks like a shadow: exactly like that one Dark Elf crit - has Mimic, Eclipse and Nox and decently high HP
@@ -79,4 +161,54 @@ The Slime Shifter - a light purple slime, has Regen and Absorb to make up for lo
 
 Skill ideas:
 Mimic - at the start of battle, user shapeshifts to match the target's shape, animations, and stats (minus HP and skills). Fails if the foe also has Mimic?
-Freeze - a proc to immobilize the foe (frozen foes look sort of like Petrified ones, except light blue), giving them a chance to thaw in every hit?
+Phase - equivalent to Ward for physical attacks, used by spiritual entities like the Banshee, Genie, ghosts, etc (might be too overpowered as written)
+Self-Destruct (needs shorter name) - attack proc skill used by some magitek characters, 
+  - proc that can only trigger when at half hp / when at less hp than the foe's displayed dmg (tbd), and when the foe's HP is greater than the user's displayed dmg. 
+  - Replaces the attack with an explosion that sets own HP to zero in the same tempo as a guaranteed 2 or 3 times damage attack that ignores def and can stack with other skills like Momentum, Meteor or Desperado.  
+  - This can be dodged, or blocked by a skill, which will only set the user HP to zero. 
+  - This might force a draw when it kills, or count as the user's victory (tbd)
+  - Like Silencer, this would have a custom, per-user animation.
+
+X Freeze - a proc to immobilize the foe (frozen foes look sort of like Petrified ones, except light blue) (blocked by Poise)
+  - A frozen unit skips its turns.
+  - Each hit it takes gives a 50% chance to thaw, rolled after the hit lands, just after its survive procs.
+  - While frozen it still procs skills that don't need its turn (Miracle, survive skills, Pavise, etc.), and buffs gained while frozen (e.g. Spite) stay after thawing.
+  - Frozen units can't dodge, and can't trigger forced-dodge skills like Sidestep.
+  - Petrify overrides Freeze.
+X Thorn - a variant on Leech or Rally or Echo; always deals back 1/4 damage to the attacker (blocked by Poise)
+X Sap - post attack trigger like Cancel or Hex; deals 1/4 current HP damage to target (will probably replace Hex in several builds where it stands in for poison)
+X Riposte - parry, that also reflects the damage on the foe 
+X Spite - the opposite of Disarm - post survive proc that buffs user with double damage -> cancels out Disarm, a unit inflicted with both is inflicted with neither
+X Focus - the opposite of Hex - post survive proc that buffs user hit -> cancels out Hex, a unit inflicted with both is inflicted with neither
+X Hype - like Focus, a post survive proc buff, that sets user crit to 100. (yes, this synergises with Nox)
+
+Skill rework ideas:
+Luna and Eclipse - also prevent Ward from activating
+X Equalize - rename to Equality, and change from an attack proc skill to a survive proc skill (like Regen) - sets both user and foe HP to the average between both current HPs (triggers only when user's is lower, clamped by the lower of the two's Max HP, so both always end equal - e.g. a user near full HP against a foe with 30 more HP sets the foe down to the user's cap)
+  - Against Poise: the foe's HP loss is blocked, and the user's HP rises to match the foe's instead (capped at the user's Max HP). Like Reflect vs Poise, only the part that would hurt the Poise unit is blocked; the HP gap still closes (except when the foe's HP is above the user's Max HP, since the foe can't be lowered).
+X Topple - make it work on the absolute value of the difference between Max HP, meaning it's also useful for characters with high HP
+X Veteran - should also work against guaranteed crit skills (Wrath, All-In, Bloodthirst, Hype), turning their 100% crit into 50%. Ideally Veteran's halving is applied after the guarantee, so it covers any future crit-100 skill too.
+
+Stage ideas:
+The World Tree - giant tree with portals to different realms growing like fruit along its trunk, roots and branches, standing tall above the surrounding deep forest
+The Haunted House
+The Onsen
+The Catwalk
+Carnaval
+The Submarine
+The Sanctum
+Magic School
+Wildfire
+White Void - tranquil afterlife liminal space, with black ink and subtle eastern motifs
+Flesh Cave (inside a tentacle pit)
+Slime Birthplace
+Underworld Ocean
+Classroom
+Cyberspace
+Olympus
+The Monastery
+The Manor - front garden
+Caatinga backlands
+Pampas
+Moon Surface - go nuts with the fantasy elements
+Sumo Dohyo

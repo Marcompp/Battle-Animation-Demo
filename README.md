@@ -5,7 +5,7 @@ Open the project and run `main.tscn`.
 
 **Keys:** 1-9 pick a scene, 0 random-only mode, E/P cycle the foe/player,
 B the stage, V its look (dusk, night, rain, snow, fog), H the HP bar style (Shift goes backward), R replays,
-TAB slow motion.
+TAB normal/slow/fast speed.
 
 ## Layout
 

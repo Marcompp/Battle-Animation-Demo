@@ -6,11 +6,13 @@ extends Node2D
 
 const S := 1.35  # draw scale of the figure
 ## Petrify: greys everything the figure draws toward a pale stone colour.
+## Freeze uses it too, with a light blue tint for ice.
 const STONE_SHADER := """shader_type canvas_item;
 uniform float amount = 0.0;
+uniform vec3 tint = vec3(1.0, 0.97, 0.91);
 void fragment() {
 	float l = dot(COLOR.rgb, vec3(0.299, 0.587, 0.114));
-	vec3 st = vec3(l * 0.75 + 0.14) * vec3(1.0, 0.97, 0.91);
+	vec3 st = vec3(l * 0.75 + 0.14) * tint;
 	COLOR.rgb = mix(COLOR.rgb, st, amount);
 }
 """
@@ -67,13 +69,19 @@ var warded := false    # Ward is halving the current (magic) blow
 var gritted := false   # Grit is halving the current blow
 var dreaded := false   # Dread is halving the current blow
 var parried := false   # Parry is halving the current blow
+var riposted := false  # ...and that Parry was a Riposte, which sends the other half back
 var miracled := false  # Miracle is holding on at 1 HP through the current blow
 var endured := false   # ...and that hold was Endure, not Miracle
 var hits_landed := 0   # blows landed this battle (Momentum counts them)
 var disarmed := false  # Disarm: this fighter's blows do half damage for the rest of the battle
 var hexed := false     # Hex: this fighter's hit chance is halved for the rest of the battle
-var disarm_t := 0.0    # >0 while the HUD's DMG number pulses after a Disarm
-var hex_t := 0.0       # >0 while the HUD's HIT number pulses after a Hex
+var spited := false    # Spite: this fighter's blows do double damage (cancels Disarm, and Disarm cancels it)
+var focused := false   # Focus: this fighter's hit chance is doubled (cancels Hex, and Hex cancels it)
+var hyped := false     # Hype: this fighter's CRT is 100 for the rest of the battle
+var frozen := false    # Freeze: this fighter skips its turns until a blow thaws it
+var disarm_t := 0.0    # >0 while the HUD's DMG number pulses after a Disarm or Spite
+var hex_t := 0.0       # >0 while the HUD's HIT number pulses after a Hex or Focus
+var hype_t := 0.0      # >0 while the HUD's CRT number pulses after a Hype
 var proc_name := ""
 # body / weapon build
 var weapon_type := "sword"  # "sword", "axe", "spear", "bow", "staff" or "tome"
@@ -438,6 +446,7 @@ var wuxia := false  # a wuxia hero: white robes with wide sleeves, a blue sash, 
 var lionman := false  # a lionman: a great mane, a lion's muzzle with a hinged jaw ("jaw", like the lizard's), round ears,
                        # claws, a tufted tail, a leather harness and loincloth; bites with the fangs (the "fang")
 var stone := 0.0  # 0..1: turned to stone by Petrify; greys the figure out and slows it to a stop
+var ice := 0.0  # 0..1: frozen by Freeze; like stone, but pale blue, and the pose holds while it is 1
 var exorcist := false  # an exorcist: black cassock, biretta, white collar, purple stole, silver pectoral cross, a rosary; a rituale (tome)
 var kiba := false  # a mounted samurai: black lacquered armour laced red, horned kabuto and face mask, a banner on the back; a tachi
 var druid := false  # a druid: oak-leaf crown on long white hair, long white beard, green robe, gold sickle; a living oak staff
@@ -877,6 +886,8 @@ const BATCH28_POSES := {
 
 
 func set_pose(n: String, extra: Dictionary = {}) -> void:
+	if ice >= 1.0:
+		return  # frozen solid: the pose holds until the ice breaks
 	if weapon_type == "tome" and not trooper and not lowelf and TOME_POSES.has(n):
 		pose = TOME_POSES[n].duplicate()
 	elif (gunslinger or buccaneer or skelpirate) and GUN_POSES.has(n):
@@ -1004,8 +1015,9 @@ func set_pose(n: String, extra: Dictionary = {}) -> void:
 
 
 func _process(delta: float) -> void:
-	t += delta * (1.0 - stone)  # stone slows to a stop
-	if stone > 0.0:
+	var still := maxf(stone, ice)
+	t += delta * (1.0 - still)  # stone (and ice) slows to a stop
+	if still > 0.0:
 		if material == null:
 			if _stone_shader == null:
 				_stone_shader = Shader.new()
@@ -1013,7 +1025,8 @@ func _process(delta: float) -> void:
 			var sm := ShaderMaterial.new()
 			sm.shader = _stone_shader
 			material = sm
-		(material as ShaderMaterial).set_shader_parameter("amount", stone)
+		(material as ShaderMaterial).set_shader_parameter("amount", still)
+		(material as ShaderMaterial).set_shader_parameter("tint", Vector3(0.72, 0.92, 1.25) if ice > stone else Vector3(1.0, 0.97, 0.91))
 	elif material != null:
 		material = null
 	scale = Vector2.ONE * S * size
@@ -1022,6 +1035,7 @@ func _process(delta: float) -> void:
 	proc_t = maxf(0.0, proc_t - delta)
 	disarm_t = maxf(0.0, disarm_t - delta)
 	hex_t = maxf(0.0, hex_t - delta)
+	hype_t = maxf(0.0, hype_t - delta)
 	if trail:
 		ghosts.append({"pos": position, "pose": pose.duplicate(), "facing": facing, "life": 1.0})
 	for g in ghosts:

@@ -10,7 +10,7 @@ var paused := false
 
 func _ready() -> void:
 	RenderingServer.set_default_clear_color(Color(0.04, 0.04, 0.08))
-	Engine.time_scale = 0.3 if slow else 1.0
+	Engine.time_scale = SPEEDS[game_speed]
 	rng.randomize()
 	# the whole cast exists twice: facing right on the foe side, facing left
 	# on the player side, so any class can fight any class (mirrors too)
@@ -100,9 +100,9 @@ func _unhandled_input(e: InputEvent) -> void:
 			banner = "HP BAR %d HP / %dPX" % HP_STYLES[hp_style]
 			banner_t = 1.2
 		elif k == KEY_TAB:
-			slow = not slow
+			game_speed = posmod(game_speed + dir, SPEEDS.size())
 			if not paused:
-				Engine.time_scale = 0.3 if slow else 1.0
+				Engine.time_scale = SPEEDS[game_speed]
 		elif k == KEY_SPACE:
 			# pausing freezes time itself (delta becomes 0), so every timer,
 			# tween and animation stops while input keeps working
@@ -112,7 +112,7 @@ func _unhandled_input(e: InputEvent) -> void:
 				banner = "PAUSED"
 				banner_t = 1.0e9
 			else:
-				Engine.time_scale = 0.3 if slow else 1.0
+				Engine.time_scale = SPEEDS[game_speed]
 				banner_t = 0.0
 
 
@@ -160,4 +160,9 @@ func _process(delta: float) -> void:
 	queue_redraw()
 	fx_layer.queue_redraw()
 	ui_layer.queue_redraw()
-	tick.emit()
+	# Many animations step once per tick (await wait(1)), which a higher
+	# time_scale alone would not hurry, so tick more than once a frame when fast
+	var steps := maxi(1, ceili(Engine.time_scale))
+	tick_dt = delta / steps
+	for i in steps:
+		tick.emit()

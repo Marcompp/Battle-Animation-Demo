@@ -14,7 +14,7 @@ func _draw_ui() -> void:
 		st += lk  # (left out when a long caption needs the room)
 	_text(L, st, Vector2(W - 3 - st.length() * 4, 3), 1, Color(0.75, 0.8, 0.95))
 	_text(L, "1-9 SCENE 0 RAND E FOE:" + _enemy_mode().to_upper() + " P YOU:" + _player_mode().to_upper()
-		+ " R REDO TAB SLOW" + (" ON" if slow else ""), Vector2(4, 12), 1, Color(0.75, 0.8, 0.95))
+		+ " R REDO TAB " + SPEED_NAMES[game_speed], Vector2(4, 12), 1, Color(0.75, 0.8, 0.95))
 	# stat windows
 	_window(L, enemy, Rect2(2, PANEL_Y + 2, 124, 52), Color("#702030"), Color("#e07070"))
 	_window(L, player, Rect2(130, PANEL_Y + 2, 124, 52), Color("#203a78"), Color("#80a8f0"))
@@ -76,23 +76,27 @@ func _window(L: CanvasItem, f: Fighter, r: Rect2, fill: Color, edge: Color) -> v
 		for nx in range(px, int(bar.size.x), px):
 			L.draw_rect(Rect2(bar.position.x + nx, bar.position.y, 1, bh), Color(0, 0, 0, 0.25))
 	# DMG is what a plain hit does to the current foe, after their DEF.
-	# Hex / Disarm halve HIT / DMG: the number turns red, flashing white as it drops
+	# Hex / Disarm halve HIT / DMG: the number turns red, flashing white as it drops.
+	# Focus / Spite / Hype raise HIT / DMG / CRT: the same, in green
 	var foe: Fighter = player if f == enemy else enemy
 	var plain_col := Color(0.85, 0.9, 1.0)
-	_text(L, "HIT%3d" % _hit_chance(f, foe), Vector2(x, y + 36), 1, _debuff_col(f.hexed, f.hex_t, plain_col))
-	_text(L, "DMG%3d" % _disarm(f, _hit_dmg(f, foe)), Vector2(x + 28, y + 36), 1, _debuff_col(f.disarmed, f.disarm_t, plain_col))
-	_text(L, "CRT%3d" % f.crt, Vector2(x + 56, y + 36), 1, plain_col)
+	_text(L, "HIT%3d" % _hit_chance(f, foe), Vector2(x, y + 36), 1, _status_col(f.hexed, f.focused, f.hex_t, plain_col))
+	_text(L, "DMG%3d" % _status_dmg(f, _hit_dmg(f, foe)), Vector2(x + 28, y + 36), 1, _status_col(f.disarmed, f.spited, f.disarm_t, plain_col))
+	_text(L, "CRT%3d" % _crt(f), Vector2(x + 56, y + 36), 1, _status_col(false, f.hyped, f.hype_t, plain_col))
 
 
 const DEBUFF_COL := Color(1.0, 0.35, 0.3)
+const BUFF_COL := Color(0.45, 1.0, 0.5)
 
-func _debuff_col(on: bool, pulse: float, plain: Color) -> Color:
-	if not on:
-		return plain
-	# flicker white while the pulse runs, then settle on red
+## A HUD stat's colour: red while lowered, green while raised, and flickering
+## white while it has just changed.
+func _status_col(down: bool, up: bool, pulse: float, plain: Color) -> Color:
+	if not down and not up:
+		return plain if pulse <= 0.0 or fmod(pulse, 0.2) <= 0.1 else Color.WHITE
+	# flicker white while the pulse runs, then settle on red (or green)
 	if pulse > 0.0 and fmod(pulse, 0.2) > 0.1:
 		return Color.WHITE
-	return DEBUFF_COL
+	return DEBUFF_COL if down else BUFF_COL
 
 
 # Skill list, right-aligned. Up to 3 skills go on the name row; the 4th and

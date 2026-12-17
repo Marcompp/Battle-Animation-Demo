@@ -8808,11 +8808,6 @@ func anim_pitch_over(a: Fighter, d: Fighter) -> void:
 		_text_pop("THUD!", dt + Vector2(-12, -40), Color(1, 0.95, 0.8))
 		a.set_pose("ready")
 		await wait(26)
-		for i in 16:
-			d.position.x = lerpf(dt.x, d0.x, (i + 1) / 16.0)
-			d.set_pose("run" if (i / 3) % 2 == 0 else "run2")
-			await wait(1)
-		d.position = d0
 		d.set_pose("ready")
 		await wait(8)
 	a.set_pose("ready")
@@ -10160,7 +10155,7 @@ func anim_the_hunt(a: Fighter, d: Fighter) -> void:
 
 
 ## Fury close critical: she drops on the foe talons first and pins them,
-## then the whip falls again and again, faster and faster; "VENGEANCE!"
+## then the whip falls again and again, faster and faster; "GRUDGE!"
 ## and the last crack.
 func anim_scourge(a: Fighter, d: Fighter) -> void:
 	var dir := a.facing
@@ -10193,7 +10188,7 @@ func anim_scourge(a: Fighter, d: Fighter) -> void:
 			fx.append({"type": "spark", "p": d.position + Vector2(rng.randf_range(-6, 6), -rng.randf_range(10, 34)),
 				"v": Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(40, 90), "col": Color(1.0, 0.25, 0.2), "life": 1.0, "age": 0.0})
 		await wait(3)
-	_text_pop("VENGEANCE!", Vector2(clampf(a.position.x - 28.0, 4.0, W - 80.0), a.position.y - 60.0), Color(1.0, 0.35, 0.3))
+	_text_pop("GRUDGE!", Vector2(clampf(a.position.x - 28.0, 4.0, W - 80.0), a.position.y - 60.0), Color(1.0, 0.35, 0.3))
 	a.set_pose("crit_ready", {"fly": true, "lash": 0.7, "wang": -95.0})
 	a.glint = 1.0
 	await wait(12)
@@ -18711,7 +18706,7 @@ func impact(a: Fighter, d: Fighter, heavy: bool) -> void:
 		# on it or exchange() waits forever
 		var pa := _away(a, d)
 		var cp := d.position + Vector2(-pa * 9, -22 if not d.mounted else -32)
-		_proc_label(d, "parry")
+		_proc_label(d, "riposte" if d.riposted else "parry")
 		sfx("parry")
 		if not d.reacting:  # a foe the animation is holding keeps its pose
 			d.set_pose("ready", {"sword": -60, "arm": -20})
@@ -18885,7 +18880,27 @@ func _cards_burst(p: Vector2, n: int) -> void:
 			"life": 1.0, "age": 0.0, "fall": true})
 
 
+## Freeze ends: the ice cracks off the fighter in pale blue shards, and the
+## colour and motion come back.
+func _shatter(d: Fighter) -> void:
+	d.frozen = false
+	sfx("block", 1.5)
+	flash = 0.25
+	shake = 2.0
+	var top := -40.0 if d.mounted else -30.0
+	for i in 18:
+		fx.append({"type": "spark", "p": d.position + Vector2(rng.randf_range(-9, 9), rng.randf_range(top, -2)),
+			"v": Vector2(rng.randf_range(-80, 80), rng.randf_range(-90, 10)), "col": SKILL_COLORS["freeze"].lightened(0.3),
+			"life": 1.0, "age": 0.0})
+	for i in 8:
+		d.ice = 1.0 - float(i + 1) / 8.0
+		await wait(1)
+	d.ice = 0.0
+
+
 func die(d: Fighter) -> void:
+	if d.frozen:
+		await _shatter(d)  # the ice goes first
 	await wait(14)
 	sfx("death")
 	d.set_pose("fallen")

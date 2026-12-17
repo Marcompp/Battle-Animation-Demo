@@ -153,10 +153,10 @@ Most characters have 2 or 3 skills. The number is the chance to trigger, in perc
 skills use `0`:
 
 - **Passive (`0`):** all-out, bloodthirst, bravado, desperado, dread, echo, endure, favor, grace, grit,
-  impact, leech, lock-in, momentum, perfection, poise, pursuit, rally, resolve, vantage, veteran, ward, wrath
+  impact, leech, lock-in, momentum, perfection, poise, pursuit, rally, resolve, thorn, vantage, veteran, ward, wrath
 - **Chance, usually 10-25:** absorb, adept, aether, astra, cancel, counter, deadeye, disarm,
-  eclipse, equalize, headshot, hex, ignis, karma, luna, meteor, miracle, nox, parry, pavise, reflect, regen, reversal,
-  sever, sidestep, sol, terra, topple, triforce, vengeance
+  eclipse, equality, focus, freeze, headshot, hex, hype, ignis, karma, luna, meteor, miracle, nox, parry, pavise, reflect, regen, reversal, riposte, sap, spite,
+  sever, sidestep, sol, terra, topple, triforce, grudge
 - **Chance, kept low:** silencer (3-15), bane (5-15), petrify (3-7)
 
 What each one does is written above `_turn()` in `scenes.gd`. Luna never triggers for a `tome`
@@ -289,7 +289,7 @@ Then run `main.tscn` and look:
    **P** and **E** step through the player and the foe.
 2. **3** is the far critical, **4** the close one, **5** ranged, **1** and **2** the basic moves.
    **0** goes back to random battles.
-3. **TAB** is slow motion, **Space** pauses, **R** replays.
+3. **TAB** cycles normal, slow and fast speed, **Space** pauses, **R** replays.
 4. Put them on the foe's side too, and against themselves (a mirror match recolours the foe).
 5. Let them lose once, to see the `hurt` and `fallen` poses.
 

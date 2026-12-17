@@ -5,7 +5,7 @@ extends Node2D
 ## afterimages, a "go-through" critical counter, and a ranged wind blade.
 ##
 ## Keys: 1-9 pick a scene, 0 toggles random-only mode, E cycles the foe, P the player, B the stage, V its look (time of day or weather), H the HP bar (hold Shift on
-## any of these, or on 9, to go backward), R replays, TAB toggles slow motion.
+## any of these, or on 9, to go backward), R replays, TAB cycles normal, slow and fast speed.
 
 signal tick
 
@@ -25,7 +25,7 @@ const SKILL_COLORS := {
 	"adept": Color(1, 0.85, 0.3), "astra": Color(0.6, 0.85, 1.0),
 	"luna": Color(0.8, 0.8, 1.0), "sol": Color(1, 0.7, 0.3),
 	"pavise": Color(0.45, 0.85, 1.0), "wrath": Color(1.0, 0.35, 0.3),
-	"vengeance": Color(0.9, 0.45, 1.0), "parry": Color(0.85, 0.95, 1.0),
+	"grudge": Color(0.9, 0.45, 1.0), "parry": Color(0.85, 0.95, 1.0),
 	"miracle": Color(1.0, 0.95, 0.55), "silencer": Color(0.75, 0.55, 1.0),
 	"ignis": Color(1.0, 0.5, 0.2), "leech": Color(0.95, 0.3, 0.4),
 	"bane": Color(0.6, 0.35, 0.8), "triforce": Color(1.0, 0.9, 0.4),
@@ -49,11 +49,15 @@ const SKILL_COLORS := {
 	"absorb": Color(0.35, 0.95, 0.75), "reflect": Color(0.95, 0.95, 0.6),
 	"vantage": Color(0.4, 1.0, 0.95), "disarm": Color(0.9, 0.65, 0.45), "hex": Color(0.7, 0.35, 1.0),
 	"dread": Color(0.65, 0.3, 0.45), "impact": Color(1.0, 0.75, 0.2),
-	"poise": Color(0.7, 1.0, 0.9), "equalize": Color(0.5, 0.75, 0.95),
+	"poise": Color(0.7, 1.0, 0.9), "equality": Color(0.5, 0.75, 0.95),
 	"karma": Color(1.0, 0.35, 0.8), "nox": Color(0.5, 0.45, 0.95),
+	"freeze": Color(0.6, 0.9, 1.0), "thorn": Color(0.55, 0.8, 0.3),
+	"sap": Color(0.7, 0.85, 0.25), "riposte": Color(0.95, 0.85, 1.0),
+	"spite": Color(1.0, 0.45, 0.25), "focus": Color(0.45, 0.9, 1.0),
+	"hype": Color(1.0, 0.9, 0.2),
 }
 
-const SCENES := ["chain", "dodge", "crit", "counter", "ranged", "random", "aftercut", "adept", "skills", "skills2", "skills3", "skills4", "skills5", "skills6", "skills7", "skills8", "skills9", "skills10", "skills11", "skills12", "skills13", "skills14", "skills15", "skills16", "skills17", "skills18", "skills19", "skills20", "skills21"]
+const SCENES := ["chain", "dodge", "crit", "counter", "ranged", "random", "aftercut", "adept", "skills", "skills2", "skills3", "skills4", "skills5", "skills6", "skills7", "skills8", "skills9", "skills10", "skills11", "skills12", "skills13", "skills14", "skills15", "skills16", "skills17", "skills18", "skills19", "skills20", "skills21", "skills22", "skills23", "skills24"]
 const TITLES := {
 	"chain": "1 HIT CHAIN",
 	"dodge": "2 DODGE AND RUN-UP",
@@ -64,7 +68,7 @@ const TITLES := {
 	"aftercut": "7 CROSS CUT - BATTLE GOES ON",
 	"adept": "8 SKILL PROC - ADEPT",
 	"skills": "9 SKILLS - LUNA SOL ASTRA",
-	"skills2": "9 SKILLS - PAVISE WRATH VENGEANCE",
+	"skills2": "9 SKILLS - PAVISE WRATH GRUDGE",
 	"skills3": "9 SKILLS - PARRY MIRACLE",
 	"skills4": "9 SKILLS - SILENCER",
 	"skills5": "9 SKILLS - IGNIS LEECH BANE TRIFORCE",
@@ -82,8 +86,11 @@ const TITLES := {
 	"skills17": "9 SKILLS - TERRA REVERSAL ABSORB REFLECT",
 	"skills18": "9 SKILLS - VANTAGE DISARM HEX",
 	"skills19": "9 SKILLS - IMPACT DREAD",
-	"skills20": "9 SKILLS - EQUALIZE KARMA",
+	"skills20": "9 SKILLS - EQUALITY KARMA",
 	"skills21": "9 SKILLS - POISE NOX",
+	"skills22": "9 SKILLS - FREEZE",
+	"skills23": "9 SKILLS - THORN SAP RIPOSTE",
+	"skills24": "9 SKILLS - SPITE FOCUS HYPE",
 }
 
 ## Random-only mode: loop random battles forever and skip the scripted demos.
@@ -92,7 +99,12 @@ const TITLES := {
 @export var random_only := false
 
 static var start_with := ""
-static var slow := false
+## TAB: index into SPEEDS (normal, slow motion, fast)
+static var game_speed := 0
+const SPEEDS := [1.0, 0.3, 2.0]
+const SPEED_NAMES := ["SPEED", "SLOW", "FAST"]
+const SPEED_PITCH := [1.0, 0.75, 1.2]  # sounds drop or rise along with the action
+var tick_dt := 0.0  # game time that each tick stands for
 static var random_override := -1  # -1 = use export/cmdline, 0/1 = set by the 0 key
 
 ## Which fighter stands on the enemy side: "sword" (Vorn), "axe" (Brakk),
@@ -305,8 +317,7 @@ func sfx(sound: String, pitch: float = 1.0, db: float = 0.0) -> void:
 	_sfx_next = (_sfx_next + 1) % SFX_VOICES
 	v.stream = stream
 	v.volume_db = float(tune.get("db", 0.0)) + db
-	# slow motion (TAB) drops the pitch along with the action
-	v.pitch_scale = pitch * float(tune.get("pitch", 1.0)) * randf_range(0.95, 1.05) * (0.75 if slow else 1.0)
+	v.pitch_scale = pitch * float(tune.get("pitch", 1.0)) * randf_range(0.95, 1.05) * SPEED_PITCH[game_speed]
 	v.play()
 
 
@@ -323,14 +334,14 @@ func _sfx_stream(file: String) -> AudioStream:
 	return _sfx_streams[file]
 
 
-## Wait a number of 60fps frames (respects slow motion). Awaiting our own
+## Wait a number of 60fps frames (respects the TAB speed). Awaiting our own
 ## signal means pending coroutines simply die when the scene is reloaded.
 func wait(frames: float) -> void:
 	var target := frames / 60.0 - 0.0001
 	var el := 0.0
 	while el < target:
 		await tick
-		el += get_process_delta_time()
+		el += tick_dt
 
 
 # 3x5 pixel font
