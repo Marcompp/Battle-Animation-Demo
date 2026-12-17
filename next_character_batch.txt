@@ -1,41 +1,82 @@
+Planned characters
 
-Matador - bravado + sidestep
-Pole Dancer - fights with staff, Grace + All-Out
-Prisoner - fights with chains
-Blowdart user
-Mamluk
-Muay Thay
-Rajput
+World Warriors:
+Japan:
+The Kensei - her basic walk-up involves a vanish step, as does her dodge, has Astra, Adept, Veteran and Poise
+The Yamabushi - with a naginata, armor, cone hat, etc
+The Yuki-Onna - pale, frozen skin, fights with ice magic
 
-Hassan the Hassashin
-Belmont the Vampire Hunter - whip, Ward
+Western:
+The Retiarius
+The Templar
+The Secutor
+The Chariotter - has Impact and Momentum, and low Eva
 
-Treent - simillar to Golem, has Sol and Regen
+Eastern:
+The Schollar General - fights using magic through fan, has Veteran, Poise, Perfection
+Fang Tian Hua Ji - warlord on a horse
 
-Hydra - sort of similar to the basilisk, has Leech, Rally, Regen and Echo
+American:
+Gaucho - fights with a whip
+Bandeirante 
+Cangaceiro
+The Saci-Pererê - Fights with wind magic
 
-Zombie - high HP, low DEF and EVA, fights unnarmed, has Leech
+Fiction:
+Kyoshi Warrior: fights with a fan, has Parry, Adept and Counter
+The Keyblader: has miracle, sol and Karma
 
-Skeleton - low def, fights with scimitar, has Leech, Luna and Adept
-Skeleton Archer - low def
-Skeleton Rider (rides skeleton horse) - low def, fights with Scythe, has Leech, Sever
+Misc:
+The Shaman
+Sling Horseman
+Flail Horseman
+The Amazon
 
-Lionman - fights with fangs
+Beasts:
+Animals:
+The Giant Bat: fights with fangs, has Leech plus whatever else - might be worth to look at the nightlady and the vampire's existing bat graphics
+The Eagle: fights with talons, has Vantage
+The Giant Rat: fights with teeth, has Leech and maybe Counter or something else
+The Shark: see the Shark-Tooth Warrior's crit, and the existing Fish Riders for inspiration. Has 
+The Lion: see the lionman and the tiger for inspiration
+The Killer Rabbit: regular-sized rabit that fights with teeth: has Ambush, All-Out and Bloodthirst, but low HP
+The Rhino: has Impact and Momentum
+The Hippo
 
-Wyvern - fights with fangs
+Monsters:
+The Kaiju: (make it a little bigger than the T-Rex)
+Sandworm: high HP, has Terra
+Magitek Drone: floating magitek drone, attacks much like the Magitek Engineers. Has Headshot, Cancel and Lock-In
 
+Fantasy Races:
+Elves:
+Cave Elf Sentinel: a cave elf (short-ish, tan skin, dark purple hair) in full armor, wielding a shield and spear
+Elk Rider: a wood elf (short-ish, with auburn hair and blue celtic tattoos) who fights with an Elk's antlers
+Low Elf Thief: a low-elf (short-ish dark purple skin, pale pink hair) that wields daggers
+The Sled Rider (santa) - a holiday elf (short-ish, pale skin, dark green hair, wears a red santa costume) fights with the antlers of the reindeer pulling the sled (the Inuit has a sled as part of a crit to draw upon)
 
-New skills:
-Terra -> opposite of Vengeance, proc that adds damage based on current hp
-Reversal -> proc to add enemy attack damage to own
-Absorb -> proc to bloc an attack and heal the damage it'd have done
-Reflect -> proc to bloc an attack and deal the damage it'd have done back
+Tritons: short humanoids with fish heads.
+Triton - uses a harpoon
+Triton Fish Rider - a triton who rides a piranha, fights with the piranha's teeth
 
-Disarm -> proc to halve enemy damage for the rest of the battle
-Hex -> proc to halve enemy accuracy for the rest of the battle
+Harpies:
+The Cupid - like a harpy, with light pink wings, wields a bow, has Hex, Disarm, Perfection and Favor
 
-Stages:
-Ninja Village
-Backrooms
-Great Stone Bridge
-Stream
+Saurians:
+Male Saurian - man with triceratops head, dressed like a caveman, fights with Horseman
+Female Saurian - woman with sauropod head and neck, dressed like a cavewoman, fights with club
+
+Others:
+Pigman: goblin-sized humanoids with pig face.
+Moleman: equivalent of a Dwarf, with a miner helmet, and big furry mole arms, fights with claws - the far away crit will involve tunneling underground
+The Garuda: harpy with bird head, fights with spear
+Reptilian: think the reptites from Chrono Trigger, fight with Telekinesis
+
+Shapeshifters: - users of the signature skill Mimic(?), which triggers at the start of battle, changing their shape and stats to mimic the opponent's, but leaving the Skills and HP the same (we get to see the stats update in the hud after the shapeshifting) Shapeshifting fails/does not happen when opponent is also a shapeshifter?
+The Boogieman - looks like a shadow: exactly like that one Dark Elf crit - has Mimic, Eclipse and Nox and decently high HP
+The Doppelganger - white, looks sort of like the faceless in its true form, except with no clothes and features, only featureless white, plus white demon wings and Horseman, has lower HP than the Boogieman, but a very high chance to trigger Equalize, plus some other skill
+The Slime Shifter - a light purple slime, has Regen and Absorb to make up for lower HP than the boogieman
+
+Skill ideas:
+Mimic - at the start of battle, user shapeshifts to match the target's shape, animations, and stats (minus HP and skills). Fails if the foe also has Mimic?
+Freeze - a proc to immobilize the foe (frozen foes look sort of like Petrified ones, except light blue), giving them a chance to thaw in every hit?

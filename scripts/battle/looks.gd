@@ -104,6 +104,9 @@ const STAGE_LOOKS := {
 	"socotra": {"looks": ["dusk", "night", "rain", "fog"], "moon": Vector2(104, 32), "dusk": Vector2(108, 54)},
 	"swamptown": {"looks": ["dusk", "night", "rain", "fog"], "moon": Vector2(152, 34), "dusk": Vector2(152, 54), "wet": Vector2(108, 168), "puddles": false},
 	"magitekcity": {"looks": ["night", "rain", "snow"], "moon": Vector2(84, 34), "wet": Vector2(108, 168)},
+	"skyline": {"looks": ["rain", "snow", "fog"], "wet": Vector2(112, 168)},
+	"greenhouse": {"looks": ["dusk", "night"], "moon": Vector2(170, 26), "dusk": Vector2(90, 48)},
+	"westtracks": {"looks": ["dusk", "night", "rain"], "moon": Vector2(146, 32), "dusk": Vector2(140, 74)},
 }
 
 # sky: eight 12px bands down to the horizon. tint, sat and lift recolour the

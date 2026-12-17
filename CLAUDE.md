@@ -58,8 +58,11 @@ function names and read only the part you need.
   as it is, and only re-run `sim.py` when asked: it is slow. `sim.py` reads stats from
   `roster.gd` as text but has its own copy of the battle rules, so a rule or skill changed in
   `scenes.gd` must be changed there too.
-  It caches finished pairings in `sim_cache.pickle` and only re-fights changed ones; editing its
-  rules re-fights everything, and `--fresh` ignores the cache.
+  It caches finished pairings in `sim_cache.pickle` and only re-fights changed ones: a new or
+  changed skill re-fights just the pairings that have it (`rules_key.py` works that out), a rule
+  everyone uses re-fights everything, and `--fresh` ignores the cache. In `sim.py`, check skills
+  as `"x" in f.skills`, `s.ch(f, "x")`, `"x" in mods` or `== "x"`; if one skill hands another's
+  effect to a strike, name it in a set literal such as `{"sol"}`, or results can go stale.
 - **Sounds**: `sfx/` is made by `python -I tools/sfx_synth.py sfx [name ...]` (needs numpy); names
   remake only those. Never commit anything made by `tools/sfx_prep.py`: its source sounds are not
   ours to share.

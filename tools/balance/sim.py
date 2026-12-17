@@ -1,6 +1,7 @@
 import re, random, sys, json, copy, zlib, os, time, pickle, hashlib
 from multiprocessing import Pool
 from collections import Counter
+import rules_key
 
 ORDER = ["petrify", "silencer", "astra", "aether", "triforce", "bane", "eclipse", "sever", "equalize", "meteor", "topple", "luna", "ignis", "nox", "reversal", "karma", "vengeance", "terra", "sol"]
 KNOWN = set(ORDER) | {"ward", "leech", "wrath", "adept", "pavise", "parry", "miracle", "resolve", "cancel",
@@ -228,13 +229,20 @@ def job(args):
     return wf, ws, turns, (dict(procs) if cp else None)
 
 # Finished jobs are kept in CACHE, so a run only re-fights pairings where something changed.
-# A job's key covers everything its result depends on: both fighters, n, seed, and this file's
-# code above the main block, so editing a rule here re-fights everything.
+# A job's key covers everything its result depends on: both fighters, n, seed, and the code here
+# that fighters with their skills can run (rules_key.py). So a new or changed skill only re-fights
+# the pairings that have it; changing a rule everyone uses re-fights everything.
 CACHE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sim_cache.pickle")
 
-def rules_hash():
-    src = open(os.path.abspath(__file__), encoding="utf-8").read()
-    return hashlib.blake2b(src[:src.index('\nif __name__ ==')].encode()).hexdigest() + sys.version
+_rules = None  # one per process, as it remembers what it has already stripped
+
+def rules_digest(skills):
+    global _rules
+    if _rules is None:
+        _rules = rules_key.Rules(open(os.path.abspath(__file__), encoding="utf-8").read(), KNOWN | set(ORDER))
+    return _rules.digest(skills) + sys.version.encode()
+
+def job_skills(args): return frozenset(args[0]["skills"]) | frozenset(args[1]["skills"])
 
 def job_key(rules, args):
     # names are left out: job() renames the fighters anyway
@@ -242,9 +250,14 @@ def job_key(rules, args):
     strip = lambda f: sorted((k, sorted(v.items()) if k == "skills" else v) for k, v in f.items() if k != "name")
     return hashlib.blake2b(repr((rules, strip(x), strip(y), n, seed, cp)).encode(), digest_size=16).digest()
 
+def job_keys(pool, jobs):
+    sets = sorted({job_skills(j) for j in jobs}, key=sorted)  # sorted: neighbours share the most
+    rules = dict(zip(sets, pool.map(rules_digest, sets, chunksize=256)))
+    return [job_key(rules[job_skills(j)], j) for j in jobs]
+
 # job() over a list, in order, taking what it can from old and adding every result to new
 def run_jobs(pool, jobs, old, new, label):
-    rules = rules_hash(); ks = [job_key(rules, j) for j in jobs]
+    ks = job_keys(pool, jobs)
     todo = [i for i, k in enumerate(ks) if k not in old]
     print(f"{label}: {len(todo)} of {len(jobs)} pairings to fight", flush=True)
     res = [old.get(k) for k in ks]

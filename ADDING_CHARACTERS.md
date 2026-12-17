@@ -142,7 +142,7 @@ aldric.eva = 3
 
 ### Choosing numbers
 
-Where the current 256 characters sit:
+Where the current 269 characters sit:
 
 | | HP | DMG | HIT | CRT | DEF | EVA |
 |---|---|---|---|---|---|---|
@@ -226,12 +226,14 @@ A critical is a bigger blow in the same fight, not a break from it.
 - **One short caption at most, and none is fine.** A `_callout()` starts fading at once. To give
   people time to read it, set `"hold"` to `true` on it (it is `fx.back()` right after the call), then
   to `false` when it may fade.
-
 The exception is a critical where the words are the point, like the scribe's
 `anim_formal_complaint`. Even then only the attacker speaks, and every line goes with a blow.
 
 Useful helpers: `_spring_to` (leap), `_fig_pt` (screen point to figure space), `_whip_tip`
 (where the weapon's tip is), `_embers`, `_sparks`, `_bite_fx`, `_tween_dim`, `sfx("name")`.
+
+
+- **No return home slides unless there's a very good reason** Animations are meant to chain together, so there should **not** be a beat after the attack where the attacker or target just awkwardly return to the start position without a reason (such as if the attacker isn't on the ground, or is overlapping the target, etc)
 
 ## 5. Hook the criticals up (`scenes.gd`)
 
