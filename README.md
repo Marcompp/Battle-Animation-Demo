@@ -27,6 +27,8 @@ scripts/
 sfx/                       sound effects, made by tools/sfx_synth.py
 tools/balance/stats_page.py
                            opens a page of the cast's stats: spread, tiers, rankings
+tools/balance/report_page.py
+                           opens the last simulation as a page: matchups, skills, stat value, Elo
 ```
 
 Sounds play from a few shared places, so most specials need no sound code:

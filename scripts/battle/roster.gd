@@ -1298,7 +1298,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	corvus.cape = false
 	corvus.bulk = 0.9
 	corvus.reach = 44.0
-	corvus.skills = {"sol": 15, "bane": 8}
+	corvus.skills = {"sol": 15, "bane": 8, "sap": 40}
 	corvus.def = 4
 	corvus.eva = 4
 	var mathilde := _make("MATHILDE", "SILVER ARBALEST", 30, 17, 86, 14, x, fc, Color(0.8, 0.9, 1.0), {
@@ -2154,7 +2154,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	ophirax.size = 1.25
 	ophirax.reach = 44.0
 	ophirax.front_pad = 12.0
-	ophirax.skills = {"petrify": 6, "leech": 0, "pursuit": 0}
+	ophirax.skills = {"petrify": 6, "leech": 0, "pursuit": 0, "sap":10}
 	ophirax.def = 4
 	ophirax.eva = 0
 	var gallix := _make("GALLIX", "STONE BEAK", 32, 16, 88, 12, x, fc, Color(1.0, 0.6, 0.4), {
@@ -2771,7 +2771,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	hyrrax.size = 1.25
 	hyrrax.reach = 44.0
 	hyrrax.front_pad = 12.0
-	hyrrax.skills = {"leech": 0, "rally": 0, "regen": 5, "echo": 0}
+	hyrrax.skills = {"leech": 0, "rally": 0, "regen": 5, "sap": 10, "echo": 0}
 	hyrrax.def = 4
 	hyrrax.eva = 0
 	var barnaby := _make("BARNABY", "BARE HANDS", 62, 17, 84, 5, x, fc, Color(0.65, 0.9, 0.5), {
@@ -3036,7 +3036,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	duncan.cape = false
 	duncan.reach = 40.0
 	duncan.bulk = 0.9
-	duncan.skills = {"wrath": 0, "sever": 10}
+	duncan.skills = {"wrath": 0, "sever": 10}#, "luck": 5}
 	duncan.def = 4
 	duncan.eva = 4
 	var grimkel := _make("GRIMKEL", "TWIN AXES", 38, 17, 78, 8, x, fc, Color(1.0, 0.4, 0.35), {
@@ -3258,7 +3258,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	silkmaw.size = 1.1
 	silkmaw.reach = 45.0
 	silkmaw.front_pad = 14.0
-	silkmaw.skills = {"cancel": 15, "sap": 15, "leech": 0}
+	silkmaw.skills = {"cancel": 15, "sap": 25, "leech": 0}
 	silkmaw.def = 3
 	silkmaw.eva = 8
 	var hornsby := _make("HORNSBY", "HORNS", 42, 16, 76, 8, x, fc, Color(1.0, 0.8, 0.55), {
@@ -3340,7 +3340,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	xylith.bulk = 0.4
 	xylith.reach = 52.0
 	xylith.front_pad = 14.0
-	xylith.skills = {"disarm": 15, "sap": 12, "cancel": 15}
+	xylith.skills = {"disarm": 15, "luna": 12, "cancel": 15, "sap": 12}
 	xylith.def = 4
 	xylith.eva = 5
 	var shenyue := _make("SHEN YUE", "METEOR HAMMER", 30, 18, 82, 14, x, fc, Color(1.0, 0.55, 0.3), {
@@ -3553,7 +3553,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	gudrun.skills = {"adept": 12, "echo": 0}
 	gudrun.def = 4
 	gudrun.eva = -4
-	var venus := _make("VENUS", "THORNED MAW", 30, 16, 78, 10, x, fc, Color(1.0, 0.55, 0.8), {
+	var venus := _make("VENUS", "THORNED MAW", 34, 16, 78, 10, x, fc, Color(1.0, 0.55, 0.8), {
 		"hair": Color("#3c8a34"), "skin": Color("#58b048"), "tunic": Color("#58b048"), "tunic2": Color("#347a34"), "coat": Color("#58b048"),
 		"pants": Color("#347a34"), "boots": Color("#347a34"), "belt": Color("#347a34"), "stem": Color("#58b048"), "stem2": Color("#33743a"),
 		"leaf": Color("#3c9a3c"), "leaf2": Color("#8ad860"), "petal": Color("#f04a90"), "petal2": Color("#c42a78"), "face": Color("#ffc23c"),
@@ -4064,10 +4064,10 @@ func _roster(x: float, fc: int) -> Dictionary:
 	motley.size = 1.22
 	motley.reach = 32.0
 	motley.front_pad = 4.0
-	motley.skills = {"adept": 12, "miracle": 12}
+	motley.skills = {"adept": 12, "spite": 20, "grudge": 10}
 	motley.def = 1
 	motley.eva = -13
-	var skarga := _make("SKARGA", "TUSK BOW", 33, 18, 76, 12, x, fc, Color(0.75, 1.0, 0.55), {
+	var skarga := _make("SKARGA", "TUSK BOW", 33, 20, 76, 12, x, fc, Color(0.75, 1.0, 0.55), {
 		"hair": Color("#b8382c"), "skin": Color("#98ac54"), "skin2": Color("#6c8040"), "arm": Color("#98ac54"), "arm2": Color("#6c8040"), "tunic": Color("#98ac54"), "tunic2": Color("#6c8040"), "coat": Color("#6c4430"), "cloth": Color("#2c6c7c"), "fur": Color("#d4c4a4"), "quiver": Color("#543424"), "fletch": Color("#28242c"), "pants": Color("#98ac54"), "boots": Color("#4c3428"), "belt": Color("#3c2820"), "iron": Color("#687080"), "bone": Color("#f4ecd4"), "tusk": Color("#f8f0d4"), "rust": Color("#b05834"), "paint": Color("#f8f4ec"), "grip": Color("#74482c"), "gold": Color("#d8a040"), "blade": Color("#a8b0bc"), "blade_hi": Color("#ffffff"), "band": Color("#b8382c"), "eye": Color("#e08c18")})
 	skarga.weapon_type = "bow"
 	skarga.orcarcher = true

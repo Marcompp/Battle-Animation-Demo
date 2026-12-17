@@ -28,6 +28,9 @@ The Tiger Rider - korean woman with a polearm
 Jeet Kune Do - close crit could be the one inch punch
 Drunken Fist - would have idle animation (similar to the capoerista), far crit could involve throwing a drink at foe to cover a jump kick. Would have Sidestep, Reversal and Resolve, I think
 
+Africa:
+Pharaonic Guard - uses spears; has Reflect and Hex
+
 Americas:
 Cangaceiro
 The Superhero - fights with fists
@@ -59,6 +62,7 @@ The Amazon
 The Medium
 The Dominatrix - fights with a whip, has Grace, Cancel and Dread(?)
 Unicorn Maiden - a woman in a white gown that rides an unicorn and fights with magic; has Grace, Poise and Miracle
+The Illusionist - magician in a masquerade mask and a top hat
 
 Beasts:
 Animals:
@@ -141,7 +145,7 @@ The Orc Shaman - fights with magic
 The Goblin Rogue - fights with daggers, very low HP, high Eva, Endure, Bane, Hype, and Nox
 
 Gnomes:
-The Leprechaun
+The Leprechaun - would have Luck
 
 Others:
 The Alien - fights with a laser gun (counts as magic)
@@ -149,6 +153,7 @@ The Genie - fights with magic
 Pigman - goblin-sized humanoids with pig face.
 Moleman - equivalent of a Dwarf, with a miner helmet, and big furry mole arms, fights with claws - the far away crit will involve tunneling underground
 Reptilian - think the reptites from Chrono Trigger, fight with Telekinesis
+Wildborn - woman with wolf ears and whisker marks, stands/walks on all fours, fights with claws - has Bloodthirst, Vantage and Luna - one of her crits might have her transform into a full on wolf temporarily
 The Hekatonkere - tall like the ogre, has six sets of arms and fights with fists. Has Terra, Rally and Regen
 The Asura - fights with fists? Has Astra, Grit and Veteran?
 Satyr - fights with sling?
@@ -161,6 +166,12 @@ The Slime Shifter - a light purple slime, has Regen and Absorb to make up for lo
 
 Skill ideas:
 Mimic - at the start of battle, user shapeshifts to match the target's shape, animations, and stats (minus HP and skills). Fails if the foe also has Mimic?
+Luck - like having a version of Sidestep, Deadeye, Headshot, and Veteran rolled into one
+  - Let's say the character has Luck 5 -> it'd mean:
+    - They have a 5% chance to proc luck and hit with an attack that would have missed (like Deadeye)
+    - They have a 5% chance to dodge an attack that would have hit (like Sidestep)
+    - They have a 5% chance to crit instead of a regular hit (a little like Headshot)
+    - They have a 5% chance to not be crit when the enemy would have crit (kind of like Veteran)
 Phase - equivalent to Ward for physical attacks, used by spiritual entities like the Banshee, Genie, ghosts, etc (might be too overpowered as written)
 Self-Destruct (needs shorter name) - attack proc skill used by some magitek characters, 
   - proc that can only trigger when at half hp / when at less hp than the foe's displayed dmg (tbd), and when the foe's HP is greater than the user's displayed dmg. 
