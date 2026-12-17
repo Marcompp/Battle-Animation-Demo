@@ -25,6 +25,8 @@ scripts/
     roster.gd              the cast: stats, palettes and gear (_roster / _make)
     battle.gd              entry point: _ready, input, _process
 sfx/                       sound effects, made by tools/sfx_synth.py
+tools/balance/stats_page.py
+                           opens a page of the cast's stats: spread, tiers, rankings
 ```
 
 Sounds play from a few shared places, so most specials need no sound code:

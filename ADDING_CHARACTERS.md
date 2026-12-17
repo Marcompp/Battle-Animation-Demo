@@ -142,7 +142,7 @@ aldric.eva = 3
 
 ### Choosing numbers
 
-Where the current 212 characters sit:
+Where the current 256 characters sit:
 
 | | HP | DMG | HIT | CRT | DEF | EVA |
 |---|---|---|---|---|---|---|
@@ -152,10 +152,10 @@ Where the current 212 characters sit:
 Most characters have 2 or 3 skills. The number is the chance to trigger, in percent. Passive
 skills use `0`:
 
-- **Passive (`0`):** all-out, bloodthirst, bravado, desperado, echo, endure, favor, grace, grit,
-  leech, lock-in, momentum, perfection, pursuit, rally, resolve, vantage, veteran, ward, wrath
+- **Passive (`0`):** all-out, bloodthirst, bravado, desperado, dread, echo, endure, favor, grace, grit,
+  impact, leech, lock-in, momentum, perfection, poise, pursuit, rally, resolve, vantage, veteran, ward, wrath
 - **Chance, usually 10-25:** absorb, adept, aether, astra, cancel, counter, deadeye, disarm,
-  eclipse, headshot, hex, ignis, luna, meteor, miracle, parry, pavise, reflect, regen, reversal,
+  eclipse, equalize, headshot, hex, ignis, karma, luna, meteor, miracle, nox, parry, pavise, reflect, regen, reversal,
   sever, sidestep, sol, terra, topple, triforce, vengeance
 - **Chance, kept low:** silencer (3-15), bane (5-15), petrify (3-7)
 

@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<!-- Template for stats_page.py, which fills in the data. Open out/roster_stats.html instead. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Roster stats</title>
+<style>
+:root{color-scheme:light;--page:#f9f9f9;--card:#fff;--ink:#191919;--ink2:#666;--grid:#e7e7e7;--axis:#c2c2c2;--bar:#257de0;--back:#d4d4d4;--pick:#f47230;--hi:#257de0;--lo:#ec4647}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--page:#0b0b0b;--card:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#303030;--axis:#474747;--bar:#338ced;--back:#444;--pick:#e76624;--hi:#338ced;--lo:#eb6263}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1280px;margin:auto;padding:24px 20px 60px}
+h1{font-size:22px;margin:0}h2{font-size:17px;margin:0}h3{font-size:13px;margin:0 0 8px}
+.sub{color:var(--ink2);font-size:13px}
+button,input,select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--axis);border-radius:6px;padding:6px 10px}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--bar);outline-offset:2px}
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:16px 0}
+.card{background:var(--card);border:1px solid var(--grid);border-radius:10px;padding:14px}
+.minis{display:grid;grid-template-columns:repeat(auto-fit,minmax(164px,1fr));gap:10px}
+.mini{text-align:left;padding:12px}
+.mini[aria-pressed=true]{border-color:var(--bar);box-shadow:0 0 0 1px var(--bar)}
+.mini .top{display:flex;justify-content:space-between;align-items:baseline}
+.mini b.avg{color:var(--ink);margin-left:3px;font-size:22px;font-weight:600}
+.mini svg{display:block;width:100%;height:56px;margin:6px 0 4px}
+.mini .sub{font-size:12px}
+.pickline{font-size:12px;font-weight:600;min-height:18px}
+section{margin-top:16px}
+.detail{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:24px;margin-top:12px}
+.lists{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+#big{width:100%;display:block}
+svg text{fill:var(--ink2);font-size:12px}
+svg .hit{fill:transparent}svg g.bin:hover .m,svg g.bin:focus .m{opacity:.75}
+svg g.bin:focus{outline:none}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 46px 34px;gap:8px;align-items:center;width:100%;border:0;background:none;padding:3px 4px;text-align:left;font-size:13px;border-radius:4px}
+.row:hover,.chip:hover,tbody tr:hover{background:var(--grid)}
+.row .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .v,td.num{text-align:right;font-variant-numeric:tabular-nums}
+.row .v{font-weight:600}
+.track{position:relative;height:2px;background:var(--axis)}
+.track i{position:absolute;width:8px;height:8px;border-radius:50%;background:var(--bar);top:-3px;margin-left:-4px}
+.track u{position:absolute;width:1px;height:10px;top:-4px;background:var(--ink2)}
+.tier{display:grid;grid-template-columns:150px minmax(0,1fr);gap:14px;padding:10px 0;border-top:1px solid var(--grid)}
+.tier strong{font-size:18px;margin-right:6px}
+.chips{display:flex;flex-wrap:wrap;gap:4px;align-content:flex-start}
+.chip{border:1px solid var(--grid);padding:2px 7px;font-size:12px;border-radius:5px}
+.chip b{margin-left:5px;font-variant-numeric:tabular-nums}
+.sel{outline:2px solid var(--pick);outline-offset:-1px}
+.wrap{overflow:auto;max-height:640px;margin-top:10px}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:13px}
+th{position:sticky;top:0;background:var(--card);border-bottom:1px solid var(--axis);padding:0;text-align:left;z-index:1}
+th button{border:0;background:none;width:100%;text-align:inherit;font-weight:600;padding:7px 8px;white-space:nowrap}
+th.num{text-align:right}
+td{padding:4px 8px;border-bottom:1px solid var(--grid);white-space:nowrap}
+tbody tr{cursor:pointer}
+td .nm{border:0;background:none;padding:0;font-weight:600}
+td.sk{white-space:normal;color:var(--ink2);min-width:200px}
+#tip{position:fixed;pointer-events:none;background:var(--card);border:1px solid var(--axis);border-radius:6px;padding:8px 10px;max-width:300px;font-size:12px;box-shadow:0 4px 14px #0003;z-index:9}
+#tip b{display:block;font-size:13px}
+@media(max-width:900px){.detail{grid-template-columns:1fr}.tier{grid-template-columns:1fr;gap:6px}}
+</style></head><body><main>
+<h1>Roster stats</h1><div class="sub" id="made"></div>
+<div class="filters">
+ <input id="q" type="search" placeholder="Name, class or skill" aria-label="Filter by name, class or skill">
+ <select id="wt" aria-label="Weapon type"></select>
+ <button id="reset">Reset</button><span class="sub" id="count" aria-live="polite"></span>
+</div>
+<div class="minis" id="minis"></div>
+<section class="card">
+ <h2 id="dt"></h2><div class="sub" id="ds"></div>
+ <div class="detail"><div><svg id="big" role="group" aria-label="Distribution"></svg><div class="sub" id="key"></div></div>
+ <div class="lists"><div><h3>Highest</h3><div id="top"></div></div><div><h3>Lowest</h3><div id="bot"></div></div></div></div>
+</section>
+<section class="card"><h2 id="tt"></h2><div class="sub" style="margin-bottom:10px">Tiers measure distance from the whole cast's average in standard deviations (SD), so equal values always share a tier.</div><div id="tiers"></div></section>
+<section class="card"><h2>Everyone</h2><div class="sub">Blue is above the cast average, red is below; stronger colour is further away. Click a heading to sort.</div>
+<div class="wrap"><table><thead><tr id="head"></tr></thead><tbody id="body"></tbody></table></div></section>
+</main><div id="tip" hidden></div>
+<script>
+const DATA=/*DATA*/null;
+const ALL=DATA.rows,$=id=>document.getElementById(id);
+const STATS=[["hp","HP"],["dmg","DMG"],["hit","HIT"],["crt","CRT"],["def","DEF"],["eva","EVA"],["win","WIN %"]].filter(([k])=>ALL.some(r=>r[k]!=null));
+const NAME=Object.fromEntries(STATS);
+const TIERS=[["S","+1.5 SD or more",1.5],["A","+0.5 to +1.5 SD",.5],["B","within 0.5 SD",-.5],["C","-0.5 to -1.5 SD",-1.5],["D","-1.5 SD or less",-Infinity]];
+let stat="def",pick=null,sortKey="def",dir=-1;
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+function svg(tag,at,text){const e=document.createElementNS("http://www.w3.org/2000/svg",tag);for(const k in at)e.setAttribute(k,at[k]);if(text!=null)e.textContent=text;return e}
+const has=(rows,k)=>rows.filter(r=>r[k]!=null);
+function sum(rows,k){const v=has(rows,k).map(r=>r[k]).sort((a,b)=>a-b),n=v.length;if(!n)return null;
+ const mean=v.reduce((a,b)=>a+b,0)/n,q=p=>{const i=(n-1)*p,f=Math.floor(i);return v[f]+(v[Math.ceil(i)]-v[f])*(i-f)};
+ return{n,mean,med:q(.5),p10:q(.1),p90:q(.9),sd:Math.sqrt(v.reduce((a,b)=>a+(b-mean)**2,0)/n),min:v[0],max:v[n-1]}}
+const CAST=Object.fromEntries(STATS.map(([k])=>[k,sum(ALL,k)]));
+const z=(k,v)=>CAST[k].sd?(v-CAST[k].mean)/CAST[k].sd:0;
+const tierOf=(k,v)=>{const s=z(k,v);return s>=1.5?0:s>=.5?1:s>-.5?2:s>-1.5?3:4};
+const rank=(r,k)=>1+ALL.filter(o=>o[k]!=null&&o[k]>r[k]).length;
+const f1=x=>(Math.round(x*10)/10).toString();
+const show=(k,v)=>v==null?"-":k=="win"?v.toFixed(1):String(v);
+// Bins share edges whatever the filter, so shapes can be compared.
+function bins(k,max){const c=CAST[k],lo=Math.floor(c.min),hi=Math.floor(c.max);let w=1;for(w of[1,2,3,4,5,10,20])if((hi-lo+1)/w<=max)break;
+ const a=Math.floor(lo/w)*w,n=Math.floor((hi-a)/w)+1;return{a,w,list:Array.from({length:n},(_,i)=>({lo:a+i*w,all:[],on:[]}))}}
+function fill(k,max,rows){const b=bins(k,max),at=r=>b.list[Math.floor((r[k]-b.a)/b.w)];has(ALL,k).forEach(r=>at(r).all.push(r));has(rows,k).forEach(r=>at(r).on.push(r));return b}
+const label=(b,x)=>b.w==1&&stat!="win"?`${x.lo}`:stat=="win"?`${x.lo} to ${x.lo+b.w}`:`${x.lo} to ${x.lo+b.w-1}`;
+function tip(e,title,body){const t=$("tip");t.replaceChildren(el("b","",title),el("span","",body));t.hidden=false;
+ const r=e.type=="focus"?e.target.getBoundingClientRect():{left:e.clientX,top:e.clientY};
+ t.style.left=Math.min(r.left+14,innerWidth-t.offsetWidth-8)+"px";t.style.top=Math.max(8,Math.min(r.top+14,innerHeight-t.offsetHeight-8))+"px"}
+const hide=()=>$("tip").hidden=true;
+function choose(r){pick=pick==r?null:r;draw()}
+const about=r=>r.cls+" · "+STATS.map(([k,n])=>`${n} ${show(k,r[k])}`).join(" · ");
+function hover(e,r){e.onpointermove=ev=>tip(ev,r.name,about(r));e.onpointerleave=hide;e.onfocus=ev=>{if(e.matches(":focus-visible"))tip(ev,r.name,about(r))};e.onblur=hide;return e}
+function rows(){const q=$("q").value.trim().toLowerCase(),w=$("wt").value;
+ return ALL.filter(r=>(!w||r.wt==w)&&(!q||[r.name,r.cls,r.id,...Object.keys(r.skills)].some(s=>s.toLowerCase().includes(q))))}
+function bar(x,y,w,h,c){const r=Math.min(3,w/2,h);return svg("path",{class:"m",fill:c,d:`M${x},${y+h}V${y+r}q0,${-r} ${r},${-r}H${x+w-r}q${r},0 ${r},${r}V${y+h}z`})}
+function minis(cur){$("minis").replaceChildren(...STATS.map(([k,n])=>{
+ const s=sum(cur,k),c=CAST[k],b=el("button","card mini");b.dataset.k=k;b.setAttribute("aria-pressed",k==stat);b.onclick=()=>{stat=sortKey=k;dir=-1;draw();document.querySelector(`.mini[data-k=${k}]`).focus()};
+ const top=el("div","top");top.append(el("b","",n),el("span","sub","avg "));top.lastChild.append(el("b","avg",s?f1(s.mean):"-"));b.append(top);
+ const d=fill(k,16,cur),g=svg("svg",{viewBox:"0 0 160 56",preserveAspectRatio:"none","aria-hidden":"true"}),m=Math.max(...d.list.map(x=>x.all.length)),w=160/d.list.length;
+ d.list.forEach((x,i)=>{const hit=pick&&x.all.includes(pick);
+  if(x.all.length)g.append(svg("rect",{x:i*w+.75,width:w-1.5,y:55-54*x.all.length/m,height:54*x.all.length/m,fill:"var(--back)"}));
+  if(x.on.length)g.append(svg("rect",{x:i*w+.75,width:w-1.5,y:55-54*x.on.length/m,height:54*x.on.length/m,fill:hit?"var(--pick)":"var(--bar)"}))});
+ g.append(svg("line",{x1:0,x2:160,y1:55.5,y2:55.5,stroke:"var(--axis)"}));b.append(g);
+ b.append(el("div","sub",s?`Median ${f1(s.med)}, SD ${f1(s.sd)}`:"No match"),el("div","sub",s?`Range ${show(k,s.min)} to ${show(k,s.max)}`:""));
+ if(cur.length<ALL.length)b.append(el("div","sub",`Cast average ${f1(c.mean)}`));
+ if(pick)b.append(el("div","pickline",pick[k]==null?"-":`${pick.name}: ${show(k,pick[k])}, #${rank(pick,k)}`));
+ return b}))}
+function big(cur){const k=stat,d=fill(k,40,cur),g=$("big"),W=Math.max(320,g.parentNode.clientWidth),H=290,L=30,T=40,B=34,m=Math.max(...d.list.map(x=>x.all.length));
+ g.setAttribute("viewBox",`0 0 ${W} ${H}`);g.setAttribute("height",H);g.replaceChildren();
+ const w=(W-L-4)/d.list.length,y=n=>H-B-(H-B-T)*n/m,step=[1,2,5,10,20,50].find(s=>m/s<=5)||100;
+ for(let n=0;n<=m;n+=step)g.append(svg("line",{x1:L,x2:W,y1:y(n),y2:y(n),stroke:n?"var(--grid)":"var(--axis)"}),svg("text",{x:L-6,y:y(n)+4,"text-anchor":"end"},n));
+ const every=Math.ceil(d.list.length/(W/34));
+ d.list.forEach((x,i)=>{const X=L+i*w,gap=Math.min(2,w*.2),bw=Math.min(w-gap,44),bx=X+(w-bw)/2,e=svg("g",{class:"bin",tabindex:x.on.length?0:-1});
+  if(x.all.length>x.on.length)e.append(bar(bx,y(x.all.length),bw,H-B-y(x.all.length),"var(--back)"));
+  if(x.on.length)e.append(bar(bx,y(x.on.length),bw,H-B-y(x.on.length),x.on.includes(pick)?"var(--pick)":"var(--bar)"));
+  e.append(svg("rect",{class:"hit",x:X,y:T,width:w,height:H-B-T}));
+  const names=x.on.slice(0,24).map(r=>r.name).join(", ")+(x.on.length>24?` and ${x.on.length-24} more`:""),t=`${NAME[k]} ${label(d,x)}: ${x.on.length}`;
+  e.setAttribute("aria-label",t);
+  if(x.on.length){e.onpointermove=ev=>tip(ev,t,names);e.onpointerleave=hide;e.onfocus=ev=>{if(e.matches(":focus-visible"))tip(ev,t,names)};e.onblur=hide}
+  g.append(e);if(i%every==0)g.append(svg("text",{x:X+w/2,y:H-B+16,"text-anchor":"middle"},x.lo))});
+ const s=sum(cur,k);if(s){const off=k=="win"?0:d.w==1?.5:.5,px=v=>L+(v-d.a+off)/d.w*w;
+  [["Average",s.mean,14,""],["Median",s.med,29,"4 3"]].forEach(([n,v,ty,dash])=>{const X=px(v),left=X>W-110||(X>L+90&&(n=="Average"?s.mean<s.med:s.med<=s.mean));
+   g.append(svg("line",{x1:X,x2:X,y1:ty-10,y2:H-B,stroke:"var(--ink)","stroke-width":1.5,"stroke-dasharray":dash,"pointer-events":"none"}),svg("text",{x:X+(left?-6:6),y:ty,"text-anchor":left?"end":"start",style:"fill:var(--ink)"},`${n} ${f1(v)}`))})}
+ $("key").textContent=`Bar height is the number of fighters${d.w>1?`, in steps of ${d.w}`:" at each value"}. Hover for names.`+(cur.length<ALL.length?" Grey is the whole cast; the lines are for the filtered group.":"")}
+function list(id,cur,sign){const k=stat,v=has(cur,k).sort((a,b)=>sign*(b[k]-a[k])||a.name.localeCompare(b.name)),c=CAST[k],x=n=>100*(n-c.min)/((c.max-c.min)||1);
+ const out=v.slice(0,10).map(r=>{const b=hover(el("button","row"+(r==pick?" sel":"")),r),t=el("span","track"),i=el("i"),u=el("u");i.style.left=x(r[k])+"%";u.style.left=x(c.mean)+"%";t.append(u,i);b.append(el("span","n",r.name),t,el("span","v",show(k,r[k])));b.onclick=()=>choose(r);return b});
+ const last=v[9],more=last?v.slice(10).filter(r=>r[k]==last[k]).length:0;if(more)out.push(el("div","sub",`and ${more} more tied at ${show(k,last[k])}`));$(id).replaceChildren(...out)}
+function tiers(cur){const k=stat,c=CAST[k];$("tt").textContent=`${NAME[k]} tiers`;
+ $("tiers").replaceChildren(...TIERS.map(([n,d],i)=>{const v=has(cur,k).filter(r=>tierOf(k,r[k])==i).sort((a,b)=>b[k]-a[k]||a.name.localeCompare(b.name)),e=el("div","tier"),h=el("div"),p=el("div","chips");
+  h.append(el("strong","",n),el("span","",v.length?`${show(k,v[v.length-1][k])}${v[0][k]!=v[v.length-1][k]?" to "+show(k,v[0][k]):""}`:"none"),el("div","sub",d),el("div","sub",`${v.length} fighter${v.length==1?"":"s"}`));
+  v.forEach(r=>{const b=hover(el("button","chip"+(r==pick?" sel":""),r.name),r);b.append(el("b","",show(k,r[k])));b.onclick=()=>choose(r);p.append(b)});e.append(h,p);return e}))}
+function table(cur){const cols=[["name","Name"],["cls","Class"],["wt","Weapon"],...STATS,["skills","Skills"]];
+ $("head").replaceChildren(...cols.map(([k,n])=>{const t=el("th",NAME[k]?"num":""),b=el("button","",n+(k==sortKey?(dir<0?" ↓":" ↑"):""));if(k==sortKey)t.setAttribute("aria-sort",dir<0?"descending":"ascending");b.onclick=()=>{dir=k==sortKey?-dir:NAME[k]?-1:1;sortKey=k;table(rows())};t.append(b);return t}));
+ const val=r=>sortKey=="skills"?Object.keys(r.skills).join():r[sortKey];
+ $("body").replaceChildren(...[...cur].sort((a,b)=>{const x=val(a),y=val(b);if(x==null||y==null)return(x==null)-(y==null);return dir*(typeof x=="number"?x-y:x.localeCompare(y))||a.name.localeCompare(b.name)}).map(r=>{
+  const t=el("tr",r==pick?"sel":""),n=el("td");n.append(el("button","nm",r.name));t.append(n,el("td","",r.cls),el("td","",r.wt));
+  STATS.forEach(([k])=>{const c=el("td","num",show(k,r[k]));if(r[k]!=null){const s=z(k,r[k]);c.style.background=`color-mix(in srgb,var(${s>0?"--hi":"--lo"}) ${Math.round(Math.min(Math.abs(s)/2.5,1)*50)}%,transparent)`;c.title=`#${rank(r,k)} of ${CAST[k].n}`}t.append(c)});
+  t.append(el("td","sk",Object.entries(r.skills).map(([s,p])=>p?`${s} ${p}%`:s).join(", ")));t.onclick=()=>choose(r);return t}))}
+function draw(){hide();const cur=rows(),s=sum(cur,stat);$("count").textContent=`${cur.length} of ${ALL.length} fighters`+(pick?` · ${pick.name} highlighted`:"");
+ $("dt").textContent=`${NAME[stat]} distribution`;$("ds").textContent=s?`Average ${f1(s.mean)}, median ${f1(s.med)}. The middle 80% sit between ${f1(s.p10)} and ${f1(s.p90)}.`:"No fighters match the filters.";
+ minis(cur);big(cur);list("top",cur,1);list("bot",cur,-1);tiers(cur);table(cur)}
+$("made").textContent=`Read from roster.gd on ${DATA.made}.`+(NAME.win?" Win % comes from the last balance simulation, so it can lag behind newer stat changes.":"")+" Pick a stat to see it in detail; click a fighter to mark them everywhere.";
+$("wt").append(new Option("All weapon types",""),...[...new Set(ALL.map(r=>r.wt))].sort().map(w=>new Option(`${w} (${ALL.filter(r=>r.wt==w).length})`,w)));
+$("q").oninput=$("wt").onchange=draw;$("reset").onclick=()=>{$("q").value=$("wt").value="";pick=null;draw()};
+addEventListener("resize",()=>big(rows()));draw();
+</script></body></html>

@@ -86,6 +86,7 @@ func reset() -> void:
 		f.parried = false
 		f.warded = false
 		f.gritted = false
+		f.dreaded = false
 		f.miracled = false
 		f.endured = false
 		f.hits_landed = 0
@@ -338,6 +339,33 @@ func run_scene(sc: String) -> void:
 				[player, enemy, "melee", "hit", {"hex": true}],
 				[enemy, player, "melee", "miss"],
 				[player, enemy, "melee", "hit"]]
+		"skills19":
+			# Corin carries Impact + Dread (both need full HP): Impact adds half
+			# to his opener and Dread halves the foe's answer. Then both are
+			# spent, and the same two blows land plain
+			player.skills = {"impact": 0, "dread": 0}
+			plan = [[player, enemy, "melee", "hit"],
+				[enemy, player, "melee", "hit"],
+				[player, enemy, "melee", "hit"],
+				[enemy, player, "melee", "hit"]]
+		"skills20":
+			# Corin starts at half HP with Equalize + Karma: Equalize drags the
+			# foe down to his own HP, then Karma adds all the HP he is missing
+			player.skills = {"equalize": 15, "karma": 15}
+			player.hp = player.max_hp / 2
+			player.shown_hp = player.hp
+			plan = [[player, enemy, "melee", "hit", {"skill": "equalize"}],
+				[enemy, player, "melee", "miss"],
+				[player, enemy, "melee", "hit", {"skill": "karma"}]]
+		"skills21":
+			# Corin carries Poise + Nox, the foe Echo, Hex and Counter: Poise
+			# shrugs off all three, then Nox adds Corin's CRT to the blow
+			player.skills = {"poise": 0, "nox": 15}
+			enemy.skills = {"echo": 0, "hex": 15, "counter": 15}
+			plan = [[enemy, player, "melee", "hit", {"echo": true, "hex": true}],
+				[player, enemy, "melee", "hit", {"counter": true}],
+				[enemy, player, "melee", "miss"],
+				[player, enemy, "melee", "hit", {"skill": "nox"}]]
 		"random":
 			# trade blows until someone falls (the loop below stops on a death)
 			var first := _vantage_first()
@@ -493,6 +521,14 @@ func run_scene(sc: String) -> void:
 				"seaelf": {"crit": "3 FAR SEA ELF CRITICAL - SERPENT OF THE DEEP", "counter": "4 CLOSE SEA ELF CRITICAL - EBB AND FLOW"},
 				"lowelf": {"crit": "3 FAR LOW-ELF CRITICAL - PRISM CAGE", "counter": "4 CLOSE LOW-ELF CRITICAL - CONTACT SHOT"},
 				"darkelf": {"crit": "3 FAR DARK ELF CRITICAL - YOUR OWN SHADOW", "counter": "4 CLOSE DARK ELF CRITICAL - BLACK MOON"},
+				"zebrarider": {"crit": "3 FAR ZEBRA RIDER CRITICAL - A DAZZLE OF ZEBRAS", "counter": "4 CLOSE ZEBRA RIDER CRITICAL - HINDSIGHT"},
+				"fairyknight": {"crit": "3 FAR FAIRY KNIGHT CRITICAL - FAIRY RING", "counter": "4 CLOSE FAIRY KNIGHT CRITICAL - LOCKING HORNS"},
+				"abomination": {"crit": "3 FAR ABOMINATION CRITICAL - PIECE BY PIECE", "counter": "4 CLOSE ABOMINATION CRITICAL - ARMED AND DANGEROUS"},
+				"orcarcher": {"crit": "3 ORC ARCHER CRITICAL - BOTH FEET", "counter": "4 ORC ARCHER CRITICAL - WASTE NOT"},
+				"wyrm": {"crit": "3 FAR WYRM CRITICAL - CHASING THE PEARL", "counter": "4 CLOSE WYRM CRITICAL - HEAVENLY COILS"},
+				"troll": {"crit": "3 FAR TROLL CRITICAL - TUSK AND FURROW", "counter": "4 CLOSE TROLL CRITICAL - CAUGHT BY THE SUN"},
+				"caveelf": {"crit": "3 FAR CAVE ELF CRITICAL - PITCH BLACK", "counter": "4 CLOSE CAVE ELF CRITICAL - STALACTITE"},
+				"holidayelf": {"crit": "3 HOLIDAY ELF CRITICAL - LUMP OF COAL", "counter": "4 HOLIDAY ELF CRITICAL - SNOWED UNDER"},
 				"fairylady": {"crit": "3 FAR FAIRY LADY CRITICAL - BUTTERFLY EFFECT", "counter": "4 CLOSE FAIRY LADY CRITICAL - ALL EYES ON YOU"},
 				"orc": {"crit": "3 FAR ORC CRITICAL - BURY THE HATCHET", "counter": "4 CLOSE ORC CRITICAL - DRIVE IT HOME"},
 				"jiangshi": {"crit": "3 FAR JIANGSHI CRITICAL - THE SEAL IS BROKEN", "counter": "4 CLOSE JIANGSHI CRITICAL - LAST BREATH"},
@@ -522,7 +558,7 @@ func run_scene(sc: String) -> void:
 				"flower": {"crit": "3 FAR FLOWER MONSTER CRITICAL - STOP AND SMELL", "counter": "4 CLOSE FLOWER MONSTER CRITICAL - LOVES ME NOT"},
 				"paladin": {"crit": "3 FAR PALADIN CRITICAL - FIRST LIGHT", "counter": "4 CLOSE PALADIN CRITICAL - LAYING ON OF HANDS"},
 				"trooper": {"crit": "3 FAR MAGITEK TROOPER CRITICAL - SEEKER SWARM", "counter": "4 CLOSE MAGITEK TROOPER CRITICAL - JUMP JETS"},
-				"draugr": {"crit": "3 FAR DRAUGR CRITICAL - BARROW ROBBER", "counter": "4 CLOSE DRAUGR CRITICAL - DEAD MAN'S STARE"},
+				"draugr": {"crit": "3 FAR DRAUGR CRITICAL - DEAD MAN'S STARE", "counter": "4 CLOSE DRAUGR CRITICAL - GRAVE PULL"},
 				"trex": {"crit": "3 FAR T-REX CRITICAL - TREMORS", "counter": "4 CLOSE T-REX CRITICAL - SHORT ARMS"},
 				"wuxia": {"crit": "3 FAR WUXIA CRITICAL - TEN THOUSAND SWORDS", "counter": "4 CLOSE WUXIA CRITICAL - BAMBOO DANCE"},
 				"meteorhammer": {"crit": "3 FAR METEOR HAMMER CRITICAL - FALLING STAR", "counter": "4 CLOSE METEOR HAMMER CRITICAL - COILING DRAGON"},
@@ -603,7 +639,7 @@ func run_scene(sc: String) -> void:
 				"rapier": {"crit": "3 FAR FENCER CRITICAL - FLECHE", "counter": "4 CLOSE FENCER CRITICAL - FLOURISH PIERCE"},
 				"katana": {"crit": "3 FAR SAMURAI CRITICAL - QUICKDRAW", "counter": "4 CLOSE SAMURAI CRITICAL - SWALLOW RETURN"},
 			}[_cls(doer)][sc]
-		if sc == "crit" and (doer.weapon_type in ["spear", "dagger", "rapier", "katana", "sabre", "holystaff"] or doer.fairylady or doer.orc or doer.jiangshi or doer.fairy or doer.cyclops or doer.ogre or doer.hobgoblin or doer.seaelf or doer.lowelf or doer.capoeirista or doer.varangian or doer.luchador or doer.sharktooth or doer.falxman or doer.hwarang or doer.nihang or doer.agojie or doer.shotelai or doer.chasqui or doer.opera or doer.trooper or doer.paladin or doer.bear or doer.wolf or doer.dragon or doer.werewolf or doer.pirate or doer.janissary or doer.nightlady or doer.lizard or doer.goblin or doer.martial or doer.magigirl or doer.bard or doer.inquisitor or doer.merchant or doer.elder or doer.gnome or doer.zulu or doer.mistress or doer.kunoichi or doer.plaguedoc or doer.ringmaster or doer.yeti or doer.monk or doer.landsknecht or doer.adventurer or doer.pharaoh or doer.druid or doer.deathknight or doer.blacksmith or doer.judge or doer.demon or doer.succubus or doer.acrobat or doer.necromancer or doer.merman or doer.lamia or doer.balrog or doer.hoplite or doer.executioner or doer.oni or doer.caveman or doer.angel or doer.fury or (doer.harpy and doer.valkyrie) or doer.banshee or doer.slimegirl or doer.gorgon or doer.siren or doer.alchemist or doer.gravedigger or doer.miner or doer.minoknight or doer.horseknight or doer.demonlord or doer.saboteur or doer.maori or doer.archmage or doer.skald or doer.abyssal or doer.kooka or doer.onmyoji or doer.koboldshaman or doer.faceless or doer.lizbandit or doer.golem or (doer.skeleton and not doer.skelarcher and not doer.skelpirate) or doer.wuxia or doer.matador or doer.poledancer or doer.prisoner or doer.muaythai or doer.rajput or doer.vamphunter or doer.lionman or doer.zombie or doer.mummy or doer.urumi or doer.snailknight or doer.eaglewarrior or doer.fallen or doer.dryad or doer.cossack or doer.gnomeng or doer.sasquatch or doer.xiaolin or doer.drider or doer.meteorhammer or doer.draugr or doer.katar or ((doer.armored or doer.mounted) and doer.weapon_type != "bow")):
+		if sc == "crit" and (doer.weapon_type in ["spear", "dagger", "rapier", "katana", "sabre", "holystaff"] or doer.abomination or doer.troll or doer.fairylady or doer.orc or doer.jiangshi or doer.fairy or doer.cyclops or doer.ogre or doer.hobgoblin or doer.seaelf or doer.lowelf or doer.capoeirista or doer.varangian or doer.luchador or doer.sharktooth or doer.falxman or doer.hwarang or doer.nihang or doer.agojie or doer.shotelai or doer.chasqui or doer.opera or doer.trooper or doer.paladin or doer.bear or doer.wolf or doer.dragon or doer.werewolf or doer.pirate or doer.janissary or doer.nightlady or doer.lizard or doer.goblin or doer.martial or doer.magigirl or doer.bard or doer.inquisitor or doer.merchant or doer.elder or doer.gnome or doer.zulu or doer.mistress or doer.kunoichi or doer.plaguedoc or doer.ringmaster or doer.yeti or doer.monk or doer.landsknecht or doer.adventurer or doer.pharaoh or doer.druid or doer.deathknight or doer.blacksmith or doer.judge or doer.demon or doer.succubus or doer.acrobat or doer.necromancer or doer.merman or doer.lamia or doer.balrog or doer.hoplite or doer.executioner or doer.oni or doer.caveman or doer.angel or doer.fury or (doer.harpy and doer.valkyrie) or doer.banshee or doer.slimegirl or doer.gorgon or doer.siren or doer.alchemist or doer.gravedigger or doer.miner or doer.minoknight or doer.horseknight or doer.demonlord or doer.saboteur or doer.maori or doer.archmage or doer.skald or doer.abyssal or doer.kooka or doer.onmyoji or doer.koboldshaman or doer.faceless or doer.lizbandit or doer.golem or (doer.skeleton and not doer.skelarcher and not doer.skelpirate) or doer.wuxia or doer.matador or doer.poledancer or doer.prisoner or doer.muaythai or doer.rajput or doer.vamphunter or doer.lionman or doer.zombie or doer.mummy or doer.urumi or doer.snailknight or doer.eaglewarrior or doer.fallen or doer.dryad or doer.cossack or doer.gnomeng or doer.sasquatch or doer.xiaolin or doer.drider or doer.meteorhammer or doer.draugr or doer.katar or ((doer.armored or doer.mounted) and doer.weapon_type != "bow")):
 			# after a dodge the units are still (nearly) "close" for these, so
 			# the far crit would barely travel: open with it straight
 			# from the starting positions instead
@@ -639,8 +675,8 @@ func run_scene(sc: String) -> void:
 ##    critical that no dodge skill can avoid and Veteran cannot soften
 ##    (Pavise, Parry and Endure still apply). Not inside Astra/Triforce/Aether.
 ## 1. Activation skills (Petrify > Silencer > Astra > Aether > Triforce > Bane >
-##    Eclipse > Sever > Meteor > Topple > Luna > Ignis > Reversal > Vengeance > Terra > Sol,
-##    at most one) are
+##    Eclipse > Sever > Equalize > Meteor > Topple > Luna > Ignis > Nox > Reversal >
+##    Karma > Vengeance > Terra > Sol, at most one) are
 ##    checked when an attack that will connect begins. A skill that would do
 ##    nothing here does not roll at all, so the next one in line gets the
 ##    chance (see _wasted).
@@ -653,14 +689,18 @@ func run_scene(sc: String) -> void:
 ##      SEVER: the blow takes half the defender's max HP, so it finishes a
 ##             foe at half HP or less. It never procs when a normal blow
 ##             would do as much.
+##      EQUALIZE: the blow brings the defender's HP down to the attacker's.
+##             It never procs when a normal blow would do as much.
 ##      METEOR: 1.5x damage (a Meteor critical is 3x).
 ##      TOPPLE: adds how much more max HP the defender has (giant slayer:
 ##              nothing against a foe no bigger than the attacker).
 ##      LUNA:  ignores the defender's DEF.
 ##      IGNIS: adds the attacker's own DEF to the damage.
+##      NOX:   adds the attacker's CRT to the damage.
 ##      REVERSAL: adds the defender's own attack (DMG) to the damage.
-##      VENGEANCE: adds half the attacker's missing HP to the damage.
-##      TERRA: the opposite: adds half the attacker's current HP.
+##      KARMA: adds all of the attacker's missing HP to the damage.
+##      VENGEANCE: the same, but only half the missing HP.
+##      TERRA: the opposite of Vengeance: adds half the attacker's current HP.
 ##      SOL:   heals the attacker by the damage dealt.
 ##      SILENCER: the blow is simply fatal (only Pavise can stop it).
 ##      PETRIFY: no blow at all: the foe turns to stone where they stand and
@@ -673,12 +713,17 @@ func run_scene(sc: String) -> void:
 ##    do not stop it, and it can kill.
 ##    WRATH is not a roll: at half HP or less every hit becomes a critical.
 ##    DESPERADO, not a roll either: at half HP or less every blow does 1.5x.
+##    IMPACT: the same, at full HP.
 ##    MOMENTUM, passive: every blow does +2 for each blow the attacker has
 ##    already landed this battle (never resets; dodged blows do not count).
 ##    RALLY, the defender's, passive: after a blow that hurts them (and they
 ##    survive), they heal a quarter of it (at least 1), before Echo.
 ##    GRIT, the defender's, no roll: at half HP or less blows do half damage
 ##    (after Pavise and Ward, before Parry; Silencer ignores it).
+##    DREAD: the same, while the defender is at full HP as the blow begins.
+##    POISE, passive: its owner is hurt by nothing but attacks. Echo, Counter
+##    and Reflect do no damage to them (a Reflected blow is still stopped),
+##    and Cancel, Disarm and Hex do not stick. Petrify still works.
 ##    PAVISE belongs to the defender: it can nullify any connecting blow
 ##    (rolled per strike, so also inside Astra and Adept).
 ##    ABSORB, the defender's: like Pavise (rolled after it), and they heal
@@ -778,10 +823,10 @@ func _turn(s: Array) -> bool:
 	if skill == "wrath":
 		skill = ""
 	if skill == "" and rolling and outcome != "miss":
-		# what this blow would do with no skill, to keep Bane / Sever from
+		# what this blow would do with no skill, to keep Bane / Sever / Equalize from
 		# procing when they would do less, or turn a kill into a non-kill
 		var plain := _disarm(a, _hit_dmg(a, d) * (2 if outcome in ["crit", "headshot"] else 1))
-		for k in ["petrify", "silencer", "astra", "aether", "triforce", "bane", "eclipse", "sever", "meteor", "topple", "luna", "ignis", "reversal", "vengeance", "terra", "sol"]:
+		for k in ["petrify", "silencer", "astra", "aether", "triforce", "bane", "eclipse", "sever", "equalize", "meteor", "topple", "luna", "ignis", "nox", "reversal", "karma", "vengeance", "terra", "sol"]:
 			if a.skills.has(k) and not _wasted(a, d, k, plain) and _proc(a, k):
 				skill = k
 				break
@@ -824,17 +869,40 @@ func _turn(s: Array) -> bool:
 			return true
 	if landed and a.skills.has("cancel") and not cancelled.has(d) and (opts.get("cancel", false)
 			or _proc(a, "cancel")):
-		await _cancel_seal(a, d)
-		cancelled[d] = true
+		if not await _poised(a, d, "cancel"):
+			await _cancel_seal(a, d)
+			cancelled[d] = true
 	if landed and a.skills.has("disarm") and not d.disarmed and (opts.get("disarm", false)
 			or _proc(a, "disarm")):
-		d.disarmed = true
-		await _debuff(a, d, "disarm")
+		if not await _poised(a, d, "disarm"):
+			d.disarmed = true
+			await _debuff(a, d, "disarm")
 	if landed and a.skills.has("hex") and not d.hexed and (opts.get("hex", false)
 			or _proc(a, "hex")):
-		d.hexed = true
-		await _debuff(a, d, "hex")
+		if not await _poised(a, d, "hex"):
+			d.hexed = true
+			await _debuff(a, d, "hex")
 	return false
+
+
+## Poise: a calm ring around a fighter that a non-attack effect fails to touch.
+func _poise(f: Fighter) -> void:
+	_proc_label(f, "poise")
+	f.glint = 1.0
+	fx.append({"type": "circle", "p": f.position, "col": SKILL_COLORS["poise"], "life": 1.0, "age": 0.0})
+	await wait(22)
+
+
+## True if the defender's Poise stops the Cancel / Disarm / Hex that just
+## procced: the attacker's label pops, then Poise answers it.
+func _poised(a: Fighter, d: Fighter, k: String) -> bool:
+	if not d.skills.has("poise"):
+		return false
+	_proc_label(a, k)
+	a.glint = 1.0
+	await wait(10)
+	await _poise(d)
+	return true
 
 
 ## Disarm / Hex procs: a ring closes on the defender and their HUD number
@@ -942,7 +1010,7 @@ func _skill_proc(a: Fighter, skill: String) -> void:
 	_proc_label(a, skill)
 	a.glint = 1.0
 	a.flash = 0.7
-	if skill in ["wrath", "vengeance", "ignis", "meteor", "terra", "reversal"]:
+	if skill in ["wrath", "vengeance", "ignis", "meteor", "terra", "reversal", "equalize", "karma", "nox"]:
 		# a burst of embers in the skill's color rising off the attacker
 		for i in 18:
 			fx.append({"type": "spark", "p": a.position + Vector2(rng.randf_range(-9, 9), rng.randf_range(-26, 0)),
@@ -1097,7 +1165,9 @@ func _wasted(a: Fighter, d: Fighter, k: String, plain: int) -> bool:
 			return plain >= d.hp - 1  # would do no more, or turn a kill into 1 HP
 		"sever":
 			return plain >= d.max_hp / 2
-		"vengeance", "sol":
+		"equalize":
+			return plain >= d.hp - a.hp  # the foe would end no higher anyway
+		"vengeance", "karma", "sol":
 			return a.hp >= a.max_hp  # nothing missing to add / to heal
 		"topple":
 			return _topple_bonus(a, d) <= 0
@@ -1107,6 +1177,8 @@ func _wasted(a: Fighter, d: Fighter, k: String, plain: int) -> bool:
 			return d.def <= 0
 		"ignis":
 			return a.def <= 0
+		"nox":
+			return a.crt <= 0
 	return false
 
 
@@ -1190,6 +1262,8 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 			base = a.dmg + d.def  # pierces DEF, then turns it against them
 		if mods.has("ignis"):
 			base += a.def
+		if mods.has("nox"):
+			base += a.crt
 		if mods.has("topple"):
 			base += _topple_bonus(a, d)
 		if mods.has("reversal"):
@@ -1200,6 +1274,11 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 		if a.skills.has("desperado") and a.hp * 2 <= a.max_hp:
 			amount = amount * 3 / 2
 			_proc_label(a, "desperado")
+		if a.skills.has("impact") and a.hp >= a.max_hp:
+			amount = amount * 3 / 2
+			_proc_label(a, "impact")
+	if mods.has("karma") and amount > 0:
+		amount += a.max_hp - a.hp
 	if mods.has("vengeance") and amount > 0:
 		amount += (a.max_hp - a.hp) / 2
 	if mods.has("terra") and amount > 0:
@@ -1235,6 +1314,9 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 	if amount > 0 and not mods.has("silencer") and d.skills.has("grit") and d.hp * 2 <= d.max_hp:
 		amount = maxi(1, amount / 2)  # Grit: half damage at half HP or less
 		d.gritted = true
+	if amount > 0 and not mods.has("silencer") and d.skills.has("dread") and full:
+		amount = maxi(1, amount / 2)  # Dread: half damage at full HP
+		d.dreaded = true
 	if amount > 0 and not mods.has("silencer") and d.skills.has("parry") and (mods.has("parry") or _proc(d, "parry")):
 		amount = maxi(1, amount / 2)
 		d.parried = true
@@ -1242,6 +1324,8 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 		amount = maxi(amount, d.hp - 1)  # after Parry: a parried Bane still bites to 1 HP
 	if mods.has("sever") and amount > 0 and d.hp > 1:
 		amount = maxi(amount, d.max_hp / 2)  # half their max HP: fatal at half HP or less
+	if mods.has("equalize") and amount > 0:
+		amount = maxi(amount, d.hp - a.hp)  # leaves the foe on the attacker's HP, or less
 	# Endure (no roll) is checked first, so it does not waste a Miracle
 	if amount >= d.hp and d.hp > 1 and not mods.has("silencer") and d.skills.has("endure") and full:
 		amount = d.hp - 1
@@ -1256,12 +1340,12 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 	d.pending_dmg = dealt
 	d.pending_crit = outcome == "crit" or mods.has("silencer")
 	await _face(a, d)
-	var dims := mods.has("luna") or mods.has("bane") or mods.has("eclipse") or mods.has("sever")
+	var dims := mods.has("luna") or mods.has("bane") or mods.has("eclipse") or mods.has("sever") or mods.has("equalize") or mods.has("nox")
 	if dims:
 		await _tween_dim(0.5, 8)
 	if a.weapon_type == "bow" or d.weapon_type == "bow":
 		kind = "ranged"  # nobody closes in on (or with) an archer
-	if a.bear or a.wolf or a.dragon or a.werewolf or a.elephant or a.reindeer or a.minotaur or a.lizard or a.monk or a.muaythai or a.luchador or a.capoeirista or a.lionman or a.zombie or a.mummy or a.faceless or a.jiangshi:
+	if a.bear or a.wolf or a.dragon or a.werewolf or a.elephant or a.reindeer or a.minotaur or a.troll or a.lizard or a.monk or a.muaythai or a.luchador or a.capoeirista or a.lionman or a.zombie or a.mummy or a.faceless or a.jiangshi or a.abomination:
 		kind = "melee"  # a bear has nothing to throw: it always closes in
 	if mods.has("silencer") and a.hashashin:
 		await anim_hashashin_silencer(a, d)
@@ -1440,7 +1524,37 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 		# the crit is chosen by distance (and weapon)
 		# a dagger's lunge is short: anything within sword range counts as close
 		var close := absf(d.position.x - a.position.x) <= maxf(_reach(a, d), REACH) + RUN_SLACK
-		if a.orc:
+		if a.zebrarider:
+			if close:
+				await anim_hindsight(a, d)
+			else:
+				await anim_dazzle(a, d)
+		elif a.fairyknight:
+			if close:
+				await anim_locking_horns(a, d)
+			else:
+				await anim_fairy_ring(a, d)
+		elif a.abomination:
+			if close:
+				await anim_armed_and_dangerous(a, d)
+			else:
+				await anim_piece_by_piece(a, d)
+		elif a.wyrm:
+			if close:
+				await anim_heavenly_coils(a, d)
+			else:
+				await anim_chasing_the_pearl(a, d)
+		elif a.troll:
+			if close:
+				await anim_caught_by_the_sun(a, d)
+			else:
+				await anim_tusk_and_furrow(a, d)
+		elif a.caveelf:
+			if close:
+				await anim_stalactite(a, d)
+			else:
+				await anim_pitch_black(a, d)
+		elif a.orc:
 			if close:
 				await anim_drive_it_home(a, d)
 			else:
@@ -1557,9 +1671,9 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 				await anim_smell_the_flowers(a, d)
 		elif a.draugr:
 			if close:
-				await anim_dead_mans_stare(a, d)
+				await anim_grave_pull(a, d)
 			else:
-				await anim_barrow_robber(a, d)
+				await anim_dead_mans_stare(a, d)
 		elif a.diver:
 			if close:
 				await anim_open_porthole(a, d)
@@ -2372,6 +2486,7 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 	d.parried = false
 	d.warded = false
 	d.gritted = false
+	d.dreaded = false
 	if d.miracled:
 		d.miracled = false
 		await _miracle_glow(d, SKILL_COLORS["endure"] if d.endured else Color(1, 0.95, 0.6))
@@ -2418,6 +2533,9 @@ func _echo(a: Fighter, d: Fighter, amount: int) -> void:
 		fx.append({"type": "spark", "p": d.position + Vector2(rng.randf_range(-6, 6), rng.randf_range(-26, -6)),
 			"v": Vector2(rng.randf_range(-50, 50), rng.randf_range(-50, 20)), "col": SKILL_COLORS["echo"],
 			"life": 1.0, "age": 0.0})
+	if d.skills.has("poise"):
+		await _poise(d)
+		return
 	var dealt := mini(amount, d.hp)
 	d.hp -= dealt
 	d.pending_dmg = dealt
@@ -2444,6 +2562,9 @@ func _counter(d: Fighter, a: Fighter, amount: int, skill := "counter") -> bool:
 		fx.append({"type": "spark", "p": p, "v": (to - p) * 6.0 + Vector2(0, rng.randf_range(-30, 30)),
 			"col": SKILL_COLORS[skill], "life": 1.0, "age": 0.0})
 	await wait(14)
+	if a.skills.has("poise"):
+		await _poise(a)
+		return false
 	var dealt := mini(amount, a.hp)
 	a.hp -= dealt
 	a.pending_dmg = dealt

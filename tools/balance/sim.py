@@ -2,12 +2,13 @@ import re, random, sys, json, copy, zlib, os, time, pickle, hashlib
 from multiprocessing import Pool
 from collections import Counter
 
-ORDER = ["petrify", "silencer", "astra", "aether", "triforce", "bane", "eclipse", "sever", "meteor", "topple", "luna", "ignis", "reversal", "vengeance", "terra", "sol"]
+ORDER = ["petrify", "silencer", "astra", "aether", "triforce", "bane", "eclipse", "sever", "equalize", "meteor", "topple", "luna", "ignis", "nox", "reversal", "karma", "vengeance", "terra", "sol"]
 KNOWN = set(ORDER) | {"ward", "leech", "wrath", "adept", "pavise", "parry", "miracle", "resolve", "cancel",
                       "grace", "deadeye", "lock-in", "counter",
                       "perfection", "all-out", "veteran", "favor", "bravado", "sidestep", "endure", "echo", "regen",
                       "headshot", "pursuit", "bloodthirst", "grit", "desperado",
-                      "momentum", "rally", "absorb", "reflect", "vantage", "disarm", "hex"}
+                      "momentum", "rally", "absorb", "reflect", "vantage", "disarm", "hex",
+                      "dread", "impact", "poise"}
 
 IGNIS = lambda a, d, base: base + a.df
 # Momentum: + this much damage per hit it has landed so far this fight (never resets)
@@ -91,11 +92,14 @@ class Fight:
         if mods:
             if "eclipse" in mods: base = a.dmg + d.df
             if "ignis" in mods: base = IGNIS(a, d, base)
+            if "nox" in mods: base += a.crt
             if "topple" in mods: base += max(0, d.max - a.max)
             if "reversal" in mods: base += d.dmg
         amt = base * 2 if out == "crit" else base
         if "meteor" in mods: amt = amt * 3 // 2
         if "desperado" in a.skills and a.hp * 2 <= a.max: amt = amt * 3 // 2; s.proc(a, "desperado")
+        if "impact" in a.skills and a.hp >= a.max: amt = amt * 3 // 2; s.proc(a, "impact")
+        if "karma" in mods and amt > 0: amt += a.max - a.hp
         if "vengeance" in mods and amt > 0: amt += (a.max - a.hp) // 2
         if "terra" in mods and amt > 0: amt += a.hp // 2
         if amt > 0 and a.hits and "momentum" in a.skills: amt += MOMENTUM * a.hits; s.proc(a, "momentum")
@@ -111,13 +115,17 @@ class Fight:
         if "silencer" in mods and amt > 0: amt = d.hp
         if amt > 0 and "silencer" not in mods and "ward" in d.skills and a.wt == "tome": amt = max(1, amt // 2); s.proc(d, "ward")
         if amt > 0 and "silencer" not in mods and "grit" in d.skills and d.hp * 2 <= d.max: amt = max(1, amt // 2); s.proc(d, "grit")
+        if amt > 0 and "silencer" not in mods and "dread" in d.skills and full: amt = max(1, amt // 2); s.proc(d, "dread")
         if amt > 0 and "parry" in d.skills and "silencer" not in mods and s.ch(d, "parry"): amt = max(1, amt // 2); s.proc(d, "parry")
         if "bane" in mods and amt > 0 and d.hp > 1: amt = max(amt, d.hp - 1)
         if "sever" in mods and amt > 0 and d.hp > 1: amt = max(amt, d.max // 2)
+        if "equalize" in mods and amt > 0: amt = max(amt, d.hp - a.hp)
         if amt >= d.hp and d.hp > 1 and "silencer" not in mods and "endure" in d.skills and full: amt = d.hp - 1; s.proc(d, "endure")
         if amt >= d.hp and d.hp > 1 and "miracle" in d.skills and "silencer" not in mods and s.ch(d, "miracle"): amt = d.hp - 1; s.proc(d, "miracle")
         dealt = min(amt, d.hp); d.hp = max(0, d.hp - amt)
         if shield == "absorb": d.hp = min(d.max, d.hp + blocked)
+        # Poise: no damage from Reflect, Echo or Counter
+        elif shield == "reflect" and "poise" in a.skills: s.proc(a, "poise")
         elif shield == "reflect":
             a.hp -= min(blocked, a.hp)
             if a.hp <= 0: return True
@@ -125,9 +133,14 @@ class Fight:
         if "leech" in a.skills and dealt > 0 and a.hp < a.max: a.hp = min(a.max, a.hp + max(1, dealt // 4)); s.proc(a, "leech")
         # Rally: heal 1/4 of a hit you survive
         if "rally" in d.skills and dealt > 0 and d.hp > 0: d.hp = min(d.max, d.hp + max(1, dealt // 4)); s.proc(d, "rally")
-        if "echo" in a.skills and dealt > 0 and d.hp > 0: d.hp -= min(max(1, dealt // 4), d.hp); s.proc(a, "echo")
+        if "echo" in a.skills and dealt > 0 and d.hp > 0:
+            s.proc(a, "echo")
+            if "poise" in d.skills: s.proc(d, "poise")
+            else: d.hp -= min(max(1, dealt // 4), d.hp)
         if dealt > 0 and d.hp > 0 and "counter" in d.skills and s.ch(d, "counter"):
-            s.proc(d, "counter"); a.hp -= min(dealt, a.hp)
+            s.proc(d, "counter")
+            if "poise" in a.skills: s.proc(a, "poise")
+            else: a.hp -= min(dealt, a.hp)
             if a.hp <= 0: return True
         if dealt > 0 and d.hp > 0 and d.hp < d.max and "regen" in d.skills and s.ch(d, "regen"): d.hp = d.max; s.proc(d, "regen")
         return d.hp <= 0
@@ -147,7 +160,9 @@ class Fight:
                 if k == "bane" and plain >= d.hp - 1: continue
                 if k == "sever" and plain >= d.max // 2: continue
                 if k == "topple" and d.max <= a.max: continue
-                if k in ("vengeance", "sol") and a.hp >= a.max: continue
+                if k == "equalize" and plain >= d.hp - a.hp: continue
+                if k == "nox" and a.crt <= 0: continue
+                if k in ("vengeance", "karma", "sol") and a.hp >= a.max: continue
                 if k == "luna" and (d.df <= 0 or a.wt == "tome"): continue
                 if k == "eclipse" and d.df <= 0: continue
                 if k == "ignis" and a.df <= 0: continue
@@ -170,10 +185,18 @@ class Fight:
             s.proc(a, "adept")
             if s.exchange(a, d, s.roll(a), set()): return True
         if s.landed and "cancel" in a.skills and d not in s.cancelled and s.ch(a, "cancel"):
-            s.cancelled.add(d); s.proc(a, "cancel")
+            s.proc(a, "cancel")
+            if "poise" in d.skills: s.proc(d, "poise")  # Poise: Cancel, Disarm and Hex do not stick
+            else: s.cancelled.add(d)
         # Disarm / Hex: after Cancel, on a turn that landed; each sticks once
-        if s.landed and "disarm" in a.skills and not d.disarmed and s.ch(a, "disarm"): d.disarmed = True; s.proc(a, "disarm")
-        if s.landed and "hex" in a.skills and not d.hexed and s.ch(a, "hex"): d.hexed = True; s.proc(a, "hex")
+        if s.landed and "disarm" in a.skills and not d.disarmed and s.ch(a, "disarm"):
+            s.proc(a, "disarm")
+            if "poise" in d.skills: s.proc(d, "poise")
+            else: d.disarmed = True
+        if s.landed and "hex" in a.skills and not d.hexed and s.ch(a, "hex"):
+            s.proc(a, "hex")
+            if "poise" in d.skills: s.proc(d, "poise")
+            else: d.hexed = True
         return False
     def run(s):
         p, e = s.p, s.e
