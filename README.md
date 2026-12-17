@@ -1,0 +1,59 @@
+# Battle Anim Demo
+
+16-bit tactics-RPG style battle animations, drawn procedurally in Godot 4.4.
+Open the project and run `main.tscn`.
+
+**Keys:** 1-9 pick a scene, 0 random-only mode, E/P cycle the foe/player,
+B the stage, V its look (dusk, night, rain, snow, fog), H the HP bar style (Shift goes backward), R replays,
+TAB normal/slow/fast speed.
+
+## Layout
+
+```
+main.tscn                  the Battle node (scripts/battle/battle.gd)
+scripts/
+  fighter.gd               one procedurally drawn fighter: poses, gear, mounts
+  battle/                  the battle director, split into layers;
+                           each file extends the one above it
+    base.gd                constants, exported options, shared state, wait(), pixel font
+    looks.gd               other times of day and weather for the stages
+    stages.gd              backdrops: _draw() and one _bg_* painter per stage
+    effects.gd             particles, pops and slashes on fx_layer
+    animations.gd          shared melee/ranged/crit moves and every class special
+    scenes.gd              scene scripts and battle rules (turns, rolls, skills)
+    ui.gd                  HUD windows, HP bars and skill rows on ui_layer
+    roster.gd              the cast: stats, palettes and gear (_roster / _make)
+    battle.gd              entry point: _ready, input, _process
+sfx/                       sound effects, made by tools/sfx_synth.py
+tools/balance/stats_page.py
+                           opens a page of the cast's stats: spread, tiers, rankings
+tools/balance/report_page.py
+                           opens the last simulation as a page: matchups, skills, stat value, Elo
+```
+
+Sounds play from a few shared places, so most specials need no sound code:
+`impact()` (its own sounds for criticals and killing blows, a clank on plate),
+`_light_hit`, `_dodge`, `die`, `_crit_charge`, `_proc_label`, `_cast`, the
+gun helpers, and any fx whose type is in `FX_SOUNDS` (`effects.gd`): arcs
+swing, arrows and thrown weapons whoosh, the moment they appear. For a one-off,
+call `sfx("name")` with a file name from `sfx/`; `SFX_TUNING` in `base.gd`
+sets a sound's volume, pitch, variants and how often it may repeat.
+
+Where to add things:
+
+- **A new stage:** add a `_bg_*` painter (and its `match` case in `_draw`)
+  in `stages.gd`, its name in `STAGE_NAMES`, and the id in `STAGE_MODES`
+  and the `stage_choice` `@export_enum` in `base.gd`.
+- **A new look for a stage:** list it in `STAGE_LOOKS` in `looks.gd`; the
+  notes at the top of that file say what the painter then has to do.
+- **A new class:** add the fighter in `roster.gd`, its drawing in
+  `fighter.gd`, its special in `animations.gd`, its scene titles in
+  `scenes.gd`, and the id in `CLASSES` and both class `@export_enum` lines
+  in `base.gd` (before `"mix"`).
+
+Godot needs the `@export_enum` dropdowns written out by hand. In debug runs,
+`_check_lists()` in `battle.gd` stops the game if they, the roster or
+`STAGE_NAMES` don't match `CLASSES` / `STAGE_MODES`.
+
+A layer can only call code from itself or the layers above it, so put a
+shared helper in the highest layer that needs it.

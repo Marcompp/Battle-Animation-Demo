@@ -1,3 +1,9 @@
 # Godot 4+ specific ignores
 .godot/
 /android/
+
+# Balance sim outputs
+/tools/balance/results.json
+/tools/balance/sim_cache.pickle*
+/tools/balance/analysis.json
+/tools/balance/out/

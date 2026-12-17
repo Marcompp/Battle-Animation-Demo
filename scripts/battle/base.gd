@@ -1,0 +1,375 @@
+extends Node2D
+## Battle-scene director in the style of 16-bit tactics-RPG battle animations:
+## snappy key-frame poses, dash-in melee, slash arcs, white hit flashes,
+## screen shake, HP that drains tick by tick, critical wind-ups with
+## afterimages, a "go-through" critical counter, and a ranged wind blade.
+##
+## Keys: 1-9 pick a scene, 0 toggles random-only mode, E cycles the foe, P the player, B the stage, V its look (time of day or weather), H the HP bar (hold Shift on
+## any of these, or on 9, to go backward), R replays, TAB cycles normal, slow and fast speed.
+
+signal tick
+
+const Fighter = preload("res://scripts/fighter.gd")
+
+const W := 256
+const H := 224
+const GROUND := 150.0
+const PANEL_Y := 168.0
+# health bar presets to compare: [HP in one full bar, bar pixels per HP]; H cycles
+const HP_STYLES := [[35, 2], [30, 3], [40, 2]]
+
+const REACH := 34.0      # default striking distance (each fighter has .reach)
+const RUN_SLACK := 8.0   # farther than reach + this -> run up first
+
+const SKILL_COLORS := {
+	"adept": Color(1, 0.85, 0.3), "astra": Color(0.6, 0.85, 1.0),
+	"luna": Color(0.8, 0.8, 1.0), "sol": Color(1, 0.7, 0.3),
+	"pavise": Color(0.45, 0.85, 1.0), "wrath": Color(1.0, 0.35, 0.3),
+	"grudge": Color(0.9, 0.45, 1.0), "parry": Color(0.85, 0.95, 1.0),
+	"miracle": Color(1.0, 0.95, 0.55), "silencer": Color(0.75, 0.55, 1.0),
+	"ignis": Color(1.0, 0.5, 0.2), "leech": Color(0.95, 0.3, 0.4),
+	"bane": Color(0.6, 0.35, 0.8), "triforce": Color(1.0, 0.9, 0.4),
+	"resolve": Color(0.55, 1.0, 0.5), "cancel": Color(0.3, 0.95, 0.9),
+	"ward": Color(0.75, 0.65, 1.0),
+	"sever": Color(0.9, 0.2, 0.35), "deadeye": Color(1.0, 0.55, 0.55),
+	"grace": Color(1.0, 0.8, 0.95), "meteor": Color(1.0, 0.45, 0.1),
+	"eclipse": Color(0.45, 0.4, 0.8), "counter": Color(0.4, 0.6, 1.0),
+	"lock-in": Color(0.9, 1.0, 0.4),
+	"endure": Color(1.0, 0.7, 0.45), "favor": Color(0.5, 1.0, 0.85),
+	"sidestep": Color(0.7, 0.95, 1.0), "veteran": Color(0.8, 0.7, 0.5),
+	"perfection": Color(1.0, 1.0, 0.75), "all-out": Color(1.0, 0.4, 0.55),
+	"echo": Color(0.65, 0.75, 1.0), "topple": Color(0.85, 0.6, 0.3),
+	"bravado": Color(1.0, 0.85, 0.5), "regen": Color(0.45, 1.0, 0.6),
+	"bloodthirst": Color(0.85, 0.1, 0.2), "headshot": Color(1.0, 0.3, 0.2),
+	"pursuit": Color(0.6, 0.9, 1.0), "grit": Color(0.75, 0.6, 0.45),
+	"desperado": Color(1.0, 0.6, 0.15), "aether": Color(0.85, 0.85, 1.0),
+	"rally": Color(0.6, 1.0, 0.3), "momentum": Color(1.0, 0.4, 0.85),
+	"petrify": Color(0.75, 0.8, 0.6),
+	"terra": Color(0.75, 0.55, 0.25), "reversal": Color(1.0, 0.75, 0.35),
+	"absorb": Color(0.35, 0.95, 0.75), "reflect": Color(0.95, 0.95, 0.6),
+	"vantage": Color(0.4, 1.0, 0.95), "disarm": Color(0.9, 0.65, 0.45), "hex": Color(0.7, 0.35, 1.0),
+	"dread": Color(0.65, 0.3, 0.45), "impact": Color(1.0, 0.75, 0.2),
+	"poise": Color(0.7, 1.0, 0.9), "equality": Color(0.5, 0.75, 0.95),
+	"karma": Color(1.0, 0.35, 0.8), "nox": Color(0.5, 0.45, 0.95),
+	"freeze": Color(0.6, 0.9, 1.0), "thorn": Color(0.55, 0.8, 0.3),
+	"sap": Color(0.7, 0.85, 0.25), "riposte": Color(0.95, 0.85, 1.0),
+	"spite": Color(1.0, 0.45, 0.25), "focus": Color(0.45, 0.9, 1.0),
+	"hype": Color(1.0, 0.9, 0.2),
+}
+
+const SCENES := ["chain", "dodge", "crit", "counter", "ranged", "random", "aftercut", "adept", "skills", "skills2", "skills3", "skills4", "skills5", "skills6", "skills7", "skills8", "skills9", "skills10", "skills11", "skills12", "skills13", "skills14", "skills15", "skills16", "skills17", "skills18", "skills19", "skills20", "skills21", "skills22", "skills23", "skills24"]
+const TITLES := {
+	"chain": "1 HIT CHAIN",
+	"dodge": "2 DODGE AND RUN-UP",
+	"crit": "3 FAR CRITICAL - DASH",
+	"counter": "4 CLOSE CRITICAL - CROSS CUT",
+	"ranged": "5 RANGED",
+	"random": "6 RANDOM BATTLE",
+	"aftercut": "7 CROSS CUT - BATTLE GOES ON",
+	"adept": "8 SKILL PROC - ADEPT",
+	"skills": "9 SKILLS - LUNA SOL ASTRA",
+	"skills2": "9 SKILLS - PAVISE WRATH GRUDGE",
+	"skills3": "9 SKILLS - PARRY MIRACLE",
+	"skills4": "9 SKILLS - SILENCER",
+	"skills5": "9 SKILLS - IGNIS LEECH BANE TRIFORCE",
+	"skills6": "9 SKILLS - RESOLVE CANCEL",
+	"skills7": "9 SKILLS - WARD",
+	"skills8": "9 SKILLS - GRACE DEADEYE SEVER METEOR",
+	"skills9": "9 SKILLS - LOCK-IN COUNTER ECLIPSE",
+	"skills10": "9 SKILLS - ENDURE VETERAN SIDESTEP",
+	"skills11": "9 SKILLS - ALL-OUT PERFECTION FAVOR",
+	"skills12": "9 SKILLS - BRAVADO TOPPLE ECHO",
+	"skills13": "9 SKILLS - HEADSHOT PURSUIT BLOODTHIRST",
+	"skills14": "9 SKILLS - GRIT DESPERADO AETHER",
+	"skills15": "9 SKILLS - MOMENTUM RALLY",
+	"skills16": "9 SKILLS - PETRIFY",
+	"skills17": "9 SKILLS - TERRA REVERSAL ABSORB REFLECT",
+	"skills18": "9 SKILLS - VANTAGE DISARM HEX",
+	"skills19": "9 SKILLS - IMPACT DREAD",
+	"skills20": "9 SKILLS - EQUALITY KARMA",
+	"skills21": "9 SKILLS - POISE NOX",
+	"skills22": "9 SKILLS - FREEZE",
+	"skills23": "9 SKILLS - THORN SAP RIPOSTE",
+	"skills24": "9 SKILLS - SPITE FOCUS HYPE",
+}
+
+## Random-only mode: loop random battles forever and skip the scripted demos.
+## Turn it on with the "Random Only" checkbox on the Battle node (Inspector),
+## the 0 key at runtime, or by launching with `godot -- --random`.
+@export var random_only := false
+
+static var start_with := ""
+## TAB: index into SPEEDS (normal, slow motion, fast)
+static var game_speed := 0
+const SPEEDS := [1.0, 0.3, 2.0]
+const SPEED_NAMES := ["SPEED", "SLOW", "FAST"]
+const SPEED_PITCH := [1.0, 0.75, 1.2]  # sounds drop or rise along with the action
+var tick_dt := 0.0  # game time that each tick stands for
+static var random_override := -1  # -1 = use export/cmdline, 0/1 = set by the 0 key
+
+## Which fighter stands on the enemy side: "sword" (Vorn), "axe" (Brakk),
+## "spear" (Halde), "bow" (Wynn), "staff" (Pell), "mage" (Serin), "horse"
+## (Brenn, a lance knight), "horsesword" (Kael), "horseaxe" (Rusk),
+## "horsebow" (Nessa), "horsestaff" (Tamsin), "camel" (Adeya, a staff-wielding
+## camel rider), "drake" (Torvik, an axe rider on a flightless drake), "pegasus" (Skye), "armor" (Thorne), "rogue"
+## (Vex), "fencer" (Luce), "witch" (Hesper), "dancer" (Amara), "priest"
+## (Osric), "armoraxe" (Gorm), "armorbow" (Bastia), "armorsword" (Odran), "armorstaff" (Marek), "armormage" (Isolde), "bear" (Ursok,
+## a bear that bites), "assassin" (Shae), "gryphon" (Galen, a sword
+## knight on a gryphon), "phantom" (Roux, a phantom thief),
+## "elephant" (Kesh, whose elephant gores with its tusks),
+## "wolf" (Ashfang), "viking" (Sigrun, sword and round shield),
+## "dragon" (Vaernyx, fangs and fire), "werewolf" (Fenrik, claws), "reaper" (Morvain, a scythe
+## on a thestral; a 3% Silencer and Leech), "psychic" (Nyssa, an axe
+## wielded by telekinesis), "gladiator" (Cassian, spear and round shield),
+## "reindeer" (Tuva, whose reindeer fights with its antlers), "flail" (Baldric,
+## a plate knight with a flail), "fishrider" (Marel, a harpoon from the back
+## of a giant flying fish), "ninja" (Hayate, ninjato, shuriken and shadow clones),
+## "minotaur" (Astera, who gores with her horns), "jester" (Jinx, juggling knives and acrobatics), "pirate" (Brannock, saber, peg leg and parrot), "horsemage" (Liora, a mage knight casting from
+## horseback), "dragoon" (Draven, a lance on a drake), "valkyrie"
+## (Hilde, a sword on a pegasus), "camelsword" (Tariq, shamshir and shield on a camel),
+## "crab" (Scuttle, a giant enemy crab with a great claw; Pavise, Counter), "triceratops" (Trigg, three horns and a frill; Momentum, Pavise), "cerberus" (Brimstone, the three-headed hound; Echo, Triforce, Leech), "frosttroll" (Hrimm, a blue troll with an ice club; Grit, Cancel), "janissary" (Kasim, yatagan and matchlock musket), "musketeer" (Gaspard, rapier and musket), "nightlady" (Selene, a lady of the night with a whip), "lizard" (Sserra, a lizardfolk who bites), "goblin" (Snik, a goblin with a rusty axe), "bearrider" (Bjorn, a spear from bearback), "crossbow" (Ulric, a crossbowman), "bayonet" (Holt, a fusilier with a fixed bayonet), "martial" (Lin, a martial artist with punches and kicks), "gunslinger" (Della, two revolvers), "birdrider" (Wren, a sword from the back of a giant running bird), "magigirl" (Mira, a magical girl with a star wand), "wolfrider" (Talla, a bow from wolfback), "bard" (Orla, a bard whose lute casts spells), "inquisitor" (Severin, sword and lantern; Ward halves magic), "artificer" (Brixa, a repeating crossbow on clockwork wings), "merchant" (Gilbert, an axe and a fat purse), "miko" (Sayo, a shrine maiden's bow; Ward and Miracle), "elder" (Old Tobias, a gnarled staff), "gnome" (Pip, a garden gnome with an axe), "birdarcher" (Iona, a bow from the back of a giant running bird), "zulu" (Themba, iklwa spear and cowhide shield), "mistress" (Cordelia, a bullwhip; Grace), "kunoichi" (Ayame, a kusarigama), "sohei" (Genkai, a warrior monk with a naginata), "deepcaller" (Nhala, an eldritch caster on an anglerfish), "plaguedoc" (Corvus, a plague doctor with a scythe), "witchhunter" (Mathilde, a crossbow; Ward), "ringmaster" (Augustus, a ringmaster with a whip), "yeti" (Kangri, a yeti who fights with his fists), "occultist" (Malachai, a grimoire of forbidden rites), "monk" (Brother Anselm, a brawling friar who fights with his fists), "gazer" (Vorloth, a floating eye that casts with its gaze), "landsknecht" (Jorg, a flamberge zweihander), "cowboy" (Dusty, a six-shooter and a lasso from horseback), "adventurer" (Vera, an explorer with a whip and a torch), "kobold" (Skrik, a kobold with a dagger), "lord" (Alaric, a young lord with a royal spear), "pharaoh" (Sethepra, a pharaoh with a was-sceptre), "exorcist" (Ambrose, a priest who casts out spirits), "horsesamurai" (Munetaka, a mounted samurai with a tachi), "druid" (Caerwyn, a druid with an oak staff), "immortal" (Kaveh, a Persian Immortal with spear and wicker shield), "deathknight" (Valdrak, a death knight with a scythe), "blacksmith" (Brom, a blacksmith with a forge hammer), "farmer" (Hobb, a farmer with a pitchfork), "tiger" (Sunstripe, a tiger), "judge" (Aldous, a judge with a great gavel), "slime" (Gloop, a slime), "demon" (Azrath, a winged demon swordsman), "imp" (Fitch, a winged imp with a spear), "succubus" (Velvette, a succubus with a whip), "banshee" (Moira, a banshee who sings like the bard), "acrobat" (Anya, an acrobat with a balancing pole), "clown" (Boffo, a clown with a blunderbuss), "slimegirl" (Gella, a slime girl who casts), "harpy" (Kestra, a harpy archer), "angel" (Auriel, a white-winged angel with a sword), "fury" (Nemessa, a red-winged fury with a whip), "truevalkyrie" (Brynja, a gold-winged valkyrie with an axe), "necromancer" (Mordecai, a necromancer with a skull staff; Silencer), "merman" (Nerios, a merman with a trident), "lamia" (Zahira, a lamia with a shamshir), "balrog" (Skorgath, a winged demon of flame with a fire whip), "centaur" (Thessor, a centaur with a labrys), "hussar" (Stanislaw, a winged hussar with a lance), "hoplite" (Damon, a hoplite with dory and aspis), "executioner" (Voss, a hooded headsman with a great axe), "slinger" (Isko, a Balearic slinger), "amazon" (Kalliste, a centaur amazon with a xyston spear), "centauress" (Ilyra, a centauress with kopis and buckler), "caveman" (Thag, a caveman with a club), "oni" (Akagane, an oni with a kanabo), "dullahan" (Sir Averil, a headless suit of armour), "horseman" (Absalom, a headless horseman with a scythe), "kitsune" (Kohaku, a fox spirit that bites; dodges with illusions), "gorgon" (Euryale, a gorgon who casts with her gaze; Petrify), "siren" (Ligeia, a winged siren who sings), "mermaid" (Coralie, a mermaid with cutlass and shell shield), "basilisk" (Ophirax, a giant crowned serpent; Petrify), "cockatrice" (Gallix, a cockatrice; Petrify), "tengu" (Tarobo, a crow-winged tengu with a katana), "alchemist" (Thaddeus, axe and potions), "gravedigger" (Mortimer, a spade), "miner" (Durgan, a pickaxe), "fallen" (Noctiel, a fallen angel who casts), "eaglewarrior" (Cuauhtli, an Aztec eagle warrior with a macuahuitl), "vampire" (Lucien, rapier; turns into bats), "minoknight" (Asterion, an armoured minotaur with a warhammer), "horseknight" (Bayard, a horse-headed knight with a flail), "demonlord" (Morgrath, a demon lord with a doom blade), "saboteur" (Vesk, a sneaky hatchet unit with bombs), "maori" (Tamati, a Maori warrior with a taiaha), "maid" (Maisie, a maid who throws knives), "archmage" (Meridius, an old archmage with a crystal staff), "buccaneer" (Silas, a buccaneer with flintlock pistols), "skald" (Einar, a Norse skald whose lyre casts songs), "abyssal" (Scylla, an octopus-bodied sea-witch who casts), "kraken" (Krakaur, a giant octopus), "snailknight" (Sir Limax, a lance from the saddle of a giant snail), "lizwitch" (Kooka, a lizardman witch who casts), "lizbandit" (Skarz, a lizardman bandit with two axes), "golem" (Korrum, a stone golem with huge fists), "skeleton" (Calaver, a skeleton with a rusted scimitar; Leech, Luna, Adept), "skelarcher" (Ossia, a hooded skeleton archer; Leech), "skelrider" (Mortis, a skeleton with a scythe on a skeleton horse; Leech, Sever), "matador" (Esteban, estoque and muleta; Bravado, Sidestep), "poledancer" (Roxy, a chrome pole; Grace, All-Out), "prisoner" (Dutch, a ball and chain), "blowdart" (Itzel, a jungle hunter with a blowgun), "mamluk" (Baybars, a kilij and round shield on horseback), "muaythai" (Sombat, fists, knees and elbows), "rajput" (Vikram, khanda and dhal), "hashashin" (Hassan, a jambiya; Silencer), "vamphunter" (Gideon, a vampire hunter with a silver-tipped whip; Ward), "lionman" (Khamar, a lionman who bites), "treant" (Oakheart, a walking tree with gnarled fists; Sol, Regen), "hydra" (Hyrrax, a three-headed serpent; Leech, Rally, Regen, Echo), "zombie" (Barnaby, a zombie who fights bare-handed; Leech), "wyvern" (Vespix, a wyvern that bites, with a stinger tail), "gobtower" (Grib Grot, a goblin with a spear riding on another goblin; Echo), "urumi" (Nila, a kalari warrior with an urumi whip-sword), "mummy" (Amenkhet, a mummy who fights bare-handed; Reflect), "onmyoji" (Haruaki, an onmyoji who casts with paper talismans; Ward, Terra), "koboldshaman" (Yipzik, a kobold shaman with a crystal staff who casts), "faceless" (Nobody, a tall faceless stalker with long claws), "vandal" (Gunderic, a Vandal raider with a sling), "telekinetic" (Ezra, who flings the foe about with his mind), "mimic" (Lockjaw, a treasure chest with fangs), "slimey" (Bloop, a very small slime), "outlaw" (Rennick, a hooded forest outlaw with a longbow), "spy" (Fenwick, a cloaked spy with a stiletto), "gobslinger" (Skab, a goblin with a sling), "highlander" (Duncan, kilt and claymore), "berserker" (Grimkel, bear pelt and two axes), "magitek" (Zelka, a magitek engineer with a crystal hand cannon), "mgolem" (MK-IX, a magitek golem with piston fists; Lock-In, Cancel), "khan" (Ulagai, a khan with a recurve bow from horseback), "centurion" (Varro, gladius and scutum), "jitte" (Heisuke, a constable with a jitte; Disarm, Parry), "elfmage" (Saelir, a high elf magitek swordsman with an energy blade; Ignis, Bravado, Disarm), "yamabushi" (Jogen, a mountain ascetic with a shakujo), "jaguar" (Yaotl, an Aztec jaguar warrior with a tepoztopilli), "dogsoldier" (Iron Hawk, a Cheyenne dog soldier with a gunstock war club), "dryad" (Hazel, a dryad with a thorn whip; Regen, Leech), "cossack" (Bohdan, a Cossack with a shashka), "magister" (Isariel, a high elf magister with a star grimoire), "spider" (Silkmaw, a giant spider), "ox" (Hornsby, an ox who fights with his horns), "gnomeng" (Fizzwick, a gnome engineer with a cannon and a claw on magitek arms), "sasquatch" (Mossback, a sasquatch with a tree for a club), "xiaolin" (Wei Long, a xiaolin monk with a bo staff), "drider" (Xylith, a woman from the waist up and a spider below, with a silk whip), "meteorhammer" (Shen Yue, two iron balls on one long cord), "nun" (Agnes, a nun with a pair of daggers; Miracle), "plainsrider" (Swift Elk, a Great Plains warrior with a feathered lance on a painted horse; Vantage), "spiderrider" (Nibgrub, a goblin with a fang-tipped spear on a giant spider), "skelpirate" (Saltbones, a skeleton pirate with a flintlock; Leech), "chirurgion" (Theodoric, a surgeon with a bone saw; Sol, Luna), "wuxia" (Yun Feng, a swordsman in white with a jian), "sphinx" (Neferis, a winged sphinx who fights with her claws; Triforce, Hex), "brigand" (Grusk, axe), "corsair" (Morwen, cutlass and flintlock), "samurai" (Kaito,
+## katana and quickdraw), "hero" (Corin) or "mix" (random every
+## battle). E cycles it.
+@export_enum("hero", "sword", "axe", "spear", "bow", "staff", "mage", "horse", "horsesword", "horseaxe", "horsebow", "horsestaff", "camel", "drake", "pegasus", "armor", "rogue", "fencer", "witch", "dancer", "priest", "armoraxe", "armorbow", "armorsword", "armorstaff", "armormage", "bear", "assassin", "gryphon", "phantom", "elephant", "wolf", "viking", "brigand", "corsair", "dragon", "werewolf", "reaper", "psychic", "gladiator", "reindeer", "flail", "fishrider", "ninja", "minotaur", "jester", "pirate", "horsemage", "dragoon", "valkyrie", "camelsword", "janissary", "musketeer", "nightlady", "lizard", "goblin", "bearrider", "crossbow", "bayonet", "martial", "gunslinger", "birdrider", "magigirl", "wolfrider", "bard", "inquisitor", "artificer", "merchant", "miko", "elder", "gnome", "birdarcher", "zulu", "mistress", "kunoichi", "sohei", "deepcaller", "plaguedoc", "witchhunter", "ringmaster", "yeti", "occultist", "monk", "gazer", "landsknecht", "cowboy", "adventurer", "kobold", "lord", "pharaoh", "exorcist", "horsesamurai", "druid", "immortal", "deathknight", "blacksmith", "farmer", "tiger", "judge", "slime", "demon", "imp", "succubus", "banshee", "acrobat", "clown", "slimegirl", "harpy", "angel", "fury", "truevalkyrie", "necromancer", "merman", "lamia", "samurai", "balrog", "centaur", "hussar", "hoplite", "executioner", "slinger", "amazon", "centauress", "caveman", "oni", "dullahan", "horseman", "kitsune", "gorgon", "siren", "mermaid", "basilisk", "cockatrice", "tengu", "alchemist", "gravedigger", "miner", "fallen", "eaglewarrior", "vampire", "minoknight", "horseknight", "demonlord", "saboteur", "maori", "maid", "archmage", "buccaneer", "skald", "abyssal", "kraken", "snailknight", "lizwitch", "lizbandit", "golem", "skeleton", "skelarcher", "skelrider", "matador", "poledancer", "prisoner", "blowdart", "mamluk", "muaythai", "rajput", "hashashin", "vamphunter", "lionman", "treant", "hydra", "zombie", "wyvern", "gobtower", "urumi", "mummy", "onmyoji", "koboldshaman", "faceless", "vandal", "telekinetic", "mimic", "slimey", "outlaw", "spy", "gobslinger", "highlander", "berserker", "magitek", "mgolem", "khan", "centurion", "jitte", "elfmage", "yamabushi", "jaguar", "dogsoldier", "dryad", "cossack", "magister", "spider", "ox", "gnomeng", "sasquatch", "xiaolin", "drider", "meteorhammer", "nun", "plainsrider", "spiderrider", "skelpirate", "chirurgion", "wuxia", "sphinx", "trex", "diver", "katar", "draugr", "opera", "flower", "paladin", "trooper", "agojie", "shotelai", "chasqui", "maasai", "taseti", "luchador", "sharktooth", "falxman", "hwarang", "nihang", "capoeirista", "scribe", "varangian", "tlingit", "praetorian", "woodelf", "seaelf", "lowelf", "darkelf", "fairy", "cyclops", "ogre", "hobgoblin", "fairylady", "orc", "jiangshi", "gnomemech", "wyrm", "troll", "caveelf", "holidayelf", "zebrarider", "fairyknight", "abomination", "orcarcher", "sheriff", "lumberjack", "knuckleduster", "hussite", "cataphract", "inuit", "henshin", "mime", "frankenstein", "crab", "triceratops", "cerberus", "frosttroll", "mix") var enemy_class := "mix"
+static var enemy_override := ""
+const CLASSES := ["hero", "sword", "axe", "spear", "bow", "staff", "mage", "horse", "horsesword", "horseaxe", "horsebow", "horsestaff", "camel", "drake", "pegasus", "armor", "rogue", "fencer", "witch", "dancer", "priest", "armoraxe", "armorbow", "armorsword", "armorstaff", "armormage", "bear", "assassin", "gryphon", "phantom", "elephant", "wolf", "viking", "brigand", "corsair", "dragon", "werewolf", "reaper", "psychic", "gladiator", "reindeer", "flail", "fishrider", "ninja", "minotaur", "jester", "pirate", "horsemage", "dragoon", "valkyrie", "camelsword", "janissary", "musketeer", "nightlady", "lizard", "goblin", "bearrider", "crossbow", "bayonet", "martial", "gunslinger", "birdrider", "magigirl", "wolfrider", "bard", "inquisitor", "artificer", "merchant", "miko", "elder", "gnome", "birdarcher", "zulu", "mistress", "kunoichi", "sohei", "deepcaller", "plaguedoc", "witchhunter", "ringmaster", "yeti", "occultist", "monk", "gazer", "landsknecht", "cowboy", "adventurer", "kobold", "lord", "pharaoh", "exorcist", "horsesamurai", "druid", "immortal", "deathknight", "blacksmith", "farmer", "tiger", "judge", "slime", "demon", "imp", "succubus", "banshee", "acrobat", "clown", "slimegirl", "harpy", "angel", "fury", "truevalkyrie", "necromancer", "merman", "lamia", "samurai", "balrog", "centaur", "hussar", "hoplite", "executioner", "slinger", "amazon", "centauress", "caveman", "oni", "dullahan", "horseman", "kitsune", "gorgon", "siren", "mermaid", "basilisk", "cockatrice", "tengu", "alchemist", "gravedigger", "miner", "fallen", "eaglewarrior", "vampire", "minoknight", "horseknight", "demonlord", "saboteur", "maori", "maid", "archmage", "buccaneer", "skald", "abyssal", "kraken", "snailknight", "lizwitch", "lizbandit", "golem", "skeleton", "skelarcher", "skelrider", "matador", "poledancer", "prisoner", "blowdart", "mamluk", "muaythai", "rajput", "hashashin", "vamphunter", "lionman", "treant", "hydra", "zombie", "wyvern", "gobtower", "urumi", "mummy", "onmyoji", "koboldshaman", "faceless", "vandal", "telekinetic", "mimic", "slimey", "outlaw", "spy", "gobslinger", "highlander", "berserker", "magitek", "mgolem", "khan", "centurion", "jitte", "elfmage", "yamabushi", "jaguar", "dogsoldier", "dryad", "cossack", "magister", "spider", "ox", "gnomeng", "sasquatch", "xiaolin", "drider", "meteorhammer", "nun", "plainsrider", "spiderrider", "skelpirate", "chirurgion", "wuxia", "sphinx", "trex", "diver", "katar", "draugr", "opera", "flower", "paladin", "trooper", "agojie", "shotelai", "chasqui", "maasai", "taseti", "luchador", "sharktooth", "falxman", "hwarang", "nihang", "capoeirista", "scribe", "varangian", "tlingit", "praetorian", "woodelf", "seaelf", "lowelf", "darkelf", "fairy", "cyclops", "ogre", "hobgoblin", "fairylady", "orc", "jiangshi", "gnomemech", "wyrm", "troll", "caveelf", "holidayelf", "zebrarider", "fairyknight", "abomination", "orcarcher", "sheriff", "lumberjack", "knuckleduster", "hussite", "cataphract", "inuit", "henshin", "mime", "frankenstein", "crab", "triceratops", "cerberus", "frosttroll"]
+## What E and P cycle through: every class, then "mix". The two @export_enum
+## lists must match it word for word (Godot needs them written out); battle.gd
+## checks that at startup in debug builds.
+static var CLASS_MODES: Array = CLASSES + ["mix"]  # a var only because GDScript cannot add const arrays
+## The name each class goes by on screen ("VORN THE SWORDSMAN WINS!").
+## Font glyphs only: A-Z, 0-9, space and - : / ! .
+const CLASS_TITLES := {
+	"hero": "HERO", "sword": "SWORDSMAN", "axe": "FIGHTER", "spear": "SOLDIER", "bow": "ARCHER",
+	"staff": "CLERIC", "mage": "MAGE", "horse": "LANCE KNIGHT", "horsesword": "CAVALIER",
+	"horseaxe": "AXE KNIGHT", "horsebow": "HORSE ARCHER", "horsestaff": "TROUBADOUR",
+	"camel": "CAMEL RIDER", "drake": "DRAKE RIDER", "pegasus": "PEGASUS KNIGHT", "armor": "ARMOR KNIGHT",
+	"rogue": "ROGUE", "fencer": "FENCER", "witch": "WITCH", "dancer": "DANCER", "priest": "PRIEST",
+	"armoraxe": "AXE ARMOR", "armorbow": "ARMORED ARCHER", "armorsword": "SWORD ARMOR",
+	"armorstaff": "WAR CLERIC", "armormage": "BATTLE MAGE", "bear": "BEAR", "assassin": "ASSASSIN",
+	"gryphon": "GRYPHON KNIGHT", "phantom": "PHANTOM THIEF", "elephant": "ELEPHANT RIDER",
+	"wolf": "WOLF", "viking": "VIKING", "brigand": "BRIGAND", "corsair": "CORSAIR", "dragon": "DRAGON",
+	"werewolf": "WEREWOLF", "reaper": "REAPER", "psychic": "PSYCHIC", "gladiator": "GLADIATOR",
+	"reindeer": "REINDEER RIDER", "flail": "FLAIL KNIGHT", "fishrider": "FISH RIDER", "ninja": "NINJA",
+	"minotaur": "MINOTAUR", "jester": "JESTER", "pirate": "PIRATE", "horsemage": "MAGE KNIGHT",
+	"dragoon": "DRAGOON", "valkyrie": "SKY KNIGHT", "camelsword": "DESERT RIDER",
+	"janissary": "JANISSARY", "musketeer": "MUSKETEER", "nightlady": "LADY OF THE NIGHT",
+	"lizard": "LIZARDFOLK", "goblin": "GOBLIN", "bearrider": "BEAR RIDER", "crossbow": "CROSSBOWMAN",
+	"bayonet": "FUSILIER", "martial": "MARTIAL ARTIST", "gunslinger": "GUNSLINGER",
+	"birdrider": "BIRD RIDER", "magigirl": "MAGICAL GIRL", "wolfrider": "WOLF RIDER", "bard": "BARD",
+	"inquisitor": "INQUISITOR", "artificer": "ARTIFICER", "merchant": "MERCHANT",
+	"miko": "SHRINE MAIDEN", "elder": "ELDER", "gnome": "GNOME", "birdarcher": "BIRD ARCHER",
+	"zulu": "ZULU WARRIOR", "mistress": "WHIP MISTRESS", "kunoichi": "KUNOICHI", "sohei": "SOHEI",
+	"deepcaller": "DEEPCALLER", "plaguedoc": "PLAGUE DOCTOR", "witchhunter": "WITCH HUNTER",
+	"ringmaster": "RINGMASTER", "yeti": "YETI", "occultist": "OCCULTIST", "monk": "MONK",
+	"gazer": "GAZER", "landsknecht": "LANDSKNECHT", "cowboy": "COWBOY", "adventurer": "ADVENTURER",
+	"kobold": "KOBOLD", "lord": "LORD", "pharaoh": "PHARAOH", "exorcist": "EXORCIST",
+	"horsesamurai": "MOUNTED SAMURAI", "druid": "DRUID", "immortal": "IMMORTAL",
+	"deathknight": "DEATH KNIGHT", "blacksmith": "BLACKSMITH", "farmer": "FARMER", "tiger": "TIGER",
+	"judge": "JUDGE", "slime": "SLIME", "demon": "DEMON", "imp": "IMP", "succubus": "SUCCUBUS",
+	"banshee": "BANSHEE", "acrobat": "ACROBAT", "clown": "CLOWN", "slimegirl": "SLIME GIRL",
+	"harpy": "HARPY", "angel": "ANGEL", "fury": "FURY", "truevalkyrie": "VALKYRIE",
+	"necromancer": "NECROMANCER", "merman": "MERMAN", "lamia": "LAMIA", "samurai": "SAMURAI",
+	"balrog": "BALROG", "centaur": "CENTAUR", "hussar": "WINGED HUSSAR", "hoplite": "HOPLITE",
+	"executioner": "EXECUTIONER", "slinger": "SLINGER", "amazon": "CENTAUR AMAZON", "centauress": "CENTAURESS",
+	"caveman": "CAVEMAN", "oni": "ONI", "dullahan": "DULLAHAN", "horseman": "HEADLESS HORSEMAN",
+	"kitsune": "KITSUNE", "gorgon": "GORGON", "siren": "SIREN", "mermaid": "MERMAID", "basilisk": "BASILISK", "cockatrice": "COCKATRICE", "tengu": "TENGU", "alchemist": "ALCHEMIST", "gravedigger": "GRAVEDIGGER", "miner": "MINER", "fallen": "FALLEN ANGEL", "eaglewarrior": "EAGLE WARRIOR", "vampire": "VAMPIRE", "minoknight": "MINOTAUR KNIGHT", "horseknight": "HORSE KNIGHT", "demonlord": "DEMON LORD", "saboteur": "SABOTEUR", "maori": "MAORI WARRIOR", "maid": "MAID", "archmage": "ARCHMAGE", "buccaneer": "BUCCANEER", "skald": "SKALD", "abyssal": "ABYSSAL", "kraken": "KRAKEN", "snailknight": "SNAIL KNIGHT", "lizwitch": "LIZARDMAN WITCH", "lizbandit": "LIZARDMAN BANDIT", "golem": "GOLEM", "skeleton": "SKELETON", "skelarcher": "SKELETON ARCHER", "skelrider": "SKELETON RIDER", "matador": "MATADOR", "poledancer": "POLE DANCER", "prisoner": "PRISONER", "blowdart": "BLOWDART HUNTER", "mamluk": "MAMLUK", "muaythai": "MUAY THAI FIGHTER", "rajput": "RAJPUT", "hashashin": "HASHASHIN", "vamphunter": "VAMPIRE HUNTER", "lionman": "LIONMAN", "treant": "TREANT", "hydra": "HYDRA", "zombie": "ZOMBIE", "wyvern": "WYVERN", "gobtower": "GOBLIN TOWER", "urumi": "URUMI WARRIOR", "mummy": "MUMMY", "onmyoji": "ONMYOJI", "koboldshaman": "KOBOLD SHAMAN", "faceless": "FACELESS", "vandal": "VANDAL", "telekinetic": "TELEKINETIC", "mimic": "MIMIC", "slimey": "SLIMEY", "outlaw": "OUTLAW", "spy": "SPY", "gobslinger": "GOBLIN SLINGER", "highlander": "HIGHLANDER", "berserker": "BERSERKER", "magitek": "MAGITEK ENGINEER", "mgolem": "MAGITEK GOLEM", "khan": "KHAN", "centurion": "CENTURION", "jitte": "JITTE OFFICER", "elfmage": "HIGH ELF MAGITEK SWORDSMAN", "yamabushi": "YAMABUSHI", "jaguar": "JAGUAR WARRIOR", "dogsoldier": "DOG SOLDIER", "dryad": "DRYAD", "cossack": "COSSACK", "magister": "HIGH ELF MAGISTER", "spider": "GIANT SPIDER", "ox": "OX", "gnomeng": "GNOME ENGINEER", "sasquatch": "SASQUATCH", "xiaolin": "XIAOLIN",
+	"drider": "DRIDER", "meteorhammer": "METEOR HAMMER", "nun": "NUN", "plainsrider": "PLAINS RIDER",
+	"spiderrider": "GOBLIN SPIDER RIDER", "skelpirate": "SKELETON PIRATE", "chirurgion": "CHIRURGION", "wuxia": "WUXIA", "sphinx": "SPHINX", "trex": "T-REX", "diver": "DIVER", "katar": "KATAR MASTER", "draugr": "DRAUGR",
+	"opera": "VIKING OPERA SINGER", "flower": "FLOWER MONSTER", "paladin": "PALADIN", "trooper": "MAGITEK TROOPER",
+	"agojie": "AGOJIE", "shotelai": "SHOTELAI", "chasqui": "CHASQUI", "maasai": "MAASAI WARRIOR", "taseti": "TA-SETI",
+	"luchador": "LUCHADOR", "sharktooth": "SHARK-TOOTH WARRIOR", "falxman": "FALXMAN", "hwarang": "HWARANG", "nihang": "NIHANG",
+	"capoeirista": "CAPOEIRISTA", "scribe": "SCRIBE", "varangian": "VARANGIAN GUARD", "tlingit": "TLINGIT WARRIOR", "praetorian": "PRAETORIAN GUARD",
+	"woodelf": "WOOD ELF", "seaelf": "SEA ELF CORSAIR", "lowelf": "LOW-ELF", "darkelf": "DARK ELF",
+	"fairy": "FAIRY", "cyclops": "CYCLOPS", "ogre": "OGRE", "hobgoblin": "HOBGOBLIN",
+	"fairylady": "FAIRY LADY", "orc": "ORC", "jiangshi": "JIANGSHI", "gnomemech": "GNOME MECHANIST",
+	"wyrm": "WYRM", "troll": "TROLL", "caveelf": "CAVE ELF", "holidayelf": "HOLIDAY ELF",
+	"zebrarider": "ZEBRA RIDER", "fairyknight": "FAIRY KNIGHT", "abomination": "ABOMINATION", "orcarcher": "ORC ARCHER", "sheriff": "SHERIFF", "lumberjack": "LUMBERJACK",
+	"knuckleduster": "KNUCKLEDUSTER", "hussite": "HUSSITE", "cataphract": "CATAPHRACT", "inuit": "INUIT",
+	"crab": "GIANT ENEMY CRAB", "triceratops": "TRICERATOPS", "cerberus": "CERBERUS", "frosttroll": "FROST TROLL",
+	"henshin": "HENSHIN HERO", "mime": "MIME", "frankenstein": "FRANKENSTEIN",
+}
+## Who the player controls (right side), same names as above; default Corin.
+## P cycles it.
+@export_enum("hero", "sword", "axe", "spear", "bow", "staff", "mage", "horse", "horsesword", "horseaxe", "horsebow", "horsestaff", "camel", "drake", "pegasus", "armor", "rogue", "fencer", "witch", "dancer", "priest", "armoraxe", "armorbow", "armorsword", "armorstaff", "armormage", "bear", "assassin", "gryphon", "phantom", "elephant", "wolf", "viking", "brigand", "corsair", "dragon", "werewolf", "reaper", "psychic", "gladiator", "reindeer", "flail", "fishrider", "ninja", "minotaur", "jester", "pirate", "horsemage", "dragoon", "valkyrie", "camelsword", "janissary", "musketeer", "nightlady", "lizard", "goblin", "bearrider", "crossbow", "bayonet", "martial", "gunslinger", "birdrider", "magigirl", "wolfrider", "bard", "inquisitor", "artificer", "merchant", "miko", "elder", "gnome", "birdarcher", "zulu", "mistress", "kunoichi", "sohei", "deepcaller", "plaguedoc", "witchhunter", "ringmaster", "yeti", "occultist", "monk", "gazer", "landsknecht", "cowboy", "adventurer", "kobold", "lord", "pharaoh", "exorcist", "horsesamurai", "druid", "immortal", "deathknight", "blacksmith", "farmer", "tiger", "judge", "slime", "demon", "imp", "succubus", "banshee", "acrobat", "clown", "slimegirl", "harpy", "angel", "fury", "truevalkyrie", "necromancer", "merman", "lamia", "samurai", "balrog", "centaur", "hussar", "hoplite", "executioner", "slinger", "amazon", "centauress", "caveman", "oni", "dullahan", "horseman", "kitsune", "gorgon", "siren", "mermaid", "basilisk", "cockatrice", "tengu", "alchemist", "gravedigger", "miner", "fallen", "eaglewarrior", "vampire", "minoknight", "horseknight", "demonlord", "saboteur", "maori", "maid", "archmage", "buccaneer", "skald", "abyssal", "kraken", "snailknight", "lizwitch", "lizbandit", "golem", "skeleton", "skelarcher", "skelrider", "matador", "poledancer", "prisoner", "blowdart", "mamluk", "muaythai", "rajput", "hashashin", "vamphunter", "lionman", "treant", "hydra", "zombie", "wyvern", "gobtower", "urumi", "mummy", "onmyoji", "koboldshaman", "faceless", "vandal", "telekinetic", "mimic", "slimey", "outlaw", "spy", "gobslinger", "highlander", "berserker", "magitek", "mgolem", "khan", "centurion", "jitte", "elfmage", "yamabushi", "jaguar", "dogsoldier", "dryad", "cossack", "magister", "spider", "ox", "gnomeng", "sasquatch", "xiaolin", "drider", "meteorhammer", "nun", "plainsrider", "spiderrider", "skelpirate", "chirurgion", "wuxia", "sphinx", "trex", "diver", "katar", "draugr", "opera", "flower", "paladin", "trooper", "agojie", "shotelai", "chasqui", "maasai", "taseti", "luchador", "sharktooth", "falxman", "hwarang", "nihang", "capoeirista", "scribe", "varangian", "tlingit", "praetorian", "woodelf", "seaelf", "lowelf", "darkelf", "fairy", "cyclops", "ogre", "hobgoblin", "fairylady", "orc", "jiangshi", "gnomemech", "wyrm", "troll", "caveelf", "holidayelf", "zebrarider", "fairyknight", "abomination", "orcarcher", "sheriff", "lumberjack", "knuckleduster", "hussite", "cataphract", "inuit", "henshin", "mime", "frankenstein", "crab", "triceratops", "cerberus", "frosttroll", "mix") var player_class := "hero"
+static var player_override := ""
+## Battle backdrop: "plains", "desert", "snow" (a snowy mountain pass),
+## "forest", "colosseum", "castle" (a torch-lit hall), "cave", "volcano",
+## "bridge" (a rope bridge over a canyon), "swamp", "throne" (the throne room),
+## "town", "beach", "ship" (the deck of a ship at sea), "garden" (a hedge
+## garden), "foyer" (a mansion foyer), "graveyard", "ruins" (temple ruins),
+## "skyisle" (a floating island), "frozenlake" (under the aurora), "bamboo",
+## "sakura" (cherry blossoms), "autumn", "dungeon", "library", "tavern", "mine",
+## "underwater", "airship", "crystal" (a crystal cave), "wheat", "pyramid",
+## "crossroads", "western", "abyss", "battlefield" (an old battlefield),
+## "ramparts" (castle ramparts), "tomb" (a pharaoh's tomb), "pineforest",
+## "catacombs", "warzone" (a battle in full swing), "bifrost" (the rainbow
+## bridge), "valhalla", "dojo", "jungle", "icepalace", "haunted" (a haunted
+## mansion), "traintop" (on a speeding train), "alley", "spacestation",
+## "coralreef", "clocktower" (inside the clockwork), "cathedral", "starfountain"
+## (a fountain under the stars), "faerie" (a faerie glade), "volcanofort"
+## (a volcano fortress), "oasis" (a desert oasis), "sunkenship", "arena" (a
+## night tournament ring), "hauntedforest", "skytemple", "glacier", "bazaar"
+## (a market bazaar), "shaolin" (a shaolin temple courtyard),
+## "succubuscity" (a neon cyberpunk city in the underworld), "piratecove",
+## "mushroomforest", "canyon" (a desert canyon), "lighthouse", "fairykingdom",
+## "ghostship" (a haunted pirate ship), "volcanoisland", "skycastle", "circus",
+## "underworldwastes", "hauntedcastle", "snowvillage", "swamptemple",
+## "clifftop" (a cliff overlook), "crystalcity" (an underworld city of crystal
+## towers), "gnometown", "dragonlair", "ancientlibrary", "nightbazaar" (a
+## desert bazaar at night), "sandpit" (a cave pit under the desert), "leviathan"
+## (inside a leviathan), "babel" (the tower of babel), "elvencity", "tundra"
+## (a frozen tundra), "steamfactory" (a steampunk factory), "wizardtower",
+## "hauntedlighthouse", "skyport" (a sky pirate port), "coralpalace", "ropebridge"
+## (over a misty ravine), "farmtown", "taiga" (taiga woods), "labyrinth" (the
+## minotaur's), "icecave", "burningtown", "sunkentemple", "tentaclepit",
+## "warroom", "ghoulwastes" (endless night over white sand), "necropolis" (a
+## ruined city overrun by the dead) or "mix" (random every battle). B cycles it.
+@export_enum("plains", "desert", "snow", "forest", "colosseum", "castle", "cave", "volcano", "bridge", "swamp", "throne", "town", "beach", "ship", "garden", "foyer", "graveyard", "ruins", "skyisle", "frozenlake", "bamboo", "sakura", "autumn", "dungeon", "library", "tavern", "mine", "underwater", "airship", "crystal", "wheat", "pyramid", "crossroads", "western", "abyss", "battlefield", "ramparts", "tomb", "pineforest", "catacombs", "warzone", "bifrost", "valhalla", "dojo", "jungle", "icepalace", "haunted", "traintop", "alley", "spacestation", "coralreef", "clocktower", "cathedral", "starfountain", "faerie", "volcanofort", "oasis", "sunkenship", "arena", "hauntedforest", "skytemple", "glacier", "bazaar", "shaolin", "succubuscity", "piratecove", "mushroomforest", "canyon", "lighthouse", "fairykingdom", "ghostship", "volcanoisland", "skycastle", "circus", "underworldwastes", "hauntedcastle", "snowvillage", "swamptemple", "clifftop", "crystalcity", "gnometown", "dragonlair", "ancientlibrary", "nightbazaar", "sandpit", "leviathan", "babel", "elvencity", "tundra", "steamfactory", "wizardtower", "hauntedlighthouse", "skyport", "coralpalace", "ropebridge", "farmtown", "taiga", "labyrinth", "icecave", "burningtown", "sunkentemple", "tentaclepit", "warroom", "ghoulwastes", "necropolis", "ninjavillage", "backrooms", "stonebridge", "stream", "northpole", "christmasplaza", "candymountain", "cathedralsquare", "ritualchamber", "duelinghall", "foggylake", "savannah", "islandturtle", "steppe", "demoncastle", "bonfire", "canalcity", "highlands", "underworldfreeze", "cagematch", "festival", "bullring", "foxshrine", "aztectemple", "alamut", "kraal", "oniisland", "legioncamp", "mountainpass", "marae", "courtgarden", "ballroom", "prisonyard", "nightclub", "rooftops", "chapelyard", "mamlukcitadel", "forge", "manorkitchen", "tengupeak", "eldertree", "snowglobe", "mirrorhall", "magitekfoundry", "courthouse", "greatwall", "treasurevault", "caldera", "cloudsea", "searock", "favela", "toybox", "dungeonpunk", "theater", "escher", "spiderparlor", "alchemylab", "gorgongarden", "prehistoric", "angkor", "riceterraces", "giantchess", "museum", "saltflats", "tulipfields", "dreamscape", "demonsubway", "dragonvalley", "lakepalace", "hornocal", "socotra", "aquarium", "planetarium", "novisvania", "swamptown", "logcabin", "magitekcity", "skyline", "greenhouse", "deathcage", "styx", "flyloft", "diveheart", "westtracks", "trainstation", "mix") var stage_choice := "plains"
+static var stage_override := ""
+## The stage's look: another time of day or other weather, for the stages that
+## have one (STAGE_LOOKS in looks.gd). "day" is the stage as painted; "auto" is
+## that too, except that a "mix" stage rolls a look now and then. V cycles it.
+@export_enum("auto", "day", "dusk", "night", "rain", "snow", "fog") var look_choice := "auto"
+static var look_override := ""
+static var hp_style := 0  # index into HP_STYLES
+const STAGE_MODES := ["plains", "desert", "snow", "forest", "colosseum", "castle", "cave", "volcano", "bridge", "swamp", "throne", "town", "beach", "ship", "garden", "foyer", "graveyard", "ruins", "skyisle", "frozenlake", "bamboo", "sakura", "autumn", "dungeon", "library", "tavern", "mine", "underwater", "airship", "crystal", "wheat", "pyramid", "crossroads", "western", "abyss", "battlefield", "ramparts", "tomb", "pineforest", "catacombs", "warzone", "bifrost", "valhalla", "dojo", "jungle", "icepalace", "haunted", "traintop", "alley", "spacestation", "coralreef", "clocktower", "cathedral", "starfountain", "faerie", "volcanofort", "oasis", "sunkenship", "arena", "hauntedforest", "skytemple", "glacier", "bazaar", "shaolin", "succubuscity", "piratecove", "mushroomforest", "canyon", "lighthouse", "fairykingdom", "ghostship", "volcanoisland", "skycastle", "circus", "underworldwastes", "hauntedcastle", "snowvillage", "swamptemple", "clifftop", "crystalcity", "gnometown", "dragonlair", "ancientlibrary", "nightbazaar", "sandpit", "leviathan", "babel", "elvencity", "tundra", "steamfactory", "wizardtower", "hauntedlighthouse", "skyport", "coralpalace", "ropebridge", "farmtown", "taiga", "labyrinth", "icecave", "burningtown", "sunkentemple", "tentaclepit", "warroom", "ghoulwastes", "necropolis", "ninjavillage", "backrooms", "stonebridge", "stream", "northpole", "christmasplaza", "candymountain", "cathedralsquare", "ritualchamber", "duelinghall", "foggylake", "savannah", "islandturtle", "steppe", "demoncastle", "bonfire", "canalcity", "highlands", "underworldfreeze", "cagematch", "festival", "bullring", "foxshrine", "aztectemple", "alamut", "kraal", "oniisland", "legioncamp", "mountainpass", "marae", "courtgarden", "ballroom", "prisonyard", "nightclub", "rooftops", "chapelyard", "mamlukcitadel", "forge", "manorkitchen", "tengupeak", "eldertree", "snowglobe", "mirrorhall", "magitekfoundry", "courthouse", "greatwall", "treasurevault", "caldera", "cloudsea", "searock", "favela", "toybox", "dungeonpunk", "theater", "escher", "spiderparlor", "alchemylab", "gorgongarden", "prehistoric", "angkor", "riceterraces", "giantchess", "museum", "saltflats", "tulipfields", "dreamscape", "demonsubway", "dragonvalley", "lakepalace", "hornocal", "socotra", "aquarium", "planetarium", "novisvania", "swamptown", "logcabin", "magitekcity", "skyline", "greenhouse", "deathcage", "styx", "flyloft", "diveheart", "westtracks", "trainstation", "mix"]
+var stage := "plains"
+var foes := {}
+var allies := {}
+
+var player: Fighter
+var enemy: Fighter
+var fx_layer := Node2D.new()
+var ui_layer := Node2D.new()
+var fx: Array = []
+var flash := 0.0
+var dim := 0.0
+var fade := 1.0
+var shake := 0.0
+var t := 0.0
+var caption := ""
+var current := "chain"
+var banner := ""
+var banner_t := 0.0
+var active: Object = null
+var rng := RandomNumberGenerator.new()
+var cancelled := {}  # Fighter -> true: their next attack is cancelled (Cancel)
+var crit_at := -100.0  # when (in t) the last critical landed; stages can react to it
+var landed := false  # some blow of the current turn connected
+
+
+## Sound effects, from res://sfx/ (made by tools/sfx_synth.py; a missing file
+## just stays silent).
+## sfx("death") plays sfx/death.wav (or .ogg) on a free voice with a slight
+## random pitch. A name in SFX_TUNING can instead pick one of several files and
+## set its own volume (dB), pitch and gap. The same name asked for again within
+## its gap (default SFX_GAP seconds) is skipped, so a burst of arcs or a flurry
+## of light hits sounds once instead of stacking up.
+const SFX_VOICES := 12
+const SFX_GAP := 0.045
+const SFX_TUNING := {
+	"swing": {"files": ["swing1", "swing2", "swing3", "swing4"], "db": -3.0},
+	"whoosh": {"files": ["swing2"], "pitch": 0.7, "db": -6.0, "gap": 0.25},
+	"arrow": {"db": -2.0},
+	"handaxe": {"db": -2.0},
+	"throw": {"db": -2.0},
+	"knife": {"files": ["handaxe"], "pitch": 1.3, "db": -3.0},
+	"hit": {"files": ["hit1", "hit2", "hit3", "hit4"]},
+	"light": {"files": ["hit1", "hit2"], "pitch": 1.2, "db": -7.0, "gap": 0.06},
+	"miss": {"files": ["miss1", "miss2", "miss3"]},
+	"crit": {"files": ["crit1", "crit2"]},
+	"block": {"files": ["nodamage"]},
+	"parry": {"files": ["nodamage"], "pitch": 1.15},
+	"armor": {"db": -6.0},
+	"coin": {"db": -4.0, "gap": 0.08},
+	"click": {"db": -6.0},
+	"cast": {"db": -4.0, "gap": 0.3},
+	"thunder": {"gap": 0.5},
+	"roar": {"gap": 0.6},
+	"skill": {"db": -5.0, "gap": 0.2},
+	"heal": {"db": -6.0, "gap": 0.02},
+	"charge": {"db": -4.0},
+	"leech": {"db": -5.0},
+}
+var _sfx_streams := {}  # file name -> AudioStream (null if missing)
+var _sfx_voices: Array[AudioStreamPlayer] = []
+var _sfx_next := 0
+var _sfx_last := {}  # name -> msec it last played
+
+
+func sfx(sound: String, pitch: float = 1.0, db: float = 0.0) -> void:
+	var tune: Dictionary = SFX_TUNING.get(sound, {})
+	var now := Time.get_ticks_msec()
+	if now - int(_sfx_last.get(sound, -100000)) < float(tune.get("gap", SFX_GAP)) * 1000.0:
+		return
+	var files: Array = tune.get("files", [sound])
+	var stream := _sfx_stream(files[randi() % files.size()])
+	if stream == null:
+		return
+	_sfx_last[sound] = now
+	if _sfx_voices.is_empty():
+		for i in SFX_VOICES:
+			var p := AudioStreamPlayer.new()
+			add_child(p)
+			_sfx_voices.append(p)
+	var v := _sfx_voices[_sfx_next]
+	_sfx_next = (_sfx_next + 1) % SFX_VOICES
+	v.stream = stream
+	v.volume_db = float(tune.get("db", 0.0)) + db
+	v.pitch_scale = pitch * float(tune.get("pitch", 1.0)) * randf_range(0.95, 1.05) * SPEED_PITCH[game_speed]
+	v.play()
+
+
+func _sfx_stream(file: String) -> AudioStream:
+	if not _sfx_streams.has(file):
+		var found: AudioStream = null
+		for ext in [".wav", ".ogg"]:
+			if ResourceLoader.exists("res://sfx/" + file + ext):
+				found = load("res://sfx/" + file + ext)
+				break
+		if found == null:
+			push_warning("sfx: no res://sfx/%s.wav or .ogg" % file)
+		_sfx_streams[file] = found
+	return _sfx_streams[file]
+
+
+## Wait a number of 60fps frames (respects the TAB speed). Awaiting our own
+## signal means pending coroutines simply die when the scene is reloaded.
+func wait(frames: float) -> void:
+	var target := frames / 60.0 - 0.0001
+	var el := 0.0
+	while el < target:
+		await tick
+		el += tick_dt
+
+
+# 3x5 pixel font
+const FONT := {
+	"0": "111101101101111", "1": "010110010010111", "2": "111001111100111", "3": "111001111001111",
+	"4": "101101111001001", "5": "111100111001111", "6": "111100111101111", "7": "111001001010010",
+	"8": "111101111101111", "9": "111101111001111",
+	"A": "010101111101101", "B": "110101110101110", "C": "011100100100011", "D": "110101101101110",
+	"E": "111100110100111", "F": "111100110100100", "G": "011100101101011", "H": "101101111101101",
+	"I": "111010010010111", "J": "001001001101010", "K": "101101110101101", "L": "100100100100111",
+	"M": "101111111101101", "N": "110101101101101", "O": "010101101101010", "P": "110101110100100",
+	"Q": "010101101110011", "R": "110101110101101", "S": "011100010001110", "T": "111010010010010",
+	"U": "101101101101111", "V": "101101101101010", "W": "101101111111101", "X": "101101010101101",
+	"Y": "101101010010010", "Z": "111001010100111",
+	"-": "000000111000000", ":": "000010000010000", "/": "001001010100100", "!": "010010010000010",
+	".": "000000000000010", "'": "010010000000000",
+}
+
+
+func _text(ci: CanvasItem, s: String, pos: Vector2, sc: int, col: Color, outline: bool = false) -> void:
+	if outline:
+		var oc := Color(0.05, 0.03, 0.1, col.a)
+		for o in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1)]:
+			_text(ci, s, pos + o, sc, oc)
+	var x := pos.x
+	for ch in s:
+		var g: String = FONT.get(ch, "")
+		for i in g.length():
+			if g[i] == "1":
+				ci.draw_rect(Rect2(x + (i % 3) * sc, pos.y + int(i / 3.0) * sc, sc, sc), col)
+		x += 4 * sc

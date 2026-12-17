@@ -1,0 +1,2913 @@
+extends "res://scripts/battle/animations.gd"
+## Scene scripts and the battle rules: turns, hit/crit rolls, skill procs.
+
+
+
+func _main() -> void:
+	if random_override != -1:
+		random_only = random_override == 1
+	elif "--random" in OS.get_cmdline_user_args():
+		random_only = true
+	if random_only:
+		while true:
+			await run_scene("random")
+	var idx := 0
+	if start_with != "":
+		idx = SCENES.find(start_with)
+		start_with = ""
+	while true:
+		await run_scene(SCENES[idx])
+		idx = (idx + 1) % SCENES.size()
+
+
+func _enemy_mode() -> String:
+	return enemy_override if enemy_override != "" else enemy_class
+
+
+func _player_mode() -> String:
+	return player_override if player_override != "" else player_class
+
+
+func _stage_mode() -> String:
+	return stage_override if stage_override != "" else stage_choice
+
+
+func _pick_stage() -> void:
+	stage = _stage_mode()
+	if stage == "mix":
+		stage = STAGE_MODES[rng.randi_range(0, STAGE_MODES.size() - 2)]
+	_pick_look(_stage_mode() == "mix")
+
+
+func _pick_enemy() -> void:
+	var mode := _enemy_mode()
+	if mode == "mix":
+		mode = CLASSES[rng.randi_range(0, CLASSES.size() - 1)]
+	enemy = foes[mode]
+	for f in foes.values():
+		f.visible = f == enemy
+	mode = _player_mode()
+	if mode == "mix":
+		mode = CLASSES[rng.randi_range(0, CLASSES.size() - 1)]
+	player = allies[mode]
+	for f in allies.values():
+		f.visible = f == player
+	# mirror match: the foe's copy wears alternate colors so the two read apart
+	if not enemy.has_meta("base_pal"):
+		enemy.set_meta("base_pal", enemy.pal.duplicate())
+	enemy.pal = enemy.get_meta("base_pal").duplicate()
+	if enemy.display_name == player.display_name:
+		for k in ["petal", "petal2", "pelt", "fur", "tunic", "tunic2", "coat", "arm", "arm2", "band", "pants", "shield", "mane"]:
+			if enemy.pal.has(k):
+				var c: Color = enemy.pal[k]
+				enemy.pal[k] = Color.from_hsv(fmod(c.h + 0.45, 1.0), c.s, c.v * 0.9, c.a)
+
+
+func reset() -> void:
+	for f in [player, enemy]:
+		f.hp = f.max_hp
+		f.shown_hp = f.max_hp
+		f.alpha = 1.0
+		f.position = Vector2(f.home_x, GROUND)
+		f.facing = f.home_facing
+		f.trail = false
+		f.ghosts.clear()
+		f.clones.clear()
+		f.parrot_away = false
+		f.musket_away = false
+		f.modulate = Color.WHITE
+		f.spy_cloak = true
+		if f.musketeer:
+			f.cape = true
+		f.stance = "neutral"
+		f.reacting = false
+		f.shielded = false
+		f.shield_skill = ""
+		f.parried = false
+		f.warded = false
+		f.gritted = false
+		f.dreaded = false
+		f.miracled = false
+		f.endured = false
+		f.hits_landed = 0
+		f.disarmed = false
+		f.hexed = false
+		f.spited = false
+		f.focused = false
+		f.hyped = false
+		f.frozen = false
+		f.disarm_t = 0.0
+		f.hex_t = 0.0
+		f.hype_t = 0.0
+		f.ice = 0.0
+		f.riposted = false
+		f.lance_broken = false
+		f.stone = 0.0
+		f.skills = f.base_skills.duplicate()
+		f.set_pose("idle")
+		if not f.spells.is_empty():
+			f.spell_i = 0
+			if not (f.banshee or f.slimegirl or f.necromancer or f.siren):
+				f.weapon = _spell_label(f, String(f.spells[0]))
+	dim = 0.0
+	active = null
+	cancelled.clear()
+	fx.clear()
+
+
+## A scene is ONE continuous battle: attack -> counter -> follow-up, each
+## blow chaining from wherever the units ended up. Nobody walks home.
+func run_scene(sc: String) -> void:
+	current = sc
+	_pick_enemy()
+	if sc == "skills7" and enemy.weapon_type != "tome":
+		# Ward only answers magic: the mage steps in for this demo
+		enemy.visible = false
+		enemy = foes["mage"]
+		enemy.visible = true
+	_pick_stage()
+	reset()
+	if sc == "ranged" or enemy.weapon_type == "bow" or player.weapon_type == "bow":
+		# bows only fight at range, so archer battles start far apart
+		enemy.position.x = 56.0
+		player.position.x = 200.0
+	caption = "0 RANDOM BATTLES ONLY" if random_only else TITLES[sc]
+	await _tween_fade(0.0, 20)
+	await wait(30)
+	var plan: Array = []
+	match sc:
+		"chain":
+			plan = [[player, enemy, "melee", "hit"], [enemy, player, "melee", "hit"], [player, enemy, "melee", "hit"]]
+		"dodge":
+			plan = [[player, enemy, "melee", "miss"], [enemy, player, "melee", "hit"], [player, enemy, "melee", "hit"]]
+		"crit":
+			plan = [[player, enemy, "melee", "hit"], [enemy, player, "melee", "miss"], [player, enemy, "melee", "crit"]]
+		"counter":
+			plan = [[enemy, player, "melee", "hit"], [player, enemy, "melee", "crit"], [enemy, player, "melee", "hit"]]
+		"ranged":
+			if enemy.weapon_type in ["axe", "spear", "bow", "tome", "dagger", "whip", "flail"]:
+				# these can answer at range (hand axe / javelin / bow / knives /
+				# a whip or flail chain stretched out across the field);
+				# swords (no wind blade) and staves cannot counter
+				plan = [[player, enemy, "ranged", "hit"], [enemy, player, "ranged", "hit"], [player, enemy, "ranged", "miss"]]
+			else:
+				plan = [[player, enemy, "ranged", "hit"], [player, enemy, "ranged", "miss"]]
+		"aftercut":
+			# after the cross cut Corin stands behind Vorn facing away: Vorn
+			# turns to hit back, then Corin turns when his turn comes around
+			plan = [[enemy, player, "melee", "hit"], [player, enemy, "melee", "crit"],
+				[enemy, player, "melee", "hit"], [player, enemy, "melee", "miss"],
+				[enemy, player, "melee", "hit"], [player, enemy, "melee", "hit"]]
+		"adept":
+			plan = [[player, enemy, "melee", "hit", {"adept": "hit"}],
+				[enemy, player, "melee", "hit", {"adept": "hit"}],
+				[player, enemy, "melee", "hit"]]
+		"skills":
+			plan = [[enemy, player, "melee", "hit", {"skill": "luna"}],
+				[player, enemy, "melee", "hit", {"skill": "sol"}],
+				[enemy, player, "melee", "hit"],
+				[player, enemy, "melee", "hit", {"skill": "astra", "astra": ["hit", "miss", "hit", "hit", "hit"]}]]
+		"skills2":
+			# Corin starts wounded and carries Wrath + Grudge for this demo;
+			# the foe carries Pavise (only, so the panel stays readable)
+			player.skills = {"wrath": 0, "grudge": 20}
+			if not enemy.skills.has("pavise"):
+				enemy.skills = {"pavise": 20}
+			player.hp = 15
+			player.shown_hp = 15
+			plan = [[player, enemy, "melee", "hit", {"pavise": true}],
+				[enemy, player, "melee", "hit"],
+				[player, enemy, "melee", "hit", {"skill": "grudge"}],
+				[enemy, player, "melee", "miss"],
+				[player, enemy, "melee", "hit", {"skill": "wrath"}]]
+		"skills3":
+			# Corin carries Parry + Miracle and starts low enough that a
+			# critical would kill: Parry halves a hit, then Miracle holds on
+			player.skills = {"parry": 20, "miracle": 30}
+			player.hp = mini(player.max_hp, maxi(4, _hit_dmg(enemy, player) * 2))
+			player.shown_hp = player.hp
+			plan = [[enemy, player, "melee", "hit", {"parry": true}],
+				[player, enemy, "melee", "hit"],
+				[enemy, player, "melee", "crit", {"miracle": true}],
+				[player, enemy, "melee", "hit"]]
+		"skills4":
+			# Silencer: the player trades two blows, then the third one is
+			# simply fatal (the assassin, Shae, carries it as a signature)
+			if not player.skills.has("silencer"):
+				player.skills = {"silencer": 15}
+			plan = [[player, enemy, "melee", "hit"],
+				[enemy, player, "melee", "hit"],
+				[player, enemy, "melee", "hit", {"skill": "silencer"}]]
+		"skills5":
+			# Corin carries Ignis + Triforce, the foe Leech + Bane: Ignis opens,
+			# Leech drinks some back, Bane drops Corin to 1 HP, and Triforce answers
+			player.skills = {"ignis": 15, "triforce": 12}
+			enemy.skills = {"leech": 0, "bane": 8}
+			plan = [[player, enemy, "melee", "hit", {"skill": "ignis"}],
+				[enemy, player, "melee", "hit", {"skill": "leech"}],
+				[player, enemy, "melee", "hit"],
+				[enemy, player, "melee", "hit", {"skill": "bane"}],
+				[player, enemy, "melee", "hit", {"skill": "triforce", "triforce": ["hit", "hit", "hit"]}]]
+		"skills7":
+			# Ward (the inquisitor's signature): magic does half damage. The
+			# mage's spells, even a critical, are halved; a blade is not
+			if not player.skills.has("ward"):
+				player.skills = {"ward": 0}
+			plan = [[enemy, player, "melee", "hit"],
+				[player, enemy, "melee", "hit"],
+				[enemy, player, "melee", "crit"],
+				[player, enemy, "melee", "hit"]]
+		"skills6":
+			# Corin starts at half HP with Resolve + Cancel: Resolve slips the
+			# first blow, a Cancel hit then seals the foe's next attack, and
+			# the last blow shows Resolve is a chance, not a wall
+			player.skills = {"resolve": 0, "cancel": 20}
+			player.hp = player.max_hp / 2
+			player.shown_hp = player.hp
+			plan = [[enemy, player, "melee", "hit", {"resolve": true}],
+				[player, enemy, "melee", "hit", {"cancel": true}],
+				[enemy, player, "melee", "hit"],
+				[player, enemy, "melee", "hit"],
+				[enemy, player, "melee", "hit"]]
+		"skills8":
+			# Corin carries Sever + Meteor, the foe Grace + Deadeye: Grace slips
+			# Corin's opener at full HP, Deadeye turns a miss into a hit, Sever
+			# halves the foe's HP, and a Meteor critical finishes
+			player.skills = {"sever": 15, "meteor": 10}
+			enemy.skills = {"grace": 0, "deadeye": 15}
+			plan = [[player, enemy, "melee", "hit", {"grace": true}],
+				[enemy, player, "melee", "miss", {"deadeye": true}],
+				[player, enemy, "melee", "hit", {"skill": "sever"}],
+				[enemy, player, "melee", "hit"],
+				[player, enemy, "melee", "crit", {"skill": "meteor"}]]
+		"skills9":
+			# Corin starts at half HP with Lock-In + Eclipse, the foe has
+			# Counter: Lock-In turns a miss into a hit, Counter throws that
+			# damage back, then Eclipse lands
+			player.skills = {"lock-in": 0, "eclipse": 6}
+			enemy.skills = {"counter": 15}
+			player.hp = player.max_hp / 2
+			player.shown_hp = player.hp
+			plan = [[player, enemy, "melee", "miss", {"lock-in": true, "counter": true}],
+				[enemy, player, "melee", "miss"],
+				[player, enemy, "melee", "hit", {"skill": "eclipse"}]]
+		"skills10":
+			# Corin carries Endure + Sidestep, the foe Veteran + Eclipse: an
+			# Eclipse critical that would kill Corin from full HP is Endured,
+			# Veteran turns Corin's critical into a plain hit, and Sidestep
+			# slips the follow-up at 1 HP
+			player.skills = {"endure": 0, "sidestep": 12}
+			enemy.skills = {"veteran": 0, "eclipse": 6}
+			plan = [[enemy, player, "melee", "crit", {"skill": "eclipse"}],
+				[player, enemy, "melee", "crit", {"veteran": true}],
+				[enemy, player, "melee", "hit", {"sidestep": true}],
+				[player, enemy, "melee", "hit"]]
+		"skills11":
+			# Corin carries All-Out + Perfection (both need full HP), the foe
+			# Favor + Luna: All-Out makes a critical, Perfection saves a miss,
+			# and the foe, below half HP, gets Luna through Favor
+			player.skills = {"all-out": 0, "perfection": 0}
+			enemy.skills = {"favor": 0, "luna": 12}
+			plan = [[player, enemy, "melee", "hit", {"all-out": true}],
+				[enemy, player, "melee", "miss"],
+				[player, enemy, "melee", "miss", {"perfection": true}],
+				[enemy, player, "melee", "hit", {"skill": "luna", "favor": true}]]
+		"skills12":
+			# Corin carries Bravado + Topple + Echo: at full HP Bravado gets
+			# Topple through (the max-HP gap, against a bigger foe),
+			# then Echo's aftershocks follow his hits
+			player.skills = {"bravado": 0, "topple": 15, "echo": 0}
+			plan = [[player, enemy, "melee", "hit", {"skill": "topple", "bravado": true}],
+				[enemy, player, "melee", "hit"],
+				[player, enemy, "melee", "hit", {"echo": true}],
+				[enemy, player, "melee", "miss"],
+				[player, enemy, "melee", "hit", {"echo": true}]]
+		"skills13":
+			# Corin carries Headshot + Pursuit + Bloodthirst: a Headshot
+			# critical opens, then with the foe at half HP or less Pursuit
+			# saves a miss and Bloodthirst turns a hit into a critical
+			player.skills = {"headshot": 6, "pursuit": 0, "bloodthirst": 0}
+			plan = [[player, enemy, "melee", "hit", {"headshot": true}],
+				[enemy, player, "melee", "hit"],
+				[player, enemy, "melee", "miss", {"pursuit": true}],
+				[enemy, player, "melee", "miss"],
+				[player, enemy, "melee", "hit", {"bloodthirst": true}]]
+		"skills14":
+			# Corin starts at half HP with Grit + Desperado + Aether: Grit
+			# halves the foe's blow, Desperado adds half to Corin's, and Aether
+			# lands a Sol strike and then a Luna strike
+			player.skills = {"grit": 0, "desperado": 0, "aether": 10}
+			player.hp = player.max_hp / 2
+			player.shown_hp = player.hp
+			plan = [[enemy, player, "melee", "hit"],
+				[player, enemy, "melee", "hit"],
+				[enemy, player, "melee", "miss"],
+				[player, enemy, "melee", "hit", {"skill": "aether", "aether": ["hit", "hit"]}]]
+		"skills15":
+			# Corin carries Momentum, the foe Rally: each hit Corin lands adds
+			# +2 to the next, and the foe heals a quarter of every hit it survives
+			player.skills = {"momentum": 0}
+			enemy.skills = {"rally": 0}
+			plan = [[player, enemy, "melee", "hit", {"momentum": true, "rally": true}],
+				[enemy, player, "melee", "hit"],
+				[player, enemy, "melee", "hit", {"momentum": true, "rally": true}],
+				[enemy, player, "melee", "miss"],
+				[player, enemy, "melee", "hit", {"momentum": true, "rally": true}]]
+		"skills16":
+			# Petrify (the gorgon's signature): two blows traded, then the
+			# third turns the foe to stone where they stand
+			if not player.skills.has("petrify"):
+				player.skills = {"petrify": 10}
+			plan = [[player, enemy, "melee", "hit"],
+				[enemy, player, "melee", "hit"],
+				[player, enemy, "melee", "hit", {"skill": "petrify"}]]
+		"skills17":
+			# Corin carries Terra + Reversal, the foe Absorb + Reflect: Terra
+			# opens at full HP, Absorb drinks a blow, Reflect throws one back,
+			# then Reversal turns the foe's strength on them
+			player.skills = {"terra": 15, "reversal": 15}
+			enemy.skills = {"absorb": 12, "reflect": 12}
+			plan = [[player, enemy, "melee", "hit", {"skill": "terra"}],
+				[enemy, player, "melee", "hit"],
+				[player, enemy, "melee", "hit", {"absorb": true}],
+				[enemy, player, "melee", "miss"],
+				[player, enemy, "melee", "hit", {"reflect": true}],
+				[enemy, player, "melee", "miss"],
+				[player, enemy, "melee", "hit", {"skill": "reversal"}]]
+		"skills18":
+			# the foe has Vantage and opens; Corin answers with Disarm (the
+			# foe's next blow lands at half) and then Hex (the next one misses)
+			player.skills = {"disarm": 15, "hex": 15}
+			enemy.skills = {"vantage": 0}
+			await _skill_proc(enemy, "vantage")
+			plan = [[enemy, player, "melee", "hit"],
+				[player, enemy, "melee", "hit", {"disarm": true}],
+				[enemy, player, "melee", "hit"],
+				[player, enemy, "melee", "hit", {"hex": true}],
+				[enemy, player, "melee", "miss"],
+				[player, enemy, "melee", "hit"]]
+		"skills19":
+			# Corin carries Impact + Dread (both need full HP): Impact adds half
+			# to his opener and Dread halves the foe's answer. Then both are
+			# spent, and the same two blows land plain
+			player.skills = {"impact": 0, "dread": 0}
+			plan = [[player, enemy, "melee", "hit"],
+				[enemy, player, "melee", "hit"],
+				[player, enemy, "melee", "hit"],
+				[enemy, player, "melee", "hit"]]
+		"skills20":
+			# Corin starts at half HP with Equality + Karma: the foe's blow
+			# leaves him low, Equality evens out the two HPs, then Karma adds
+			# all the HP he is missing
+			player.skills = {"equality": 15, "karma": 15}
+			player.hp = player.max_hp / 2
+			player.shown_hp = player.hp
+			plan = [[enemy, player, "melee", "hit", {"equality": true}],
+				[player, enemy, "melee", "hit", {"skill": "karma"}]]
+		"skills21":
+			# Corin carries Poise + Nox, the foe Echo, Hex and Counter: Poise
+			# shrugs off all three, then Nox adds Corin's CRT to the blow
+			player.skills = {"poise": 0, "nox": 15}
+			enemy.skills = {"echo": 0, "hex": 15, "counter": 15}
+			plan = [[enemy, player, "melee", "hit", {"echo": true, "hex": true}],
+				[player, enemy, "melee", "hit", {"counter": true}],
+				[enemy, player, "melee", "miss"],
+				[player, enemy, "melee", "hit", {"skill": "nox"}]]
+		"skills22":
+			# Corin carries Freeze: his first blow freezes the foe, who loses
+			# a turn; his next blow thaws them, and they strike back
+			player.skills = {"freeze": 15}
+			plan = [[player, enemy, "melee", "hit", {"freeze": true}],
+				[enemy, player, "melee", "hit"],
+				[player, enemy, "melee", "hit", {"thaw": true}],
+				[enemy, player, "melee", "hit"]]
+		"skills23":
+			# Corin carries Sap + Riposte, the foe Thorn: Thorn pricks Corin
+			# for a quarter of his blow, Sap drains a quarter of what the foe
+			# has left, then Riposte parries the answer and sends half back
+			player.skills = {"sap": 15, "riposte": 15}
+			enemy.skills = {"thorn": 0}
+			plan = [[player, enemy, "melee", "hit", {"thorn": true, "sap": true}],
+				[enemy, player, "melee", "hit", {"riposte": true}],
+				[player, enemy, "melee", "hit", {"thorn": true}]]
+		"skills24":
+			# Corin carries Spite + Focus + Hype, the foe Disarm: Corin is
+			# Disarmed, then the next blow he survives sets off all three:
+			# Spite cancels the Disarm, Focus doubles his HIT, Hype makes his
+			# CRT 100, and he answers with a critical
+			player.skills = {"spite": 15, "focus": 15, "hype": 15}
+			enemy.skills = {"disarm": 15}
+			plan = [[enemy, player, "melee", "hit", {"disarm": true}],
+				[player, enemy, "melee", "hit"],
+				[enemy, player, "melee", "hit", {"spite": true, "focus": true, "hype": true}],
+				[player, enemy, "melee", "crit"]]
+		"random":
+			# trade blows until someone falls (the loop below stops on a death)
+			var first := _vantage_first()
+			var second: Fighter = enemy if first == player else player
+			if first.skills.has("vantage") and not second.skills.has("vantage"):
+				await _skill_proc(first, "vantage")
+			for i in 100:
+				var a: Fighter = first if i % 2 == 0 else second
+				var d: Fighter = second if a == first else first
+				plan.append([a, d, "melee", "roll"])  # rolled when the turn starts
+	# crit scenes show the more interesting crit set: the player's own class,
+	# or, when the player is a plain sword user, the foe's
+	var doer: Fighter = player
+	if _cls(player) == "sword" and _cls(enemy) != "sword":
+		doer = enemy
+	if sc in ["crit", "counter"] and _cls(doer) != "sword":
+		if not random_only:
+			caption = {
+				"axe": {"crit": "3 FAR AXE CRITICAL - LEAP SLAM", "counter": "4 CLOSE AXE CRITICAL - WHIRLWIND"},
+				"spear": {"crit": "3 FAR SPEAR CRITICAL - CHARGE", "counter": "4 CLOSE SPEAR CRITICAL - FLURRY"},
+				"bow": {"crit": "3 ARCHER CRITICAL - CHARGED SHOT", "counter": "4 ARCHER CRITICAL - CHARGED SHOT"},
+				"staff": {"crit": "3 FAR STAFF CRITICAL - POLE VAULT", "counter": "4 CLOSE STAFF CRITICAL - SPIN FLURRY"},
+				"tome": {"crit": "3 MAGE CRITICAL - EMPOWERED SPELL", "counter": "4 MAGE CRITICAL - EMPOWERED SPELL"},
+				"holystaff": {"crit": "3 FAR PRIEST CRITICAL - BLESSED RUSH", "counter": "4 CLOSE PRIEST CRITICAL - PENANCE"},
+				"dancer": {"crit": "3 FAR DANCER CRITICAL - SWORD DANCE", "counter": "4 CLOSE DANCER CRITICAL - BLADE WALTZ"},
+				"witch": {"crit": "3 WITCH CRITICAL - EMPOWERED SPELL", "counter": "4 WITCH CRITICAL - EMPOWERED SPELL"},
+				"horse": {"crit": "3 FAR CAVALRY CRITICAL - CHARGE", "counter": "4 CLOSE CAVALRY CRITICAL - REARING STOMP"},
+				"horsesword": {"crit": "3 FAR CAVALIER CRITICAL - RIDING CROSS CUT", "counter": "4 CLOSE CAVALIER CRITICAL - SADDLE SLASH"},
+				"horseaxe": {"crit": "3 FAR AXE RIDER CRITICAL - TRAMPLING CLEAVE", "counter": "4 CLOSE AXE RIDER CRITICAL - REARING CLEAVE"},
+				"horsebow": {"crit": "3 HORSE ARCHER CRITICAL - RIDING VOLLEY", "counter": "4 HORSE ARCHER CRITICAL - RIDING VOLLEY"},
+				"drake": {"crit": "3 FAR DRAKE CRITICAL - POUNCING CLEAVE", "counter": "4 CLOSE DRAKE CRITICAL - SCORCHING MAW"},
+				"camel": {"crit": "3 FAR CAMEL CRITICAL - SANDSTORM CHARGE", "counter": "4 CLOSE CAMEL CRITICAL - DUNE CYCLONE"},
+				"horsestaff": {"crit": "3 FAR STAFF RIDER CRITICAL - GALLOP SWEEP", "counter": "4 CLOSE STAFF RIDER CRITICAL - HOOF AND STAFF"},
+				"pegasus": {"crit": "3 FAR PEGASUS CRITICAL - SKY DIVE", "counter": "4 CLOSE PEGASUS CRITICAL - TRIPLE STRIKE"},
+				"elephant": {"crit": "3 FAR ELEPHANT CRITICAL - STAMPEDE", "counter": "4 CLOSE ELEPHANT CRITICAL - EARTHQUAKE STOMP"},
+				"phantom": {"crit": "3 FAR PHANTOM THIEF CRITICAL - SLEIGHT OF HAND", "counter": "4 CLOSE PHANTOM THIEF CRITICAL - STOLEN MOMENT"},
+				"assassin": {"crit": "3 FAR ASSASSIN CRITICAL - THOUSAND CUTS", "counter": "4 CLOSE ASSASSIN CRITICAL - DEATH MARK"},
+				"gryphon": {"crit": "3 FAR GRYPHON CRITICAL - TALON STOOP", "counter": "4 CLOSE GRYPHON CRITICAL - TEMPEST WINGS"},
+				"brigand": {"crit": "3 FAR BRIGAND CRITICAL - HURL AND HACK", "counter": "4 CLOSE BRIGAND CRITICAL - PILLAGE"},
+				"corsair": {"crit": "3 FAR CORSAIR CRITICAL - BROADSIDE", "counter": "4 CLOSE CORSAIR CRITICAL - CUTLASS FLOURISH"},
+				"viking": {"crit": "3 FAR VIKING CRITICAL - SHIELD RUSH", "counter": "4 CLOSE VIKING CRITICAL - BERSERKER FURY"},
+				"werewolf": {"crit": "3 FAR WEREWOLF CRITICAL - MOONLIT POUNCE", "counter": "4 CLOSE WEREWOLF CRITICAL - RENDING FRENZY"},
+				"horsemage": {"crit": "3 FAR MAGE KNIGHT CRITICAL - ARCANE CAVALCADE", "counter": "4 CLOSE MAGE KNIGHT CRITICAL - STARFALL RING"},
+				"wolfrider": {"crit": "3 FAR WOLF RIDER CRITICAL - HOWLING HUNT", "counter": "4 CLOSE WOLF RIDER CRITICAL - FANG AND ARROW"},
+				"merchant": {"crit": "3 FAR MERCHANT CRITICAL - GOLD RUSH", "counter": "4 CLOSE MERCHANT CRITICAL - HARD BARGAIN"},
+				"miko": {"crit": "3 MIKO CRITICAL - SACRED ARROW", "counter": "4 MIKO CRITICAL - PURIFICATION"},
+				"elder": {"crit": "3 FAR ELDER CRITICAL - SPRY AFTER ALL", "counter": "4 CLOSE ELDER CRITICAL - ONE TAP"},
+				"gnome": {"crit": "3 FAR GNOME CRITICAL - TOADSTOOL BOUNCE", "counter": "4 CLOSE GNOME CRITICAL - LAWN ORNAMENT"},
+				"birdarcher": {"crit": "3 BIRD ARCHER CRITICAL - SKYFALL VOLLEY", "counter": "4 BIRD ARCHER CRITICAL - FEATHER VEIL"},
+				"plaguedoc": {"crit": "3 FAR PLAGUE DOCTOR CRITICAL - MIASMA", "counter": "4 CLOSE PLAGUE DOCTOR CRITICAL - HOUSE CALL"},
+				"witchhunter": {"crit": "3 WITCH HUNTER CRITICAL - SILVER BOLT", "counter": "4 WITCH HUNTER CRITICAL - HOLY WATER"},
+				"ringmaster": {"crit": "3 FAR RINGMASTER CRITICAL - MAIN EVENT", "counter": "4 CLOSE RINGMASTER CRITICAL - SHOWSTOPPER"},
+				"yeti": {"crit": "3 FAR YETI CRITICAL - AVALANCHE", "counter": "4 CLOSE YETI CRITICAL - ABOMINABLE SLAM"},
+				"occultist": {"crit": "3 FAR OCCULTIST CRITICAL - THE SUMMONING", "counter": "4 CLOSE OCCULTIST CRITICAL - FORBIDDEN PAGE"},
+				"monk": {"crit": "3 FAR MONK CRITICAL - HOLY SPIRITS", "counter": "4 CLOSE MONK CRITICAL - SEVEN PENANCES"},
+				"gazer": {"crit": "3 FAR GAZER CRITICAL - WITHERING GAZE", "counter": "4 CLOSE GAZER CRITICAL - STARE DOWN"},
+				"landsknecht": {"crit": "3 FAR LANDSKNECHT CRITICAL - DOUBLE PAY", "counter": "4 CLOSE LANDSKNECHT CRITICAL - MORDHAU"},
+				"cowboy": {"crit": "3 COWBOY CRITICAL - ROPE AND RIDE", "counter": "4 COWBOY CRITICAL - RICOCHET"},
+				"adventurer": {"crit": "3 FAR ADVENTURER CRITICAL - SWING ACROSS", "counter": "4 CLOSE ADVENTURER CRITICAL - SPIN THE TOP"},
+				"kobold": {"crit": "3 FAR KOBOLD CRITICAL - KOBOLD SWARM", "counter": "4 CLOSE KOBOLD CRITICAL - DIRTY TRICK"},
+				"lord": {"crit": "3 FAR LORD CRITICAL - SOVEREIGN LANCE", "counter": "4 CLOSE LORD CRITICAL - ROYAL DECREE"},
+				"pharaoh": {"crit": "3 FAR PHARAOH CRITICAL - PLAGUE OF LOCUSTS", "counter": "4 CLOSE PHARAOH CRITICAL - ETERNAL REST"},
+				"exorcist": {"crit": "3 FAR EXORCIST CRITICAL - RITE OF BANISHMENT", "counter": "4 CLOSE EXORCIST CRITICAL - HOLY WATER"},
+				"horsesamurai": {"crit": "3 FAR MOUNTED SAMURAI CRITICAL - RIDING DRAW", "counter": "4 CLOSE MOUNTED SAMURAI CRITICAL - HOOF AND BLADE"},
+				"druid": {"crit": "3 FAR DRUID CRITICAL - GRASPING ROOTS", "counter": "4 CLOSE DRUID CRITICAL - BEAR FORM"},
+				"immortal": {"crit": "3 FAR IMMORTAL CRITICAL - TEN THOUSAND", "counter": "4 CLOSE IMMORTAL CRITICAL - COUNTERWEIGHT"},
+				"deathknight": {"crit": "3 FAR DEATH KNIGHT CRITICAL - GRASP OF THE GRAVE", "counter": "4 CLOSE DEATH KNIGHT CRITICAL - THE HARVEST"},
+				"blacksmith": {"crit": "3 FAR BLACKSMITH CRITICAL - STRIKE WHILE HOT", "counter": "4 CLOSE BLACKSMITH CRITICAL - THE TEMPERING"},
+				"farmer": {"crit": "3 FAR FARMER CRITICAL - MAKE HAY", "counter": "4 CLOSE FARMER CRITICAL - PITCH OVER"},
+				"tiger": {"crit": "3 FAR TIGER CRITICAL - STALK AND POUNCE", "counter": "4 CLOSE TIGER CRITICAL - RAKING CLAWS"},
+				"judge": {"crit": "3 FAR JUDGE CRITICAL - ORDER IN THE COURT", "counter": "4 CLOSE JUDGE CRITICAL - THE VERDICT"},
+				"slime": {"crit": "3 FAR SLIME CRITICAL - BIG BOUNCE", "counter": "4 CLOSE SLIME CRITICAL - ENGULF"},
+				"demon": {"crit": "3 FAR DEMON CRITICAL - INFERNAL DIVE", "counter": "4 CLOSE DEMON CRITICAL - HELLFIRE EDGE"},
+				"imp": {"crit": "3 FAR IMP CRITICAL - NOW YOU SEE ME", "counter": "4 CLOSE IMP CRITICAL - PESTER"},
+				"succubus": {"crit": "3 FAR SUCCUBUS CRITICAL - FATAL ATTRACTION", "counter": "4 CLOSE SUCCUBUS CRITICAL - HELL HATH NO FURY"},
+				"banshee": {"crit": "3 FAR BANSHEE CRITICAL - THE KEENING", "counter": "4 CLOSE BANSHEE CRITICAL - GRAVE CHILL"},
+				"acrobat": {"crit": "3 FAR ACROBAT CRITICAL - POLE VAULT", "counter": "4 CLOSE ACROBAT CRITICAL - CARTWHEEL CRASH"},
+				"clown": {"crit": "3 FAR CLOWN CRITICAL - BANG!", "counter": "4 CLOSE CLOWN CRITICAL - PIE IN THE FACE"},
+				"slimegirl": {"crit": "3 FAR SLIME GIRL CRITICAL - OOZE RAIN", "counter": "4 CLOSE SLIME GIRL CRITICAL - BUBBLE TRAP"},
+				"harpy": {"crit": "3 FAR HARPY CRITICAL - FEATHERSTORM", "counter": "4 CLOSE HARPY CRITICAL - TALON SNATCH"},
+				"angel": {"crit": "3 FAR ANGEL CRITICAL - JUDGMENT FROM ON HIGH", "counter": "4 CLOSE ANGEL CRITICAL - WINGS OF GRACE"},
+				"fury": {"crit": "3 FAR FURY CRITICAL - THE HUNT", "counter": "4 CLOSE FURY CRITICAL - SCOURGE"},
+				"truevalkyrie": {"crit": "3 FAR VALKYRIE CRITICAL - SKYBREAKER", "counter": "4 CLOSE VALKYRIE CRITICAL - CHOOSER OF THE SLAIN"},
+				"necromancer": {"crit": "3 FAR NECROMANCER CRITICAL - RAISE THE DEAD", "counter": "4 CLOSE NECROMANCER CRITICAL - SOUL REND"},
+				"merman": {"crit": "3 FAR MERMAN CRITICAL - TIDAL CHARGE", "counter": "4 CLOSE MERMAN CRITICAL - WHIRLPOOL"},
+				"lamia": {"crit": "3 FAR LAMIA CRITICAL - STRIKING COBRA", "counter": "4 CLOSE LAMIA CRITICAL - CONSTRICT"},
+				"balrog": {"crit": "3 FAR BALROG CRITICAL - WHIP OF FLAME", "counter": "4 CLOSE BALROG CRITICAL - INFERNO"},
+				"centaur": {"crit": "3 FAR CENTAUR CRITICAL - STAMPEDE", "counter": "4 CLOSE CENTAUR CRITICAL - HOOF AND HEW"},
+				"caveman": {"crit": "3 FAR CAVEMAN CRITICAL - BIG ROCK", "counter": "4 CLOSE CAVEMAN CRITICAL - BONK BONK BONK"},
+				"oni": {"crit": "3 FAR ONI CRITICAL - THUNDER DROP", "counter": "4 CLOSE ONI CRITICAL - MOUNTAIN BREAKER"},
+				"dullahan": {"crit": "3 FAR DULLAHAN CRITICAL - PHANTOM STRIDE", "counter": "4 CLOSE DULLAHAN CRITICAL - SOULFIRE BLADE"},
+				"basilisk": {"crit": "3 FAR BASILISK CRITICAL - BURROWING STRIKE", "counter": "4 CLOSE BASILISK CRITICAL - VENOM FANGS"},
+				"cockatrice": {"crit": "3 FAR COCKATRICE CRITICAL - CROWING DIVE", "counter": "4 CLOSE COCKATRICE CRITICAL - PECKING FRENZY"},
+				"kitsune": {"crit": "3 FAR KITSUNE CRITICAL - FOXFIRE VOLLEY", "counter": "4 CLOSE KITSUNE CRITICAL - FOX ILLUSIONS"},
+				"gorgon": {"crit": "3 FAR GORGON CRITICAL - GORGON'S GLARE", "counter": "4 CLOSE GORGON CRITICAL - SNAKE NEST"},
+				"siren": {"crit": "3 FAR SIREN CRITICAL - SIREN'S LURE", "counter": "4 CLOSE SIREN CRITICAL - TIDAL SHRIEK"},
+				"mermaid": {"crit": "3 FAR MERMAID CRITICAL - RIPTIDE", "counter": "4 CLOSE MERMAID CRITICAL - TIDAL CROSS"},
+				"snailknight": {"crit": "3 FAR SNAIL KNIGHT CRITICAL - SLOW AND STEADY", "counter": "4 CLOSE SNAIL KNIGHT CRITICAL - SLIME AND STEEL"},
+				"lizwitch": {"crit": "3 FAR LIZARDMAN WITCH CRITICAL - SWAMP CURSE", "counter": "4 CLOSE LIZARDMAN WITCH CRITICAL - VENOM DRAIN"},
+				"lizbandit": {"crit": "3 FAR LIZARDMAN BANDIT CRITICAL - AXE STORM", "counter": "4 CLOSE LIZARDMAN BANDIT CRITICAL - HIGHWAY ROBBERY"},
+				"golem": {"crit": "3 FAR GOLEM CRITICAL - LANDSLIDE", "counter": "4 CLOSE GOLEM CRITICAL - MONOLITH"},
+				"skeleton": {"crit": "3 FAR SKELETON CRITICAL - RATTLE AND REFORM", "counter": "4 CLOSE SKELETON CRITICAL - DANSE MACABRE"},
+				"skelarcher": {"crit": "3 SKELETON ARCHER CRITICAL - MARROW ARROW", "counter": "4 SKELETON ARCHER CRITICAL - HANDS FROM BELOW"},
+				"skelrider": {"crit": "3 FAR SKELETON RIDER CRITICAL - PALE CHARGE", "counter": "4 CLOSE SKELETON RIDER CRITICAL - TRAMPLE AND REAP"},
+				"matador": {"crit": "3 FAR MATADOR CRITICAL - OLE", "counter": "4 CLOSE MATADOR CRITICAL - MOMENT OF TRUTH"},
+				"poledancer": {"crit": "3 FAR POLE DANCER CRITICAL - CENTER STAGE", "counter": "4 CLOSE POLE DANCER CRITICAL - HEEL DROP"},
+				"prisoner": {"crit": "3 FAR PRISONER CRITICAL - HAMMER THROW", "counter": "4 CLOSE PRISONER CRITICAL - HARD TIME"},
+				"blowdart": {"crit": "3 BLOWDART HUNTER CRITICAL - SILENT DEATH", "counter": "4 BLOWDART HUNTER CRITICAL - THORN VOLLEY"},
+				"mamluk": {"crit": "3 FAR MAMLUK CRITICAL - FURUSIYYA", "counter": "4 CLOSE MAMLUK CRITICAL - STEEL WHIRLWIND"},
+				"muaythai": {"crit": "3 FAR MUAY THAI CRITICAL - FLYING KNEE", "counter": "4 CLOSE MUAY THAI CRITICAL - THE CLINCH"},
+				"rajput": {"crit": "3 FAR RAJPUT CRITICAL - SAFFRON CHARGE", "counter": "4 CLOSE RAJPUT CRITICAL - KHANDA AND DHAL"},
+				"hashashin": {"crit": "3 FAR HASHASHIN CRITICAL - VEIL OF SMOKE", "counter": "4 CLOSE HASHASHIN CRITICAL - WHISPERED DEATH"},
+				"vamphunter": {"crit": "3 FAR VAMPIRE HUNTER CRITICAL - SILVER LASH", "counter": "4 CLOSE VAMPIRE HUNTER CRITICAL - DAYBREAK"},
+				"lionman": {"crit": "3 FAR LIONMAN CRITICAL - KING OF BEASTS", "counter": "4 CLOSE LIONMAN CRITICAL - SAVAGE MAUL"},
+				"treant": {"crit": "3 FAR TREANT CRITICAL - ROOT SNARE", "counter": "4 CLOSE TREANT CRITICAL - TIMBER"},
+				"hydra": {"crit": "3 FAR HYDRA CRITICAL - MANY-HEADED STRIKE", "counter": "4 CLOSE HYDRA CRITICAL - VENOM TORRENT"},
+				"zombie": {"crit": "3 FAR ZOMBIE CRITICAL - THE HUNGRY DEAD", "counter": "4 CLOSE ZOMBIE CRITICAL - BRAINS"},
+				"wyvern": {"crit": "3 FAR WYVERN CRITICAL - STINGER DIVE", "counter": "4 CLOSE WYVERN CRITICAL - VENOM LASH"},
+				"gobtower": {"crit": "3 FAR GOBLIN TOWER CRITICAL - TOWER TOPPLE", "counter": "4 CLOSE GOBLIN TOWER CRITICAL - DOUBLE TROUBLE"},
+				"urumi": {"crit": "3 FAR URUMI WARRIOR CRITICAL - STEEL RIBBONS", "counter": "4 CLOSE URUMI WARRIOR CRITICAL - SERPENT COIL"},
+				"mummy": {"crit": "3 FAR MUMMY CRITICAL - CURSE OF THE TOMB", "counter": "4 CLOSE MUMMY CRITICAL - SEALED IN LINEN"},
+				"onmyoji": {"crit": "3 FAR ONMYOJI CRITICAL - FIVE POINT SEAL", "counter": "4 CLOSE ONMYOJI CRITICAL - SHIKIGAMI"},
+				"koboldshaman": {"crit": "3 FAR KOBOLD SHAMAN CRITICAL - CAVE IN", "counter": "4 CLOSE KOBOLD SHAMAN CRITICAL - CANDLE FLARE"},
+				"faceless": {"crit": "3 FAR FACELESS CRITICAL - STATIC", "counter": "4 CLOSE FACELESS CRITICAL - NO FACE"},
+				"vandal": {"crit": "3 VANDAL CRITICAL - MARBLE BUST", "counter": "4 VANDAL CRITICAL - THE WHOLE SACK"},
+				"telekinetic": {"crit": "3 FAR TELEKINETIC CRITICAL - UPHEAVAL", "counter": "4 CLOSE TELEKINETIC CRITICAL - RAGDOLL"},
+				"mimic": {"crit": "3 FAR MIMIC CRITICAL - FOOL'S GOLD", "counter": "4 CLOSE MIMIC CRITICAL - DEVOUR"},
+				"slimey": {"crit": "3 FAR SLIMEY CRITICAL - BOING BOING", "counter": "4 CLOSE SLIMEY CRITICAL - SUPER SIZE"},
+				"outlaw": {"crit": "3 OUTLAW CRITICAL - TRICK SHOT", "counter": "4 OUTLAW CRITICAL - STAND AND DELIVER"},
+				"spy": {"crit": "3 FAR SPY CRITICAL - BEHIND YOU", "counter": "4 CLOSE SPY CRITICAL - CLOAK AND DAGGER"},
+				"gobslinger": {"crit": "3 GOBLIN SLINGER CRITICAL - BIG ROCK", "counter": "4 GOBLIN SLINGER CRITICAL - POCKET SAND"},
+				"highlander": {"crit": "3 FAR HIGHLANDER CRITICAL - CABER TOSS", "counter": "4 CLOSE HIGHLANDER CRITICAL - HIGHLAND FLING"},
+				"berserker": {"crit": "3 FAR BERSERKER CRITICAL - BEAR SHIRT", "counter": "4 CLOSE BERSERKER CRITICAL - RED MIST"},
+				"magitek": {"crit": "3 FAR MAGITEK ENGINEER CRITICAL - OVERCHARGE", "counter": "4 CLOSE MAGITEK ENGINEER CRITICAL - SHORT CIRCUIT"},
+				"mgolem": {"crit": "3 FAR MAGITEK GOLEM CRITICAL - ROCKET FIST", "counter": "4 CLOSE MAGITEK GOLEM CRITICAL - PISTON BARRAGE"},
+				"khan": {"crit": "3 KHAN CRITICAL - FEIGNED RETREAT", "counter": "4 KHAN CRITICAL - WHISTLING ARROW"},
+				"centurion": {"crit": "3 FAR CENTURION CRITICAL - PILUM CHARGE", "counter": "4 CLOSE CENTURION CRITICAL - SHIELD AND GLADIUS"},
+				"jitte": {"crit": "3 FAR JITTE OFFICER CRITICAL - TORINAWA", "counter": "4 CLOSE JITTE OFFICER CRITICAL - BLADE CATCH"},
+				"dryad": {"crit": "3 FAR DRYAD CRITICAL - BRIAR SNARE", "counter": "4 CLOSE DRYAD CRITICAL - THORN WALTZ"},
+				"cossack": {"crit": "3 FAR COSSACK CRITICAL - HOPAK", "counter": "4 CLOSE COSSACK CRITICAL - FLANKIROVKA"},
+				"magister": {"crit": "3 FAR HIGH ELF MAGISTER CRITICAL - CELESTIAL ARCHIVE", "counter": "4 CLOSE HIGH ELF MAGISTER CRITICAL - BINDING SIGIL"},
+				"spider": {"crit": "3 FAR GIANT SPIDER CRITICAL - WEB SNARE", "counter": "4 CLOSE GIANT SPIDER CRITICAL - COCOON"},
+				"ox": {"crit": "3 FAR OX CRITICAL - PLOUGH THE FIELD", "counter": "4 CLOSE OX CRITICAL - STUBBORN AS AN OX"},
+				"gnomeng": {"crit": "3 FAR GNOME ENGINEER CRITICAL - SENTRY GUN", "counter": "4 CLOSE GNOME ENGINEER CRITICAL - MAINTENANCE"},
+				"sasquatch": {"crit": "3 FAR SASQUATCH CRITICAL - BLURRY FOOTAGE", "counter": "4 CLOSE SASQUATCH CRITICAL - TREE HUGGER"},
+				"xiaolin": {"crit": "3 FAR XIAOLIN CRITICAL - GOLDEN PALM", "counter": "4 CLOSE XIAOLIN CRITICAL - FIVE ANIMALS"},
+				"drider": {"crit": "3 FAR DRIDER CRITICAL - MARIONETTE", "counter": "4 CLOSE DRIDER CRITICAL - EIGHT STILETTOS"},
+				"spiderrider": {"crit": "3 FAR SPIDER RIDER CRITICAL - WEB SWING", "counter": "4 CLOSE SPIDER RIDER CRITICAL - HOP AND STAB"},
+				"skelpirate": {"crit": "3 SKELETON PIRATE CRITICAL - GHOST BROADSIDE", "counter": "4 SKELETON PIRATE CRITICAL - USE YOUR HEAD"},
+				"chirurgion": {"crit": "3 FAR CHIRURGION CRITICAL - SUTURES", "counter": "4 CLOSE CHIRURGION CRITICAL - OPEN SURGERY"},
+				"sphinx": {"crit": "3 FAR SPHINX CRITICAL - WRONG ANSWER", "counter": "4 CLOSE SPHINX CRITICAL - THE THREE AGES"},
+				"woodelf": {"crit": "3 WOOD ELF CRITICAL - FROM THE CANOPY", "counter": "4 WOOD ELF CRITICAL - HART'S LEAP"},
+				"seaelf": {"crit": "3 FAR SEA ELF CRITICAL - SERPENT OF THE DEEP", "counter": "4 CLOSE SEA ELF CRITICAL - EBB AND FLOW"},
+				"lowelf": {"crit": "3 FAR LOW-ELF CRITICAL - PRISM CAGE", "counter": "4 CLOSE LOW-ELF CRITICAL - CONTACT SHOT"},
+				"darkelf": {"crit": "3 FAR DARK ELF CRITICAL - YOUR OWN SHADOW", "counter": "4 CLOSE DARK ELF CRITICAL - BLACK MOON"},
+				"zebrarider": {"crit": "3 FAR ZEBRA RIDER CRITICAL - A DAZZLE OF ZEBRAS", "counter": "4 CLOSE ZEBRA RIDER CRITICAL - HINDSIGHT"},
+				"fairyknight": {"crit": "3 FAR FAIRY KNIGHT CRITICAL - FAIRY RING", "counter": "4 CLOSE FAIRY KNIGHT CRITICAL - LOCKING HORNS"},
+				"abomination": {"crit": "3 FAR ABOMINATION CRITICAL - PIECE BY PIECE", "counter": "4 CLOSE ABOMINATION CRITICAL - ARMED AND DANGEROUS"},
+				"henshin": {"crit": "3 FAR HENSHIN HERO CRITICAL - FINAL FORM", "counter": "4 CLOSE HENSHIN HERO CRITICAL - FULL CHARGE"},
+				"mime": {"crit": "3 FAR MIME CRITICAL - GRAND FINALE", "counter": "4 CLOSE MIME CRITICAL - THINK INSIDE THE BOX"},
+				"frankenstein": {"crit": "3 FAR FRANKENSTEIN CRITICAL - IT'S ALIVE", "counter": "4 CLOSE FRANKENSTEIN CRITICAL - MONSTER MASH"},
+				"knuckleduster": {"crit": "3 FAR KNUCKLEDUSTER CRITICAL - BEFORE THE PENNY DROPS", "counter": "4 CLOSE KNUCKLEDUSTER CRITICAL - LASTING IMPRESSION"},
+				"hussite": {"crit": "3 FAR HUSSITE CRITICAL - WAR WAGON", "counter": "4 CLOSE HUSSITE CRITICAL - THRESHING TIME"},
+				"cataphract": {"crit": "3 FAR CATAPHRACT CRITICAL - CARRIED AWAY", "counter": "4 CLOSE CATAPHRACT CRITICAL - STAND IN THE STIRRUPS"},
+				"inuit": {"crit": "3 FAR INUIT CRITICAL - DOG TEAM", "counter": "4 CLOSE INUIT CRITICAL - BREATHING HOLE"},
+				"lumberjack": {"crit": "3 FAR LUMBERJACK CRITICAL - LOG DRIVE", "counter": "4 CLOSE LUMBERJACK CRITICAL - THE FELLING CUT"},
+				"sheriff": {"crit": "3 SHERIFF CRITICAL - UNDER ARREST", "counter": "4 SHERIFF CRITICAL - FRONTIER JUSTICE"},
+				"orcarcher": {"crit": "3 ORC ARCHER CRITICAL - BOTH FEET", "counter": "4 ORC ARCHER CRITICAL - WASTE NOT"},
+				"wyrm": {"crit": "3 FAR WYRM CRITICAL - CHASING THE PEARL", "counter": "4 CLOSE WYRM CRITICAL - HEAVENLY COILS"},
+				"crab": {"crit": "3 FAR GIANT ENEMY CRAB CRITICAL - HIGH TIDE", "counter": "4 CLOSE GIANT ENEMY CRAB CRITICAL - CRAB CLAMP"},
+				"triceratops": {"crit": "3 FAR TRICERATOPS CRITICAL - RED FRILL", "counter": "4 CLOSE TRICERATOPS CRITICAL - HORN OVER"},
+				"cerberus": {"crit": "3 FAR CERBERUS CRITICAL - HOWL OF HADES", "counter": "4 CLOSE CERBERUS CRITICAL - NO WAY OUT"},
+				"frosttroll": {"crit": "3 FAR FROST TROLL CRITICAL - BLACK ICE", "counter": "4 CLOSE FROST TROLL CRITICAL - FROZEN SOLID"},
+				"troll": {"crit": "3 FAR TROLL CRITICAL - TUSK AND FURROW", "counter": "4 CLOSE TROLL CRITICAL - CAUGHT BY THE SUN"},
+				"caveelf": {"crit": "3 FAR CAVE ELF CRITICAL - PITCH BLACK", "counter": "4 CLOSE CAVE ELF CRITICAL - STALACTITE"},
+				"holidayelf": {"crit": "3 HOLIDAY ELF CRITICAL - LUMP OF COAL", "counter": "4 HOLIDAY ELF CRITICAL - SNOWED UNDER"},
+				"fairylady": {"crit": "3 FAR FAIRY LADY CRITICAL - BUTTERFLY EFFECT", "counter": "4 CLOSE FAIRY LADY CRITICAL - ALL EYES ON YOU"},
+				"orc": {"crit": "3 FAR ORC CRITICAL - BURY THE HATCHET", "counter": "4 CLOSE ORC CRITICAL - DRIVE IT HOME"},
+				"jiangshi": {"crit": "3 FAR JIANGSHI CRITICAL - THE SEAL IS BROKEN", "counter": "4 CLOSE JIANGSHI CRITICAL - LAST BREATH"},
+				"gnomemech": {"crit": "3 FAR GNOME MECHANIST CRITICAL - TUNNEL VISION", "counter": "4 CLOSE GNOME MECHANIST CRITICAL - HIGH RISE"},
+				"fairy": {"crit": "3 FAR FAIRY CRITICAL - TIED WITH A BOW", "counter": "4 CLOSE FAIRY CRITICAL - MAKE A WISH"},
+				"cyclops": {"crit": "3 FAR CYCLOPS CRITICAL - BATTER UP", "counter": "4 CLOSE CYCLOPS CRITICAL - PILLAR AND POUND"},
+				"ogre": {"crit": "3 FAR OGRE CRITICAL - FEE FI FO FUM", "counter": "4 CLOSE OGRE CRITICAL - THE TENDERIZER"},
+				"hobgoblin": {"crit": "3 FAR HOBGOBLIN CRITICAL - IRON JAWS", "counter": "4 CLOSE HOBGOBLIN CRITICAL - BARRACKS BRAWL"},
+				"capoeirista": {"crit": "3 FAR CAPOEIRISTA CRITICAL - RODA", "counter": "4 CLOSE CAPOEIRISTA CRITICAL - RASTEIRA"},
+				"scribe": {"crit": "3 FAR SCRIBE CRITICAL - BULL OF HEAVEN", "counter": "4 CLOSE SCRIBE CRITICAL - FORMAL COMPLAINT"},
+				"varangian": {"crit": "3 FAR VARANGIAN CRITICAL - GREEK FIRE", "counter": "4 CLOSE VARANGIAN CRITICAL - HALFDAN WAS HERE"},
+				"tlingit": {"crit": "3 FAR TLINGIT CRITICAL - BOX OF DAYLIGHT", "counter": "4 CLOSE TLINGIT CRITICAL - THE OTHER END"},
+				"praetorian": {"crit": "3 FAR PRAETORIAN CRITICAL - LANCEA AND SHIELD", "counter": "4 CLOSE PRAETORIAN CRITICAL - GUARD DRILL"},
+				"luchador": {"crit": "3 FAR LUCHADOR CRITICAL - FROM THE TOP ROPE", "counter": "4 CLOSE LUCHADOR CRITICAL - COMET SUPLEX"},
+				"sharktooth": {"crit": "3 FAR SHARK-TOOTH CRITICAL - IN THE WATER", "counter": "4 CLOSE SHARK-TOOTH CRITICAL - DO NOT TOUCH"},
+				"falxman": {"crit": "3 FAR FALXMAN CRITICAL - HOWL OF THE DRACO", "counter": "4 CLOSE FALXMAN CRITICAL - CARVED IN STONE"},
+				"hwarang": {"crit": "3 FAR HWARANG CRITICAL - SPLIT ROCK MOUNTAIN", "counter": "4 CLOSE HWARANG CRITICAL - THE MASK DANCE"},
+				"nihang": {"crit": "3 FAR NIHANG CRITICAL - RING OF STEEL", "counter": "4 CLOSE NIHANG CRITICAL - GATKA"},
+				"agojie": {"crit": "3 FAR AGOJIE CRITICAL - WALL OF THORNS", "counter": "4 CLOSE AGOJIE CRITICAL - THE GREAT RAZOR"},
+				"shotelai": {"crit": "3 FAR SHOTELAI CRITICAL - HOOK AND HAUL", "counter": "4 CLOSE SHOTELAI CRITICAL - AROUND THE GUARD"},
+				"chasqui": {"crit": "3 FAR CHASQUI CRITICAL - THE ROYAL ROAD", "counter": "4 CLOSE CHASQUI CRITICAL - SPECIAL DELIVERY"},
+				"maasai": {"crit": "3 FAR MAASAI WARRIOR CRITICAL - ADUMU", "counter": "4 CLOSE MAASAI WARRIOR CRITICAL - LION HUNT"},
+				"taseti": {"crit": "3 TA-SETI CRITICAL - LAND OF THE BOW", "counter": "4 TA-SETI CRITICAL - PUPIL SMITER"},
+				"diver": {"crit": "3 FAR DIVER CRITICAL - FULL FATHOM FIVE", "counter": "4 CLOSE DIVER CRITICAL - OPEN PORTHOLE"},
+				"katar": {"crit": "3 FAR KATAR CRITICAL - TALL GRASS", "counter": "4 CLOSE KATAR CRITICAL - THREE BLADES"},
+				"opera": {"crit": "3 FAR OPERA SINGER CRITICAL - HIGH C", "counter": "4 CLOSE OPERA SINGER CRITICAL - FINAL CURTAIN"},
+				"flower": {"crit": "3 FAR FLOWER MONSTER CRITICAL - STOP AND SMELL", "counter": "4 CLOSE FLOWER MONSTER CRITICAL - LOVES ME NOT"},
+				"paladin": {"crit": "3 FAR PALADIN CRITICAL - FIRST LIGHT", "counter": "4 CLOSE PALADIN CRITICAL - LAYING ON OF HANDS"},
+				"trooper": {"crit": "3 FAR MAGITEK TROOPER CRITICAL - SEEKER SWARM", "counter": "4 CLOSE MAGITEK TROOPER CRITICAL - JUMP JETS"},
+				"draugr": {"crit": "3 FAR DRAUGR CRITICAL - DEAD MAN'S STARE", "counter": "4 CLOSE DRAUGR CRITICAL - GRAVE PULL"},
+				"trex": {"crit": "3 FAR T-REX CRITICAL - TREMORS", "counter": "4 CLOSE T-REX CRITICAL - SHORT ARMS"},
+				"wuxia": {"crit": "3 FAR WUXIA CRITICAL - TEN THOUSAND SWORDS", "counter": "4 CLOSE WUXIA CRITICAL - BAMBOO DANCE"},
+				"meteorhammer": {"crit": "3 FAR METEOR HAMMER CRITICAL - FALLING STAR", "counter": "4 CLOSE METEOR HAMMER CRITICAL - COILING DRAGON"},
+				"nun": {"crit": "3 FAR NUN CRITICAL - ROSE WINDOW", "counter": "4 CLOSE NUN CRITICAL - VESPERS"},
+				"plainsrider": {"crit": "3 FAR PLAINS RIDER CRITICAL - OVER THE FLANK", "counter": "4 CLOSE PLAINS RIDER CRITICAL - RIDE THE CIRCLE"},
+				"elfmage": {"crit": "3 FAR HIGH ELF CRITICAL - LIGHT LANCE", "counter": "4 CLOSE HIGH ELF CRITICAL - PHASE CUT"},
+				"yamabushi": {"crit": "3 FAR YAMABUSHI CRITICAL - KUJI-KIRI", "counter": "4 CLOSE YAMABUSHI CRITICAL - CONCH BLAST"},
+				"jaguar": {"crit": "3 FAR JAGUAR WARRIOR CRITICAL - POUNCE", "counter": "4 CLOSE JAGUAR WARRIOR CRITICAL - OBSIDIAN FANGS"},
+				"dogsoldier": {"crit": "3 FAR DOG SOLDIER CRITICAL - COUNTING COUP", "counter": "4 CLOSE DOG SOLDIER CRITICAL - DOG ROPE"},
+				"abyssal": {"crit": "3 FAR ABYSSAL CRITICAL - THE DROWNING DEEP", "counter": "4 CLOSE ABYSSAL CRITICAL - INK CLOUD"},
+				"kraken": {"crit": "3 FAR KRAKEN CRITICAL - FROM THE DEPTHS", "counter": "4 CLOSE KRAKEN CRITICAL - CRUSHING GRIP"},
+				"maid": {"crit": "3 FAR MAID CRITICAL - SILVER SERVICE", "counter": "4 CLOSE MAID CRITICAL - TIDY UP"},
+				"archmage": {"crit": "3 FAR ARCHMAGE CRITICAL - METEOR STORM", "counter": "4 CLOSE ARCHMAGE CRITICAL - ARCANE NOVA"},
+				"buccaneer": {"crit": "3 BUCCANEER CRITICAL - BRACE OF PISTOLS", "counter": "4 BUCCANEER CRITICAL - SAY GOODNIGHT"},
+				"skald": {"crit": "3 FAR SKALD CRITICAL - THUNDER SAGA", "counter": "4 CLOSE SKALD CRITICAL - WAR CHANT"},
+				"minoknight": {"crit": "3 FAR MINOTAUR KNIGHT CRITICAL - BULL RUSH", "counter": "4 CLOSE MINOTAUR KNIGHT CRITICAL - HAMMERFALL"},
+				"horseknight": {"crit": "3 FAR HORSE KNIGHT CRITICAL - WILD GALLOP", "counter": "4 CLOSE HORSE KNIGHT CRITICAL - IRON BRONCO"},
+				"demonlord": {"crit": "3 FAR DEMON LORD CRITICAL - HELLGATE", "counter": "4 CLOSE DEMON LORD CRITICAL - DOOM CLEAVE"},
+				"saboteur": {"crit": "3 FAR SABOTEUR CRITICAL - DEMOLITION", "counter": "4 CLOSE SABOTEUR CRITICAL - PARTING GIFT"},
+				"maori": {"crit": "3 FAR MAORI WARRIOR CRITICAL - THE CHALLENGE", "counter": "4 CLOSE MAORI WARRIOR CRITICAL - TAIAHA WHIRL"},
+				"miner": {"crit": "3 FAR MINER CRITICAL - CAVE-IN", "counter": "4 CLOSE MINER CRITICAL - MOTHER LODE"},
+				"fallen": {"crit": "3 FAR FALLEN ANGEL CRITICAL - FALL FROM GRACE", "counter": "4 CLOSE FALLEN ANGEL CRITICAL - DARK EMBRACE"},
+				"eaglewarrior": {"crit": "3 FAR EAGLE WARRIOR CRITICAL - SKY HUNTER", "counter": "4 CLOSE EAGLE WARRIOR CRITICAL - OBSIDIAN EDGE"},
+				"vampire": {"crit": "3 FAR VAMPIRE CRITICAL - NIGHT FLIGHT", "counter": "4 CLOSE VAMPIRE CRITICAL - CRIMSON WALTZ"},
+				"tengu": {"crit": "3 FAR TENGU CRITICAL - TENGU GALE", "counter": "4 CLOSE TENGU CRITICAL - FEATHER STORM"},
+				"alchemist": {"crit": "3 FAR ALCHEMIST CRITICAL - VOLATILE FLASK", "counter": "4 CLOSE ALCHEMIST CRITICAL - TRANSMUTATION"},
+				"gravedigger": {"crit": "3 FAR GRAVEDIGGER CRITICAL - SIX FEET UNDER", "counter": "4 CLOSE GRAVEDIGGER CRITICAL - LAST RITES"},
+				"horseman": {"crit": "3 FAR HEADLESS HORSEMAN CRITICAL - JACK-O'-LANTERN", "counter": "4 CLOSE HEADLESS HORSEMAN CRITICAL - REAPING WHEEL"},
+				"executioner": {"crit": "3 FAR EXECUTIONER CRITICAL - THE LONG WALK", "counter": "4 CLOSE EXECUTIONER CRITICAL - THE SENTENCE"},
+				"slinger": {"crit": "3 SLINGER CRITICAL - WHIRLWIND SLING", "counter": "4 SLINGER CRITICAL - STONE RAIN"},
+				"amazon": {"crit": "3 FAR AMAZON CRITICAL - JAVELIN GALLOP", "counter": "4 CLOSE AMAZON CRITICAL - HIGH LEAP"},
+				"centauress": {"crit": "3 FAR CENTAURESS CRITICAL - BUCKLER RUSH", "counter": "4 CLOSE CENTAURESS CRITICAL - DANCE OF HOOVES"},
+				"hussar": {"crit": "3 FAR HUSSAR CRITICAL - WINGED CHARGE", "counter": "4 CLOSE HUSSAR CRITICAL - PENNANT WHIRL"},
+				"hoplite": {"crit": "3 FAR HOPLITE CRITICAL - PHALANX", "counter": "4 CLOSE HOPLITE CRITICAL - SHIELD AND SPEAR"},
+				"deepcaller": {"crit": "3 FAR DEEP CALLER CRITICAL - CALL OF THE DEEP", "counter": "4 CLOSE DEEP CALLER CRITICAL - THE LURE"},
+				"kunoichi": {"crit": "3 FAR KUNOICHI CRITICAL - WHIRLWIND SNARE", "counter": "4 CLOSE KUNOICHI CRITICAL - SHADOW SICKLE"},
+				"sohei": {"crit": "3 FAR SOHEI CRITICAL - BELL OF THE MOUNTAIN", "counter": "4 CLOSE SOHEI CRITICAL - WATERWHEEL"},
+				"mistress": {"crit": "3 FAR MISTRESS CRITICAL - MAKE THEM DANCE", "counter": "4 CLOSE MISTRESS CRITICAL - KNEEL"},
+				"zulu": {"crit": "3 FAR ZULU CRITICAL - HORNS OF THE BUFFALO", "counter": "4 CLOSE ZULU CRITICAL - SHIELD HOOK"},
+				"artificer": {"crit": "3 ARTIFICER CRITICAL - CLOCKWORK BARRAGE", "counter": "4 ARTIFICER CRITICAL - LIGHTNING TETHER"},
+				"inquisitor": {"crit": "3 FAR INQUISITOR CRITICAL - BRAND OF JUDGEMENT", "counter": "4 CLOSE INQUISITOR CRITICAL - VERDICT"},
+				"bard": {"crit": "3 FAR BARD CRITICAL - CRESCENDO", "counter": "4 CLOSE BARD CRITICAL - DISCORD"},
+				"magigirl": {"crit": "3 FAR MAGICAL GIRL CRITICAL - STARFALL TRANSFORMATION", "counter": "4 CLOSE MAGICAL GIRL CRITICAL - HEART BURST"},
+				"birdrider": {"crit": "3 FAR BIRD RIDER CRITICAL - GALE STRIDE", "counter": "4 CLOSE BIRD RIDER CRITICAL - BEAK AND BLADE"},
+				"gunslinger": {"crit": "3 GUNSLINGER CRITICAL - FAN THE HAMMER", "counter": "4 GUNSLINGER CRITICAL - HIGH NOON"},
+				"martial": {"crit": "3 FAR MARTIAL ARTIST CRITICAL - SOARING KICK", "counter": "4 CLOSE MARTIAL ARTIST CRITICAL - RISING STORM"},
+				"crossbow": {"crit": "3 CROSSBOW CRITICAL - PAVISE SHOT", "counter": "4 CROSSBOW CRITICAL - FIRE QUARREL"},
+				"bayonet": {"crit": "3 FAR FUSILIER CRITICAL - FIRE AND CHARGE", "counter": "4 CLOSE FUSILIER CRITICAL - BUTT AND BAYONET"},
+				"lizard": {"crit": "3 FAR LIZARDFOLK CRITICAL - SWAMP RUSH", "counter": "4 CLOSE LIZARDFOLK CRITICAL - VENOM FANG"},
+				"goblin": {"crit": "3 FAR GOBLIN CRITICAL - BOMB AND BASH", "counter": "4 CLOSE GOBLIN CRITICAL - HEAD HACKER"},
+				"bearrider": {"crit": "3 FAR BEAR RIDER CRITICAL - URSINE CHARGE", "counter": "4 CLOSE BEAR RIDER CRITICAL - MAUL AND SPEAR"},
+				"nightlady": {"crit": "3 FAR NIGHT LADY CRITICAL - MOONLIT LASH", "counter": "4 CLOSE NIGHT LADY CRITICAL - MIDNIGHT WALTZ"},
+				"musketeer": {"crit": "3 FAR MUSKETEER CRITICAL - VOLLEY AND ADVANCE", "counter": "4 CLOSE MUSKETEER CRITICAL - CAPE AND RIPOSTE"},
+				"janissary": {"crit": "3 FAR JANISSARY CRITICAL - THUNDER VOLLEY", "counter": "4 CLOSE JANISSARY CRITICAL - POINT BLANK"},
+				"valkyrie": {"crit": "3 FAR VALKYRIE CRITICAL - STORMWING DIVE", "counter": "4 CLOSE VALKYRIE CRITICAL - WINGED JUDGMENT"},
+				"camelsword": {"crit": "3 FAR CAMEL WARRIOR CRITICAL - DESERT MIRAGE", "counter": "4 CLOSE CAMEL WARRIOR CRITICAL - CRESCENT MOON"},
+				"dragoon": {"crit": "3 FAR DRAGOON CRITICAL - SKYFALL LANCE", "counter": "4 CLOSE DRAGOON CRITICAL - WYRMFIRE LANCE"},
+				"pirate": {"crit": "3 FAR PIRATE CRITICAL - BOARDING SWING", "counter": "4 CLOSE PIRATE CRITICAL - PARROT AMBUSH"},
+				"jester": {"crit": "3 FAR JESTER CRITICAL - KNIFE CASCADE", "counter": "4 CLOSE JESTER CRITICAL - GRAND FINALE"},
+				"minotaur": {"crit": "3 FAR MINOTAUR CRITICAL - LABYRINTH CHARGE", "counter": "4 CLOSE MINOTAUR CRITICAL - HORN TOSS"},
+				"ninja": {"crit": "3 FAR NINJA CRITICAL - SHADOW STRIKE", "counter": "4 CLOSE NINJA CRITICAL - SHADOW CLONES"},
+				"fishrider": {"crit": "3 FAR FISH RIDER CRITICAL - TIDAL HARPOON", "counter": "4 CLOSE FISH RIDER CRITICAL - MAELSTROM"},
+				"flail": {"crit": "3 FAR FLAIL KNIGHT CRITICAL - IRON COMET", "counter": "4 CLOSE FLAIL KNIGHT CRITICAL - CHAIN STORM"},
+				"reindeer": {"crit": "3 FAR REINDEER CRITICAL - AURORA CHARGE", "counter": "4 CLOSE REINDEER CRITICAL - ANTLER FURY"},
+				"gladiator": {"crit": "3 FAR GLADIATOR CRITICAL - LION'S LEAP", "counter": "4 CLOSE GLADIATOR CRITICAL - CROWD PLEASER"},
+				"psychic": {"crit": "3 FAR PSYCHIC CRITICAL - MIND HURL", "counter": "4 CLOSE PSYCHIC CRITICAL - PSYCHIC CRUSH"},
+				"reaper": {"crit": "3 FAR REAPER CRITICAL - REAPING CRESCENT", "counter": "4 CLOSE REAPER CRITICAL - GRIM HARVEST"},
+				"dragon": {"crit": "3 FAR DRAGON CRITICAL - SKYFALL FANGS", "counter": "4 CLOSE DRAGON CRITICAL - INFERNO MAW"},
+				"wolf": {"crit": "3 FAR WOLF CRITICAL - HUNTING LEAP", "counter": "4 CLOSE WOLF CRITICAL - PACK FRENZY"},
+				"bear": {"crit": "3 FAR BEAR CRITICAL - MAULING CHARGE", "counter": "4 CLOSE BEAR CRITICAL - SAVAGE MAUL"},
+				"armormage": {"crit": "3 ARMOR MAGE CRITICAL - RAMPART PILLARS", "counter": "4 ARMOR MAGE CRITICAL - RAMPART PILLARS"},
+				"armorstaff": {"crit": "3 FAR ARMOR STAFF CRITICAL - IRON TEMPEST", "counter": "4 CLOSE ARMOR STAFF CRITICAL - POLE QUAKE"},
+				"armorsword": {"crit": "3 FAR ARMOR SWORD CRITICAL - IRONCLAD RUSH", "counter": "4 CLOSE ARMOR SWORD CRITICAL - BASTION STRIKE"},
+				"armorbow": {"crit": "3 ARMOR ARCHER CRITICAL - SIEGE SHOT", "counter": "4 ARMOR ARCHER CRITICAL - SIEGE SHOT"},
+				"armoraxe": {"crit": "3 FAR ARMOR AXE CRITICAL - FORTRESS CLEAVE", "counter": "4 CLOSE ARMOR AXE CRITICAL - EARTHSPLITTER"},
+				"armor": {"crit": "3 FAR ARMOR CRITICAL - FORTRESS CHARGE", "counter": "4 CLOSE ARMOR CRITICAL - IRON CRUSH"},
+				"dagger": {"crit": "3 FAR ROGUE CRITICAL - VANISH STEP", "counter": "4 CLOSE ROGUE CRITICAL - DAGGER FLURRY"},
+				"rapier": {"crit": "3 FAR FENCER CRITICAL - FLECHE", "counter": "4 CLOSE FENCER CRITICAL - FLOURISH PIERCE"},
+				"katana": {"crit": "3 FAR SAMURAI CRITICAL - QUICKDRAW", "counter": "4 CLOSE SAMURAI CRITICAL - SWALLOW RETURN"},
+			}[_cls(doer)][sc]
+		if sc == "crit" and (doer.weapon_type in ["spear", "dagger", "rapier", "katana", "sabre", "holystaff"] or doer.henshin or doer.mime or doer.frankenstein or doer.knuckleduster or doer.hussite or doer.lumberjack or doer.abomination or doer.troll or doer.fairylady or doer.orc or doer.jiangshi or doer.fairy or doer.cyclops or doer.ogre or doer.hobgoblin or doer.seaelf or doer.lowelf or doer.capoeirista or doer.varangian or doer.luchador or doer.sharktooth or doer.falxman or doer.hwarang or doer.nihang or doer.agojie or doer.shotelai or doer.chasqui or doer.opera or doer.trooper or doer.paladin or doer.bear or doer.wolf or doer.dragon or doer.werewolf or doer.pirate or doer.janissary or doer.nightlady or doer.lizard or doer.goblin or doer.martial or doer.magigirl or doer.bard or doer.inquisitor or doer.merchant or doer.elder or doer.gnome or doer.zulu or doer.mistress or doer.kunoichi or doer.plaguedoc or doer.ringmaster or doer.yeti or doer.monk or doer.landsknecht or doer.adventurer or doer.pharaoh or doer.druid or doer.deathknight or doer.blacksmith or doer.judge or doer.demon or doer.succubus or doer.acrobat or doer.necromancer or doer.merman or doer.lamia or doer.balrog or doer.hoplite or doer.executioner or doer.oni or doer.caveman or doer.angel or doer.fury or (doer.harpy and doer.valkyrie) or doer.banshee or doer.slimegirl or doer.gorgon or doer.siren or doer.alchemist or doer.gravedigger or doer.miner or doer.minoknight or doer.horseknight or doer.demonlord or doer.saboteur or doer.maori or doer.archmage or doer.skald or doer.abyssal or doer.kooka or doer.onmyoji or doer.koboldshaman or doer.faceless or doer.lizbandit or doer.golem or (doer.skeleton and not doer.skelarcher and not doer.skelpirate) or doer.wuxia or doer.matador or doer.poledancer or doer.prisoner or doer.muaythai or doer.rajput or doer.vamphunter or doer.lionman or doer.zombie or doer.mummy or doer.urumi or doer.snailknight or doer.eaglewarrior or doer.fallen or doer.dryad or doer.cossack or doer.gnomeng or doer.sasquatch or doer.xiaolin or doer.drider or doer.meteorhammer or doer.draugr or doer.katar or ((doer.armored or doer.mounted) and doer.weapon_type != "bow")):
+			# after a dodge the units are still (nearly) "close" for these, so
+			# the far crit would barely travel: open with it straight
+			# from the starting positions instead
+			plan = [[player, enemy, "melee", "crit"], [enemy, player, "melee", "hit"], [player, enemy, "melee", "hit"]]
+		if doer == enemy:
+			for s in plan:
+				var tmp = s[0]
+				s[0] = s[1]
+				s[1] = tmp
+	for s in plan:
+		if await _turn(s):
+			break
+	active = null
+	await wait(70)
+	await _tween_fade(1.0, 24)
+	await wait(10)
+
+
+## One attack turn.
+## 0. In random battles the to-hit roll happens as the turn starts. A miss
+##    can still become a hit: LOCK-IN (passive) adds +30 HIT at half HP or
+##    less, PERFECTION the same at full HP, then DEADEYE may roll to make it
+##    connect anyway. A hit then rolls CRT: the defender's VETERAN halves it.
+##    WRATH: at half HP or less, a hit that did not crit becomes a critical.
+##    ALL-OUT: the same, at full HP. BLOODTHIRST: the same, against a foe at
+##    half HP or less. Only the turn's first blow; not Adept or follow-ups.
+##    VETERAN halves these sure criticals too: half the time, a plain hit.
+##    HYPE's CRT 100 (see below) is halved by Veteran the same way.
+##    FAVOR: at half HP or less, every %-chance skill rolls at double chance.
+##    BRAVADO: the same, at full HP.
+##    PURSUIT adds +30 HIT against a foe at half HP or less. HIT bonuses
+##    stack: Lock-In + Pursuit is +60 HIT.
+##    HEADSHOT rolls before all that, on any attack: the blow is a sure
+##    critical that no dodge skill can avoid and Veteran cannot soften
+##    (Pavise, Parry and Endure still apply). Not inside Astra/Triforce/Aether.
+## 1. Activation skills (Petrify > Silencer > Astra > Aether > Triforce > Bane >
+##    Eclipse > Sever > Meteor > Topple > Luna > Ignis > Nox > Reversal >
+##    Karma > Grudge > Terra > Sol, at most one) are
+##    checked when an attack that will connect begins. A skill that would do
+##    nothing here does not roll at all, so the next one in line gets the
+##    chance (see _wasted).
+##      ASTRA: five strikes in a row, each rolled to hit and chaining stances.
+##      TRIFORCE: like Astra, but three strikes.
+##      AETHER: two strikes, the first with Sol, the second with Luna.
+##      BANE:  the blow leaves the defender on 1 HP. It never procs when a
+##             normal blow would do as much, or would kill.
+##      ECLIPSE: like Luna, and adds the defender's DEF on top.
+##      SEVER: the blow takes half the defender's max HP, so it finishes a
+##             foe at half HP or less. It never procs when a normal blow
+##             would do as much.
+##      METEOR: 1.5x damage (a Meteor critical is 3x).
+##      TOPPLE: adds the gap between the two max HPs, whichever side is
+##              bigger (nothing between equals).
+##      LUNA:  ignores the defender's DEF.
+##      IGNIS: adds the attacker's own DEF to the damage.
+##      NOX:   adds the attacker's CRT to the damage.
+##      REVERSAL: adds the defender's own attack (DMG) to the damage.
+##      KARMA: adds all of the attacker's missing HP to the damage.
+##      GRUDGE: the same, but only half the missing HP.
+##      TERRA: the opposite of Grudge: adds half the attacker's current HP.
+##      SOL:   heals the attacker by the damage dealt.
+##      SILENCER: the blow is simply fatal (only Pavise can stop it).
+##      PETRIFY: no blow at all: the foe turns to stone where they stand and
+##               the battle ends, won, with them still alive. No dodge,
+##               Pavise or Miracle stops it, and it overrides Freeze.
+##    LEECH is passive: every blow that deals damage heals the
+##    attacker by a quarter of it (at least 1), Astra and Adept strikes too.
+##    ECHO is passive too: every blow that deals damage is followed by an
+##    aftershock of a quarter of it (at least 1). Pavise, Parry and Miracle
+##    do not stop it, and it can kill.
+##    WRATH is not a roll: at half HP or less every hit becomes a critical.
+##    DESPERADO, not a roll either: at half HP or less every blow does 1.5x.
+##    IMPACT: the same, at full HP.
+##    MOMENTUM, passive: every blow does +2 for each blow the attacker has
+##    already landed this battle (never resets; dodged blows do not count).
+##    RALLY, the defender's, passive: after a blow that hurts them (and they
+##    survive), they heal a quarter of it (at least 1), before Echo.
+##    GRIT, the defender's, no roll: at half HP or less blows do half damage
+##    (after Pavise and Ward, before Parry; Silencer ignores it).
+##    DREAD: the same, while the defender is at full HP as the blow begins.
+##    POISE, passive: its owner is hurt by nothing but attacks. Echo, Counter,
+##    Thorn, Reflect and Riposte do no damage to them (a Reflected blow is still
+##    stopped, a Riposted one still halved), Sap does nothing, Equality does
+##    not lower them, and Cancel, Disarm, Hex and Freeze do not stick.
+##    Petrify still works.
+##    PAVISE belongs to the defender: it can nullify any connecting blow
+##    (rolled per strike, so also inside Astra and Adept).
+##    ABSORB, the defender's: like Pavise (rolled after it), and they heal
+##    the damage the blow would have done.
+##    REFLECT, the defender's: like Pavise (rolled after Absorb), and the
+##    damage the blow would have done goes back to the attacker (it can kill).
+##    PARRY, also the defender's: the weapon catches the blow, half damage.
+##    RIPOSTE, the defender's, rolled after Parry: the same, and the half it
+##    caught goes back to the attacker if the defender survives (it can kill).
+##    MIRACLE, the defender's last resort: a blow that would kill leaves
+##    them on 1 HP instead (only if they have more than 1 HP left).
+##    RESOLVE, the defender's too: at half HP or less, half the blows that
+##    would connect are dodged instead (rolled per strike).
+##    GRACE: the same, but only while the defender is at full HP.
+##    SIDESTEP: a %-chance dodge at any HP.
+##    DEADEYE also rolls against a Resolve/Grace/Sidestep dodge and cancels it.
+##    ENDURE: not a roll. A blow that would kill a defender who was at full
+##    HP leaves them on 1 HP instead (Silencer ignores it, as it does Miracle).
+##    THORN, the defender's, passive: after a blow that hurts them (and they
+##    survive), a quarter of it (at least 1) goes back to the attacker, after
+##    Rally and before Echo. It can kill.
+##    COUNTER, the defender's: after a blow that hurts them (and they
+##    survive), the same damage goes straight back to the attacker.
+##    REGEN, the defender's: after a blow that hurts them (and they
+##    survive, after any Counter), they may heal back to full HP.
+##    Then, still after a blow that hurts them and that they survive:
+##    EQUALITY, if they have less HP than the attacker: both go to the
+##    average of the two HPs, capped at the lower max HP (Poise: the attacker
+##    keeps their HP, and the defender rises to it, capped at their own max).
+##    SPITE: their blows do double for the rest of the battle (applied like
+##    Disarm). FOCUS: their hit chance doubles (applied like Hex, at most 100).
+##    HYPE: their CRT is 100 for the rest of the battle. Spite and Disarm
+##    cancel out, whichever comes second, as do Focus and Hex: then the unit
+##    has neither. Each rolls only while its owner lacks it.
+##    FROZEN units (see Freeze) skip their turns and cannot dodge: no Resolve,
+##    Grace or Sidestep, and no evasion in the hit roll. Every blow that
+##    lands on them (not a miss), after all the procs above, thaws them
+##    half the time. A unit that dies frozen shatters first.
+## 2. Afterwards ADEPT may grant one immediate extra attack (no re-proc).
+## 3. Finally, if any blow of the turn connected, CANCEL may seal the
+##    defender's next attack: that turn is skipped. One pending Cancel at most.
+##    Then DISARM may halve the defender's damage for the rest of the battle
+##    (the whole blow, at least 1, before Pavise/Parry and the like), and
+##    HEX may halve their hit chance (after evasion; Lock-In and the like
+##    still add their +30 on top). Each sticks once and never rolls again.
+##    Then FREEZE may freeze the defender (not one already frozen), and SAP
+##    may take a quarter of the HP they have left (never below 4 HP, so it
+##    never kills).
+## VANTAGE (passive) is not part of a turn: in a random battle its owner
+## opens, unless the foe has Vantage too (then the player does, as usual).
+## Random battles roll procs for real; scripted scenes only proc when the plan
+## entry forces it through its options dictionary (5th element):
+##   {"skill": "luna"}, {"skill": "astra", "astra": [outcomes...]},
+##   {"skill": "triforce", "triforce": [outcomes...]}, {"adept": "hit"},
+##   {"skill": "wrath"} (still needs the HP condition), {"pavise": true},
+##   {"parry": true}, {"miracle": true} (still needs a lethal blow),
+##   {"resolve": true} / {"grace": true} / {"lock-in": true} (still need the HP
+##   condition), {"deadeye": true} (on a "miss"), {"counter": true}, {"cancel": true},
+##   {"perfection": true} (on a "miss"), {"all-out": true} (on a "hit"),
+##   {"veteran": true} (on a "crit"), {"sidestep": true}, {"favor": true}
+##   (pops Favor with the forced skill, still needs the HP condition),
+##   {"bravado": true} (likewise), {"echo": true}, {"regen": true},
+##   {"pursuit": true} (on a "miss"), {"bloodthirst": true} (on a "hit"),
+##   {"headshot": true}, {"skill": "aether", "aether": [outcomes...]},
+##   {"momentum": true}, {"rally": true}, {"absorb": true}, {"reflect": true},
+##   {"disarm": true}, {"hex": true}, {"thorn": true}, {"riposte": true},
+##   {"equality": true}, {"spite": true}, {"focus": true}, {"hype": true},
+##   {"freeze": true}, {"sap": true}, {"thaw": true} (a frozen defender thaws)
+func _turn(s: Array) -> bool:
+	var a: Fighter = s[0]
+	var d: Fighter = s[1]
+	var kind: String = s[2]
+	var outcome: String = s[3]
+	var opts: Dictionary = s[4] if s.size() > 4 else {}
+	var rolling := current == "random"
+	if a.frozen:
+		# Freeze: the turn is lost (a pending Cancel waits for a turn they could take)
+		await _frozen_turn(a)
+		return false
+	if cancelled.has(a):
+		cancelled.erase(a)
+		await _cancelled(a, d)
+		return false
+	landed = false
+	var sure := false  # Wrath, All-Out or Bloodthirst made this blow a critical (Veteran may soften it)
+	if outcome == "roll":
+		outcome = await _attack_roll(a, d)
+	elif outcome == "miss" and opts.get("lock-in", false) and _locked_in(a):
+		await _skill_proc(a, "lock-in")
+		outcome = "hit"
+	elif outcome == "miss" and opts.get("perfection", false) and _perfect(a):
+		await _skill_proc(a, "perfection")
+		outcome = "hit"
+	elif outcome == "hit" and opts.get("all-out", false) and _all_out(a):
+		await _skill_proc(a, "all-out")
+		outcome = "crit"
+		sure = true
+	elif outcome == "crit" and opts.get("veteran", false) and d.skills.has("veteran"):
+		await _veteran(d)
+		outcome = "hit"
+	elif outcome == "miss" and opts.get("deadeye", false) and a.skills.has("deadeye"):
+		await _skill_proc(a, "deadeye")
+		outcome = "hit"
+	elif outcome == "miss" and opts.get("pursuit", false) and _pursuing(a, d):
+		await _skill_proc(a, "pursuit")
+		outcome = "hit"
+	elif outcome == "hit" and opts.get("bloodthirst", false) and _bloodthirsty(a, d):
+		await _skill_proc(a, "bloodthirst")
+		outcome = "crit"
+		sure = true
+	if opts.get("headshot", false) and a.skills.has("headshot"):
+		await _skill_proc(a, "headshot")
+		outcome = "headshot"
+	var skill: String = opts.get("skill", "")
+	# Wrath: at half HP or less, every hit becomes a critical
+	if outcome == "hit" and a.skills.has("wrath") and a.hp * 2 <= a.max_hp and (rolling or skill == "wrath"):
+		await _skill_proc(a, "wrath")
+		outcome = "crit"
+		sure = true
+	# All-Out (at full HP) and Bloodthirst (foe at half HP or less) do the same
+	# (scripted scenes force them with their opts above)
+	elif outcome == "hit" and rolling and _all_out(a):
+		await _skill_proc(a, "all-out")
+		outcome = "crit"
+		sure = true
+	elif outcome == "hit" and rolling and _bloodthirsty(a, d):
+		await _skill_proc(a, "bloodthirst")
+		outcome = "crit"
+		sure = true
+	# Veteran halves a sure critical too: half the time it is a plain hit
+	if sure and d.skills.has("veteran") and ((rolling and rng.randi_range(0, 99) < 50)
+			or (not rolling and opts.get("veteran", false))):
+		await _veteran(d)
+		outcome = "hit"
+	if skill == "wrath":
+		skill = ""
+	if skill == "" and rolling and outcome != "miss":
+		# what this blow would do with no skill, to keep Bane / Sever from
+		# procing when they would do less, or turn a kill into a non-kill
+		var plain := _status_dmg(a, _hit_dmg(a, d) * (2 if outcome in ["crit", "headshot"] else 1))
+		for k in ["petrify", "silencer", "astra", "aether", "triforce", "bane", "eclipse", "sever", "meteor", "topple", "luna", "ignis", "nox", "reversal", "karma", "grudge", "terra", "sol"]:
+			if a.skills.has(k) and not _wasted(a, d, k, plain) and _proc(a, k):
+				skill = k
+				break
+	if skill != "" and opts.get("favor", false) and _favored(a):
+		_boost_pop(a, "favor")
+	if skill != "" and opts.get("bravado", false) and _bravado(a):
+		_boost_pop(a, "bravado")
+	if skill != "":
+		await _skill_proc(a, skill)
+	var died := false
+	if skill == "petrify":
+		# not a blow: the foe turns to stone where they stand (no dodge, no
+		# Pavise or Miracle), and the battle is over with them still alive
+		active = a
+		d.frozen = false  # stone overrides ice
+		d.ice = 0.0
+		await anim_petrify(a, d)
+		return true
+	if skill == "astra":
+		died = await _astra(a, d, kind, outcome, opts.get("astra", []))
+	elif skill == "triforce":
+		died = await _astra(a, d, kind, outcome, opts.get("triforce", []), 3)
+	elif skill == "aether":
+		died = await _aether(a, d, kind, outcome, opts.get("aether", []))
+	else:
+		var mods := {skill: true} if skill != "" else {}
+		for k in ["pavise", "absorb", "reflect", "parry", "miracle", "resolve", "grace", "sidestep", "deadeye", "counter", "echo", "regen", "momentum", "rally", "thorn", "riposte", "equality", "spite", "focus", "hype", "thaw"]:
+			if opts.get(k, false):
+				mods[k] = true
+		died = await exchange(a, d, kind, outcome, mods)
+	if died:
+		return true
+	var adept: bool = opts.has("adept") or _proc(a, "adept")
+	if adept:
+		await _skill_proc(a, "adept")
+		var out: String
+		if opts.has("adept"):
+			out = opts["adept"]
+		else:
+			out = await _attack_roll(a, d)
+		if await exchange(a, d, kind, out):
+			return true
+	if landed and a.skills.has("cancel") and not cancelled.has(d) and (opts.get("cancel", false)
+			or _proc(a, "cancel")):
+		if not await _poised(a, d, "cancel"):
+			await _cancel_seal(a, d)
+			cancelled[d] = true
+	if landed and a.skills.has("disarm") and not d.disarmed and (opts.get("disarm", false)
+			or _proc(a, "disarm")):
+		if not await _poised(a, d, "disarm"):
+			d.disarmed = not d.spited  # Disarm and Spite cancel out
+			d.spited = false
+			await _debuff(a, d, "disarm")
+	if landed and a.skills.has("hex") and not d.hexed and (opts.get("hex", false)
+			or _proc(a, "hex")):
+		if not await _poised(a, d, "hex"):
+			d.hexed = not d.focused  # Hex and Focus cancel out
+			d.focused = false
+			await _debuff(a, d, "hex")
+	if landed and a.skills.has("freeze") and not d.frozen and (opts.get("freeze", false)
+			or _proc(a, "freeze")):
+		if not await _poised(a, d, "freeze"):
+			await _freeze(a, d)
+	# Sap: a quarter of what the foe has left (never on a foe below 4 HP, where it would do nothing)
+	if landed and a.skills.has("sap") and d.hp >= 4 and (opts.get("sap", false)
+			or _proc(a, "sap")):
+		if not await _poised(a, d, "sap"):
+			await _sap(a, d, d.hp / 4)
+	return false
+
+
+## Poise: a calm ring around a fighter that a non-attack effect fails to touch.
+func _poise(f: Fighter) -> void:
+	_proc_label(f, "poise")
+	f.glint = 1.0
+	fx.append({"type": "circle", "p": f.position, "col": SKILL_COLORS["poise"], "life": 1.0, "age": 0.0})
+	await wait(22)
+
+
+## True if the defender's Poise stops the Cancel / Disarm / Hex / Freeze / Sap that just
+## procced: the attacker's label pops, then Poise answers it.
+func _poised(a: Fighter, d: Fighter, k: String) -> bool:
+	if not d.skills.has("poise"):
+		return false
+	_proc_label(a, k)
+	a.glint = 1.0
+	await wait(10)
+	await _poise(d)
+	return true
+
+
+## Disarm / Hex procs: a ring closes on the defender and their HUD number
+## (DMG / HIT) flashes as it drops to half, then stays red.
+func _debuff(a: Fighter, d: Fighter, k: String) -> void:
+	_proc_label(a, k)
+	a.glint = 1.0
+	fx.append({"type": "circle", "p": d.position, "col": SKILL_COLORS[k], "life": 1.0, "age": 0.0})
+	_text_pop("DMG DOWN" if k == "disarm" else "HIT DOWN", d.position + Vector2(-15, -58), Color(1.0, 0.35, 0.3))
+	d.flash = 0.6
+	if k == "disarm":
+		d.disarm_t = 1.0
+	else:
+		d.hex_t = 1.0
+	await wait(30)
+
+
+## Spite / Focus / Hype procs: a ring rises off the survivor and their HUD
+## number (DMG / HIT / CRT) flashes as it goes up, then stays green (unless the
+## buff only cancelled a Disarm or Hex: then the number is plain again).
+func _buff(f: Fighter, k: String) -> void:
+	_proc_label(f, k)
+	f.glint = 1.0
+	f.flash = 0.5
+	var col: Color = SKILL_COLORS[k]
+	fx.append({"type": "circle", "p": f.position, "col": col, "life": 1.0, "age": 0.0})
+	for i in 14:
+		fx.append({"type": "spark", "p": f.position + Vector2(rng.randf_range(-9, 9), rng.randf_range(-4, 0)),
+			"v": Vector2(rng.randf_range(-10, 10), -rng.randf_range(50, 100)), "col": col, "life": 1.0, "age": 0.0})
+	var label: String = {"spite": "DMG UP", "focus": "HIT UP", "hype": "CRT UP"}[k]
+	_text_pop(label, f.position + Vector2(-label.length() * 2, -68), Color(0.45, 1.0, 0.5))
+	match k:
+		"spite":
+			f.disarm_t = 1.0
+		"focus":
+			f.hex_t = 1.0
+		"hype":
+			f.hype_t = 1.0
+	await wait(30)
+
+
+## Equality: the survivor with less HP than their attacker pulls both to the
+## average of the two, capped at the lower max HP. Against Poise the attacker
+## loses nothing, and the survivor rises to the attacker's HP instead (capped
+## at their own max HP).
+func _equality(o: Fighter, f: Fighter) -> void:
+	_proc_label(o, "equality")
+	o.glint = 1.0
+	var col: Color = SKILL_COLORS["equality"]
+	for x in [o, f]:
+		fx.append({"type": "circle", "p": x.position, "col": col, "life": 1.0, "age": 0.0})
+	await wait(16)
+	var to := mini((o.hp + f.hp) / 2, mini(o.max_hp, f.max_hp))
+	if f.skills.has("poise"):
+		await _poise(f)
+		to = mini(f.hp, o.max_hp)
+	elif f.hp > to:
+		# motes cross from the attacker to the survivor as the HP evens out
+		var from := f.position + Vector2(0, -16)
+		var dest := o.position + Vector2(0, -16)
+		for i in 12:
+			var p := from + Vector2(rng.randf_range(-5, 5), rng.randf_range(-8, 8))
+			fx.append({"type": "spark", "p": p, "v": (dest - p) * 6.0 + Vector2(0, rng.randf_range(-30, 30)),
+				"col": col, "life": 1.0, "age": 0.0})
+		f.pending_dmg = f.hp - to
+		f.pending_crit = false
+		f.hp = to
+		f.flash = 0.7
+		await _drain(f)
+	if to > o.hp:
+		await _heal(o, to - o.hp, col)
+	await wait(8)
+
+
+## Freeze procs: a cold ring closes on the defender, and ice creeps up over
+## them until they stand still, pale blue.
+func _freeze(a: Fighter, d: Fighter) -> void:
+	_proc_label(a, "freeze")
+	a.glint = 1.0
+	var col: Color = SKILL_COLORS["freeze"]
+	fx.append({"type": "circle", "p": d.position, "col": col, "life": 1.0, "age": 0.0})
+	sfx("armor", 1.4, -4.0)
+	d.set_pose("ready")
+	var top := -40.0 if d.mounted else -30.0
+	for i in 20:
+		d.ice = float(i + 1) / 20.0
+		if i % 2 == 0:
+			fx.append({"type": "spark", "p": d.position + Vector2(rng.randf_range(-9, 9), lerpf(-2.0, top, d.ice)),
+				"v": Vector2(rng.randf_range(-20, 20), -rng.randf_range(10, 30)), "col": col.lightened(0.3),
+				"life": 1.0, "age": 0.0})
+		await wait(1)
+	d.frozen = true
+	d.flash = 0.4
+	_text_pop("FROZEN", d.position + Vector2(-11, -68), col)
+	await wait(22)
+
+
+## A frozen unit's lost turn: frost glitters on the ice, and nothing moves.
+func _frozen_turn(a: Fighter) -> void:
+	active = a
+	var col: Color = SKILL_COLORS["freeze"]
+	_text_pop("FROZEN", a.position + Vector2(-11, -58), col)
+	a.flash = 0.3
+	for i in 8:
+		fx.append({"type": "spark", "p": a.position + Vector2(rng.randf_range(-9, 9), rng.randf_range(-30, -4)),
+			"v": Vector2(0, -rng.randf_range(5, 20)), "col": col.lightened(0.4), "life": 1.0, "age": 0.0})
+	await wait(40)
+
+
+## Freeze ends on a blow: the ice breaks and the fighter shakes it off.
+func _thaw(d: Fighter) -> void:
+	_text_pop("THAW", d.position + Vector2(-7, -68), SKILL_COLORS["freeze"])
+	await _shatter(d)
+	d.set_pose("ready")
+	await wait(12)
+
+
+## Sap procs: sickly green motes seep down into the foe and drain a quarter
+## of the HP they have left (so it never kills).
+func _sap(a: Fighter, d: Fighter, amount: int) -> void:
+	_proc_label(a, "sap")
+	a.glint = 1.0
+	var col: Color = SKILL_COLORS["sap"]
+	for i in 14:
+		fx.append({"type": "spark", "p": d.position + Vector2(rng.randf_range(-10, 10), rng.randf_range(-44, -30)),
+			"v": Vector2(rng.randf_range(-8, 8), rng.randf_range(30, 60)), "col": col, "life": 1.0, "age": 0.0})
+	sfx("leech", 0.7)
+	await wait(16)
+	d.hp -= amount
+	d.pending_dmg = amount
+	d.pending_crit = false
+	d.flash = 0.6
+	shake = 1.0
+	await _drain(d)
+	await wait(8)
+
+
+## Vantage: who opens a random battle. The player does, unless only the
+## enemy has Vantage (both or neither: the usual order).
+func _vantage_first() -> Fighter:
+	if enemy.skills.has("vantage") and not player.skills.has("vantage"):
+		return enemy
+	return player
+
+
+## Cancel procs: a seal closes around the defender.
+func _cancel_seal(a: Fighter, d: Fighter) -> void:
+	_proc_label(a, "cancel")
+	a.glint = 1.0
+	fx.append({"type": "circle", "p": d.position, "col": SKILL_COLORS["cancel"], "life": 1.0, "age": 0.0})
+	d.flash = 0.6
+	await wait(30)
+
+
+## A cancelled turn: the unit starts to attack, the seal snaps, they reel back.
+func _cancelled(a: Fighter, d: Fighter) -> void:
+	active = a
+	await _face(a, d)
+	var dir := 1.0 if d.position.x > a.position.x else -1.0
+	a.set_pose("ready")
+	for i in 4:
+		a.position.x += dir * 2
+		await wait(2)
+	a.set_pose("windup")
+	await wait(8)
+	fx.append({"type": "circle", "p": a.position, "col": SKILL_COLORS["cancel"], "life": 1.0, "age": 0.0})
+	_text_pop("CANCEL", a.position + Vector2(-11, -58), SKILL_COLORS["cancel"])
+	d.proc_t = 1.2
+	d.proc_name = "cancel"  # light the skill on its owner's panel
+	a.flash = 0.8
+	flash = 0.3
+	shake = 1.5
+	a.set_pose("hurt")
+	for i in 4:
+		a.position.x -= dir * 2
+		await wait(2)
+	await wait(18)
+	a.set_pose("ready")
+	await wait(12)
+
+
+## Astra: five consecutive strikes (Triforce: three). Crits are folded into
+## plain hits so the flurry keeps flowing; each strike still chains from the
+## current stance.
+func _astra(a: Fighter, d: Fighter, kind: String, first: String, plan: Array, count: int = 5) -> bool:
+	a.trail = true
+	var col := Color(0.7, 0.9, 1.0) if count == 5 else SKILL_COLORS["triforce"]
+	for i in count:
+		var out := first
+		if i > 0 and i < plan.size():
+			out = String(plan[i])
+		elif i > 0 and current != "random":
+			out = "hit"
+		elif i > 0:
+			out = await _attack_roll(a, d, false)
+		if out == "crit":
+			out = "hit"  # (a Headshot that opened the turn stays a sure critical)
+		_text_pop(str(i + 1), a.position + Vector2(-3, -48), col)
+		if await exchange(a, d, kind, out):
+			a.trail = false
+			return true
+	a.trail = false
+	return false
+
+
+## Aether: two strikes, a Sol strike that heals, then a Luna strike.
+func _aether(a: Fighter, d: Fighter, kind: String, first: String, plan: Array) -> bool:
+	a.trail = true
+	_text_pop("1", a.position + Vector2(-3, -48), SKILL_COLORS["sol"])
+	if await exchange(a, d, kind, first, {"sol": true}):
+		a.trail = false
+		return true
+	var out := "hit"
+	if plan.size() > 1:
+		out = String(plan[1])
+	elif current == "random":
+		out = await _attack_roll(a, d, false)
+	_text_pop("2", a.position + Vector2(-3, -48), SKILL_COLORS["luna"])
+	var died := await exchange(a, d, kind, out, {"luna": true})
+	a.trail = false
+	return died
+
+
+func _skill_proc(a: Fighter, skill: String) -> void:
+	_proc_label(a, skill)
+	a.glint = 1.0
+	a.flash = 0.7
+	if skill in ["wrath", "grudge", "ignis", "meteor", "terra", "reversal", "karma", "nox"]:
+		# a burst of embers in the skill's color rising off the attacker
+		for i in 18:
+			fx.append({"type": "spark", "p": a.position + Vector2(rng.randf_range(-9, 9), rng.randf_range(-26, 0)),
+				"v": Vector2(rng.randf_range(-15, 15), -rng.randf_range(40, 90)), "col": SKILL_COLORS[skill],
+				"life": 1.0, "age": 0.0})
+	await wait(26)
+
+
+func _heal(a: Fighter, amount: int, col: Color = Color(1, 0.9, 0.4)) -> void:
+	var gained := mini(a.max_hp, a.hp + amount) - a.hp
+	a.hp += gained
+	if gained > 0:
+		_number_pop(a, str(gained), Color(0.45, 1.0, 0.5))
+	a.glint = 0.8
+	for i in 12:
+		fx.append({"type": "spark", "p": a.position + Vector2(rng.randf_range(-8, 8), rng.randf_range(-24, 0)),
+			"v": Vector2(0, -rng.randf_range(30, 70)), "col": col, "life": 1.0, "age": 0.0})
+	var ticks := 0
+	while a.shown_hp < a.hp:
+		a.shown_hp += 1
+		# the bar ticks up audibly, each tick a little higher
+		sfx("heal", 1.0 + minf(ticks * 0.025, 0.6))
+		ticks += 1
+		a.flash = 0.35
+		await wait(2)
+
+
+## Leech: red motes drift from the victim to the attacker, then a small heal.
+func _leech(a: Fighter, d: Fighter, amount: int) -> void:
+	var from := d.position + Vector2(0, -16)
+	var to := a.position + Vector2(0, -16)
+	sfx("leech")
+	for i in 14:
+		var p := from + Vector2(rng.randf_range(-6, 6), rng.randf_range(-8, 8))
+		# sparks keep 90% of their speed per frame, so total travel ~= v / 6
+		fx.append({"type": "spark", "p": p, "v": (to - p) * 6.0 + Vector2(0, rng.randf_range(-40, 40)),
+			"col": SKILL_COLORS["leech"], "life": 1.0, "age": 0.0})
+	await wait(20)
+	await _heal(a, amount, SKILL_COLORS["leech"])
+
+
+## The to-hit roll of a random-battle blow, made as it starts: HIT less the
+## defender's evasion, and only a blow that hits can roll its CRT into a
+## critical. A miss can still connect through Lock-In (+30 HIT at half HP
+## or less) or Deadeye, and the skill that saved it pops up.
+## Returns "headshot" for a Headshot (a sure critical that ignores dodges).
+func _attack_roll(a: Fighter, d: Fighter, allow_headshot := true) -> String:
+	if allow_headshot and _proc(a, "headshot"):
+		await _skill_proc(a, "headshot")
+		return "headshot"
+	var r := rng.randi_range(0, 99)
+	var chance := _hit_chance(a, d)
+	if r >= chance:
+		# +30 HIT from each of Lock-In, Perfection and Pursuit that applies
+		var aims: Array = []
+		if _locked_in(a):
+			aims.append("lock-in")
+		if _perfect(a):
+			aims.append("perfection")
+		if _pursuing(a, d):
+			aims.append("pursuit")
+		if r < chance + 30 * aims.size():
+			await _multi_proc(a, aims)
+		elif _proc(a, "deadeye"):
+			await _skill_proc(a, "deadeye")
+		else:
+			return "miss"
+	# CRT: the defender's Veteran halves it, Hype's 100 too (All-Out and
+	# Bloodthirst turn the hit into a critical afterwards, in the turn itself,
+	# like Wrath, and Veteran halves those there)
+	var vet := d.skills.has("veteran")
+	var rc := rng.randi_range(0, 99)
+	if rc < _crt(a) / (2 if vet else 1):
+		return "crit"
+	if vet and rc < _crt(a):
+		await _veteran(d)
+	return "hit"
+
+
+## Several skills popping at once: their labels stack upward.
+func _multi_proc(a: Fighter, names: Array) -> void:
+	for i in names.size():
+		var label: String = String(names[i]).to_upper()
+		_text_pop(label, a.position + Vector2(-label.length() * 4 + 1, -58 - i * 10), SKILL_COLORS[names[i]])
+	a.proc_t = 1.2
+	a.proc_name = names[0]
+	a.glint = 1.0
+	a.flash = 0.7
+	await wait(26)
+
+
+## The foe is at half HP or less (Pursuit, Bloodthirst).
+func _pursuing(a: Fighter, d: Fighter) -> bool:
+	return a.skills.has("pursuit") and d.hp * 2 <= d.max_hp
+
+
+func _bloodthirsty(a: Fighter, d: Fighter) -> bool:
+	return a.skills.has("bloodthirst") and d.hp * 2 <= d.max_hp
+
+
+func _locked_in(a: Fighter) -> bool:
+	return a.skills.has("lock-in") and a.hp * 2 <= a.max_hp
+
+
+func _perfect(a: Fighter) -> bool:
+	return a.skills.has("perfection") and a.hp >= a.max_hp
+
+
+func _all_out(a: Fighter) -> bool:
+	return a.skills.has("all-out") and a.hp >= a.max_hp
+
+
+func _favored(f: Fighter) -> bool:
+	return f.skills.has("favor") and f.hp * 2 <= f.max_hp
+
+
+func _bravado(f: Fighter) -> bool:
+	return f.skills.has("bravado") and f.hp >= f.max_hp
+
+
+## Rolls one of a fighter's %-chance skills (random battles only; scripted
+## scenes force their procs). Favor (half HP or less) and Bravado (full HP)
+## double the chance, and pop up when only the doubling made it trigger.
+func _proc(f: Fighter, k: String) -> bool:
+	if current != "random" or not f.skills.has(k):
+		return false
+	var p := int(f.skills[k])
+	var r := rng.randi_range(0, 99)
+	if r < p:
+		return true
+	if r < p * 2:
+		if _favored(f):
+			_boost_pop(f, "favor")
+			return true
+		if _bravado(f):
+			_boost_pop(f, "bravado")
+			return true
+	return false
+
+
+func _boost_pop(f: Fighter, k: String) -> void:
+	var label := k.to_upper()
+	_text_pop(label, f.position + Vector2(-label.length() * 2 + 1, -66), SKILL_COLORS[k])
+
+
+## True when an activation skill would do nothing for this blow, so it does
+## not roll and the next skill in line gets the chance. `plain` is what the
+## blow does with no skill. (A damage skill still rolls on a blow that would
+## kill anyway: Parry and the like can still stand in the way.)
+func _wasted(a: Fighter, d: Fighter, k: String, plain: int) -> bool:
+	match k:
+		"bane":
+			return plain >= d.hp - 1  # would do no more, or turn a kill into 1 HP
+		"sever":
+			return plain >= d.max_hp / 2
+		"grudge", "karma", "sol":
+			return a.hp >= a.max_hp  # nothing missing to add / to heal
+		"topple":
+			return _topple_bonus(a, d) <= 0
+		"luna":
+			return d.def <= 0 or a.weapon_type == "tome"  # magic already ignores DEF
+		"eclipse":
+			return d.def <= 0
+		"ignis":
+			return a.def <= 0
+		"nox":
+			return _crt(a) <= 0
+	return false
+
+
+## Topple: the gap between the two max HPs, whichever side is bigger.
+func _topple_bonus(a: Fighter, d: Fighter) -> int:
+	return absi(d.max_hp - a.max_hp)
+
+
+## Veteran: the defender reads the blow, and a critical becomes a plain hit.
+func _veteran(d: Fighter) -> void:
+	_proc_label(d, "veteran")
+	d.glint = 1.0
+	await wait(20)
+
+
+## Chance to hit after the defender's evasion (none while frozen): halved for a
+## Hexed attacker, doubled for a Focused one (at most 100).
+func _hit_chance(a: Fighter, d: Fighter) -> int:
+	var c := clampi(a.hit - (0 if d.frozen else d.eva), 0, 100)
+	if a.hexed:
+		return c / 2
+	if a.focused:
+		return mini(100, c * 2)
+	return c
+
+
+## Disarm: a Disarmed attacker's blow does half (at least 1). Spite: double.
+func _status_dmg(a: Fighter, amount: int) -> int:
+	if a.disarmed and amount > 0:
+		return maxi(1, amount / 2)
+	if a.spited:
+		return amount * 2
+	return amount
+
+
+## CRT as it stands: 100 once Hype has procced.
+func _crt(f: Fighter) -> int:
+	return 100 if f.hyped else f.crt
+
+
+## Damage of a plain connecting hit after the defender's DEF (at least 1).
+## Magic (tome and wand casters) ignores DEF.
+func _hit_dmg(a: Fighter, d: Fighter) -> int:
+	if a.weapon_type == "tome":
+		return a.dmg
+	return maxi(1, a.dmg - d.def)
+
+
+## One blow. Returns true if someone died (the defender, or the attacker to
+## a Counter). The next blow starts as soon
+## as the HP has finished scrolling and the defender has finished reacting.
+func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dictionary = {}) -> bool:
+	active = a
+	a.lance_broken = false  # a hussar who broke his lance last strike has a fresh one
+	if outcome == "headshot":
+		# a sure critical that no dodge skill avoids
+		outcome = "crit"
+		mods = mods.duplicate()
+		mods["headshot"] = true
+	# Resolve (half HP or less) / Grace (full HP): the defender dodges half
+	# the blows that land, unless the attacker's Deadeye answers it
+	# (Sidestep: a %-chance dodge at any HP)
+	var full := d.hp >= d.max_hp  # for Grace and Endure: full HP as the blow begins
+	var evade := ""
+	if outcome != "miss":
+		if d.skills.has("resolve") and d.hp * 2 <= d.max_hp and (mods.has("resolve")
+				or (current == "random" and rng.randi_range(0, 99) < 50)):
+			evade = "resolve"
+		elif d.skills.has("grace") and full and (mods.has("grace")
+				or (current == "random" and rng.randi_range(0, 99) < 50)):
+			evade = "grace"
+		elif d.skills.has("sidestep") and (mods.has("sidestep") or _proc(d, "sidestep")):
+			evade = "sidestep"
+	if mods.has("headshot") or d.frozen:
+		evade = ""  # a frozen defender cannot dodge either
+	if evade != "":
+		if a.skills.has("deadeye") and (mods.has("deadeye") or _proc(a, "deadeye")):
+			_proc_label(a, "deadeye")
+			a.glint = 1.0
+			await wait(16)
+		else:
+			_proc_label(d, evade)
+			d.glint = 1.0
+			await wait(16)
+			outcome = "miss"
+			mods = mods.duplicate()
+			mods.erase("silencer")  # a dodged Silencer is just a dodge, not the kill animation
+	if outcome != "miss":
+		landed = true
+	var amount := 0
+	if outcome != "miss":
+		# DEF soaks the blow before a crit doubles it; Luna pierces it entirely
+		var base := a.dmg if mods.has("luna") else _hit_dmg(a, d)
+		if mods.has("eclipse"):
+			base = a.dmg + d.def  # pierces DEF, then turns it against them
+		if mods.has("ignis"):
+			base += a.def
+		if mods.has("nox"):
+			base += _crt(a)
+		if mods.has("topple"):
+			base += _topple_bonus(a, d)
+		if mods.has("reversal"):
+			base += d.dmg  # the foe's own strength turned against them
+		amount = base * 2 if outcome == "crit" else base
+		if mods.has("meteor"):
+			amount = amount * 3 / 2
+		if a.skills.has("desperado") and a.hp * 2 <= a.max_hp:
+			amount = amount * 3 / 2
+			_proc_label(a, "desperado")
+		if a.skills.has("impact") and a.hp >= a.max_hp:
+			amount = amount * 3 / 2
+			_proc_label(a, "impact")
+	if mods.has("karma") and amount > 0:
+		amount += a.max_hp - a.hp
+	if mods.has("grudge") and amount > 0:
+		amount += (a.max_hp - a.hp) / 2
+	if mods.has("terra") and amount > 0:
+		amount += a.hp / 2
+	# Momentum: +2 for every blow already landed this battle
+	# (scripted scenes only show it when the plan forces it)
+	if amount > 0 and a.hits_landed > 0 and a.skills.has("momentum") and (current == "random" or mods.has("momentum")):
+		amount += 2 * a.hits_landed
+		_proc_label(a, "momentum")
+	# Disarm (half) / Spite (double): the whole blow, before the defender's
+	# Pavise, Parry etc. (so Absorb heals, and Reflect throws back, that blow)
+	amount = _status_dmg(a, amount)
+	if outcome != "miss":
+		a.hits_landed += 1
+	# Pavise, Absorb and Reflect all stop the blow outright; Absorb then heals
+	# what it would have done, Reflect throws it back (after the animation)
+	var blocked := 0
+	var riposte := 0
+	if amount > 0 and d.skills.has("pavise") and (mods.has("pavise") or _proc(d, "pavise")):
+		d.shield_skill = "pavise"
+	elif amount > 0 and d.skills.has("absorb") and (mods.has("absorb") or _proc(d, "absorb")):
+		d.shield_skill = "absorb"
+	elif amount > 0 and d.skills.has("reflect") and (mods.has("reflect") or _proc(d, "reflect")):
+		d.shield_skill = "reflect"
+	if d.shield_skill != "":
+		blocked = amount
+		amount = 0
+		d.shielded = true
+	if mods.has("silencer") and amount > 0:
+		amount = d.hp  # no Parry, no Miracle: the blow is fatal
+	if amount > 0 and not mods.has("silencer") and d.skills.has("ward") and a.weapon_type == "tome":
+		amount = maxi(1, amount / 2)  # Ward: magic only ever does half
+		d.warded = true
+	if amount > 0 and not mods.has("silencer") and d.skills.has("grit") and d.hp * 2 <= d.max_hp:
+		amount = maxi(1, amount / 2)  # Grit: half damage at half HP or less
+		d.gritted = true
+	if amount > 0 and not mods.has("silencer") and d.skills.has("dread") and full:
+		amount = maxi(1, amount / 2)  # Dread: half damage at full HP
+		d.dreaded = true
+	if amount > 0 and not mods.has("silencer") and d.skills.has("parry") and (mods.has("parry") or _proc(d, "parry")):
+		amount = maxi(1, amount / 2)
+		d.parried = true
+	elif amount > 1 and not mods.has("silencer") and d.skills.has("riposte") and (mods.has("riposte") or _proc(d, "riposte")):
+		# Riposte: a Parry that sends the half it caught back at the attacker
+		riposte = amount - amount / 2
+		amount = amount / 2
+		d.parried = true
+		d.riposted = true
+	if mods.has("bane") and amount > 0 and d.hp > 1:
+		amount = maxi(amount, d.hp - 1)  # after Parry: a parried Bane still bites to 1 HP
+	if mods.has("sever") and amount > 0 and d.hp > 1:
+		amount = maxi(amount, d.max_hp / 2)  # half their max HP: fatal at half HP or less
+	# Endure (no roll) is checked first, so it does not waste a Miracle
+	if amount >= d.hp and d.hp > 1 and not mods.has("silencer") and d.skills.has("endure") and full:
+		amount = d.hp - 1
+		d.miracled = true
+		d.endured = true
+	if amount >= d.hp and d.hp > 1 and not mods.has("silencer") and d.skills.has("miracle") and (mods.has("miracle")
+			or _proc(d, "miracle")):
+		amount = d.hp - 1
+		d.miracled = true
+	var dealt := mini(amount, d.hp)
+	d.hp = maxi(0, d.hp - amount)
+	d.pending_dmg = dealt
+	d.pending_crit = outcome == "crit" or mods.has("silencer")
+	await _face(a, d)
+	var dims := mods.has("luna") or mods.has("bane") or mods.has("eclipse") or mods.has("sever") or mods.has("nox")
+	if dims:
+		await _tween_dim(0.5, 8)
+	if a.weapon_type == "bow" or d.weapon_type == "bow":
+		kind = "ranged"  # nobody closes in on (or with) an archer
+	if a.bear or a.wolf or a.dragon or a.werewolf or a.elephant or a.reindeer or a.minotaur or a.troll or a.lizard or a.monk or a.muaythai or a.luchador or a.capoeirista or a.lionman or a.zombie or a.mummy or a.faceless or a.jiangshi or a.abomination or a.frankenstein:
+		kind = "melee"  # a bear has nothing to throw: it always closes in
+	if mods.has("silencer") and a.hashashin:
+		await anim_hashashin_silencer(a, d)
+	elif mods.has("silencer") and a.reaper:
+		await anim_reaper_silencer(a, d)
+	elif mods.has("silencer") and a.deathknight:
+		await anim_deathknight_silencer(a, d)
+	elif mods.has("silencer") and a.necromancer:
+		await anim_necromancer_silencer(a, d)
+	elif mods.has("silencer"):
+		await anim_silencer(a, d)
+	elif a.weapon_type == "tome":
+		# magic works at any range: cast from where you stand
+		if outcome == "crit" and not (a.magigirl or a.bard or a.deepcaller or a.occultist or a.gazer or a.exorcist):
+			await _crit_charge(a)
+		if outcome == "crit" and a.scribe:
+			if absf(d.position.x - a.position.x) <= maxf(_reach(a, d), REACH) + RUN_SLACK:
+				await anim_formal_complaint(a, d)
+			else:
+				await anim_bull_of_heaven(a, d)
+		elif outcome == "crit" and a.opera:
+			if absf(d.position.x - a.position.x) <= maxf(_reach(a, d), REACH) + RUN_SLACK:
+				await anim_final_curtain(a, d)
+			else:
+				await anim_high_c(a, d)
+		elif outcome == "crit" and a.fairylady:
+			if absf(d.position.x - a.position.x) <= maxf(_reach(a, d), REACH) + RUN_SLACK:
+				await anim_all_eyes_on_you(a, d)
+			else:
+				await anim_butterfly_effect(a, d)
+		elif outcome == "crit" and a.fairy:
+			if absf(d.position.x - a.position.x) <= maxf(_reach(a, d), REACH) + RUN_SLACK:
+				await anim_make_a_wish(a, d)
+			else:
+				await anim_tied_with_a_bow(a, d)
+		elif outcome == "crit" and a.lowelf:
+			if absf(d.position.x - a.position.x) <= maxf(_reach(a, d), REACH) + RUN_SLACK:
+				await anim_contact_shot(a, d)
+			else:
+				await anim_prism_cage(a, d)
+		elif outcome == "crit" and a.trooper:
+			if absf(d.position.x - a.position.x) <= maxf(_reach(a, d), REACH) + RUN_SLACK:
+				await anim_jump_jets(a, d)
+			else:
+				await anim_seeker_swarm(a, d)
+		elif a.trooper or a.lowelf:
+			await _trooper_burst(a, d, outcome)  # their magic comes out of a gun
+		elif outcome == "crit" and a.bard:
+			if absf(d.position.x - a.position.x) <= maxf(_reach(a, d), REACH) + RUN_SLACK:
+				await anim_discord(a, d)
+			else:
+				await anim_crescendo(a, d)
+		elif outcome == "crit" and a.magigirl:
+			if absf(d.position.x - a.position.x) <= maxf(_reach(a, d), REACH) + RUN_SLACK:
+				await anim_heart_burst(a, d)
+			else:
+				await anim_starfall_transformation(a, d)
+		elif outcome == "crit" and a.exorcist:
+			if absf(d.position.x - a.position.x) <= maxf(_reach(a, d), REACH) + RUN_SLACK:
+				await anim_asperges(a, d)
+			else:
+				await anim_rite_of_banishment(a, d)
+		elif outcome == "crit" and a.gazer:
+			if absf(d.position.x - a.position.x) <= maxf(_reach(a, d), REACH) + RUN_SLACK:
+				await anim_stare_down(a, d)
+			else:
+				await anim_withering_gaze(a, d)
+		elif outcome == "crit" and a.occultist:
+			if absf(d.position.x - a.position.x) <= maxf(_reach(a, d), REACH) + RUN_SLACK:
+				await anim_forbidden_page(a, d)
+			else:
+				await anim_the_summoning(a, d)
+		elif outcome == "crit" and a.necromancer:
+			if absf(d.position.x - a.position.x) <= maxf(_reach(a, d), REACH) + RUN_SLACK:
+				await anim_soul_rend(a, d)
+			else:
+				await anim_raise_the_dead(a, d)
+		elif outcome == "crit" and a.abyssal:
+			if absf(d.position.x - a.position.x) <= maxf(_reach(a, d), REACH) + RUN_SLACK:
+				await anim_ink_cloud(a, d)
+			else:
+				await anim_drowning_deep(a, d)
+		elif outcome == "crit" and a.onmyoji:
+			if absf(d.position.x - a.position.x) <= maxf(_reach(a, d), REACH) + RUN_SLACK:
+				await anim_shikigami(a, d)
+			else:
+				await anim_five_point_seal(a, d)
+		elif outcome == "crit" and a.koboldshaman:
+			if absf(d.position.x - a.position.x) <= maxf(_reach(a, d), REACH) + RUN_SLACK:
+				await anim_candle_flare(a, d)
+			else:
+				await anim_kobold_cave_in(a, d)
+		elif outcome == "crit" and a.kooka:
+			if absf(d.position.x - a.position.x) <= maxf(_reach(a, d), REACH) + RUN_SLACK:
+				await anim_venom_drain(a, d)
+			else:
+				await anim_swamp_curse(a, d)
+		elif outcome == "crit" and a.archmage:
+			if absf(d.position.x - a.position.x) <= maxf(_reach(a, d), REACH) + RUN_SLACK:
+				await anim_arcane_nova(a, d)
+			else:
+				await anim_meteor_storm(a, d)
+		elif outcome == "crit" and a.skald:
+			if absf(d.position.x - a.position.x) <= maxf(_reach(a, d), REACH) + RUN_SLACK:
+				await anim_war_chant(a, d)
+			else:
+				await anim_thunder_saga(a, d)
+		elif outcome == "crit" and a.fallen:
+			if absf(d.position.x - a.position.x) <= maxf(_reach(a, d), REACH) + RUN_SLACK:
+				await anim_dark_embrace(a, d)
+			else:
+				await anim_fall_from_grace(a, d)
+		elif outcome == "crit" and a.gorgon:
+			if absf(d.position.x - a.position.x) <= maxf(_reach(a, d), REACH) + RUN_SLACK:
+				await anim_snake_nest(a, d)
+			else:
+				await anim_gorgons_glare(a, d)
+		elif outcome == "crit" and a.siren:
+			if absf(d.position.x - a.position.x) <= maxf(_reach(a, d), REACH) + RUN_SLACK:
+				await anim_tidal_shriek(a, d)
+			else:
+				await anim_siren_lure(a, d)
+		elif outcome == "crit" and a.banshee:
+			if absf(d.position.x - a.position.x) <= maxf(_reach(a, d), REACH) + RUN_SLACK:
+				await anim_grave_chill(a, d)
+			else:
+				await anim_the_keening(a, d)
+		elif outcome == "crit" and a.magister:
+			if absf(d.position.x - a.position.x) <= maxf(_reach(a, d), REACH) + RUN_SLACK:
+				await anim_binding_sigil(a, d)
+			else:
+				await anim_celestial_archive(a, d)
+		elif outcome == "crit" and a.gnomeng:
+			if absf(d.position.x - a.position.x) <= maxf(_reach(a, d), REACH) + RUN_SLACK:
+				await anim_percussive_maintenance(a, d)
+			else:
+				await anim_sentry_gun(a, d)
+		elif outcome == "crit" and a.magitek:
+			if absf(d.position.x - a.position.x) <= maxf(_reach(a, d), REACH) + RUN_SLACK:
+				await anim_short_circuit(a, d)
+			else:
+				await anim_overcharge(a, d)
+		elif outcome == "crit" and a.telekinetic:
+			if absf(d.position.x - a.position.x) <= maxf(_reach(a, d), REACH) + RUN_SLACK:
+				await anim_ragdoll(a, d)
+			else:
+				await anim_upheaval(a, d)
+		elif outcome == "crit" and a.slimegirl:
+			if absf(d.position.x - a.position.x) <= maxf(_reach(a, d), REACH) + RUN_SLACK:
+				await anim_bubble_trap(a, d)
+			else:
+				await anim_ooze_rain(a, d)
+		elif outcome == "crit" and a.deepcaller:
+			if absf(d.position.x - a.position.x) <= maxf(_reach(a, d), REACH) + RUN_SLACK:
+				await anim_the_lure(a, d)
+			else:
+				await anim_call_of_the_deep(a, d)
+		elif outcome == "crit" and a.armored:
+			await _rampart_pillars(a, d)
+		elif outcome == "crit" and a.mounted:
+			if absf(d.position.x - a.position.x) <= maxf(_reach(a, d), REACH) + RUN_SLACK:
+				await anim_starfall_ring(a, d)
+			else:
+				await anim_arcane_cavalcade(a, d)
+		else:
+			await _cast(a, d, outcome)
+		if outcome == "crit":
+			_tween_dim(0.0, 12)
+	elif kind == "ranged":
+		if outcome == "crit" and not (a.weapon_type == "bow" and (a.miko or a.wolfmount or a.artificer or a.birdmount or a.witchhunter or a.cowboy)):
+			await _crit_charge(a)
+		await anim_ranged(a, d, outcome)
+		if outcome == "crit":
+			_tween_dim(0.0, 12)
+	elif outcome == "crit":
+		# the crit is chosen by distance (and weapon)
+		# a dagger's lunge is short: anything within sword range counts as close
+		var close := absf(d.position.x - a.position.x) <= maxf(_reach(a, d), REACH) + RUN_SLACK
+		if a.crab:
+			if close:
+				await anim_crab_clamp(a, d)
+			else:
+				await anim_high_tide(a, d)
+		elif a.triceratops:
+			if close:
+				await anim_horn_over(a, d)
+			else:
+				await anim_red_frill(a, d)
+		elif a.cerberus:
+			if close:
+				await anim_no_way_out(a, d)
+			else:
+				await anim_howl_of_hades(a, d)
+		elif a.frosttroll:
+			if close:
+				await anim_frozen_solid(a, d)
+			else:
+				await anim_black_ice(a, d)
+		elif a.henshin:
+			if close:
+				await anim_full_charge(a, d)
+			else:
+				await anim_final_form(a, d)
+		elif a.mime:
+			if close:
+				await anim_inside_box(a, d)
+			else:
+				await anim_piano_drop(a, d)
+		elif a.frankenstein:
+			if close:
+				await anim_monster_mash(a, d)
+			else:
+				await anim_its_alive(a, d)
+		elif a.knuckleduster:
+			if close:
+				await anim_lasting_impression(a, d)
+			else:
+				await anim_penny_drops(a, d)
+		elif a.hussite:
+			if close:
+				await anim_threshing_time(a, d)
+			else:
+				await anim_war_wagon(a, d)
+		elif a.cataphract:
+			if close:
+				await anim_stand_in_the_stirrups(a, d)
+			else:
+				await anim_carried_away(a, d)
+		elif a.inuit:
+			if close:
+				await anim_breathing_hole(a, d)
+			else:
+				await anim_dog_team(a, d)
+		elif a.lumberjack:
+			if close:
+				await anim_felling_cut(a, d)
+			else:
+				await anim_log_drive(a, d)
+		elif a.zebrarider:
+			if close:
+				await anim_hindsight(a, d)
+			else:
+				await anim_dazzle(a, d)
+		elif a.fairyknight:
+			if close:
+				await anim_locking_horns(a, d)
+			else:
+				await anim_fairy_ring(a, d)
+		elif a.abomination:
+			if close:
+				await anim_armed_and_dangerous(a, d)
+			else:
+				await anim_piece_by_piece(a, d)
+		elif a.wyrm:
+			if close:
+				await anim_heavenly_coils(a, d)
+			else:
+				await anim_chasing_the_pearl(a, d)
+		elif a.troll:
+			if close:
+				await anim_caught_by_the_sun(a, d)
+			else:
+				await anim_tusk_and_furrow(a, d)
+		elif a.caveelf:
+			if close:
+				await anim_stalactite(a, d)
+			else:
+				await anim_pitch_black(a, d)
+		elif a.orc:
+			if close:
+				await anim_drive_it_home(a, d)
+			else:
+				await anim_bury_the_hatchet(a, d)
+		elif a.jiangshi:
+			if close:
+				await anim_last_breath(a, d)
+			else:
+				await anim_seal_broken(a, d)
+		elif a.gnomemech:
+			if close:
+				await anim_high_rise(a, d)
+			else:
+				await anim_tunnel_vision(a, d)
+		elif a.cyclops:
+			if close:
+				await anim_pillar_and_pound(a, d)
+			else:
+				await anim_batter_up(a, d)
+		elif a.ogre:
+			if close:
+				await anim_tenderizer(a, d)
+			else:
+				await anim_fee_fi_fo_fum(a, d)
+		elif a.hobgoblin:
+			if close:
+				await anim_barracks_brawl(a, d)
+			else:
+				await anim_iron_jaws(a, d)
+		elif a.seaelf:
+			if close:
+				await anim_ebb_and_flow(a, d)
+			else:
+				await anim_serpent_of_the_deep(a, d)
+		elif a.darkelf:
+			if close:
+				await anim_black_moon(a, d)
+			else:
+				await anim_your_own_shadow(a, d)
+		elif a.capoeirista:
+			if close:
+				await anim_rasteira(a, d)
+			else:
+				await anim_roda(a, d)
+		elif a.varangian:
+			if close:
+				await anim_halfdan_was_here(a, d)
+			else:
+				await anim_greek_fire(a, d)
+		elif a.tlingit:
+			if close:
+				await anim_the_other_end(a, d)
+			else:
+				await anim_box_of_daylight(a, d)
+		elif a.praetorian:
+			if close:
+				await anim_guard_drill(a, d)
+			else:
+				await anim_lancea_and_shield(a, d)
+		elif a.luchador:
+			if close:
+				await anim_comet_suplex(a, d)
+			else:
+				await anim_top_rope(a, d)
+		elif a.sharktooth:
+			if close:
+				await anim_do_not_touch(a, d)
+			else:
+				await anim_in_the_water(a, d)
+		elif a.falxman:
+			if close:
+				await anim_carved_in_stone(a, d)
+			else:
+				await anim_howl_of_the_draco(a, d)
+		elif a.hwarang:
+			if close:
+				await anim_mask_dance(a, d)
+			else:
+				await anim_split_rock(a, d)
+		elif a.nihang:
+			if close:
+				await anim_gatka(a, d)
+			else:
+				await anim_ring_of_steel(a, d)
+		elif a.agojie:
+			if close:
+				await anim_great_razor(a, d)
+			else:
+				await anim_wall_of_thorns(a, d)
+		elif a.shotelai:
+			if close:
+				await anim_around_the_guard(a, d)
+			else:
+				await anim_hook_and_haul(a, d)
+		elif a.chasqui:
+			if close:
+				await anim_special_delivery(a, d)
+			else:
+				await anim_royal_road(a, d)
+		elif a.maasai:
+			if close:
+				await anim_lion_hunt(a, d)
+			else:
+				await anim_adumu(a, d)
+		elif a.paladin:
+			if close:
+				await anim_laying_on_of_hands(a, d)
+			else:
+				await anim_first_light(a, d)
+		elif a.flower:
+			if close:
+				await anim_loves_me_not(a, d)
+			else:
+				await anim_smell_the_flowers(a, d)
+		elif a.draugr:
+			if close:
+				await anim_grave_pull(a, d)
+			else:
+				await anim_dead_mans_stare(a, d)
+		elif a.diver:
+			if close:
+				await anim_open_porthole(a, d)
+			else:
+				await anim_full_fathom_five(a, d)
+		elif a.katar:
+			if close:
+				await anim_three_blades(a, d)
+			else:
+				await anim_tall_grass(a, d)
+		elif a.trex:
+			if close:
+				await anim_short_arms(a, d)
+			else:
+				await anim_tremors(a, d)
+		elif a.sphinx:
+			if close:
+				await anim_three_ages(a, d)
+			else:
+				await anim_wrong_answer(a, d)
+		elif a.drider:
+			if close:
+				await anim_eight_stilettos(a, d)
+			else:
+				await anim_marionette(a, d)
+		elif a.spiderrider:
+			if close:
+				await anim_hop_and_stab(a, d)
+			else:
+				await anim_web_swing(a, d)
+		elif a.chirurgion:
+			if close:
+				await anim_open_surgery(a, d)
+			else:
+				await anim_sutures(a, d)
+		elif a.wuxia:
+			if close:
+				await anim_bamboo_dance(a, d)
+			else:
+				await anim_ten_thousand_swords(a, d)
+		elif a.meteorhammer:
+			if close:
+				await anim_coiling_dragon(a, d)
+			else:
+				await anim_falling_star(a, d)
+		elif a.nun:
+			if close:
+				await anim_vespers(a, d)
+			else:
+				await anim_rose_window(a, d)
+		elif a.plainsrider:
+			if close:
+				await anim_ride_the_circle(a, d)
+			else:
+				await anim_over_the_flank(a, d)
+		elif a.spider:
+			if close:
+				await anim_cocoon(a, d)
+			else:
+				await anim_web_snare(a, d)
+		elif a.ox:
+			if close:
+				await anim_stubborn(a, d)
+			else:
+				await anim_plough_the_field(a, d)
+		elif a.sasquatch:
+			if close:
+				await anim_tree_hugger(a, d)
+			else:
+				await anim_blurry_footage(a, d)
+		elif a.xiaolin:
+			if close:
+				await anim_five_animals(a, d)
+			else:
+				await anim_golden_palm(a, d)
+		elif a.dryad:
+			if close:
+				await anim_thorn_waltz(a, d)
+			else:
+				await anim_briar_snare(a, d)
+		elif a.cossack:
+			if close:
+				await anim_flankirovka(a, d)
+			else:
+				await anim_hopak(a, d)
+		elif a.elfmage:
+			if close:
+				await anim_phase_cut(a, d)
+			else:
+				await anim_light_lance(a, d)
+		elif a.yamabushi:
+			if close:
+				await anim_conch_blast(a, d)
+			else:
+				await anim_kuji_kiri(a, d)
+		elif a.jaguar:
+			if close:
+				await anim_obsidian_fangs(a, d)
+			else:
+				await anim_pounce(a, d)
+		elif a.dogsoldier:
+			if close:
+				await anim_dog_rope(a, d)
+			else:
+				await anim_counting_coup(a, d)
+		elif a.mgolem:
+			if close:
+				await anim_piston_barrage(a, d)
+			else:
+				await anim_rocket_fist(a, d)
+		elif a.centurion:
+			if close:
+				await anim_shield_and_gladius(a, d)
+			else:
+				await anim_pilum_charge(a, d)
+		elif a.jitte:
+			if close:
+				await anim_blade_catch(a, d)
+			else:
+				await anim_torinawa(a, d)
+		elif a.spy:
+			if close:
+				await anim_cloak_and_dagger(a, d)
+			else:
+				await anim_behind_you(a, d)
+		elif a.highlander:
+			if close:
+				await anim_highland_fling(a, d)
+			else:
+				await anim_caber_toss(a, d)
+		elif a.berserker:
+			if close:
+				await anim_red_mist(a, d)
+			else:
+				await anim_bear_shirt(a, d)
+		elif a.mimic:
+			if close:
+				await anim_devour(a, d)
+			else:
+				await anim_fools_gold(a, d)
+		elif a.slimey:
+			if close:
+				await anim_super_size(a, d)
+			else:
+				await anim_boing_boing(a, d)
+		elif a.snailknight:
+			if close:
+				await anim_slime_and_steel(a, d)
+			else:
+				await anim_slow_and_steady(a, d)
+		elif a.golem and not a.treant:
+			if close:
+				await anim_monolith(a, d)
+			else:
+				await anim_landslide(a, d)
+		elif a.wyvern:
+			if close:
+				await anim_venom_lash(a, d)
+			else:
+				await anim_stinger_dive(a, d)
+		elif a.gobtower:
+			if close:
+				await anim_double_trouble(a, d)
+			else:
+				await anim_tower_topple(a, d)
+		elif a.urumi:
+			if close:
+				await anim_serpent_coil(a, d)
+			else:
+				await anim_steel_ribbons(a, d)
+		elif a.mummy:
+			if close:
+				await anim_sealed_in_linen(a, d)
+			else:
+				await anim_curse_of_the_tomb(a, d)
+		elif a.faceless:
+			if close:
+				await anim_no_face(a, d)
+			else:
+				await anim_static(a, d)
+		elif a.treant:
+			if close:
+				await anim_timber(a, d)
+			else:
+				await anim_root_snare(a, d)
+		elif a.hydra:
+			if close:
+				await anim_venom_torrent(a, d)
+			else:
+				await anim_many_headed_strike(a, d)
+		elif a.zombie:
+			if close:
+				await anim_brains(a, d)
+			else:
+				await anim_hungry_dead(a, d)
+		elif a.hashashin:
+			if close:
+				await anim_whispered_death(a, d)
+			else:
+				await anim_veil_of_smoke(a, d)
+		elif a.vamphunter:
+			if close:
+				await anim_daybreak(a, d)
+			else:
+				await anim_silver_lash(a, d)
+		elif a.lionman:
+			if close:
+				await anim_savage_maul(a, d)
+			else:
+				await anim_king_of_beasts(a, d)
+		elif a.matador:
+			if close:
+				await anim_moment_of_truth(a, d)
+			else:
+				await anim_ole(a, d)
+		elif a.poledancer:
+			if close:
+				await anim_heel_drop(a, d)
+			else:
+				await anim_center_stage(a, d)
+		elif a.prisoner:
+			if close:
+				await anim_hard_time(a, d)
+			else:
+				await anim_hammer_throw(a, d)
+		elif a.mamluk:
+			if close:
+				await anim_steel_whirlwind(a, d)
+			else:
+				await anim_furusiyya(a, d)
+		elif a.muaythai:
+			if close:
+				await anim_the_clinch(a, d)
+			else:
+				await anim_flying_knee(a, d)
+		elif a.rajput:
+			if close:
+				await anim_khanda_and_dhal(a, d)
+			else:
+				await anim_saffron_charge(a, d)
+		elif a.skeleton and a.mounted:
+			if close:
+				await anim_trample_and_reap(a, d)
+			else:
+				await anim_pale_charge(a, d)
+		elif a.skeleton:
+			if close:
+				await anim_danse_macabre(a, d)
+			else:
+				await anim_rattle_and_reform(a, d)
+		elif a.lizbandit:
+			if close:
+				await anim_highway_robbery(a, d)
+			else:
+				await anim_axe_storm(a, d)
+		elif a.balrog:
+			if close:
+				await anim_inferno(a, d)
+			else:
+				await anim_whip_of_flame(a, d)
+		elif a.headless and a.mounted:
+			if close:
+				await anim_reaping_wheel(a, d)
+			else:
+				await anim_jack_o_lantern(a, d)
+		elif a.headless:
+			if close:
+				await anim_soulfire_blade(a, d)
+			else:
+				await anim_phantom_stride(a, d)
+		elif a.oni:
+			if close:
+				await anim_mountain_breaker(a, d)
+			else:
+				await anim_thunder_drop(a, d)
+		elif a.caveman:
+			if close:
+				await anim_bonk_bonk_bonk(a, d)
+			else:
+				await anim_big_rock(a, d)
+		elif a.amazon:
+			if close:
+				await anim_high_leap(a, d)
+			else:
+				await anim_javelin_gallop(a, d)
+		elif a.centauress:
+			if close:
+				await anim_dance_of_hooves(a, d)
+			else:
+				await anim_buckler_rush(a, d)
+		elif a.executioner:
+			if close:
+				await anim_the_sentence(a, d)
+			else:
+				await anim_the_long_walk(a, d)
+		elif a.centaur:
+			if close:
+				await anim_hoof_and_hew(a, d)
+			else:
+				await anim_stampede(a, d)
+		elif a.hussar:
+			if close:
+				await anim_pennant_whirl(a, d)
+			else:
+				await anim_winged_charge(a, d)
+		elif a.hoplite:
+			if close:
+				await anim_shield_and_spear(a, d)
+			else:
+				await anim_phalanx(a, d)
+		elif a.kraken:
+			if close:
+				await anim_crushing_grip(a, d)
+			else:
+				await anim_from_the_depths(a, d)
+		elif a.maid:
+			if close:
+				await anim_tidy_up(a, d)
+			else:
+				await anim_silver_service(a, d)
+		elif a.minoknight:
+			if close:
+				await anim_hammerfall(a, d)
+			else:
+				await anim_bull_rush(a, d)
+		elif a.horseknight:
+			if close:
+				await anim_iron_bronco(a, d)
+			else:
+				await anim_wild_gallop(a, d)
+		elif a.demonlord:
+			if close:
+				await anim_doom_cleave(a, d)
+			else:
+				await anim_hellgate(a, d)
+		elif a.saboteur:
+			if close:
+				await anim_parting_gift(a, d)
+			else:
+				await anim_demolition(a, d)
+		elif a.maori:
+			if close:
+				await anim_taiaha_whirl(a, d)
+			else:
+				await anim_the_challenge(a, d)
+		elif a.miner:
+			if close:
+				await anim_mother_lode(a, d)
+			else:
+				await anim_cave_in(a, d)
+		elif a.eaglewarrior:
+			if close:
+				await anim_obsidian_edge(a, d)
+			else:
+				await anim_sky_hunter(a, d)
+		elif a.vampire:
+			if close:
+				await anim_crimson_waltz(a, d)
+			else:
+				await anim_night_flight(a, d)
+		elif a.tengu:
+			if close:
+				await anim_feather_storm(a, d)
+			else:
+				await anim_tengu_gale(a, d)
+		elif a.alchemist:
+			if close:
+				await anim_transmutation(a, d)
+			else:
+				await anim_volatile_flask(a, d)
+		elif a.gravedigger:
+			if close:
+				await anim_last_rites(a, d)
+			else:
+				await anim_six_feet_under(a, d)
+		elif a.mermaid:
+			if close:
+				await anim_tidal_cross(a, d)
+			else:
+				await anim_riptide(a, d)
+		elif a.merman:
+			if close:
+				await anim_whirlpool(a, d)
+			else:
+				await anim_tidal_charge(a, d)
+		elif a.lamia:
+			if close:
+				await anim_constrict(a, d)
+			else:
+				await anim_striking_cobra(a, d)
+		elif a.harpy and a.angel:
+			if close:
+				await anim_wings_of_grace(a, d)
+			else:
+				await anim_judgment_from_on_high(a, d)
+		elif a.harpy and a.fury:
+			if close:
+				await anim_scourge(a, d)
+			else:
+				await anim_the_hunt(a, d)
+		elif a.harpy and a.valkyrie:
+			if close:
+				await anim_chooser_of_the_slain(a, d)
+			else:
+				await anim_skybreaker(a, d)
+		elif a.succubus:
+			if close:
+				await anim_hell_hath_no_fury(a, d)
+			else:
+				await anim_fatal_attraction(a, d)
+		elif a.acrobat:
+			if close:
+				await anim_cartwheel_crash(a, d)
+			else:
+				await anim_pole_vault(a, d)
+		elif a.judge:
+			if close:
+				await anim_the_verdict(a, d)
+			else:
+				await anim_order_in_the_court(a, d)
+		elif a.slime:
+			if close:
+				await anim_engulf(a, d)
+			else:
+				await anim_big_bounce(a, d)
+		elif a.demon:
+			if close:
+				await anim_hellfire_edge(a, d)
+			else:
+				await anim_infernal_dive(a, d)
+		elif a.imp:
+			if close:
+				await anim_pester(a, d)
+			else:
+				await anim_now_you_see_me(a, d)
+		elif a.deathknight:
+			if close:
+				await anim_the_harvest(a, d)
+			else:
+				await anim_grasp_of_the_grave(a, d)
+		elif a.blacksmith:
+			if close:
+				await anim_the_tempering(a, d)
+			else:
+				await anim_strike_while_hot(a, d)
+		elif a.farmer:
+			if close:
+				await anim_pitch_over(a, d)
+			else:
+				await anim_make_hay(a, d)
+		elif a.basilisk:
+			if close:
+				await anim_venom_fangs(a, d)
+			else:
+				await anim_burrowing_strike(a, d)
+		elif a.cockatrice:
+			if close:
+				await anim_pecking_frenzy(a, d)
+			else:
+				await anim_crowing_dive(a, d)
+		elif a.kitsune:
+			if close:
+				await anim_fox_illusions(a, d)
+			else:
+				await anim_foxfire_volley(a, d)
+		elif a.tiger:
+			if close:
+				await anim_raking_claws(a, d)
+			else:
+				await anim_stalk_and_pounce(a, d)
+		elif a.kiba:
+			if close:
+				await anim_hoof_and_blade(a, d)
+			else:
+				await anim_riding_draw(a, d)
+		elif a.druid:
+			if close:
+				await anim_bear_form(a, d)
+			else:
+				await anim_grasping_roots(a, d)
+		elif a.immortal:
+			if close:
+				await anim_counterweight(a, d)
+			else:
+				await anim_ten_thousand(a, d)
+		elif a.kobold:
+			if close:
+				await anim_dirty_trick(a, d)
+			else:
+				await anim_kobold_swarm(a, d)
+		elif a.lord:
+			if close:
+				await anim_royal_decree(a, d)
+			else:
+				await anim_sovereign_lance(a, d)
+		elif a.pharaoh:
+			if close:
+				await anim_eternal_rest(a, d)
+			else:
+				await anim_plague_of_locusts(a, d)
+		elif a.landsknecht:
+			if close:
+				await anim_mordhau(a, d)
+			else:
+				await anim_double_pay(a, d)
+		elif a.adventurer:
+			if close:
+				await anim_spin_the_top(a, d)
+			else:
+				await anim_swing_across(a, d)
+		elif a.plaguedoc:
+			if close:
+				await anim_house_call(a, d)
+			else:
+				await anim_miasma(a, d)
+		elif a.monk:
+			if close:
+				await anim_seven_penances(a, d)
+			else:
+				await anim_holy_spirits(a, d)
+		elif a.yeti:
+			if close:
+				await anim_abominable_slam(a, d)
+			else:
+				await anim_avalanche(a, d)
+		elif a.ringmaster:
+			if close:
+				await anim_showstopper(a, d)
+			else:
+				await anim_main_event(a, d)
+		elif a.kunoichi:
+			if close:
+				await anim_shadow_sickle(a, d)
+			else:
+				await anim_whirlwind_snare(a, d)
+		elif a.sohei:
+			if close:
+				await anim_waterwheel(a, d)
+			else:
+				await anim_bell_of_the_mountain(a, d)
+		elif a.mistress:
+			if close:
+				await anim_kneel(a, d)
+			else:
+				await anim_make_them_dance(a, d)
+		elif a.gnome:
+			if close:
+				await anim_lawn_ornament(a, d)
+			else:
+				await anim_toadstool_bounce(a, d)
+		elif a.zulu:
+			if close:
+				await anim_shield_hook(a, d)
+			else:
+				await anim_horns_of_the_buffalo(a, d)
+		elif a.merchant:
+			if close:
+				await anim_hard_bargain(a, d)
+			else:
+				await anim_gold_rush(a, d)
+		elif a.elder:
+			if close:
+				await anim_one_tap(a, d)
+			else:
+				await anim_spry_after_all(a, d)
+		elif a.inquisitor:
+			if close:
+				await anim_verdict(a, d)
+			else:
+				await anim_brand_of_judgement(a, d)
+		elif a.martial:
+			if close:
+				await anim_rising_storm(a, d)
+			else:
+				await anim_soaring_kick(a, d)
+		elif a.bayonet:
+			if close:
+				await anim_butt_and_bayonet(a, d)
+			else:
+				await anim_fire_and_charge(a, d)
+		elif a.lizard:
+			if close:
+				await anim_venom_fang(a, d)
+			else:
+				await anim_swamp_rush(a, d)
+		elif a.goblin:
+			if close:
+				await anim_head_hacker(a, d)
+			else:
+				await anim_bomb_and_bash(a, d)
+		elif a.birdmount:
+			if close:
+				await anim_beak_and_blade(a, d)
+			else:
+				await anim_gale_stride(a, d)
+		elif a.bearmount:
+			if close:
+				await anim_maul_and_spear(a, d)
+			else:
+				await anim_ursine_charge(a, d)
+		elif a.nightlady:
+			if close:
+				await anim_midnight_waltz(a, d)
+			else:
+				await anim_moonlit_lash(a, d)
+		elif a.musketeer:
+			if close:
+				await anim_cape_riposte(a, d)
+			else:
+				await anim_volley_advance(a, d)
+		elif a.janissary:
+			if close:
+				await anim_point_blank(a, d)
+			else:
+				await anim_thunder_volley(a, d)
+		elif a.valkyrie:
+			if close:
+				await anim_winged_judgment(a, d)
+			else:
+				await anim_stormwing_dive(a, d)
+		elif a.shamshir:
+			if close:
+				await anim_crescent_moon(a, d)
+			else:
+				await anim_desert_mirage(a, d)
+		elif a.dragoon:
+			if close:
+				await anim_wyrmfire_lance(a, d)
+			else:
+				await anim_skyfall_lance(a, d)
+		elif a.pirate:
+			if close:
+				await anim_parrot_ambush(a, d)
+			else:
+				await anim_boarding_swing(a, d)
+		elif a.jester:
+			if close:
+				await anim_grand_finale(a, d)
+			else:
+				await anim_knife_cascade(a, d)
+		elif a.minotaur:
+			if close:
+				await anim_horn_toss(a, d)
+			else:
+				await anim_labyrinth_charge(a, d)
+		elif a.ninja:
+			if close:
+				await anim_shadow_clones(a, d)
+			else:
+				await anim_shadow_strike(a, d)
+		elif a.fish:
+			if close:
+				await anim_maelstrom(a, d)
+			else:
+				await anim_tidal_harpoon(a, d)
+		elif a.weapon_type == "flail":
+			if close:
+				await anim_chain_storm(a, d)
+			else:
+				await anim_iron_comet(a, d)
+		elif a.gladiator:
+			if close:
+				await anim_crowd_pleaser(a, d)
+			else:
+				await anim_lions_leap(a, d)
+		elif a.psychic:
+			if close:
+				await anim_psychic_crush(a, d)
+			else:
+				await anim_mind_hurl(a, d)
+		elif a.reaper:
+			if close:
+				await anim_grim_harvest(a, d)
+			else:
+				await anim_reaping_crescent(a, d)
+		elif a.werewolf:
+			if close:
+				await anim_rending_frenzy(a, d)
+			else:
+				await anim_moonlit_pounce(a, d)
+		elif a.dragon:
+			if close:
+				await anim_inferno_maw(a, d)
+			else:
+				await anim_skyfall_fangs(a, d)
+		elif a.brigand:
+			if close:
+				await anim_pillage(a, d)
+			else:
+				await anim_hurl_and_hack(a, d)
+		elif a.corsair:
+			if close:
+				await anim_cutlass_flourish(a, d)
+			else:
+				await anim_broadside(a, d)
+		elif a.viking:
+			if close:
+				await anim_berserker_fury(a, d)
+			else:
+				await anim_shield_rush(a, d)
+		elif a.wolf:
+			if close:
+				await anim_wolf_frenzy(a, d)
+			else:
+				await anim_wolf_lunge(a, d)
+		elif a.bear:
+			if close:
+				await anim_bear_maul(a, d)
+			else:
+				await anim_bear_charge(a, d)
+		elif a.weapon_type == "holystaff":
+			if close:
+				await anim_penance(a, d)
+			else:
+				await anim_blessed_rush(a, d)
+		elif a.dancer:
+			if close:
+				await anim_blade_waltz(a, d)
+			else:
+				await anim_sword_dance(a, d)
+		elif a.weapon_type == "katana":
+			if close:
+				await anim_swallow_return(a, d)
+			else:
+				await anim_quickdraw(a, d)
+		elif a.weapon_type == "rapier":
+			if close:
+				await anim_rapier_flourish(a, d)
+			else:
+				await anim_fleche(a, d)
+		elif a.reindeer:
+			if close:
+				await anim_antler_fury(a, d)
+			else:
+				await anim_aurora_charge(a, d)
+		elif a.elephant:
+			if close:
+				await anim_elephant_stomp(a, d)
+			else:
+				await anim_elephant_stampede(a, d)
+		elif a.phantom:
+			if close:
+				await anim_stolen_moment(a, d)
+			else:
+				await anim_sleight_of_hand(a, d)
+		elif a.assassin:
+			if close:
+				await anim_death_mark(a, d)
+			else:
+				await anim_thousand_cuts(a, d)
+		elif a.weapon_type == "dagger":
+			if close:
+				await anim_dagger_flurry(a, d)
+			else:
+				await anim_vanish_step(a, d)
+		elif a.armored:
+			if close:
+				await anim_armor_crush(a, d)
+			else:
+				await anim_armor_charge(a, d)
+		elif a.gryphon:
+			if close:
+				await anim_gryphon_tempest(a, d)
+			else:
+				await anim_gryphon_stoop(a, d)
+		elif a.winged:
+			if close:
+				await anim_peg_triple(a, d)
+			else:
+				await anim_peg_dive(a, d)
+		elif a.drake:
+			if close:
+				await anim_drake_maw(a, d)
+			else:
+				await anim_drake_pounce(a, d)
+		elif a.mounted:
+			if close:
+				await anim_horse_stomp(a, d)
+			else:
+				await anim_horse_charge(a, d)
+		elif a.weapon_type == "staff":
+			if close:
+				await anim_staff_flurry(a, d)
+			else:
+				await anim_staff_vault(a, d)
+		elif a.weapon_type == "spear":
+			if close:
+				await anim_spear_flurry(a, d)
+			else:
+				await anim_spear_charge(a, d)
+		elif a.weapon_type == "axe":
+			if close:
+				await anim_axe_whirl(a, d)
+			else:
+				await anim_axe_slam(a, d)
+		elif close:
+			await anim_crit_through(a, d)
+		else:
+			await anim_crit_rush(a, d)
+	else:
+		await anim_melee(a, d, outcome)
+	if dims:
+		_tween_dim(0.0, 12)
+	while d.shown_hp > d.hp or d.reacting:
+		await wait(1)
+	d.pending_dmg = 0
+	var shield := d.shield_skill
+	d.shield_skill = ""
+	d.shielded = false
+	d.parried = false
+	d.riposted = false
+	d.warded = false
+	d.gritted = false
+	d.dreaded = false
+	if d.miracled:
+		d.miracled = false
+		await _miracle_glow(d, SKILL_COLORS["endure"] if d.endured else Color(1, 0.95, 0.6))
+		d.endured = false
+	if shield == "absorb" and d.hp < d.max_hp:
+		await _heal(d, blocked, SKILL_COLORS["absorb"])
+	elif shield == "reflect":
+		if await _counter(d, a, blocked, "reflect"):
+			return true
+	if riposte > 0 and d.hp > 0:
+		if await _counter(d, a, riposte, "riposte"):
+			return true
+	if mods.has("sol") and dealt > 0 and a.hp < a.max_hp:
+		await _heal(a, dealt)
+	# Leech is passive: every blow that deals damage drinks a quarter of it back
+	# (scripted scenes only show it when the plan forces it)
+	if a.skills.has("leech") and dealt > 0 and a.hp < a.max_hp and (current == "random" or mods.has("leech")):
+		_proc_label(a, "leech")
+		await _leech(a, d, maxi(1, dealt / 4))
+	# Rally is passive: a survivor heals a quarter of the blow back
+	if d.skills.has("rally") and dealt > 0 and d.hp > 0 and (current == "random" or mods.has("rally")):
+		_proc_label(d, "rally")
+		await _heal(d, maxi(1, dealt / 4), SKILL_COLORS["rally"])
+	# Thorn is passive: a survivor throws a quarter of the blow back
+	if d.skills.has("thorn") and dealt > 0 and d.hp > 0 and (current == "random" or mods.has("thorn")):
+		if await _counter(d, a, maxi(1, dealt / 4), "thorn"):
+			return true
+	# Echo is passive: an aftershock of a quarter of the blow; it can kill
+	if a.skills.has("echo") and dealt > 0 and d.hp > 0 and (current == "random" or mods.has("echo")):
+		await _echo(a, d, maxi(1, dealt / 4))
+	if dealt > 0 and d.hp > 0 and d.skills.has("counter") and (mods.has("counter") or _proc(d, "counter")):
+		if await _counter(d, a, dealt):
+			return true
+	# Regen: a hurt survivor may knit back to full HP
+	if dealt > 0 and d.hp > 0 and d.hp < d.max_hp and d.skills.has("regen") and (mods.has("regen") or _proc(d, "regen")):
+		_proc_label(d, "regen")
+		await _heal(d, d.max_hp - d.hp, SKILL_COLORS["regen"])
+	if dealt > 0 and d.hp > 0:
+		await _survive_procs(d, a, mods)
+	# Freeze: every blow that lands may thaw the defender, after the procs above
+	if d.frozen and d.hp > 0 and outcome != "miss" and (mods.has("thaw")
+			or (current == "random" and rng.randi_range(0, 99) < 50)):
+		await _thaw(d)
+	if d.hp <= 0:
+		await die(d)
+		return true
+	await wait(6)
+	return false
+
+
+## A survivor's procs after the blow that hurt them: Equality (when they have
+## less HP than the attacker), then the Spite / Focus / Hype buffs.
+func _survive_procs(d: Fighter, a: Fighter, mods: Dictionary) -> void:
+	if d.hp < a.hp and d.skills.has("equality") and (mods.has("equality") or _proc(d, "equality")):
+		await _equality(d, a)
+	if not d.spited and d.skills.has("spite") and (mods.has("spite") or _proc(d, "spite")):
+		d.spited = not d.disarmed  # Spite and Disarm cancel out
+		d.disarmed = false
+		await _buff(d, "spite")
+	if not d.focused and d.skills.has("focus") and (mods.has("focus") or _proc(d, "focus")):
+		d.focused = not d.hexed  # Focus and Hex cancel out
+		d.hexed = false
+		await _buff(d, "focus")
+	if not d.hyped and d.crt < 100 and d.skills.has("hype") and (mods.has("hype") or _proc(d, "hype")):
+		d.hyped = true
+		await _buff(d, "hype")
+
+
+## Echo: a pale ring and a second, smaller impact on the defender.
+func _echo(a: Fighter, d: Fighter, amount: int) -> void:
+	_proc_label(a, "echo")
+	await wait(8)
+	fx.append({"type": "circle", "p": d.position, "col": SKILL_COLORS["echo"], "life": 1.0, "age": 0.0})
+	for i in 10:
+		fx.append({"type": "spark", "p": d.position + Vector2(rng.randf_range(-6, 6), rng.randf_range(-26, -6)),
+			"v": Vector2(rng.randf_range(-50, 50), rng.randf_range(-50, 20)), "col": SKILL_COLORS["echo"],
+			"life": 1.0, "age": 0.0})
+	if d.skills.has("poise"):
+		await _poise(d)
+		return
+	var dealt := mini(amount, d.hp)
+	d.hp -= dealt
+	d.pending_dmg = dealt
+	d.pending_crit = false
+	d.flash = 0.8
+	flash = 0.2
+	shake = 1.5
+	await _drain(d)
+	await wait(6)
+
+
+## Counter: the defender throws the blow's damage straight back. Returns true
+## if that kills the attacker. Reflect and Riposte use it too (their labels were
+## already shown on the block, so it only changes the color), and so does Thorn.
+func _counter(d: Fighter, a: Fighter, amount: int, skill := "counter") -> bool:
+	if skill in ["counter", "thorn"]:
+		_proc_label(d, skill)
+	d.glint = 1.0
+	var from := d.position + Vector2(0, -16)
+	var to := a.position + Vector2(0, -16)
+	for i in 16:
+		var p := from + Vector2(rng.randf_range(-4, 4), rng.randf_range(-10, 10))
+		# sparks keep 90% of their speed per frame, so total travel ~= v / 6
+		fx.append({"type": "spark", "p": p, "v": (to - p) * 6.0 + Vector2(0, rng.randf_range(-30, 30)),
+			"col": SKILL_COLORS[skill], "life": 1.0, "age": 0.0})
+	await wait(14)
+	if a.skills.has("poise"):
+		await _poise(a)
+		return false
+	var dealt := mini(amount, a.hp)
+	a.hp -= dealt
+	a.pending_dmg = dealt
+	a.pending_crit = false
+	a.flash = 1.0
+	flash = 0.3
+	shake = 2.0
+	a.set_pose("hurt")
+	await _drain(a)
+	if a.hp <= 0:
+		await die(a)
+		return true
+	await wait(10)
+	a.set_pose("ready")
+	await wait(6)
+	return false

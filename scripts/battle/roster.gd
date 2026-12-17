@@ -1,0 +1,4298 @@
+extends "res://scripts/battle/ui.gd"
+## The cast: stats, palettes and gear for every fighter (_roster / _make).
+
+
+## Build one of every fighter at x, facing fc. Corin is "hero".
+func _roster(x: float, fc: int) -> Dictionary:
+	var vorn := _make("VORN", "IRON BLADE", 30, 14, 72, 6, x, fc, Color(1.0, 0.6, 0.7), {
+		"hair": Color("#20202a"), "skin": Color("#d9a878"), "tunic": Color("#6a2e6e"),
+		"tunic2": Color("#4a1e4e"), "coat": Color("#4f6b2e"), "pants": Color("#3a3a30"),
+		"boots": Color("#2e2a22"), "belt": Color("#a07030"), "blade": Color("#c8ccd4"),
+		"blade_hi": Color("#f0f0f0"), "gold": Color("#a08040"), "grip": Color("#3a2a1a"),
+		"band": Color("#b03030"), "eye": Color("#100808")})
+	vorn.skills = {"wrath": 0, "adept": 20, "luna": 25, "lock-in": 0}
+	vorn.def = 4
+	vorn.eva = 6
+	var brakk := _make("BRAKK", "STEEL AXE", 38, 18, 64, 8, x, fc, Color(1.0, 0.75, 0.4), {
+		"hair": Color("#3a2414"), "skin": Color("#c88a5a"), "arm": Color("#c88a5a"),
+		"arm2": Color("#a06c44"), "tunic": Color("#6a4a2a"), "tunic2": Color("#4a321c"),
+		"coat": Color("#9a7a48"), "pants": Color("#3a4a5a"), "boots": Color("#3a2a1a"),
+		"belt": Color("#c0a040"), "blade": Color("#b8c0c8"), "blade_hi": Color("#f4f4f4"),
+		"gold": Color("#a08040"), "grip": Color("#7a4a22"), "band": Color("#c03020"),
+		"eye": Color("#100808")})
+	brakk.weapon_type = "axe"
+	brakk.long_hair = false
+	brakk.cape = false
+	brakk.bulk = 1.2
+	brakk.skills = {"adept": 15, "grudge": 20}
+	brakk.def = 6
+	brakk.eva = -7
+	var halde := _make("HALDE", "STEEL SPEAR", 34, 17, 78, 10, x, fc, Color(0.6, 1.0, 0.85), {
+		"hair": Color("#5a3a1a"), "skin": Color("#e0b088"), "arm": Color("#56627a"),
+		"arm2": Color("#424c60"), "tunic": Color("#7a8aa0"), "tunic2": Color("#56627a"),
+		"coat": Color("#2a6a5a"), "pants": Color("#3a3a4a"), "boots": Color("#2a2a30"),
+		"belt": Color("#b09040"), "blade": Color("#d0d8e0"), "blade_hi": Color("#ffffff"),
+		"gold": Color("#c0a040"), "grip": Color("#8a6038"), "band": Color("#d04040"),
+		"helm": Color("#9aa8b8"), "eye": Color("#100808")})
+	halde.weapon_type = "spear"
+	halde.reach = 46.0
+	halde.helmet = true
+	halde.long_hair = false
+	halde.cape = false
+	halde.bulk = 0.4
+	halde.skills = {"pavise": 12, "luna": 12}
+	halde.def = 7
+	halde.eva = -3
+	var wynn := _make("WYNN", "LONGBOW", 28, 15, 85, 12, x, fc, Color(0.75, 1.0, 0.6), {
+		"hair": Color("#a0482a"), "skin": Color("#f0c49c"), "tunic": Color("#3d6a34"),
+		"tunic2": Color("#2a4c24"), "coat": Color("#7a5a34"), "pants": Color("#4a3a2a"),
+		"boots": Color("#3a2a1a"), "belt": Color("#c09040"), "blade": Color("#d8dde4"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#c0a040"), "grip": Color("#8a5a2a"),
+		"band": Color("#e0d070"), "eye": Color("#102010")})
+	wynn.weapon_type = "bow"
+	wynn.skills = {"adept": 15, "astra": 10, "resolve": 0}
+	wynn.def = 3
+	wynn.eva = 4
+	var pell := _make("PELL", "OAK STAFF", 33, 15, 82, 14, x, fc, Color(1.0, 0.85, 0.5), {
+		"hair": Color("#1a1612"), "skin": Color("#d8a070"), "arm": Color("#d8a070"),
+		"arm2": Color("#b07c50"), "tunic": Color("#d08a3a"), "tunic2": Color("#a8682a"),
+		"coat": Color("#5a3a6a"), "pants": Color("#e0d0b0"), "boots": Color("#4a3a2a"),
+		"belt": Color("#5a3a6a"), "blade": Color("#d0c0a0"), "blade_hi": Color("#ffffff"),
+		"gold": Color("#c0c8d0"), "grip": Color("#9a6a38"), "band": Color("#3060c0"),
+		"eye": Color("#100808")})
+	pell.weapon_type = "staff"
+	pell.reach = 38.0
+	pell.long_hair = false
+	pell.cape = false
+	pell.bulk = 0.6
+	pell.skills = {"adept": 25, "sol": 10, "triforce": 12}
+	pell.def = 5
+	pell.eva = 1
+	var serin := _make("SERIN", "FIRE TOME", 26, 19, 80, 8, x, fc, Color(0.8, 0.6, 1.0), {
+		"hair": Color("#d0d0e0"), "skin": Color("#f0d0b0"), "tunic": Color("#5a3a8a"),
+		"tunic2": Color("#3e2864"), "coat": Color("#4a2e78"), "pants": Color("#2a2030"),
+		"boots": Color("#2a2030"), "belt": Color("#e0c060"), "blade": Color("#f0ead0"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#e0c060"), "grip": Color("#8a2a2a"),
+		"band": Color("#e0c060"), "helm": Color("#4a2e78"), "eye": Color("#201030")})
+	serin.weapon_type = "tome"
+	serin.hood = true
+	serin.robe = true
+	serin.long_hair = false
+	serin.cape = false
+	serin.spells = ["fire", "thunder", "wind"]
+	serin.skills = {"meteor": 15, "sol": 15, "nox": 15, "triforce": 17}
+	serin.def = 2
+	serin.eva = 3
+	var brenn := _make("BRENN", "STEEL LANCE", 36, 18, 75, 6, x, fc, Color(1.0, 0.7, 0.6), {
+		"hair": Color("#4a2a18"), "skin": Color("#e8b890"), "tunic": Color("#a83a3a"),
+		"tunic2": Color("#7a2828"), "coat": Color("#3a5aa8"), "pants": Color("#4a3a2a"),
+		"boots": Color("#2a2018"), "belt": Color("#e0c060"), "blade": Color("#d0d8e0"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#e0c060"), "grip": Color("#8a6038"),
+		"band": Color("#f0f0f0"), "helm": Color("#c0c8d0"), "eye": Color("#100808"),
+		"horse": Color("#8a5a32"), "horse2": Color("#6a4224"), "mane": Color("#2a1a10")})
+	brenn.weapon_type = "spear"
+	brenn.mounted = true
+	brenn.reach = 48.0
+	brenn.front_pad = 12.0
+	brenn.helmet = true
+	brenn.long_hair = false
+	brenn.skills = {"adept": 10, "sol": 10, "vantage": 0}
+	brenn.def = 6
+	brenn.eva = -5
+	# cavalry for the other weapons: same horse build, own gear and coat
+	var kael := _make("KAEL", "STEEL BLADE", 34, 17, 80, 10, x, fc, Color(0.7, 0.8, 1.0), {
+		"hair": Color("#e0c070"), "skin": Color("#f0c098"), "tunic": Color("#2a5a9a"),
+		"tunic2": Color("#1e4272"), "coat": Color("#e0e0e8"), "pants": Color("#3a3a4a"),
+		"boots": Color("#2a2a30"), "belt": Color("#e0c060"), "blade": Color("#d8dce4"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#e0c060"), "grip": Color("#3a2a1a"),
+		"band": Color("#3060c0"), "eye": Color("#100808"),
+		"horse": Color("#b8b8c0"), "horse2": Color("#8a8a94"), "mane": Color("#4a4a52")})
+	kael.mounted = true
+	kael.reach = 47.0
+	kael.front_pad = 12.0
+	kael.skills = {"adept": 15, "parry": 15}
+	kael.def = 6
+	kael.eva = -2
+	var rusk := _make("RUSK", "STEEL AXE", 40, 20, 68, 6, x, fc, Color(1.0, 0.7, 0.4), {
+		"hair": Color("#6a2a14"), "skin": Color("#c88a5a"), "arm": Color("#c88a5a"),
+		"arm2": Color("#a06c44"), "tunic": Color("#5a6a2a"), "tunic2": Color("#424e1e"),
+		"coat": Color("#8a5a2a"), "pants": Color("#3a3024"), "boots": Color("#2a2018"),
+		"belt": Color("#c0a040"), "blade": Color("#b8c0c8"), "blade_hi": Color("#f4f4f4"),
+		"gold": Color("#a08040"), "grip": Color("#7a4a22"), "band": Color("#c0a040"),
+		"eye": Color("#100808"),
+		"horse": Color("#2a2420"), "horse2": Color("#1a1612"), "mane": Color("#5a4a3a")})
+	rusk.weapon_type = "axe"
+	rusk.mounted = true
+	rusk.reach = 47.0
+	rusk.front_pad = 12.0
+	rusk.bulk = 1.2
+	rusk.long_hair = false
+	rusk.cape = false
+	rusk.skills = {"grudge": 20, "luna": 10, "impact": 0}
+	rusk.def = 6
+	rusk.eva = -7
+	var nessa := _make("NESSA", "SHORTBOW", 30, 16, 85, 10, x, fc, Color(0.8, 1.0, 0.6), {
+		"hair": Color("#1a1a22"), "skin": Color("#e0b088"), "tunic": Color("#8a3a5a"),
+		"tunic2": Color("#6a2a44"), "coat": Color("#c8a060"), "pants": Color("#4a3a2a"),
+		"boots": Color("#3a2a1a"), "belt": Color("#e0c060"), "blade": Color("#d8dde4"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#e0c060"), "grip": Color("#8a5a2a"),
+		"band": Color("#e0d070"), "eye": Color("#102010"),
+		"horse": Color("#c89a5a"), "horse2": Color("#a07840"), "mane": Color("#f0e0c0")})
+	nessa.weapon_type = "bow"
+	nessa.mounted = true
+	nessa.front_pad = 12.0
+	nessa.skills = {"adept": 20, "astra": 10, "pursuit": 0}
+	nessa.def = 4
+	nessa.eva = 2
+	var tamsin := _make("TAMSIN", "IRON STAFF", 32, 16, 82, 12, x, fc, Color(1.0, 0.9, 0.6), {
+		"hair": Color("#8a5a2a"), "skin": Color("#e8b890"), "tunic": Color("#2a7a6a"),
+		"tunic2": Color("#1e5a4e"), "coat": Color("#a03a2a"), "pants": Color("#e0d0b0"),
+		"boots": Color("#4a3a2a"), "belt": Color("#a03a2a"), "blade": Color("#c0c8d0"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#c0c8d0"), "grip": Color("#6a6e78"),
+		"band": Color("#e0c060"), "eye": Color("#100808"),
+		"horse": Color("#7a3a22"), "horse2": Color("#5a2a18"), "mane": Color("#f0f0f0")})
+	tamsin.weapon_type = "staff"
+	tamsin.mounted = true
+	tamsin.reach = 49.0
+	tamsin.front_pad = 12.0
+	tamsin.skills = {"adept": 25, "pavise": 10}
+	tamsin.def = 5
+	tamsin.eva = 1
+	var adeya := _make("ADEYA", "DUNE STAFF", 34, 16, 80, 12, x, fc, Color(1.0, 0.85, 0.5), {
+		"hair": Color("#1a1210"), "skin": Color("#b07a50"), "tunic": Color("#2a4a8a"),
+		"tunic2": Color("#1e3668"), "coat": Color("#b0402a"), "pants": Color("#e8dcc0"),
+		"boots": Color("#6a4a2a"), "belt": Color("#e0b040"), "blade": Color("#e0c070"),
+		"blade_hi": Color("#fff0c0"), "gold": Color("#e0b040"), "grip": Color("#7a5030"),
+		"band": Color("#e0b040"), "helm": Color("#e8e0d0"), "eye": Color("#100808"),
+		"horse": Color("#c8a070"), "horse2": Color("#a07c50"), "mane": Color("#7a5a38")})
+	adeya.weapon_type = "staff"
+	adeya.mounted = true
+	adeya.camel = true
+	adeya.hood = true  # desert head wrap
+	adeya.long_hair = false
+	adeya.reach = 54.0
+	adeya.front_pad = 16.0
+	adeya.skills = {"sol": 15, "adept": 15, "grit": 0}
+	adeya.def = 5
+	adeya.eva = 0
+	var torvik := _make("TORVIK", "BEARDED AXE", 40, 20, 70, 8, x, fc, Color(1.0, 0.6, 0.35), {
+		"hair": Color("#c8c0b0"), "skin": Color("#d8a07a"), "tunic": Color("#3a3a44"),
+		"tunic2": Color("#28282f"), "coat": Color("#6a2a1a"), "pants": Color("#4a3a2a"),
+		"boots": Color("#2a2018"), "belt": Color("#a07a3a"), "blade": Color("#c0c8d0"),
+		"blade_hi": Color("#f4f4f4"), "gold": Color("#c09040"), "grip": Color("#5a3a1e"),
+		"band": Color("#c03a1a"), "helm": Color("#7a7e88"), "eye": Color("#100808"),
+		"horse": Color("#4a7a3a"), "horse2": Color("#33582a"), "mane": Color("#e8dcb0"),
+		"belly": Color("#c8b070")})
+	torvik.weapon_type = "axe"
+	torvik.mounted = true
+	torvik.drake = true
+	torvik.helmet = true
+	torvik.long_hair = false
+	torvik.bulk = 1.1
+	torvik.reach = 46.0
+	torvik.front_pad = 12.0
+	torvik.skills = {"grudge": 15, "luna": 12}
+	torvik.def = 6
+	torvik.eva = -6
+	var galen := _make("GALEN", "STEEL SWORD", 32, 17, 84, 12, x, fc, Color(0.85, 0.75, 0.5), {
+		"hair": Color("#6a3a1a"), "skin": Color("#e8b890"), "tunic": Color("#2a6a7a"),
+		"tunic2": Color("#1e4e5a"), "coat": Color("#a83a2a"), "pants": Color("#3a3a44"),
+		"boots": Color("#3a2a1a"), "belt": Color("#e0c060"), "blade": Color("#d8dce4"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#e0c060"), "grip": Color("#3a2a1a"),
+		"band": Color("#e8e0c0"), "helm": Color("#b8c0c8"), "eye": Color("#100808"),
+		"horse": Color("#c8a060"), "horse2": Color("#9a7a44"), "mane": Color("#5a3a1e"),
+		"feather": Color("#f0ece0"), "beak": Color("#e8b830"),
+		"wing": Color("#a87a48"), "wing2": Color("#7a5630")})
+	galen.mounted = true
+	galen.winged = true
+	galen.gryphon = true
+	galen.helmet = true
+	galen.long_hair = false
+	galen.reach = 44.0
+	galen.front_pad = 12.0
+	galen.cape = false
+	galen.skills = {"adept": 15, "triforce": 15}
+	galen.def = 6
+	galen.eva = 0
+	var skye := _make("SKYE", "SLIM LANCE", 28, 15, 85, 12, x, fc, Color(0.7, 0.9, 1.0), {
+		"hair": Color("#e8c060"), "skin": Color("#f0c8a0"), "tunic": Color("#3a8a8a"),
+		"tunic2": Color("#286868"), "coat": Color("#e8e8f0"), "pants": Color("#e0e0e8"),
+		"boots": Color("#8a5a3a"), "belt": Color("#e0c060"), "blade": Color("#d0d8e0"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#e0c060"), "grip": Color("#a07040"),
+		"band": Color("#c83040"), "helm": Color("#c0c8d0"), "eye": Color("#102030"),
+		"horse": Color("#f4f4fa"), "horse2": Color("#c4c8dc"), "mane": Color("#8ab0e0"),
+		"wing": Color("#e4ecfc"), "wing2": Color("#a8b8dc")})
+	skye.weapon_type = "spear"
+	skye.mounted = true
+	skye.winged = true
+	skye.reach = 46.0
+	skye.front_pad = 12.0
+	skye.cape = false
+	skye.skills = {"adept": 20, "astra": 12, "all-out": 0}
+	skye.def = 4
+	skye.eva = 3
+	var thorne := _make("THORNE", "HEAVY LANCE", 35, 19, 70, 3, x, fc, Color(0.8, 0.85, 1.0), {
+		"hair": Color("#3a2a20"), "skin": Color("#d8a880"), "tunic": Color("#8890a0"),
+		"tunic2": Color("#5a6070"), "coat": Color("#6a7080"), "pants": Color("#6a7080"),
+		"boots": Color("#40444e"), "belt": Color("#c0a040"), "blade": Color("#d0d8e0"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#d0b048"), "grip": Color("#6a4a30"),
+		"band": Color("#c03030"), "helm": Color("#a8b0c0"), "eye": Color("#101018"),
+		"arm": Color("#8890a0"), "arm2": Color("#5a6070"), "shield": Color("#2a4a8a")})
+	thorne.weapon_type = "spear"
+	thorne.armored = true
+	thorne.bulk = 1.6
+	thorne.reach = 40.0
+	thorne.front_pad = 3.0
+	thorne.long_hair = false
+	thorne.cape = false
+	thorne.skills = {"pavise": 25, "sol": 12}
+	thorne.def = 9
+	thorne.eva = -11
+	var vex := _make("VEX", "KNIVES", 26, 14, 90, 20, x, fc, Color(0.75, 0.6, 1.0), {
+		"hair": Color("#2a2030"), "skin": Color("#e0b898"), "tunic": Color("#4a3a5a"),
+		"tunic2": Color("#352a42"), "coat": Color("#2a2a38"), "pants": Color("#30303c"),
+		"boots": Color("#1e1a20"), "belt": Color("#8a6a40"), "blade": Color("#d8dce8"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#a08050"), "grip": Color("#3a2a20"),
+		"band": Color("#a02838"), "helm": Color("#3a2a4a"), "eye": Color("#e8d040")})
+	vex.weapon_type = "dagger"
+	vex.hood = true
+	vex.reach = 24.0
+	vex.long_hair = false
+	vex.cape = true
+	vex.bulk = 0.8
+	vex.skills = {"wrath": 0, "adept": 25, "luna": 12, "sidestep": 15}
+	vex.def = 3
+	vex.eva = 9
+	var luce := _make("LUCE", "RAPIER", 27, 15, 95, 18, x, fc, Color(1.0, 0.75, 0.85), {
+		"hair": Color("#b04030"), "skin": Color("#f0c8a8"), "tunic": Color("#ecebf2"),
+		"tunic2": Color("#c8c8d8"), "coat": Color("#2a6a4a"), "pants": Color("#2a3a3a"),
+		"boots": Color("#3a2a22"), "belt": Color("#d0b048"), "blade": Color("#dce4f0"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#e0c050"), "grip": Color("#5a2a2a"),
+		"band": Color("#2a6a4a"), "helm": Color("#c0c8d0"), "eye": Color("#103020"),
+		"arm": Color("#ecebf2"), "arm2": Color("#c8c8d8")})
+	luce.weapon_type = "rapier"
+	luce.reach = 36.0
+	luce.cape = true
+	luce.bulk = 0.85
+	luce.skills = {"astra": 15, "adept": 15, "parry": 20}
+	luce.def = 4
+	luce.eva = 8
+	var kaito := _make("KAITO", "KATANA", 29, 17, 90, 22, x, fc, Color(0.85, 0.9, 1.0), {
+		"hair": Color("#1a1418"), "skin": Color("#eec8a0"), "tunic": Color("#2c3a6a"),
+		"tunic2": Color("#1e2850"), "coat": Color("#3a3440"), "pants": Color("#3a3440"),
+		"boots": Color("#d8d0c0"), "belt": Color("#a02828"), "blade": Color("#e4e8f0"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#5a5048"), "grip": Color("#202028"),
+		"band": Color("#f0f0f0"), "eye": Color("#201010"), "saya": Color("#6a1a1a"),
+		"collar": Color("#f0ece4")})
+	kaito.weapon_type = "katana"
+	kaito.samurai = true
+	kaito.robe = true  # wide hakama
+	kaito.reach = 36.0
+	kaito.long_hair = false
+	kaito.cape = false
+	kaito.bulk = 0.7
+	kaito.skills = {"parry": 15, "luna": 15, "sever": 25}
+	kaito.def = 4
+	kaito.eva = 8
+	var corin := _make("CORIN", "STEEL BLADE", 32, 16, 88, 18, x, fc, Color(0.6, 0.85, 1.0), {
+		"hair": Color("#6b3e26"), "skin": Color("#f2c79a"), "tunic": Color("#2b4c9a"),
+		"tunic2": Color("#1d3370"), "coat": Color("#c43c3c"), "pants": Color("#3a3048"),
+		"boots": Color("#5a3a22"), "belt": Color("#e0b040"), "blade": Color("#dfe8f0"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#e8c040"), "grip": Color("#6a3a20"),
+		"band": Color("#e8e8e8"), "eye": Color("#1a1020")})
+	corin.skills = {"adept": 30, "astra": 12, "sol": 15}
+	corin.def = 5
+	corin.eva = 4
+	var hesper := _make("HESPER", "HEX WAND", 24, 18, 82, 10, x, fc, Color(0.8, 0.5, 1.0), {
+		"hair": Color("#1e1a2a"), "skin": Color("#f0d0b4"), "tunic": Color("#4a2a6a"),
+		"tunic2": Color("#351e4e"), "coat": Color("#4a2a6a"), "pants": Color("#20202a"),
+		"boots": Color("#2a1a1a"), "belt": Color("#a040c0"), "blade": Color("#e8e0f0"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#f0d060"), "grip": Color("#6a4a2a"),
+		"band": Color("#a040c0"), "helm": Color("#24202e"), "eye": Color("#40a040"),
+		"straw": Color("#d8b860")})
+	hesper.weapon_type = "tome"
+	hesper.wand = true
+	hesper.broom = true
+	hesper.witch_hat = true
+	hesper.robe = true
+	hesper.long_hair = true
+	hesper.cape = false
+	hesper.hover = 9.0
+	hesper.bulk = 0.85
+	hesper.spells = ["hex", "fire"]
+	hesper.skills = {"hex": 15, "cancel": 15, "leech": 0, "nox": 10, "grudge": 15}
+	hesper.def = 2
+	hesper.eva = 5
+	var amara := _make("AMARA", "SILK SABRE", 25, 14, 92, 15, x, fc, Color(1.0, 0.7, 0.8), {
+		"hair": Color("#e8a040"), "skin": Color("#c89070"), "tunic": Color("#f0c040"),
+		"tunic2": Color("#c89a28"), "coat": Color("#e05a6a"), "pants": Color("#c89070"),
+		"boots": Color("#f0c040"), "belt": Color("#40b0a0"), "blade": Color("#e0e8f0"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#f0c040"), "grip": Color("#6a2a3a"),
+		"band": Color("#40b0a0"), "eye": Color("#201010"), "arm": Color("#c89070"),
+		"arm2": Color("#b07c60"), "ribbon": Color("#f080a0"), "ribbon2": Color("#40b0a0")})
+	amara.weapon_type = "sabre"
+	amara.dancer = true
+	amara.robe = true
+	amara.long_hair = true
+	amara.cape = false
+	amara.bulk = 0.75
+	amara.skills = {"adept": 30, "astra": 10, "miracle": 25, "grace": 0}
+	amara.def = 3
+	amara.eva = 8
+	var osric := _make("OSRIC", "HOLY STAFF", 30, 16, 85, 6, x, fc, Color(1.0, 0.95, 0.6), {
+		"hair": Color("#8a6a4a"), "skin": Color("#e8c0a0"), "tunic": Color("#f0eee6"),
+		"tunic2": Color("#d0ccc0"), "coat": Color("#f0eee6"), "pants": Color("#d0ccc0"),
+		"boots": Color("#8a6a40"), "belt": Color("#e0c050"), "blade": Color("#f0f0f0"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#e8c048"), "grip": Color("#a07a48"),
+		"band": Color("#e8c048"), "helm": Color("#f4f2ea"), "eye": Color("#203040"),
+		"gem": Color("#50a0e0")})
+	osric.weapon_type = "holystaff"
+	osric.mitre = true
+	osric.robe = true
+	osric.long_hair = false
+	osric.cape = false
+	osric.reach = 38.0
+	osric.skills = {"sol": 20, "pavise": 10, "miracle": 30, "favor": 0}
+	osric.def = 5
+	osric.eva = -1
+	var gorm := _make("GORM", "WAR AXE", 42, 21, 62, 4, x, fc, Color(1.0, 0.6, 0.5), {
+		"hair": Color("#2a1a14"), "skin": Color("#c89070"), "tunic": Color("#5a5e68"),
+		"tunic2": Color("#3a3e48"), "coat": Color("#7a2a2a"), "pants": Color("#4a4e58"),
+		"boots": Color("#2a2a30"), "belt": Color("#8a6a3a"), "blade": Color("#c8ccd4"),
+		"blade_hi": Color("#f0f0f0"), "gold": Color("#9a7a40"), "grip": Color("#4a3020"),
+		"band": Color("#a02a2a"), "helm": Color("#6e7280"), "eye": Color("#100808"),
+		"arm": Color("#5a5e68"), "arm2": Color("#3a3e48"), "shield": Color("#7a2a2a"),
+		"horn": Color("#e8dcc0")})
+	gorm.weapon_type = "axe"
+	gorm.armored = true
+	gorm.horns = true
+	gorm.bulk = 1.7
+	gorm.reach = 36.0
+	gorm.front_pad = 3.0
+	gorm.long_hair = false
+	gorm.cape = false
+	gorm.skills = {"pavise": 15, "grudge": 15}
+	gorm.def = 8
+	gorm.eva = -12
+	var bastia := _make("BASTIA", "GREATBOW", 40, 19, 60, 3, x, fc, Color(0.6, 0.85, 1.0), {
+		"hair": Color("#d8c8a0"), "skin": Color("#d8a888"), "tunic": Color("#6a7470"),
+		"tunic2": Color("#46504c"), "coat": Color("#2e5a46"), "pants": Color("#56605c"),
+		"boots": Color("#2a302e"), "belt": Color("#7a5a30"), "blade": Color("#d0d4d8"),
+		"blade_hi": Color("#f4f4f4"), "gold": Color("#b8943a"), "grip": Color("#6a4424"),
+		"band": Color("#2e7a56"), "helm": Color("#7c8884"), "eye": Color("#0c1010"),
+		"arm": Color("#6a7470"), "arm2": Color("#46504c"), "shield": Color("#2e5a46"),
+		"horn": Color("#e8dcc0")})
+	bastia.weapon_type = "bow"
+	bastia.armored = true
+	bastia.bulk = 1.6
+	bastia.front_pad = 3.0
+	bastia.long_hair = false
+	bastia.cape = false
+	bastia.skills = {"pavise": 15, "luna": 20, "deadeye": 15}
+	bastia.def = 8
+	bastia.eva = -12
+	var odran := _make("ODRAN", "BROADSWORD", 37, 19, 74, 6, x, fc, Color(0.7, 0.8, 1.0), {
+		"hair": Color("#3a2a1a"), "skin": Color("#e0b090"), "tunic": Color("#8a94a4"),
+		"tunic2": Color("#5e6878"), "coat": Color("#24386a"), "pants": Color("#6a7484"),
+		"boots": Color("#3a404c"), "belt": Color("#c0a050"), "blade": Color("#dce2ea"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#d0b050"), "grip": Color("#2a1e14"),
+		"band": Color("#f0f0f0"), "helm": Color("#a8b2c0"), "eye": Color("#100808"),
+		"arm": Color("#8a94a4"), "arm2": Color("#5e6878"), "shield": Color("#24386a"),
+		"horn": Color("#e8dcc0")})
+	odran.armored = true
+	odran.bulk = 1.6
+	odran.reach = 36.0
+	odran.front_pad = 3.0
+	odran.long_hair = false
+	odran.cape = false
+	odran.skills = {"pavise": 15, "parry": 20}
+	odran.def = 8
+	odran.eva = -9
+	var marek := _make("MAREK", "WARDEN STAFF", 37, 17, 76, 8, x, fc, Color(1.0, 0.85, 0.5), {
+		"hair": Color("#5a3a1a"), "skin": Color("#c89070"), "tunic": Color("#9a7a48"),
+		"tunic2": Color("#6e5430"), "coat": Color("#2e5a3a"), "pants": Color("#7a6040"),
+		"boots": Color("#3a2e20"), "belt": Color("#5a3a1a"), "blade": Color("#c8b080"),
+		"blade_hi": Color("#fff0c0"), "gold": Color("#d8b860"), "grip": Color("#5a3a1e"),
+		"band": Color("#2e5a3a"), "helm": Color("#d0a860"), "eye": Color("#100808"),
+		"arm": Color("#9a7a48"), "arm2": Color("#6e5430"), "shield": Color("#2e5a3a"),
+		"horn": Color("#e8dcc0")})
+	marek.weapon_type = "staff"
+	marek.armored = true
+	marek.bulk = 1.6
+	marek.reach = 40.0
+	marek.front_pad = 3.0
+	marek.long_hair = false
+	marek.cape = false
+	marek.skills = {"pavise": 15, "adept": 20}
+	marek.def = 8
+	marek.eva = -7
+	var isolde := _make("ISOLDE", "THUNDER TOME", 33, 18, 76, 6, x, fc, Color(0.8, 0.6, 1.0), {
+		"hair": Color("#e0d8f0"), "skin": Color("#f0c8a8"), "tunic": Color("#6a6480"),
+		"tunic2": Color("#4a4460"), "coat": Color("#4a2a6a"), "pants": Color("#5a5470"),
+		"boots": Color("#2a2434"), "belt": Color("#d0b050"), "blade": Color("#f0ead0"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#d8b858"), "grip": Color("#a03050"),
+		"band": Color("#b080e0"), "helm": Color("#8a84a4"), "eye": Color("#201030"),
+		"arm": Color("#6a6480"), "arm2": Color("#4a4460"), "shield": Color("#4a2a6a"),
+		"horn": Color("#e8dcc0")})
+	isolde.weapon_type = "tome"
+	isolde.armored = true
+	isolde.bulk = 1.5
+	isolde.front_pad = 3.0
+	isolde.long_hair = false
+	isolde.cape = false
+	isolde.spells = ["thunder", "fire"]
+	isolde.skills = {"pavise": 12, "ignis": 12}
+	isolde.def = 7
+	isolde.eva = -6
+	var ursok := _make("URSOK", "FANGS", 48, 20, 65, 8, x, fc, Color(1.0, 0.7, 0.45), {
+		"hair": Color("#4a2e1a"), "skin": Color("#6a4228"), "tunic": Color("#6a4228"),
+		"tunic2": Color("#4a2e1a"), "coat": Color("#6a4228"), "pants": Color("#4a2e1a"),
+		"boots": Color("#2a1a10"), "belt": Color("#4a2e1a"), "blade": Color("#f0e8d8"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#f0e8d8"), "grip": Color("#4a2e1a"),
+		"band": Color("#6a4228"), "eye": Color("#100808"),
+		"horse": Color("#6a4228"), "horse2": Color("#4a2e1a"), "belly": Color("#b08860"),
+		"mane": Color("#1a1010")})
+	ursok.weapon_type = "fang"
+	ursok.bear = true
+	ursok.reach = 54.0  # the head reaches well past the body
+	ursok.front_pad = 18.0
+	ursok.skills = {"wrath": 0, "grudge": 20, "leech": 0}
+	ursok.def = 4
+	ursok.eva = -9
+	var shae := _make("SHAE", "SHADOW KNIFE", 28, 16, 92, 25, x, fc, Color(0.7, 0.55, 1.0), {
+		"hair": Color("#d0d0e0"), "skin": Color("#e8c0a0"), "tunic": Color("#26242e"),
+		"tunic2": Color("#1a1820"), "coat": Color("#1e1c26"), "pants": Color("#22202a"),
+		"boots": Color("#141218"), "belt": Color("#5a4a6a"), "blade": Color("#b8a8e0"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#7a6a9a"), "grip": Color("#2a2030"),
+		"band": Color("#3a3448"), "mask": Color("#8a1a2a"), "eye": Color("#c8a0ff")})
+	shae.weapon_type = "dagger"
+	shae.assassin = true
+	shae.mask = true
+	shae.reach = 24.0
+	shae.long_hair = true
+	shae.cape = false
+	shae.bulk = 0.6
+	shae.skills = {"silencer": 15, "adept": 20, "bloodthirst": 0}
+	shae.def = 3
+	shae.eva = 10
+	var roux := _make("ROUX", "CANE BLADE", 27, 15, 90, 20, x, fc, Color(0.9, 0.85, 1.0), {
+		"hair": Color("#1a1420"), "skin": Color("#f0c8a8"), "tunic": Color("#f0f0f4"),
+		"tunic2": Color("#c8c8d4"), "coat": Color("#1a1a24"), "pants": Color("#1e1e28"),
+		"boots": Color("#141418"), "belt": Color("#c8a040"), "blade": Color("#e0e4ec"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#d8b040"), "grip": Color("#1a1a24"),
+		"band": Color("#b01830"), "helm": Color("#16161e"), "mask": Color("#f8f8ff"),
+		"eye": Color("#3060c0"), "arm": Color("#1a1a24"), "arm2": Color("#121218")})
+	roux.weapon_type = "dagger"
+	roux.phantom = true
+	roux.top_hat = true
+	roux.domino = true
+	roux.reach = 28.0
+	roux.long_hair = false
+	roux.cape = true
+	roux.bulk = 0.6
+	roux.skills = {"adept": 25, "astra": 12, "bane": 8, "sidestep":15}
+	roux.def = 4
+	roux.eva = 7
+	var kesh := _make("KESH", "TUSKS", 52, 21, 66, 5, x, fc, Color(1.0, 0.8, 0.55), {
+		"hair": Color("#1a1210"), "skin": Color("#a87050"), "tunic": Color("#e0a030"),
+		"tunic2": Color("#b07820"), "coat": Color("#a02840"), "pants": Color("#f0e8d8"),
+		"boots": Color("#5a3a1a"), "belt": Color("#3060a0"), "blade": Color("#f0ead8"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#e8c050"), "grip": Color("#5a3a1a"),
+		"band": Color("#3060a0"), "helm": Color("#f0e8d8"), "eye": Color("#100808"),
+		"horse": Color("#8a8a92"), "horse2": Color("#6a6a74"), "mane": Color("#3a3a40")})
+	kesh.weapon_type = "tusk"
+	kesh.mounted = true
+	kesh.elephant = true
+	kesh.hood = true  # wrapped turban
+	kesh.long_hair = false
+	kesh.cape = false
+	kesh.reach = 58.0
+	kesh.front_pad = 22.0
+	kesh.skills = {"grudge": 15, "pavise": 12}
+	kesh.def = 5
+	kesh.eva = -12
+	var ashfang := _make("ASHFANG", "FANGS", 30, 17, 86, 18, x, fc, Color(0.75, 0.85, 1.0), {
+		"hair": Color("#5a5e68"), "skin": Color("#7a7e88"), "tunic": Color("#7a7e88"),
+		"tunic2": Color("#5a5e68"), "coat": Color("#7a7e88"), "pants": Color("#5a5e68"),
+		"boots": Color("#2a2c30"), "belt": Color("#5a5e68"), "blade": Color("#f0e8d8"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#f0e8d8"), "grip": Color("#5a5e68"),
+		"band": Color("#7a7e88"), "eye": Color("#e8c040"),
+		"horse": Color("#7a7e88"), "horse2": Color("#55585f"), "belly": Color("#d8d8d0"),
+		"mane": Color("#1a1a1e")})
+	ashfang.weapon_type = "fang"
+	ashfang.wolf = true
+	ashfang.reach = 46.0
+	ashfang.front_pad = 14.0
+	ashfang.skills = {"adept": 25, "triforce": 10, "leech": 0}
+	ashfang.def = 3
+	ashfang.eva = 6
+	var sigrun := _make("SIGRUN", "NORSE BLADE", 36, 18, 80, 10, x, fc, Color(1.0, 0.8, 0.5), {
+		"hair": Color("#e8c060"), "skin": Color("#f0c8a8"), "tunic": Color("#3a5a7a"),
+		"tunic2": Color("#28405a"), "coat": Color("#6a4a2e"), "pants": Color("#5a4a3a"),
+		"boots": Color("#3a2a1e"), "belt": Color("#8a6a3a"), "blade": Color("#c8ccd4"),
+		"blade_hi": Color("#f4f4f4"), "gold": Color("#b08a40"), "grip": Color("#4a3020"),
+		"band": Color("#a02a2a"), "helm": Color("#7a7e88"), "eye": Color("#2a5a8a"),
+		"fur": Color("#8a6a48"), "rim": Color("#4a4e58"), "shield": Color("#a82a24"),
+		"shield2": Color("#e8dcc0")})
+	sigrun.viking = true
+	sigrun.bulk = 0.6
+	sigrun.long_hair = false
+	sigrun.front_pad = 4.0
+	sigrun.skills = {"pavise": 18, "grudge": 15}
+	sigrun.def = 6
+	sigrun.eva = -2
+	var grusk := _make("GRUSK", "BEARDED AXE", 40, 19, 62, 12, x, fc, Color(1.0, 0.6, 0.35), {
+		"hair": Color("#5a2a14"), "skin": Color("#c88a5a"), "arm": Color("#c88a5a"),
+		"arm2": Color("#a06c44"), "tunic": Color("#4a3a2a"), "tunic2": Color("#32261a"),
+		"coat": Color("#5a4a34"), "pants": Color("#4a3a30"), "boots": Color("#2a2018"),
+		"belt": Color("#6a4a2a"), "blade": Color("#a8b0b8"), "blade_hi": Color("#e8e8e8"),
+		"gold": Color("#7a6a50"), "grip": Color("#5a3a1a"), "band": Color("#a83020"),
+		"eye": Color("#100808"), "fur": Color("#5a4636")})
+	grusk.weapon_type = "axe"
+	grusk.brigand = true
+	grusk.long_hair = false
+	grusk.cape = false
+	grusk.bulk = 1.6
+	grusk.skills = {"wrath": 0, "grudge": 20}
+	grusk.def = 4
+	grusk.eva = -4
+	var morwen := _make("MORWEN", "CUTLASS", 32, 17, 84, 14, x, fc, Color(0.5, 0.9, 1.0), {
+		"hair": Color("#2a1a1a"), "skin": Color("#d8a07a"), "tunic": Color("#e8e0d0"),
+		"tunic2": Color("#c0b8a8"), "coat": Color("#2a3a6a"), "pants": Color("#3a3028"),
+		"boots": Color("#1e1a16"), "belt": Color("#2a1e14"), "blade": Color("#d0d6de"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#e0b040"), "grip": Color("#4a2a18"),
+		"band": Color("#b02028"), "helm": Color("#1a1a20"), "eye": Color("#100808"),
+		"arm": Color("#2a3a6a"), "arm2": Color("#1e2a50"), "sash": Color("#b02028"),
+		"gun": Color("#5a5e66")})
+	morwen.corsair = true
+	morwen.long_hair = false
+	morwen.cape = false
+	morwen.skills = {"adept": 20, "triforce": 15}
+	morwen.def = 3
+	morwen.eva = 4
+	var vaernyx := _make("VAERNYX", "FANGS", 54, 21, 72, 10, x, fc, Color(1.0, 0.55, 0.3), {
+		"hair": Color("#2a1010"), "skin": Color("#8a2a24"), "tunic": Color("#8a2a24"),
+		"tunic2": Color("#5a1a18"), "coat": Color("#8a2a24"), "pants": Color("#5a1a18"),
+		"boots": Color("#2a1010"), "belt": Color("#5a1a18"), "blade": Color("#f0e8d8"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#e8c060"), "grip": Color("#5a1a18"),
+		"band": Color("#8a2a24"), "eye": Color("#f0c040"),
+		"horse": Color("#9a2e26"), "horse2": Color("#621c18"), "belly": Color("#e0b068"),
+		"mane": Color("#2a0e0c"), "wing": Color("#c05a34"), "horn": Color("#e8dcc0")})
+	vaernyx.weapon_type = "fang"
+	vaernyx.dragon = true
+	vaernyx.reach = 60.0
+	vaernyx.front_pad = 22.0
+	vaernyx.skills = {"ignis": 18}
+	vaernyx.def = 5
+	vaernyx.eva = -10
+	var fenrik := _make("FENRIK", "CLAWS", 40, 19, 80, 15, x, fc, Color(0.7, 0.75, 1.0), {
+		"hair": Color("#3a3a44"), "skin": Color("#6a6670"), "arm": Color("#6a6670"),
+		"arm2": Color("#4e4a54"), "tunic": Color("#5a5660"), "tunic2": Color("#423e48"),
+		"coat": Color("#4a4650"), "pants": Color("#3a3040"), "boots": Color("#4e4a54"),
+		"belt": Color("#2a2228"), "blade": Color("#f0ead8"), "blade_hi": Color("#ffffff"),
+		"gold": Color("#a8a090"), "grip": Color("#3a3a44"), "band": Color("#3a3a44"),
+		"eye": Color("#f0d040"), "belly": Color("#a8a4a8"), "mane": Color("#141018")})
+	fenrik.weapon_type = "claw"
+	fenrik.werewolf = true
+	fenrik.long_hair = false
+	fenrik.cape = false
+	fenrik.bulk = 1.3
+	fenrik.skills = {"triforce": 12, "leech": 0, "bloodthirst":0}
+	fenrik.def = 4
+	fenrik.eva = 0
+	var morvain := _make("MORVAIN", "DEATH SCYTHE", 34, 19, 75, 12, x, fc, Color(0.6, 1.0, 0.95), {
+		"hair": Color("#1a1622"), "skin": Color("#e4dcc4"), "arm": Color("#1e1a26"),
+		"arm2": Color("#14111a"), "tunic": Color("#1e1a26"), "tunic2": Color("#14111a"),
+		"coat": Color("#18141f"), "pants": Color("#1e1a26"), "boots": Color("#0e0c12"),
+		"belt": Color("#5a4e6a"), "blade": Color("#c4cad6"), "blade_hi": Color("#ffffff"),
+		"gold": Color("#7a7088"), "grip": Color("#3a2c24"), "band": Color("#1e1a26"),
+		"helm": Color("#221e2c"), "eye": Color("#a8fff4"),
+		"horse": Color("#22222a"), "horse2": Color("#141418"), "mane": Color("#3a3a46"),
+		"wing": Color("#2c2a34"), "wing2": Color("#1a1920"), "rib": Color("#55535f"), "bone": Color("#6e6c7a")})
+	morvain.weapon_type = "scythe"
+	morvain.mounted = true
+	morvain.winged = true
+	morvain.thestral = true
+	morvain.reaper = true
+	morvain.reach = 46.0
+	morvain.front_pad = 12.0
+	morvain.long_hair = false
+	morvain.bulk = 0.4
+	morvain.skills = {"silencer": 6, "leech": 0, "sever": 15}
+	morvain.def = 5
+	morvain.eva = -1
+	var nyssa := _make("NYSSA", "IRON AXE", 28, 16, 82, 12, x, fc, Color(0.85, 0.55, 1.0), {
+		"hair": Color("#d8c8f0"), "skin": Color("#f0d0c0"), "tunic": Color("#3a2a6a"),
+		"tunic2": Color("#281c4c"), "coat": Color("#2e2258"), "pants": Color("#2e2258"),
+		"boots": Color("#1e1638"), "belt": Color("#d0a840"), "blade": Color("#c8d0dc"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#e0c050"), "grip": Color("#6a4a30"),
+		"band": Color("#e0c050"), "gem": Color("#e070ff"), "eye": Color("#c040e0")})
+	nyssa.weapon_type = "axe"
+	nyssa.psychic = true
+	nyssa.hover = 4.0
+	nyssa.robe = true
+	nyssa.cape = false
+	nyssa.long_hair = false
+	nyssa.reach = 40.0
+	nyssa.skills = {"sidestep": 20, "adept": 15, "cancel": 15, "bravado": 0}
+	nyssa.def = 2
+	nyssa.eva = 5
+	var cassian := _make("CASSIAN", "HASTA", 36, 15, 82, 14, x, fc, Color(1.0, 0.8, 0.5), {
+		"hair": Color("#3a2414"), "skin": Color("#d8a070"), "arm": Color("#c4bca8"),
+		"arm2": Color("#b8845a"), "tunic": Color("#d8a070"), "tunic2": Color("#b8845a"),
+		"coat": Color("#f0e8d4"), "pants": Color("#d8a070"), "boots": Color("#7a4e2a"),
+		"belt": Color("#c8a048"), "blade": Color("#d0d8e0"), "blade_hi": Color("#ffffff"),
+		"gold": Color("#f0d070"), "grip": Color("#7a5a38"), "band": Color("#c82828"),
+		"helm": Color("#c8a048"), "grille": Color("#2a2018"), "shield": Color("#a82820"),
+		"strap": Color("#6a4424"), "eye": Color("#ffffff")})
+	cassian.weapon_type = "spear"
+	cassian.gladiator = true
+	cassian.long_hair = false
+	cassian.cape = false
+	cassian.bulk = 0.8
+	cassian.reach = 46.0
+	cassian.skills = {"adept": 20, "pavise": 12}
+	cassian.def = 6
+	cassian.eva = -1
+	var tuva := _make("TUVA", "ANTLERS", 38, 16, 80, 10, x, fc, Color(0.75, 0.95, 1.0), {
+		"hair": Color("#2a1a12"), "skin": Color("#f0c8a8"), "tunic": Color("#2a50a8"),
+		"tunic2": Color("#1e3a80"), "coat": Color("#c83030"), "pants": Color("#1e2a50"),
+		"boots": Color("#8a6a4a"), "belt": Color("#e8c040"), "blade": Color("#d8c8a8"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#e8c040"), "grip": Color("#5a3a1a"),
+		"band": Color("#c83030"), "helm": Color("#c83030"), "eye": Color("#100808"),
+		"horse": Color("#8a7258"), "horse2": Color("#6a5642"), "mane": Color("#e8e0d0"),
+		"belly": Color("#ece6d8"), "antler": Color("#dccaa6")})
+	tuva.weapon_type = "antler"
+	tuva.mounted = true
+	tuva.reindeer = true
+	tuva.hood = true
+	tuva.long_hair = false
+	tuva.cape = false
+	tuva.reach = 52.0
+	tuva.front_pad = 16.0
+	tuva.skills = {"adept": 18, "pavise": 10, "miracle":15}
+	tuva.def = 6
+	tuva.eva = -3
+	var baldric := _make("BALDRIC", "MORNINGSTAR", 40, 18, 72, 8, x, fc, Color(1.0, 0.9, 0.6), {
+		"hair": Color("#6a4a2a"), "skin": Color("#e0b090"), "tunic": Color("#a0a8b8"),
+		"tunic2": Color("#6a7282"), "coat": Color("#7a8292"), "pants": Color("#7a8292"),
+		"boots": Color("#4a4e58"), "belt": Color("#d0a840"), "blade": Color("#b8c0cc"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#e0b848"), "grip": Color("#6a4a30"),
+		"band": Color("#f0c838"), "helm": Color("#c4ccd8"), "eye": Color("#101018"),
+		"arm": Color("#a0a8b8"), "arm2": Color("#6a7282"), "shield": Color("#a82424"),
+		"iron": Color("#3a3c46")})
+	baldric.weapon_type = "flail"
+	baldric.armored = true
+	baldric.bulk = 1.6
+	baldric.reach = 40.0
+	baldric.front_pad = 3.0
+	baldric.long_hair = false
+	baldric.cape = false
+	baldric.skills = {"pavise": 15, "luna": 10}
+	baldric.def = 8
+	baldric.eva = -8
+	var marel := _make("MAREL", "HARPOON", 32, 15, 82, 12, x, fc, Color(0.55, 0.85, 1.0), {
+		"hair": Color("#e8c890"), "skin": Color("#e0b088"), "tunic": Color("#2a9a8a"),
+		"tunic2": Color("#1e7266"), "coat": Color("#c89a58"), "pants": Color("#2a4a5a"),
+		"boots": Color("#3a2a20"), "belt": Color("#c89a58"), "blade": Color("#d0d8e0"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#c89a58"), "grip": Color("#8a6a40"),
+		"band": Color("#e8d040"), "eye": Color("#102030"), "rope": Color("#e0d0a8"),
+		"horse": Color("#3a8ac0"), "horse2": Color("#286890"), "mane": Color("#e8803a"),
+		"belly": Color("#d8eef0"), "fin": Color("#e8803a")})
+	marel.weapon_type = "spear"
+	marel.mounted = true
+	marel.fish = true
+	marel.harpoon = true
+	marel.hover = 8.0
+	marel.reach = 48.0
+	marel.front_pad = 14.0
+	marel.cape = false
+	marel.skills = {"triforce": 20, "adept": 15, "cancel": 12}
+	marel.def = 5
+	marel.eva = 1
+	var hayate := _make("HAYATE", "NINJATO", 26, 14, 90, 22, x, fc, Color(0.55, 0.5, 0.75), {
+		"hair": Color("#1a1a24"), "skin": Color("#e8c0a0"), "tunic": Color("#22222e"),
+		"tunic2": Color("#16161f"), "coat": Color("#1c1c26"), "pants": Color("#22222e"),
+		"boots": Color("#2e2e3a"), "belt": Color("#8a2020"), "blade": Color("#d4dae4"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#4a4a54"), "grip": Color("#3a3a4a"),
+		"band": Color("#a02424"), "helm": Color("#1c1c26"), "eye": Color("#101010"),
+		"saya": Color("#2e1c1c")})
+	hayate.ninja = true
+	hayate.long_hair = false
+	hayate.cape = false
+	hayate.skills = {"adept": 25, "astra": 10, "resolve": 0, "grace": 0}
+	hayate.def = 3
+	hayate.eva = 9
+	var astera := _make("ASTERA", "HORNS", 46, 18, 74, 10, x, fc, Color(1.0, 0.7, 0.5), {
+		"hair": Color("#2a1810"), "skin": Color("#8a5434"), "arm": Color("#8a5434"),
+		"arm2": Color("#6a3e24"), "tunic": Color("#5a3a22"), "tunic2": Color("#3e2816"),
+		"coat": Color("#a83228"), "pants": Color("#7a4a2e"), "boots": Color("#241612"),
+		"belt": Color("#d0a040"), "blade": Color("#f0e8d4"), "blade_hi": Color("#ffffff"),
+		"gold": Color("#e8c050"), "grip": Color("#5a3a22"), "band": Color("#a83228"),
+		"horn": Color("#efe4c8"), "muzzle": Color("#c89a7a"), "eye": Color("#140806")})
+	astera.weapon_type = "horn"
+	astera.minotaur = true
+	astera.cape = false
+	astera.bulk = 1.6
+	astera.reach = 30.0
+	astera.front_pad = 2.0
+	astera.skills = {"desperado": 0, "momentum":0}
+	astera.def = 4
+	astera.eva = -6
+	var jinx := _make("JINX", "JUGGLING KNIVES", 27, 14, 88, 20, x, fc, Color(1.0, 0.75, 0.35), {
+		"hair": Color("#3a2030"), "skin": Color("#f4ece6"), "tunic": Color("#c0283a"),
+		"tunic2": Color("#e8b830"), "coat": Color("#c0283a"), "pants": Color("#c0283a"),
+		"pants2": Color("#e8b830"), "boots": Color("#3a2a5a"), "belt": Color("#3a2a5a"),
+		"blade": Color("#dce0ea"), "blade_hi": Color("#ffffff"), "gold": Color("#f4d35a"),
+		"grip": Color("#5a2a6a"), "band": Color("#c0283a"), "eye": Color("#202040"),
+		"ruff": Color("#f4f4f8")})
+	jinx.weapon_type = "dagger"
+	jinx.jester = true
+	jinx.reach = 24.0
+	jinx.long_hair = false
+	jinx.cape = false
+	jinx.skills = {"astra": 15, "luna": 10, "resolve": 0}
+	jinx.def = 3
+	jinx.eva = 8
+	var brannock := _make("BRANNOCK", "SABER", 34, 16, 80, 14, x, fc, Color(0.55, 1.0, 0.6), {
+		"hair": Color("#3a2416"), "skin": Color("#d8a07a"), "tunic": Color("#f0ece0"),
+		"tunic2": Color("#2a3a6a"), "coat": Color("#5a3a24"), "pants": Color("#4a4038"),
+		"boots": Color("#1e1a16"), "belt": Color("#2a1e14"), "blade": Color("#d0d6de"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#d8a838"), "grip": Color("#3a2418"),
+		"band": Color("#c02a2a"), "eye": Color("#100808"), "arm": Color("#f0ece0"),
+		"arm2": Color("#d0cabc"), "peg": Color("#8a6438"), "patch": Color("#141010"),
+		"ruff": Color("#f4f0e8"), "parrot": Color("#2ea84a"), "parrot2": Color("#d83030"),
+		"beak": Color("#f0c040")})
+	brannock.pirate = true
+	brannock.long_hair = false
+	brannock.cape = false
+	brannock.bulk = 0.6
+	brannock.skills = {"triforce": 20, "grudge": 15, "bravado": 0}
+	brannock.def = 5
+	brannock.eva = 1
+	var liora := _make("LIORA", "THUNDER TOME", 30, 17, 82, 10, x, fc, Color(0.85, 0.75, 1.0), {
+		"hair": Color("#e8d49a"), "skin": Color("#f0c8a8"), "tunic": Color("#5a3a8a"),
+		"tunic2": Color("#3e2864"), "coat": Color("#ece6f4"), "pants": Color("#3a2a4a"),
+		"boots": Color("#2a2030"), "belt": Color("#e0c060"), "blade": Color("#f0ead0"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#e0c060"), "grip": Color("#2a4a9a"),
+		"band": Color("#e0c060"), "eye": Color("#201030"),
+		"horse": Color("#ecebf0"), "horse2": Color("#c4c2cc"), "mane": Color("#b8b0d0"),
+		"drape": Color("#4a2e78"), "drape2": Color("#8ad0ff")})
+	liora.weapon_type = "tome"
+	liora.mounted = true
+	liora.caparison = true
+	liora.reach = 47.0
+	liora.front_pad = 12.0
+	liora.spells = ["thunder", "fire", "wind"]
+	liora.skills = {"sol": 12, "eclipse": 10}
+	liora.def = 3
+	liora.eva = 3
+	var draven := _make("DRAVEN", "WYRM LANCE", 38, 18, 78, 12, x, fc, Color(0.6, 0.75, 1.0), {
+		"hair": Color("#2a2a34"), "skin": Color("#e0b090"), "tunic": Color("#2a3a6a"),
+		"tunic2": Color("#1e2a50"), "coat": Color("#7a1a22"), "pants": Color("#2a2a34"),
+		"boots": Color("#1e1e24"), "belt": Color("#c0a040"), "blade": Color("#d4dae4"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#c8a040"), "grip": Color("#3a2a20"),
+		"band": Color("#b02028"), "helm": Color("#4a5468"), "eye": Color("#0a0a10"),
+		"horse": Color("#2e4a8a"), "horse2": Color("#20366a"), "mane": Color("#d8c890"),
+		"belly": Color("#c8b880")})
+	draven.weapon_type = "spear"
+	draven.mounted = true
+	draven.drake = true
+	draven.dragoon = true
+	draven.long_hair = false
+	draven.bulk = 0.8
+	draven.reach = 50.0
+	draven.front_pad = 12.0
+	draven.skills = {"adept": 15, "luna": 12}
+	draven.def = 7
+	draven.eva = -4
+	var hilde := _make("HILDE", "SKY BLADE", 30, 16, 84, 14, x, fc, Color(0.95, 0.9, 0.6), {
+		"hair": Color("#f0d890"), "skin": Color("#f0c8a8"), "tunic": Color("#3a5a9a"),
+		"tunic2": Color("#2a4274"), "coat": Color("#e8eef8"), "pants": Color("#d8dce8"),
+		"boots": Color("#8a6a3a"), "belt": Color("#e0c060"), "blade": Color("#e0e6f0"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#e0c060"), "grip": Color("#5a3a20"),
+		"band": Color("#e0c060"), "helm": Color("#c8d0dc"), "eye": Color("#103050"),
+		"plate": Color("#d8dee8"),
+		"horse": Color("#c8cede"), "horse2": Color("#9aa2b8"), "mane": Color("#f0e0a0"),
+		"wing": Color("#fffaf0"), "wing2": Color("#e0c878")})
+	hilde.mounted = true
+	hilde.winged = true
+	hilde.valkyrie = true
+	hilde.long_hair = false
+	hilde.cape = false
+	hilde.reach = 44.0
+	hilde.front_pad = 12.0
+	hilde.skills = {"miracle":15, "astra": 10, "sol": 15, "favor": 0}
+	hilde.def = 5
+	hilde.eva = 2
+	var tariq := _make("TARIQ", "SHAMSHIR", 36, 17, 80, 12, x, fc, Color(1.0, 0.85, 0.55), {
+		"hair": Color("#1a1210"), "skin": Color("#b07a50"), "tunic": Color("#e8dcc0"),
+		"tunic2": Color("#c8b898"), "coat": Color("#2a6a6a"), "pants": Color("#e8dcc0"),
+		"boots": Color("#6a4a2a"), "belt": Color("#c03a2a"), "blade": Color("#e0e4ea"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#e0b040"), "grip": Color("#3a2418"),
+		"band": Color("#c03a2a"), "helm": Color("#f0ece0"), "eye": Color("#100808"),
+		"mask": Color("#2a6a6a"), "gem": Color("#c02a40"), "shield": Color("#2a6a6a"),
+		"shield2": Color("#e0b040"),
+		"horse": Color("#a8784a"), "horse2": Color("#86603a"), "mane": Color("#6a4a2a")})
+	tariq.mounted = true
+	tariq.camel = true
+	tariq.shamshir = true
+	tariq.mask = true
+	tariq.long_hair = false
+	tariq.cape = false
+	tariq.reach = 50.0
+	tariq.front_pad = 16.0
+	tariq.skills = {"pavise": 12, "adept": 15}
+	tariq.def = 6
+	tariq.eva = -2
+	var kasim := _make("KASIM", "YATAGAN", 34, 16, 82, 14, x, fc, Color(0.6, 0.75, 1.0), {
+		"hair": Color("#2a1a10"), "skin": Color("#d8a07a"), "tunic": Color("#b83030"),
+		"tunic2": Color("#8a2020"), "coat": Color("#2a4a8a"), "pants": Color("#e8e0d0"),
+		"boots": Color("#a82424"), "belt": Color("#e0b040"), "blade": Color("#dce2ea"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#e0b040"), "grip": Color("#ece4d4"),
+		"band": Color("#e0b040"), "helm": Color("#f2eee4"), "eye": Color("#100808"),
+		"arm": Color("#2a4a8a"), "arm2": Color("#1e3668"), "stock": Color("#6a3e1e"),
+		"barrel": Color("#5a5e66")})
+	kasim.janissary = true
+	kasim.long_hair = false
+	kasim.cape = false
+	kasim.bulk = 0.5
+	kasim.skills = {"adept": 15, "veteran": 0, "poise": 0}
+	kasim.def = 5
+	kasim.eva = 1
+	var gaspard := _make("GASPARD", "RAPIER", 30, 15, 88, 16, x, fc, Color(0.6, 0.7, 1.0), {
+		"hair": Color("#3a2416"), "skin": Color("#f0c8a0"), "tunic": Color("#e8e4dc"),
+		"tunic2": Color("#c8c4bc"), "coat": Color("#1e2e6a"), "pants": Color("#3a3040"),
+		"boots": Color("#2a1e16"), "belt": Color("#8a6a3a"), "blade": Color("#e0e6ee"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#d8b050"), "grip": Color("#3a2a20"),
+		"band": Color("#d8b050"), "helm": Color("#2a2026"), "eye": Color("#100808"),
+		"tabard": Color("#2a4aa8"), "cross": Color("#eef0f6"), "plume": Color("#f4f0f0"),
+		"plume2": Color("#c02838"), "stock": Color("#6a3e1e"), "barrel": Color("#5a5e66")})
+	gaspard.weapon_type = "rapier"
+	gaspard.musketeer = true
+	gaspard.long_hair = true
+	gaspard.cape = true
+	gaspard.skills = {"parry": 15, "adept": 15, "veteran": 0, "perfection": 0}
+	gaspard.def = 4
+	gaspard.eva = 5
+	var selene := _make("SELENE", "VELVET WHIP", 26, 15, 86, 18, x, fc, Color(0.85, 0.5, 0.9), {
+		"hair": Color("#1a1018"), "skin": Color("#f0d0c0"), "tunic": Color("#8a1030"),
+		"tunic2": Color("#b01838"), "coat": Color("#2c0e3c"), "pants": Color("#2c0e3c"),
+		"boots": Color("#140810"), "belt": Color("#140810"), "blade": Color("#e0e6ee"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#d8b050"), "grip": Color("#2a1410"),
+		"band": Color("#8a1030"), "eye": Color("#c890e0"), "arm": Color("#160c18"),
+		"arm2": Color("#0e0810"), "mask": Color("#120a14"), "corset": Color("#120a14"),
+		"lacing": Color("#d0183a"), "boa": Color("#5a2070"), "rose": Color("#d0183a"),
+		"leaf": Color("#2a6a2a"), "whip": Color("#3a1e14")})
+	selene.weapon_type = "whip"
+	selene.nightlady = true
+	selene.robe = true
+	selene.long_hair = true
+	selene.cape = false
+	selene.bulk = 0.75
+	selene.reach = 50.0
+	selene.skills = {"astra": 12, "eclipse": 12, "cancel": 15, "grace": 0}
+	selene.def = 3
+	selene.eva = 7
+	var sserra := _make("SSERRA", "FANGS", 33, 17, 80, 14, x, fc, Color(0.6, 1.0, 0.6), {
+		"hair": Color("#2e6a3a"), "skin": Color("#3e8a4a"), "arm": Color("#3e8a4a"),
+		"arm2": Color("#2e6a3a"), "tunic": Color("#3e8a4a"), "tunic2": Color("#2e6a3a"),
+		"coat": Color("#7a5a32"), "pants": Color("#3e8a4a"), "boots": Color("#2e6a3a"),
+		"belt": Color("#5a3a1e"), "blade": Color("#f0ead8"), "blade_hi": Color("#ffffff"),
+		"gold": Color("#e0b040"), "grip": Color("#5a3a1e"), "band": Color("#e07a2a"),
+		"eye": Color("#f0d030"), "crest": Color("#e07a2a"), "belly": Color("#d8d0a0")})
+	sserra.weapon_type = "fang"
+	sserra.lizard = true
+	sserra.long_hair = false
+	sserra.cape = false
+	sserra.bulk = 0.9
+	sserra.reach = 28.0
+	sserra.front_pad = 2.0
+	sserra.skills = {"sol": 15, "adept": 12, "meteor": 10}
+	sserra.def = 5
+	sserra.eva = 1
+	var snik := _make("SNIK", "RUSTY AXE", 24, 13, 78, 20, x, fc, Color(0.75, 1.0, 0.4), {
+		"hair": Color("#2a2a1a"), "skin": Color("#7aa040"), "arm": Color("#7aa040"),
+		"arm2": Color("#5a7a2e"), "tunic": Color("#6a5236"), "tunic2": Color("#4a3a26"),
+		"coat": Color("#5a4630"), "pants": Color("#4a3e2e"), "boots": Color("#5a7a2e"),
+		"belt": Color("#5a4630"), "blade": Color("#9a8676"), "blade_hi": Color("#c8b8a4"),
+		"gold": Color("#8a6a3a"), "grip": Color("#5a3a1e"), "band": Color("#6a5236"),
+		"eye": Color("#f0e040"), "ear": Color("#c07060"), "rope": Color("#b09a6a")})
+	snik.weapon_type = "axe"
+	snik.goblin = true
+	snik.size = 0.78
+	snik.long_hair = false
+	snik.cape = false
+	snik.bulk = 0.8
+	snik.reach = 28.0
+	snik.skills = {"adept": 20, "wrath": 0, "bane": 5, "nox": 10, "endure": 0}
+	snik.def = 3
+	snik.eva = 20
+	var bjorn := _make("BJORN", "BOAR SPEAR", 40, 18, 76, 10, x, fc, Color(0.95, 0.8, 0.55), {
+		"hair": Color("#c08a4a"), "skin": Color("#e8b898"), "tunic": Color("#4a5a3a"),
+		"tunic2": Color("#364428"), "coat": Color("#6a4a2e"), "pants": Color("#3a3028"),
+		"boots": Color("#2a2018"), "belt": Color("#8a6a3a"), "blade": Color("#d0d6de"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#c8a050"), "grip": Color("#5a3a20"),
+		"band": Color("#a03020"), "eye": Color("#100808"), "pelt": Color("#5a3a24"),
+		"horse": Color("#6a4428"), "horse2": Color("#4a2e1a"), "belly": Color("#b08a60"),
+		"mane": Color("#1a1010")})
+	bjorn.weapon_type = "spear"
+	bjorn.mounted = true
+	bjorn.bearmount = true
+	bjorn.long_hair = false
+	bjorn.cape = false
+	bjorn.bulk = 1.1
+	bjorn.reach = 50.0
+	bjorn.front_pad = 12.0
+	bjorn.skills = {"terra": 10, "luna": 12, "bloodthirst": 0}
+	bjorn.def = 7
+	bjorn.eva = -5
+	var ulric := _make("ULRIC", "ARBALEST", 30, 18, 84, 12, x, fc, Color(0.75, 0.85, 1.0), {
+		"hair": Color("#6a4a2a"), "skin": Color("#e8c0a0"), "tunic": Color("#8a3a2a"),
+		"tunic2": Color("#6a2a1e"), "coat": Color("#5a5a3a"), "pants": Color("#4a4030"),
+		"boots": Color("#3a2a1a"), "belt": Color("#6a4a2a"), "blade": Color("#c8ccd4"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#b89040"), "grip": Color("#7a5230"),
+		"band": Color("#8a3a2a"), "helm": Color("#8a929e"), "eye": Color("#100808"),
+		"barrel": Color("#5a606a"), "pavise": Color("#2a4a8a"), "pavise2": Color("#e8d060")})
+	ulric.weapon_type = "bow"
+	ulric.crossbow = true
+	ulric.long_hair = false
+	ulric.cape = false
+	ulric.skills = {"cancel": 12, "perfection": 0, "impact": 0}
+	ulric.def = 5
+	ulric.eva = 2
+	var holt := _make("HOLT", "BAYONET", 34, 16, 82, 12, x, fc, Color(1.0, 0.6, 0.55), {
+		"hair": Color("#e8e4dc"), "skin": Color("#f0c8a8"), "tunic": Color("#b82a2a"),
+		"tunic2": Color("#8a1e1e"), "coat": Color("#b82a2a"), "pants": Color("#e8e4dc"),
+		"boots": Color("#1a1616"), "belt": Color("#e8e4dc"), "blade": Color("#d8dee6"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#d8b050"), "grip": Color("#6a3e1e"),
+		"band": Color("#2a3a8a"), "helm": Color("#1a1618"), "eye": Color("#100808"),
+		"cross": Color("#f4f2ec"), "gaiter": Color("#1e1c1e"), "stock": Color("#6a3e1e"),
+		"barrel": Color("#6a6e76")})
+	holt.weapon_type = "spear"
+	holt.bayonet = true
+	holt.long_hair = false
+	holt.cape = false
+	holt.reach = 44.0
+	holt.skills = {"adept": 15, "terra": 10, "grudge": 12}
+	holt.def = 5
+	holt.eva = 1
+	var lin := _make("LIN", "FISTS", 30, 15, 90, 18, x, fc, Color(1.0, 0.75, 0.4), {
+		"hair": Color("#141018"), "skin": Color("#eec49c"), "arm": Color("#eec49c"),
+		"arm2": Color("#d4a882"), "tunic": Color("#e8862a"), "tunic2": Color("#b8601a"),
+		"coat": Color("#e8862a"), "pants": Color("#2a2228"), "boots": Color("#eec49c"),
+		"belt": Color("#141014"), "blade": Color("#f0f0f0"), "blade_hi": Color("#ffffff"),
+		"gold": Color("#e0b040"), "grip": Color("#3a2a20"), "band": Color("#d02028"),
+		"eye": Color("#100808"), "wrap": Color("#f2ede2")})
+	lin.weapon_type = "fist"
+	lin.martial = true
+	lin.long_hair = false
+	lin.cape = false
+	lin.bulk = 0.85
+	lin.reach = 24.0
+	lin.skills = {"astra": 15, "adept": 15, "counter": 12}
+	lin.def = 4
+	lin.eva = 6
+	var della := _make("DELLA", "TWIN REVOLVERS", 28, 16, 88, 16, x, fc, Color(1.0, 0.85, 0.55), {
+		"hair": Color("#8a4a22"), "skin": Color("#eec09a"), "tunic": Color("#e8dcc0"),
+		"tunic2": Color("#c8bca0"), "coat": Color("#b08a5a"), "pants": Color("#3a4660"),
+		"boots": Color("#5a3a22"), "belt": Color("#6a4224"), "blade": Color("#d0d6de"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#d8b050"), "grip": Color("#8a5a2e"),
+		"band": Color("#c02828"), "helm": Color("#6a4a2e"), "eye": Color("#100808"),
+		"vest": Color("#4a3426"), "barrel": Color("#6a7078")})
+	della.weapon_type = "bow"
+	della.gunslinger = true
+	della.long_hair = true
+	della.cape = true
+	della.bulk = 0.85
+	della.skills = {"adept": 25, "astra": 15, "deadeye": 20}
+	della.def = 4
+	della.eva = 5
+	var wren := _make("WREN", "WIND SABRE", 32, 16, 86, 14, x, fc, Color(0.7, 0.95, 0.8), {
+		"hair": Color("#3a2416"), "skin": Color("#e8c09c"), "tunic": Color("#3a7a4a"),
+		"tunic2": Color("#2a5a36"), "coat": Color("#8a5a30"), "pants": Color("#5a4a36"),
+		"boots": Color("#3a2a1a"), "belt": Color("#6a4424"), "blade": Color("#d8dce4"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#d8b050"), "grip": Color("#4a2e1a"),
+		"band": Color("#e8a030"), "eye": Color("#100808"),
+		"horse": Color("#4a5e8a"), "horse2": Color("#34446a"), "mane": Color("#d83a3a"),
+		"belly": Color("#d8d0b8"), "talon": Color("#d8943a"), "beak": Color("#e8c050")})
+	wren.mounted = true
+	wren.birdmount = true
+	wren.long_hair = false
+	wren.cape = false
+	wren.reach = 47.0
+	wren.front_pad = 12.0
+	wren.skills = {"adept": 20, "parry": 12}
+	wren.def = 5
+	var mira := _make("MIRA", "STAR WAND", 24, 15, 85, 16, x, fc, Color(1.0, 0.6, 0.85), {
+		"hair": Color("#f07ab0"), "skin": Color("#f8dcc8"), "tunic": Color("#fafafa"),
+		"tunic2": Color("#ffd0e4"), "coat": Color("#ff7ab8"), "pants": Color("#fff0f6"),
+		"boots": Color("#e8306a"), "belt": Color("#ff7ab8"), "blade": Color("#ffffff"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#ffd040"), "grip": Color("#fafafa"),
+		"band": Color("#e8306a"), "eye": Color("#3050c0"), "frill": Color("#ffffff"),
+		"bow": Color("#e8304a"), "gem": Color("#ff4a8a")})
+	mira.weapon_type = "tome"
+	mira.wand = true
+	mira.magigirl = true
+	mira.long_hair = false
+	mira.cape = false
+	mira.bulk = 0.8
+	mira.spells = ["starlight"]
+	mira.skills = {"miracle": 25, "favor": 0, "meteor": 20, "sol": 12, "astra": 10}
+	mira.def = 2
+	mira.eva = 8
+	var talla := _make("TALLA", "HUNTING BOW", 30, 16, 86, 14, x, fc, Color(0.75, 0.85, 1.0), {
+		"hair": Color("#2a1a10"), "skin": Color("#d8a880"), "tunic": Color("#5a6a3a"),
+		"tunic2": Color("#46522c"), "coat": Color("#6a5238"), "pants": Color("#4a3a2a"),
+		"boots": Color("#2a2018"), "belt": Color("#7a5a36"), "blade": Color("#d0d6de"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#c8a050"), "grip": Color("#7a5230"),
+		"band": Color("#3a70c0"), "eye": Color("#100808"), "hood": Color("#3e4c4c"),
+		"fur": Color("#b0a28a"), "paint": Color("#3a70c0"),
+		"horse": Color("#6a6258"), "horse2": Color("#4a443c"), "belly": Color("#c8c0b0"),
+		"mane": Color("#1a1814")})
+	talla.weapon_type = "bow"
+	talla.mounted = true
+	talla.wolfmount = true
+	talla.long_hair = false
+	talla.cape = false
+	talla.reach = 40.0
+	talla.front_pad = 10.0
+	talla.skills = {"adept": 15, "all-out": 0, "echo": 0}
+	talla.def = 4
+	talla.eva = 6
+	var orla := _make("ORLA", "LUTE", 26, 14, 88, 12, x, fc, Color(0.9, 0.75, 1.0), {
+		"hair": Color("#b84a20"), "skin": Color("#f0c8a8"), "tunic": Color("#2a6a8a"),
+		"tunic2": Color("#e8c050"), "coat": Color("#8a2a4a"), "pants": Color("#3a2a3a"),
+		"boots": Color("#5a3a22"), "belt": Color("#5a3a22"), "blade": Color("#ffffff"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#e0b040"), "grip": Color("#5a3a22"),
+		"band": Color("#e0b040"), "eye": Color("#203050"), "hat": Color("#8a2a4a"),
+		"plume": Color("#f4f0ea"), "lute": Color("#c08040")})
+	orla.weapon_type = "tome"
+	orla.wand = true
+	orla.bard = true
+	orla.long_hair = false
+	orla.cape = true
+	orla.bulk = 0.85
+	orla.spells = ["song"]
+	orla.skills = {"echo": 0, "sol": 12, "cancel": 12, "bravado": 0}
+	orla.def = 2
+	orla.eva = 6
+	var severin := _make("SEVERIN", "OATH BLADE", 36, 16, 82, 10, x, fc, Color(1.0, 0.8, 0.55), {
+		"hair": Color("#a8a8a8"), "skin": Color("#e0b898"), "tunic": Color("#2a2a30"),
+		"tunic2": Color("#1e1e24"), "coat": Color("#1a1a20"), "pants": Color("#24242a"),
+		"boots": Color("#141418"), "belt": Color("#3a3a42"), "blade": Color("#d8dce4"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#d8b050"), "grip": Color("#3a2418"),
+		"band": Color("#3a3a42"), "helm": Color("#16161a"), "eye": Color("#100808"),
+		"stole": Color("#a01e24"), "collar": Color("#f0f0ea"), "iron": Color("#3a3c42")})
+	severin.inquisitor = true
+	severin.robe = true
+	severin.long_hair = false
+	severin.cape = false
+	severin.skills = {"ward": 0, "sol": 10, "counter": 12}
+	severin.def = 6
+	severin.eva = 2
+	var brixa := _make("BRIXA", "REPEATER", 28, 15, 88, 14, x, fc, Color(1.0, 0.8, 0.5), {
+		"hair": Color("#e0b060"), "skin": Color("#f0c8a8"), "tunic": Color("#e8dcc8"),
+		"tunic2": Color("#c8b8a0"), "coat": Color("#6a4026"), "pants": Color("#4a3a30"),
+		"boots": Color("#3a2418"), "belt": Color("#3a2418"), "blade": Color("#c8ccd4"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#d8a040"), "grip": Color("#7a5030"),
+		"band": Color("#6a4026"), "helm": Color("#7a4a2a"), "eye": Color("#203040"),
+		"barrel": Color("#5a606a"), "wing": Color("#d8c8a0"), "copper": Color("#c06a3a"),
+		"lens": Color("#60c8c8")})
+	brixa.weapon_type = "bow"
+	brixa.crossbow = true
+	brixa.artificer = true
+	brixa.hover = 7.0
+	brixa.long_hair = false
+	brixa.cape = false
+	brixa.bulk = 0.85
+	brixa.skills = {"adept": 15, "meteor": 20, "cancel":15, "lock-in": 0}
+	brixa.def = 4
+	brixa.eva = 8
+	var gilbert := _make("GILBERT", "TRADE AXE", 38, 17, 76, 12, x, fc, Color(1.0, 0.85, 0.4), {
+		"hair": Color("#5a3418"), "skin": Color("#f0c098"), "tunic": Color("#2a5a3a"),
+		"tunic2": Color("#1e4228"), "coat": Color("#6a1e3a"), "pants": Color("#3a2a20"),
+		"boots": Color("#2a1a10"), "belt": Color("#4a2a18"), "blade": Color("#c8ccd4"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#e8c040"), "grip": Color("#6a4424"),
+		"band": Color("#e8c040"), "helm": Color("#6a1e3a"), "eye": Color("#100808"),
+		"fur": Color("#d8ccb4"), "purse": Color("#8a5a2a"), "plume": Color("#f0e8d0")})
+	gilbert.weapon_type = "axe"
+	gilbert.merchant = true
+	gilbert.long_hair = false
+	gilbert.cape = false
+	gilbert.bulk = 1.3
+	gilbert.reach = 32.0
+	gilbert.skills = {"adept": 12, "triforce": 12}
+	gilbert.def = 5
+	var sayo := _make("SAYO", "YUMI", 28, 15, 88, 12, x, fc, Color(1.0, 0.7, 0.7), {
+		"hair": Color("#14121a"), "skin": Color("#f4dcc8"), "tunic": Color("#f6f4f0"),
+		"tunic2": Color("#d8d4cc"), "coat": Color("#c8202a"), "pants": Color("#c8202a"),
+		"boots": Color("#f0ece4"), "belt": Color("#c8202a"), "blade": Color("#d0d6de"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#e0b040"), "grip": Color("#6a3a1e"),
+		"band": Color("#c8202a"), "eye": Color("#201418"), "ribbon": Color("#f8f6f0")})
+	sayo.weapon_type = "bow"
+	sayo.miko = true
+	sayo.robe = true
+	sayo.long_hair = true
+	sayo.cape = false
+	sayo.bulk = 0.8
+	sayo.skills = {"ward": 0, "miracle": 25, "grace": 0}
+	sayo.def = 3
+	sayo.eva = 6
+	var tobias := _make("TOBIAS", "GNARLED STAFF", 30, 16, 90, 15, x, fc, Color(0.85, 0.9, 1.0), {
+		"hair": Color("#e8e8e4"), "skin": Color("#e0b898"), "tunic": Color("#6a6a5a"),
+		"tunic2": Color("#545446"), "coat": Color("#5a4a3a"), "pants": Color("#4a4034"),
+		"boots": Color("#3a2c20"), "belt": Color("#b09a6a"), "blade": Color("#c8b890"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#a89060"), "grip": Color("#6a4a2a"),
+		"band": Color("#b09a6a"), "eye": Color("#201818"), "beard": Color("#f0f0ec")})
+	tobias.weapon_type = "staff"
+	tobias.elder = true
+	tobias.robe = true
+	tobias.long_hair = false
+	tobias.cape = false
+	tobias.bulk = 0.75
+	tobias.reach = 38.0
+	tobias.skills = {"astra": 12, "miracle": 15, "veteran": 0}
+	tobias.def = 3
+	tobias.eva = 10
+	var pip := _make("PIP", "HATCHET", 26, 14, 82, 18, x, fc, Color(1.0, 0.55, 0.5), {
+		"hair": Color("#e8e8e4"), "skin": Color("#f0c0a0"), "tunic": Color("#3a5aa8"),
+		"tunic2": Color("#2a4280"), "coat": Color("#5a3a20"), "pants": Color("#6a4a2a"),
+		"boots": Color("#3a2a18"), "belt": Color("#3a2a18"), "blade": Color("#c8ccd4"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#e0b040"), "grip": Color("#7a5230"),
+		"band": Color("#c82a2a"), "helm": Color("#d02a24"), "eye": Color("#100808"),
+		"beard": Color("#f4f4f0"), "nose": Color("#e88a7a")})
+	pip.weapon_type = "axe"
+	pip.gnome = true
+	pip.size = 0.72
+	pip.long_hair = false
+	pip.cape = false
+	pip.bulk = 0.9
+	pip.reach = 28.0
+	pip.skills = {"miracle": 20, "topple": 10, "pavise": 15, "endure": 0}
+	pip.def = 4
+	pip.eva = 14
+	var iona := _make("IONA", "WINDBOW", 30, 16, 86, 14, x, fc, Color(0.6, 0.95, 0.9), {
+		"hair": Color("#1a1410"), "skin": Color("#c89070"), "tunic": Color("#8a4a2a"),
+		"tunic2": Color("#6a3820"), "coat": Color("#a08060"), "pants": Color("#5a4430"),
+		"boots": Color("#2a2018"), "belt": Color("#6a4424"), "blade": Color("#d0d6de"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#e0b040"), "grip": Color("#7a5230"),
+		"band": Color("#2a8a8a"), "eye": Color("#100808"),
+		"horse": Color("#c8904a"), "horse2": Color("#9a6a34"), "mane": Color("#2a8a8a"),
+		"belly": Color("#f0e6d0"), "talon": Color("#5a4a3a"), "beak": Color("#e8c050")})
+	iona.weapon_type = "bow"
+	iona.mounted = true
+	iona.birdmount = true
+	iona.long_hair = false
+	iona.cape = false
+	iona.reach = 40.0
+	iona.front_pad = 12.0
+	iona.skills = {"adept": 15, "meteor": 25, "astra": 15}
+	iona.def = 4
+	iona.eva = 4
+	var themba := _make("THEMBA", "IKLWA", 36, 17, 84, 14, x, fc, Color(1.0, 0.85, 0.6), {
+		"hair": Color("#120c0a"), "skin": Color("#5a3626"), "arm": Color("#5a3626"),
+		"arm2": Color("#4a2c1e"), "tunic": Color("#5a3626"), "tunic2": Color("#4a2c1e"),
+		"coat": Color("#6a4a2e"), "pants": Color("#5a3626"), "boots": Color("#4a2c1e"),
+		"belt": Color("#3a2618"), "blade": Color("#d0d6de"), "blade_hi": Color("#ffffff"),
+		"gold": Color("#c8a050"), "grip": Color("#6a4424"), "band": Color("#c8a050"),
+		"eye": Color("#f0e8dc"), "fur": Color("#9a7440"), "fur2": Color("#3a2614"),
+		"tail": Color("#f4f0e6"), "bead": Color("#e8e0d0"), "bead2": Color("#c83a2a"),
+		"hide": Color("#f0ece4"), "hide2": Color("#2a1e18"), "lace": Color("#c8b890")})
+	themba.weapon_type = "spear"
+	themba.zulu = true
+	themba.long_hair = false
+	themba.cape = false
+	themba.bulk = 0.9
+	themba.reach = 32.0
+	themba.front_pad = 4.0
+	themba.skills = {"pavise": 15, "sol": 12}
+	themba.def = 6
+	themba.eva = 4
+	var cordelia := _make("CORDELIA", "BULLWHIP", 28, 15, 88, 16, x, fc, Color(0.85, 0.45, 0.7), {
+		"hair": Color("#1c1418"), "skin": Color("#ecd0c0"), "tunic": Color("#1a1420"),
+		"tunic2": Color("#2a2030"), "coat": Color("#4a1838"), "pants": Color("#4a1838"),
+		"boots": Color("#100c10"), "belt": Color("#100c10"), "blade": Color("#e0e6ee"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#d8b050"), "grip": Color("#2a1410"),
+		"band": Color("#7a1a48"), "eye": Color("#100808"), "helm": Color("#141018"),
+		"veil": Color("#0c080c"), "collar": Color("#f0ece8"), "whip": Color("#2a1a12"),
+		"arm": Color("#1a1420"), "arm2": Color("#120e16")})
+	cordelia.weapon_type = "whip"
+	cordelia.mistress = true
+	cordelia.robe = true
+	cordelia.long_hair = false
+	cordelia.cape = false
+	cordelia.bulk = 0.75
+	cordelia.reach = 50.0
+	cordelia.skills = {"grace": 0, "luna": 12, "cancel": 15, "perfection": 0}
+	cordelia.def = 3
+	cordelia.eva = 10
+	var ayame := _make("AYAME", "KUSARIGAMA", 26, 14, 90, 20, x, fc, Color(0.75, 0.55, 0.95), {
+		"hair": Color("#141018"), "skin": Color("#f0d0b8"), "tunic": Color("#2a2238"),
+		"tunic2": Color("#4a3e5e"), "coat": Color("#2a2238"), "pants": Color("#2a2238"),
+		"boots": Color("#1a1420"), "belt": Color("#b02030"), "blade": Color("#c8ccd4"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#6a6a74"), "grip": Color("#5a3a24"),
+		"band": Color("#d02838"), "eye": Color("#101010"), "whip": Color("#8a8e98"),
+		"mask": Color("#1a1420"), "iron": Color("#4a4c54")})
+	ayame.weapon_type = "whip"
+	ayame.kunoichi = true
+	ayame.long_hair = false
+	ayame.cape = false
+	ayame.bulk = 0.75
+	ayame.reach = 48.0
+	ayame.skills = {"grace": 0, "adept": 20, "bane": 8}
+	ayame.def = 3
+	ayame.eva = 12
+	var genkai := _make("GENKAI", "NAGINATA", 34, 17, 82, 12, x, fc, Color(1.0, 0.85, 0.6), {
+		"hair": Color("#2a1e18"), "skin": Color("#e0b090"), "tunic": Color("#2a2428"),
+		"tunic2": Color("#e8e4dc"), "coat": Color("#2a2428"), "pants": Color("#2a2428"),
+		"boots": Color("#d8c8a8"), "belt": Color("#d8d4cc"), "blade": Color("#d4dae4"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#8a6a3a"), "grip": Color("#3a2418"),
+		"band": Color("#e8e4dc"), "eye": Color("#101010"), "hood": Color("#f0ece4"),
+		"kesa": Color("#8a5a2a"), "bead": Color("#5a3a20"),
+		"arm": Color("#2a2428"), "arm2": Color("#1e1a1e")})
+	genkai.weapon_type = "spear"
+	genkai.sohei = true
+	genkai.robe = true
+	genkai.long_hair = false
+	genkai.cape = false
+	genkai.bulk = 1.1
+	genkai.reach = 50.0
+	genkai.skills = {"resolve": 0, "sol": 15, "miracle": 15}
+	genkai.def = 6
+	genkai.eva = 2
+	var nhala := _make("NHALA", "DROWNED TOME", 30, 17, 80, 12, x, fc, Color(0.4, 1.0, 0.8), {
+		"hair": Color("#101814"), "skin": Color("#8ab49a"), "tunic": Color("#2a4a44"),
+		"tunic2": Color("#1e3632"), "coat": Color("#3a2a30"), "pants": Color("#2a3a36"),
+		"boots": Color("#18201e"), "belt": Color("#5a4a2a"), "blade": Color("#c8d8c0"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#7a8a50"), "grip": Color("#1e3a34"),
+		"band": Color("#3a6a5a"), "eye": Color("#7affe0"), "glow": Color("#7affe0"),
+		"hood": Color("#24403a"), "kelp": Color("#4a6a2a"), "lure": Color("#8affd8"),
+		"horse": Color("#26323a"), "horse2": Color("#161e24"), "mane": Color("#3a4a4a"),
+		"belly": Color("#4a5a56"), "fin": Color("#34464a")})
+	nhala.weapon_type = "tome"
+	nhala.mounted = true
+	nhala.fish = true
+	nhala.deepcaller = true
+	nhala.hover = 8.0
+	nhala.reach = 47.0
+	nhala.front_pad = 14.0
+	nhala.long_hair = false
+	nhala.cape = false
+	nhala.spells = ["abyss"]
+	nhala.skills = {"bane": 10, "leech": 0}
+	nhala.def = 3
+	nhala.eva = 4
+	var corvus := _make("CORVUS", "HARVEST SCYTHE", 34, 18, 80, 14, x, fc, Color(0.65, 1.0, 0.5), {
+		"hair": Color("#141212"), "skin": Color("#d8ccb0"), "tunic": Color("#24201e"),
+		"tunic2": Color("#181414"), "coat": Color("#1a1818"), "pants": Color("#1a1818"),
+		"boots": Color("#120e0c"), "belt": Color("#5a3a22"), "blade": Color("#b8bcc4"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#9a8a5a"), "grip": Color("#3a2a1e"),
+		"band": Color("#5a3a22"), "eye": Color("#c83a2a"), "helm": Color("#141212"),
+		"mask": Color("#d8ccb0"), "lens": Color("#c83a2a"), "censer": Color("#8a7a4a"),
+		"arm": Color("#1a1818"), "arm2": Color("#121010")})
+	corvus.weapon_type = "scythe"
+	corvus.plaguedoc = true
+	corvus.robe = true
+	corvus.long_hair = false
+	corvus.cape = false
+	corvus.bulk = 0.9
+	corvus.reach = 44.0
+	corvus.skills = {"sol": 15, "bane": 8, "sap": 40}
+	corvus.def = 4
+	corvus.eva = 4
+	var mathilde := _make("MATHILDE", "SILVER ARBALEST", 30, 17, 86, 14, x, fc, Color(0.8, 0.9, 1.0), {
+		"hair": Color("#c0bcb4"), "skin": Color("#e8c8a8"), "tunic": Color("#4a3626"),
+		"tunic2": Color("#3a2a1e"), "coat": Color("#2e2420"), "pants": Color("#2a2420"),
+		"boots": Color("#1a1410"), "belt": Color("#2a1e16"), "blade": Color("#e0e6ee"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#c8ccd4"), "grip": Color("#5a3a22"),
+		"band": Color("#c8ccd4"), "helm": Color("#2a2220"), "eye": Color("#3a5a8a"),
+		"barrel": Color("#5a606a"), "scarf": Color("#8a1e1e"), "vial": Color("#8ad0ff"),
+		"pavise": Color("#2a4a8a"), "pavise2": Color("#e8d060")})
+	mathilde.weapon_type = "bow"
+	mathilde.crossbow = true
+	mathilde.witchhunter = true
+	mathilde.long_hair = true
+	mathilde.cape = false
+	mathilde.skills = {"ward": 0, "luna": 12, "meteor": 25}
+	mathilde.def = 5
+	mathilde.eva = 4
+	var augustus := _make("AUGUSTUS", "SHOW WHIP", 30, 15, 86, 16, x, fc, Color(1.0, 0.75, 0.3), {
+		"hair": Color("#2a1a12"), "skin": Color("#f0c8a8"), "tunic": Color("#c8202a"),
+		"tunic2": Color("#8a1418"), "coat": Color("#c8202a"), "pants": Color("#f0ece4"),
+		"boots": Color("#141010"), "belt": Color("#141010"), "blade": Color("#e0e6ee"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#e8c040"), "grip": Color("#3a2414"),
+		"band": Color("#c8202a"), "helm": Color("#141014"), "eye": Color("#100808"),
+		"whip": Color("#3a2014"), "collar": Color("#f8f6f0"),
+		"arm": Color("#c8202a"), "arm2": Color("#8a1418")})
+	augustus.weapon_type = "whip"
+	augustus.ringmaster = true
+	augustus.long_hair = false
+	augustus.cape = false
+	augustus.bulk = 0.9
+	augustus.reach = 50.0
+	augustus.skills = {"cancel": 15, "adept": 15, "counter": 15, "grudge": 12}
+	augustus.def = 4
+	augustus.eva = 8
+	var kangri := _make("KANGRI", "HUGE FISTS", 42, 18, 76, 12, x, fc, Color(0.7, 0.9, 1.0), {
+		"hair": Color("#e8eef4"), "skin": Color("#e8eef4"), "arm": Color("#e8eef4"),
+		"arm2": Color("#b8c6d6"), "tunic": Color("#e8eef4"), "tunic2": Color("#b4c2d4"),
+		"coat": Color("#d4dee8"), "pants": Color("#d4dee8"), "boots": Color("#5e7288"),
+		"belt": Color("#c4d0de"), "blade": Color("#f0f0f0"), "blade_hi": Color("#ffffff"),
+		"gold": Color("#c8b48a"), "grip": Color("#3a2a20"), "band": Color("#5e7288"),
+		"eye": Color("#0a1018"), "wrap": Color("#dfe7ef"), "muzzle": Color("#5a7088"),
+		"horn": Color("#c8b48a")})
+	kangri.weapon_type = "fist"
+	kangri.yeti = true
+	kangri.long_hair = false
+	kangri.cape = false
+	kangri.size = 1.25
+	kangri.bulk = 1.6
+	kangri.reach = 26.0
+	kangri.skills = {"counter": 12, "grudge": 15}
+	kangri.def = 6
+	kangri.eva = 0
+	var malachai := _make("MALACHAI", "GRIMOIRE", 26, 18, 82, 12, x, fc, Color(0.75, 0.4, 1.0), {
+		"hair": Color("#14101a"), "skin": Color("#e8dcd8"), "tunic": Color("#1a1420"),
+		"tunic2": Color("#6a2a9a"), "coat": Color("#1e1824"), "pants": Color("#141018"),
+		"boots": Color("#100c10"), "belt": Color("#6a2a9a"), "blade": Color("#d8ccaa"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#c0c4cc"), "grip": Color("#201418"),
+		"band": Color("#a050e0"), "helm": Color("#1e1824"), "eye": Color("#c070ff")})
+	malachai.weapon_type = "tome"
+	malachai.occultist = true
+	malachai.robe = true
+	malachai.long_hair = false
+	malachai.cape = false
+	malachai.spells = ["occult", "hex"]
+	malachai.skills = {"eclipse": 12, "counter": 20, "leech": 0, "grudge": 12}
+	malachai.def = 2
+	malachai.eva = 4
+	var anselm := _make("ANSELM", "BARE FISTS", 36, 16, 86, 14, x, fc, Color(1.0, 0.8, 0.5), {
+		"hair": Color("#a8a098"), "skin": Color("#f0c098"), "arm": Color("#7a5232"),
+		"arm2": Color("#5e3e24"), "tunic": Color("#7a5232"), "tunic2": Color("#5e3e24"),
+		"coat": Color("#7a5232"), "pants": Color("#5e3e24"), "boots": Color("#a07a4a"),
+		"belt": Color("#d8c08a"), "blade": Color("#f0f0f0"), "blade_hi": Color("#ffffff"),
+		"gold": Color("#8a5a2e"), "grip": Color("#3a2a20"), "band": Color("#5e3e24"),
+		"eye": Color("#100808"), "wrap": Color("#efe6d2"), "jug": Color("#9a5a32"),
+		"nose": Color("#d8806a")})
+	anselm.weapon_type = "fist"
+	anselm.monk = true
+	anselm.robe = true
+	anselm.long_hair = false
+	anselm.cape = false
+	anselm.bulk = 1.3
+	anselm.reach = 24.0
+	anselm.skills = {"miracle": 20, "triforce": 12, "favor": 0}
+	anselm.def = 5
+	anselm.eva = 4
+	var vorloth := _make("VORLOTH", "GAZE", 30, 17, 84, 12, x, fc, Color(1.0, 0.8, 0.3), {
+		"hair": Color("#4e2c5c"), "skin": Color("#7a4a8a"), "skin2": Color("#4e2c5c"), "tunic": Color("#7a4a8a"),
+		"tunic2": Color("#4e2c5c"), "coat": Color("#7a4a8a"), "pants": Color("#4e2c5c"), "boots": Color("#4e2c5c"),
+		"belt": Color("#4e2c5c"), "blade": Color("#f0e0a0"), "blade_hi": Color("#ffffff"), "gold": Color("#f0b020"),
+		"grip": Color("#4e2c5c"), "band": Color("#f0b020"), "eye": Color("#120808"),
+		"tent": Color("#94609e"), "sucker": Color("#e0b0d4"), "sclera": Color("#f4ecd8"), "iris": Color("#f0b020"),
+		"pupil": Color("#120808"), "spine": Color("#e8dcc0"), "vein": Color("#c83040")})
+	vorloth.weapon_type = "tome"
+	vorloth.gazer = true
+	vorloth.long_hair = false
+	vorloth.cape = false
+	vorloth.hover = 5.0
+	vorloth.size = 1.15
+	vorloth.spells = ["gaze", "hex"]
+	vorloth.skills = {"eclipse": 15, "cancel": 10}
+	vorloth.def = 3
+	vorloth.eva = 6
+	var jorg := _make("JORG", "ZWEIHANDER", 38, 19, 70, 12, x, fc, Color(1.0, 0.5, 0.35), {
+		"hair": Color("#c0682a"), "skin": Color("#eebc98"), "tunic": Color("#c82828"), "tunic2": Color("#f0c830"),
+		"coat": Color("#c82828"), "pants": Color("#f0c830"), "pants2": Color("#c82828"), "arm": Color("#c82828"),
+		"arm2": Color("#9a1c1c"), "boots": Color("#3a2a1a"), "belt": Color("#3a2414"), "blade": Color("#d8dce4"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#b89040"), "grip": Color("#4a2c18"), "band": Color("#c82828"),
+		"helm": Color("#2a2630"), "plume": Color("#f4f2ea"), "plume2": Color("#d83030"), "shirt": Color("#f4f0e4"),
+		"eye": Color("#100808")})
+	jorg.weapon_type = "sword"
+	jorg.landsknecht = true
+	jorg.long_hair = false
+	jorg.cape = false
+	jorg.bulk = 1.0
+	jorg.reach = 40.0
+	jorg.skills = {"veteran": 0, "desperado": 0}
+	jorg.def = 6
+	jorg.eva = 2
+	var dusty := _make("DUSTY", "SIX-SHOOTER", 32, 16, 86, 14, x, fc, Color(1.0, 0.8, 0.5), {
+		"hair": Color("#5a3a22"), "skin": Color("#e0a880"), "tunic": Color("#d8c8a8"), "tunic2": Color("#b8a888"),
+		"coat": Color("#8a2a22"), "pants": Color("#6a4426"), "boots": Color("#3a2414"), "belt": Color("#5a3a1e"),
+		"blade": Color("#d0d6de"), "blade_hi": Color("#ffffff"), "gold": Color("#c8ccd4"), "grip": Color("#e8e0d0"),
+		"band": Color("#c02828"), "helm": Color("#c8a878"), "hatband": Color("#4a3020"), "eye": Color("#100808"),
+		"vest": Color("#4a3020"), "barrel": Color("#5a6068"), "rope": Color("#d0b070"),
+		"horse": Color("#8a5232"), "horse2": Color("#6a3c22"), "mane": Color("#2a1a10"), "patch": Color("#f2ece0"),
+		"saddle": Color("#5a3a1e")})
+	dusty.weapon_type = "bow"
+	dusty.mounted = true
+	dusty.cowboy = true
+	dusty.gunslinger = true
+	dusty.long_hair = false
+	dusty.cape = false
+	dusty.bulk = 0.8
+	dusty.front_pad = 12.0
+	dusty.skills = {"deadeye": 15, "adept": 15, "vantage": 0}
+	dusty.def = 4
+	dusty.eva = 4
+	var vera := _make("VERA", "BULLWHIP", 30, 15, 88, 15, x, fc, Color(1.0, 0.75, 0.4), {
+		"hair": Color("#9a4a22"), "skin": Color("#e8b890"), "tunic": Color("#d8c49a"), "tunic2": Color("#a89060"),
+		"coat": Color("#b8a274"), "pants": Color("#7a5a3a"), "boots": Color("#3a2414"), "belt": Color("#6a4224"),
+		"blade": Color("#d8dce4"), "blade_hi": Color("#ffffff"), "gold": Color("#c8a050"), "grip": Color("#3a2414"),
+		"band": Color("#3a7a5a"), "helm": Color("#ece2c6"), "hatband": Color("#8a7650"), "scarf": Color("#3a7a5a"),
+		"whip": Color("#4a2a16"), "arm": Color("#d8c49a"), "arm2": Color("#b8a274"), "eye": Color("#100808")})
+	vera.weapon_type = "whip"
+	vera.adventurer = true
+	vera.long_hair = false
+	vera.cape = false
+	vera.bulk = 0.6
+	vera.reach = 50.0
+	vera.skills = {"adept": 15, "resolve": 20, "endure": 0}
+	vera.def = 3
+	vera.eva = 10
+	var skrik := _make("SKRIK", "SHIV", 22, 12, 86, 22, x, fc, Color(1.0, 0.6, 0.3), {
+		"hair": Color("#a8401e"), "skin": Color("#c8582a"), "arm": Color("#c8582a"), "arm2": Color("#9a4020"),
+		"tunic": Color("#c8582a"), "tunic2": Color("#9a4020"), "coat": Color("#6a4a2a"), "pants": Color("#b44c24"),
+		"boots": Color("#7a3418"), "belt": Color("#5a3a1e"), "blade": Color("#b8b0a0"), "blade_hi": Color("#e8e4d8"),
+		"gold": Color("#b88a3a"), "grip": Color("#4a2e1a"), "band": Color("#6a4a2a"), "eye": Color("#f0d040"),
+		"crest": Color("#6a2410"), "belly": Color("#e8a86a"), "horn": Color("#e8dcc0"), "wax": Color("#f4ecd0")})
+	skrik.weapon_type = "dagger"
+	skrik.kobold = true
+	skrik.size = 0.72
+	skrik.long_hair = false
+	skrik.cape = false
+	skrik.bulk = 0.4
+	skrik.reach = 24.0
+	skrik.skills = {"adept": 20, "echo": 0, "astra":12, "endure": 0}
+	skrik.def = 2
+	skrik.eva = 20
+	var alaric := _make("ALARIC", "ROYAL SPEAR", 34, 17, 88, 12, x, fc, Color(0.6, 0.8, 1.0), {
+		"hair": Color("#1e2440"), "skin": Color("#f0c8a0"), "tunic": Color("#2a4a9a"), "tunic2": Color("#1e3470"),
+		"coat": Color("#2a4a9a"), "pants": Color("#e8e0cc"), "boots": Color("#3a2a20"), "belt": Color("#c8a040"),
+		"blade": Color("#e0e6ee"), "blade_hi": Color("#ffffff"), "gold": Color("#e8c040"), "grip": Color("#2a3a7a"),
+		"band": Color("#2a4a9a"), "eye": Color("#100808"), "gem": Color("#e02840"), "plate": Color("#b8c4d0"),
+		"ermine": Color("#f4f2ec"), "arm": Color("#2a4a9a"), "arm2": Color("#1e3470")})
+	alaric.weapon_type = "spear"
+	alaric.lord = true
+	alaric.long_hair = false
+	alaric.cape = true
+	alaric.reach = 46.0
+	alaric.skills = {"sol": 15, "luna": 10}
+	alaric.def = 7
+	alaric.eva = 6
+	var sethepra := _make("SETHEPRA", "WAS SCEPTRE", 32, 15, 84, 10, x, fc, Color(1.0, 0.85, 0.4), {
+		"hair": Color("#1a1410"), "skin": Color("#b8743e"), "arm": Color("#b8743e"), "arm2": Color("#965c30"),
+		"tunic": Color("#b8743e"), "tunic2": Color("#965c30"), "coat": Color("#f4f0e2"), "pants": Color("#b8743e"),
+		"boots": Color("#c8a040"), "belt": Color("#e8c040"), "blade": Color("#e8c040"), "blade_hi": Color("#fff4c0"),
+		"gold": Color("#e8c040"), "grip": Color("#2a4aa0"), "band": Color("#2a4aa0"), "eye": Color("#100808"),
+		"helm": Color("#2a4aa0"), "lapis": Color("#2a4aa0")})
+	sethepra.weapon_type = "staff"
+	sethepra.pharaoh = true
+	sethepra.robe = false
+	sethepra.long_hair = false
+	sethepra.cape = false
+	sethepra.skills = {"miracle": 15, "sol": 15, "reflect":11, "bane": 8, "favor": 0}
+	sethepra.def = 4
+	sethepra.eva = 6
+	var ambrose := _make("AMBROSE", "RITUALE", 30, 16, 86, 10, x, fc, Color(1.0, 0.92, 0.6), {
+		"hair": Color("#8a8a92"), "skin": Color("#f0c8a0"), "tunic": Color("#1c1c24"), "tunic2": Color("#2a2a34"),
+		"coat": Color("#1c1c24"), "pants": Color("#1c1c24"), "boots": Color("#101014"), "belt": Color("#2a2a34"),
+		"blade": Color("#f4ecd0"), "blade_hi": Color("#ffffff"), "gold": Color("#e0c050"), "grip": Color("#2a1418"),
+		"band": Color("#1c1c24"), "eye": Color("#100808"), "helm": Color("#141418"), "stole": Color("#7a2a9a"),
+		"collar": Color("#f4f4f0"), "silver": Color("#d8dce4"), "arm": Color("#1c1c24"), "arm2": Color("#14141a")})
+	ambrose.weapon_type = "tome"
+	ambrose.exorcist = true
+	ambrose.robe = true
+	ambrose.long_hair = false
+	ambrose.cape = false
+	ambrose.spells = ["purge", "thunder"]
+	ambrose.skills = {"ward": 0, "miracle": 25}
+	ambrose.def = 3
+	ambrose.eva = 5
+	var munetaka := _make("MUNETAKA", "TACHI", 34, 18, 84, 18, x, fc, Color(1.0, 0.55, 0.5), {
+		"hair": Color("#1a1418"), "skin": Color("#eec8a0"), "tunic": Color("#22202a"), "tunic2": Color("#16141c"),
+		"coat": Color("#8a1c1c"), "pants": Color("#3a2c3a"), "boots": Color("#22202a"), "belt": Color("#c8a040"),
+		"blade": Color("#e4e8f0"), "blade_hi": Color("#ffffff"), "gold": Color("#d8b040"), "grip": Color("#2a2028"),
+		"band": Color("#f0f0f0"), "eye": Color("#201010"), "saya": Color("#22202a"), "helm": Color("#1e1c24"),
+		"lace": Color("#c82828"), "menpo": Color("#6a1a1a"), "flag": Color("#f0ece0"), "mon": Color("#1e1c24"),
+		"arm": Color("#22202a"), "arm2": Color("#16141c"),
+		"horse": Color("#3a2a24"), "horse2": Color("#281c18"), "mane": Color("#100c0c"), "saddle": Color("#c8a040"),
+		"tassel": Color("#d02828")})
+	munetaka.weapon_type = "katana"
+	munetaka.mounted = true
+	munetaka.kiba = true
+	munetaka.long_hair = false
+	munetaka.cape = false
+	munetaka.bulk = 0.9
+	munetaka.reach = 46.0
+	munetaka.front_pad = 12.0
+	munetaka.skills = {"sever": 25, "parry": 10}
+	munetaka.def = 7
+	munetaka.eva = 2
+	var caerwyn := _make("CAERWYN", "OAKEN STAFF", 35, 15, 84, 12, x, fc, Color(0.6, 1.0, 0.5), {
+		"hair": Color("#e8e6e0"), "beard": Color("#f0eee8"), "skin": Color("#e8b890"), "tunic": Color("#3a6a32"),
+		"tunic2": Color("#4e7a3a"), "coat": Color("#3a6a32"), "pants": Color("#2e5228"), "boots": Color("#4a3420"),
+		"belt": Color("#8a6a40"), "blade": Color("#d8dce4"), "blade_hi": Color("#ffffff"), "gold": Color("#e0c050"),
+		"grip": Color("#6a4a2a"), "band": Color("#3a6a32"), "eye": Color("#100808"), "leaf": Color("#5aa040"),
+		"acorn": Color("#a07030"), "orb": Color("#90ff70"), "arm": Color("#3a6a32"), "arm2": Color("#2e5228"),
+		"horse": Color("#6a4a2e"), "horse2": Color("#4e341e"), "belly": Color("#a88a62"), "mane": Color("#1a1410")})
+	caerwyn.weapon_type = "staff"
+	caerwyn.druid = true
+	caerwyn.robe = true
+	caerwyn.long_hair = true
+	caerwyn.cape = false
+	caerwyn.skills = {"sol": 15, "terra": 15, "veteran": 0, "thorn": 0, "regen": 5}
+	caerwyn.def = 4
+	caerwyn.eva = 6
+	var kaveh := _make("KAVEH", "IMMORTAL SPEAR", 35, 16, 88, 12, x, fc, Color(1.0, 0.85, 0.45), {
+		"hair": Color("#16100e"), "skin": Color("#c8946a"), "tunic": Color("#c88a2a"), "tunic2": Color("#a06a1e"),
+		"coat": Color("#c88a2a"), "pants": Color("#7a2a4a"), "boots": Color("#c8a050"), "belt": Color("#5a3a1e"),
+		"blade": Color("#d8dce4"), "blade_hi": Color("#ffffff"), "gold": Color("#e8c040"), "grip": Color("#8a6a42"),
+		"band": Color("#7a2a4a"), "eye": Color("#100808"), "trim": Color("#2a4a8a"), "scale": Color("#b88a40"),
+		"wicker": Color("#a8864a"), "wicker2": Color("#6a4a22"), "silver": Color("#e0e4ec"), "plume": Color("#e8e0c8"),
+		"arm": Color("#c88a2a"), "arm2": Color("#a06a1e")})
+	kaveh.weapon_type = "spear"
+	kaveh.immortal = true
+	kaveh.robe = true
+	kaveh.long_hair = false
+	kaveh.cape = false
+	kaveh.reach = 44.0
+	kaveh.skills = {"endure": 0, "pavise": 15}
+	kaveh.def = 8
+	kaveh.eva = 4
+	var valdrak := _make("VALDRAK", "SOUL SCYTHE", 36, 18, 78, 12, x, fc, Color(0.55, 1.0, 0.95), {
+		"hair": Color("#1a1620"), "skin": Color("#d8d0c8"), "tunic": Color("#24222c"), "tunic2": Color("#18161e"),
+		"coat": Color("#2a1830"), "pants": Color("#24222c"), "boots": Color("#121016"), "belt": Color("#3a3444"),
+		"blade": Color("#b8c4cc"), "blade_hi": Color("#e8ffff"), "gold": Color("#6a6478"), "grip": Color("#2a2026"),
+		"band": Color("#2a1830"), "eye": Color("#80fff0"), "helm": Color("#1e1c24"), "horn": Color("#b8b0a0"),
+		"mask": Color("#c8c4b8"), "plate": Color("#34323e"), "glow": Color("#70fff0"), "arm": Color("#2c2a34"),
+		"arm2": Color("#1e1c24")})
+	valdrak.weapon_type = "scythe"
+	valdrak.deathknight = true
+	valdrak.long_hair = false
+	valdrak.cape = false
+	valdrak.bulk = 0.9
+	valdrak.reach = 44.0
+	valdrak.skills = {"silencer": 6, "luna": 12, "bloodthirst": 0}
+	valdrak.def = 7
+	valdrak.eva = 0
+	var brom := _make("BROM", "FORGE HAMMER", 40, 20, 74, 8, x, fc, Color(1.0, 0.6, 0.3), {
+		"hair": Color("#1a1210"), "beard": Color("#1a1210"), "skin": Color("#d89a70"), "arm": Color("#d89a70"),
+		"arm2": Color("#b87c56"), "tunic": Color("#8a8478"), "tunic2": Color("#6a6458"), "coat": Color("#4a3a2a"),
+		"pants": Color("#3a3028"), "boots": Color("#2a2018"), "belt": Color("#4a3220"), "apron": Color("#7a4a2a"),
+		"blade": Color("#8a8e96"), "blade_hi": Color("#ffffff"), "iron": Color("#5a5e66"), "grip": Color("#6a4a2a"),
+		"gold": Color("#c8a050"), "band": Color("#4a3220"), "eye": Color("#100808")})
+	brom.weapon_type = "axe"
+	brom.blacksmith = true
+	brom.long_hair = false
+	brom.cape = false
+	brom.bulk = 1.1
+	brom.reach = 34.0
+	brom.skills = {"counter": 15, "sol": 10, "ignis": 20}
+	brom.def = 6
+	brom.eva = -2
+	var hobb := _make("HOBB", "PITCHFORK", 34, 14, 82, 8, x, fc, Color(1.0, 0.9, 0.5), {
+		"hair": Color("#8a5a2a"), "skin": Color("#f0c098"), "tunic": Color("#c83a2a"), "tunic2": Color("#8a2418"),
+		"coat": Color("#3a5a8a"), "pants": Color("#3a5a8a"), "overall": Color("#3a5a8a"), "boots": Color("#4a3220"),
+		"belt": Color("#3a5a8a"), "straw": Color("#e8c860"), "band": Color("#c83a2a"), "grip": Color("#9a7448"),
+		"iron": Color("#8a8e96"), "blade": Color("#8a8e96"), "blade_hi": Color("#e0e4ec"), "gold": Color("#d8c070"),
+		"eye": Color("#100808"), "arm": Color("#c83a2a"), "arm2": Color("#8a2418")})
+	hobb.weapon_type = "spear"
+	hobb.farmer = true
+	hobb.long_hair = false
+	hobb.cape = false
+	hobb.reach = 44.0
+	hobb.skills = {"endure": 0, "sol": 30, "grit": 0, "karma": 10}
+	hobb.def = 3
+	hobb.eva = 6
+	var sunstripe := _make("SUNSTRIPE", "FANGS", 36, 19, 82, 16, x, fc, Color(1.0, 0.7, 0.3), {
+		"hair": Color("#b85a14"), "skin": Color("#e07a20"), "tunic": Color("#e07a20"), "tunic2": Color("#b85a14"),
+		"coat": Color("#e07a20"), "pants": Color("#b85a14"), "boots": Color("#1a120e"), "belt": Color("#b85a14"),
+		"blade": Color("#f4ecdc"), "blade_hi": Color("#ffffff"), "gold": Color("#f4ecdc"), "grip": Color("#b85a14"),
+		"band": Color("#e07a20"), "eye": Color("#e8c040"),
+		"horse": Color("#e07a20"), "horse2": Color("#b85a14"), "belly": Color("#f4ecdc"), "mane": Color("#1a120e")})
+	sunstripe.weapon_type = "fang"
+	sunstripe.wolf = true
+	sunstripe.tiger = true
+	sunstripe.size = 1.1
+	sunstripe.reach = 48.0
+	sunstripe.front_pad = 16.0
+	sunstripe.skills = {"luna": 12, "adept": 15, "leech": 0}
+	sunstripe.def = 3
+	sunstripe.eva = 8
+	var aldous := _make("ALDOUS", "GREAT GAVEL", 36, 17, 80, 8, x, fc, Color(1.0, 0.85, 0.4), {
+		"hair": Color("#f0ece4"), "skin": Color("#f0c8a0"), "tunic": Color("#1c1a20"), "tunic2": Color("#121116"),
+		"coat": Color("#1c1a20"), "coat2": Color("#9a1c28"), "pants": Color("#1c1a20"), "boots": Color("#100e10"),
+		"belt": Color("#1c1a20"), "band": Color("#ffffff"), "blade": Color("#7a4a24"), "blade_hi": Color("#c08a50"),
+		"wood": Color("#7a4a24"), "grip": Color("#5a3418"), "gold": Color("#d8b050"), "eye": Color("#100808"),
+		"arm": Color("#1c1a20"), "arm2": Color("#121116")})
+	aldous.weapon_type = "axe"
+	aldous.judge = true
+	aldous.robe = true
+	aldous.long_hair = false
+	aldous.cape = false
+	aldous.reach = 34.0
+	aldous.skills = {"sol": 12, "cancel": 10, "equality": 10, "favor": 0}
+	aldous.def = 6
+	aldous.eva = 1
+	var gloop := _make("GLOOP", "ACID BODY", 40, 14, 78, 6, x, fc, Color(0.5, 1.0, 0.55), {
+		"hair": Color("#2e9a48"), "skin": Color("#5ad06a"), "tunic": Color("#5ad06a"), "tunic2": Color("#2e9a48"),
+		"coat": Color("#5ad06a"), "pants": Color("#2e9a48"), "boots": Color("#2e9a48"), "belt": Color("#2e9a48"),
+		"blade": Color("#9af0a0"), "blade_hi": Color("#ffffff"), "gold": Color("#9af0a0"), "grip": Color("#2e9a48"),
+		"band": Color("#5ad06a"), "eye": Color("#0c1a10"), "goo": Color("#5ad06a"), "goo2": Color("#2e9a48"),
+		"bone": Color("#e8e0c8"), "mouth": Color("#123a1e"),
+		"horse": Color("#5ad06a"), "horse2": Color("#2e9a48"), "belly": Color("#9af0a0"), "mane": Color("#2e9a48")})
+	gloop.weapon_type = "fang"
+	gloop.wolf = true
+	gloop.slime = true
+	gloop.size = 1.1
+	gloop.reach = 44.0
+	gloop.front_pad = 10.0
+	gloop.skills = {"rally": 0, "absorb": 10, "counter": 20, "regen": 5}
+	gloop.def = 2
+	gloop.eva = 4
+	var azrath := _make("AZRATH", "HELLBRAND", 36, 19, 84, 14, x, fc, Color(1.0, 0.35, 0.2), {
+		"hair": Color("#e8e4f0"), "skin": Color("#8a7a9a"), "tunic": Color("#2a1a24"), "tunic2": Color("#1a1018"),
+		"coat": Color("#8a1820"), "pants": Color("#1e161e"), "boots": Color("#141014"), "belt": Color("#5a1018"),
+		"blade": Color("#3a2a34"), "blade_hi": Color("#ff5a3a"), "gold": Color("#c03028"), "grip": Color("#2a1a1a"),
+		"band": Color("#5a1018"), "eye": Color("#ff4030"), "horn": Color("#5a5060"), "plate": Color("#2a2430"),
+		"glow": Color("#ff4a2a"), "wing": Color("#7a1c28"), "wing2": Color("#56121c"), "bone": Color("#2a0c12"),
+		"tail": Color("#8a7a9a"), "arm": Color("#2a2430"), "arm2": Color("#1e1a22")})
+	azrath.weapon_type = "sword"
+	azrath.demon = true
+	azrath.long_hair = false
+	azrath.cape = false
+	azrath.skills = {"grudge": 12, "luna": 10, "bloodthirst": 0}
+	azrath.def = 6
+	azrath.eva = 6
+	var fitch := _make("FITCH", "BARBED SPEAR", 24, 12, 82, 14, x, fc, Color(1.0, 0.55, 0.3), {
+		"hair": Color("#2a1010"), "skin": Color("#c8483a"), "arm": Color("#c8483a"), "arm2": Color("#9a3228"),
+		"tunic": Color("#3a2a2a"), "tunic2": Color("#2a1e1e"), "coat": Color("#3a2a2a"), "pants": Color("#2a1e1e"),
+		"boots": Color("#9a3228"), "belt": Color("#3a2a2a"), "blade": Color("#6a6a70"), "blade_hi": Color("#c8c8d0"),
+		"gold": Color("#8a6a3a"), "grip": Color("#3a2414"), "band": Color("#3a2a2a"), "eye": Color("#f0e040"),
+		"ear": Color("#e08070"), "rope": Color("#8a6a4a"), "horn": Color("#e8dcc0"), "wing": Color("#3e2036"),
+		"wing2": Color("#2a1426"), "bone": Color("#160a12"), "tail": Color("#c8483a")})
+	fitch.weapon_type = "spear"
+	fitch.goblin = true
+	fitch.imp = true
+	fitch.size = 0.75
+	fitch.hover = 5.0
+	fitch.long_hair = false
+	fitch.cape = false
+	fitch.bulk = 0.8
+	fitch.reach = 40.0
+	fitch.skills = {"echo": 0, "grudge": 40, "endure": 0, "reversal": 10,  "adept": 12}
+	fitch.def = 2
+	fitch.eva = 25
+	var velvette := _make("VELVETTE", "BARBED LASH", 30, 16, 86, 14, x, fc, Color(1.0, 0.4, 0.75), {
+		"hair": Color("#7a2a8a"), "skin": Color("#f2ccd6"), "arm": Color("#f2ccd6"), "arm2": Color("#d8aab8"),
+		"tunic": Color("#9a1a5a"), "tunic2": Color("#6a1040"), "coat": Color("#1a1018"), "pants": Color("#1a1018"),
+		"boots": Color("#100810"), "belt": Color("#1a1018"), "blade": Color("#e0e0e8"), "blade_hi": Color("#ffffff"),
+		"gold": Color("#e04a9a"), "grip": Color("#2a1418"), "band": Color("#e04a9a"), "eye": Color("#a0104a"),
+		"horn": Color("#e2ccd4"), "plate": Color("#1a1018"), "lace": Color("#ff5aa8"), "lips": Color("#b0103e"),
+		"wing": Color("#5a1440"), "wing2": Color("#3e0c2c"), "bone": Color("#24081a"), "tail": Color("#3e0c2c"),
+		"whip": Color("#2a1418")})
+	velvette.weapon_type = "whip"
+	velvette.succubus = true
+	velvette.long_hair = true
+	velvette.cape = false
+	velvette.bulk = 0.75
+	velvette.reach = 50.0
+	velvette.skills = {"cancel": 12, "wrath": 0, "endure": 0}
+	velvette.def = 4
+	velvette.eva = 12
+	var moira := _make("MOIRA", "LAMENT", 26, 15, 85, 10, x, fc, Color(0.6, 1.0, 0.9), {
+		"hair": Color("#eef4f2"), "skin": Color("#c4d6d6"), "arm": Color("#c4d6d6"), "arm2": Color("#a2b6b8"),
+		"tunic": Color("#8ea4a6"), "tunic2": Color("#6e8486"), "coat": Color("#8ea4a6"), "pants": Color("#8ea4a6"),
+		"boots": Color("#8ea4a6"), "belt": Color("#5e7476"), "blade": Color("#ffffff"), "blade_hi": Color("#ffffff"),
+		"gold": Color("#c8dcd8"), "grip": Color("#5e7476"), "band": Color("#5e7476"), "eye": Color("#0a1418"),
+		"shawl": Color("#5a6e70"), "glow": Color("#a0f4e0")})
+	moira.weapon_type = "tome"
+	moira.banshee = true
+	moira.robe = true
+	moira.hover = 7.0
+	moira.long_hair = false
+	moira.cape = false
+	moira.bulk = 0.7
+	moira.spells = ["song"]
+	moira.skills = {"echo": 0, "bane": 8, "nox": 12}
+	moira.def = 1
+	moira.eva = 14
+	var anya := _make("ANYA", "BALANCE POLE", 28, 14, 88, 12, x, fc, Color(1.0, 0.6, 0.8), {
+		"hair": Color("#9a3a1a"), "skin": Color("#f0c8a0"), "arm": Color("#f0c8a0"), "arm2": Color("#d4a880"),
+		"tunic": Color("#1a7a8a"), "tunic2": Color("#f0c040"), "coat": Color("#1a7a8a"), "pants": Color("#f4eef4"),
+		"boots": Color("#e05080"), "belt": Color("#e05080"), "blade": Color("#f0f0f0"), "blade_hi": Color("#ffffff"),
+		"gold": Color("#d02838"), "grip": Color("#f2ece4"), "band": Color("#e05080"), "eye": Color("#102030")})
+	anya.weapon_type = "staff"
+	anya.acrobat = true
+	anya.long_hair = false
+	anya.cape = false
+	anya.bulk = 0.65
+	anya.skills = {"sidestep": 15, "adept": 15, "bravado": 0}
+	anya.def = 3
+	anya.eva = 20
+	var boffo := _make("BOFFO", "BLUNDERBUSS", 32, 15, 78, 15, x, fc, Color(1.0, 0.85, 0.3), {
+		"hair": Color("#ff7a1a"), "skin": Color("#f8f4f0"), "paint": Color("#fbf8f6"), "arm": Color("#7a3ab0"),
+		"arm2": Color("#5a2a8a"), "tunic": Color("#7a3ab0"), "tunic2": Color("#5a2a8a"), "coat": Color("#7a3ab0"),
+		"pants": Color("#7a3ab0"), "boots": Color("#e01818"), "belt": Color("#f0d020"), "blade": Color("#e0e0e8"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#f0d020"), "grip": Color("#6a4a2a"), "band": Color("#f0d020"),
+		"eye": Color("#102040"), "nose": Color("#e01818"), "lips": Color("#d01020"), "diamond": Color("#2a6ad0"),
+		"dot": Color("#f0d020"), "pom": Color("#f8f4f0"), "tie": Color("#1aa0e0"), "hat": Color("#1a1a22"),
+		"shoe": Color("#e01818"), "wood": Color("#f0d020"), "gun": Color("#e02828")})
+	boffo.weapon_type = "bow"
+	boffo.clown = true
+	boffo.long_hair = false
+	boffo.cape = false
+	boffo.bulk = 1.2
+	boffo.skills = {"bravado": 0, "headshot": 10, "luna": 10, "reversal": 10}
+	boffo.def = 3
+	boffo.eva = 10
+	var gella := _make("GELLA", "OOZE", 30, 14, 84, 8, x, fc, Color(0.45, 0.95, 1.0), {
+		"hair": Color("#2ab4cc"), "skin": Color("#8ae4ee"), "arm": Color("#8ae4ee"), "arm2": Color("#62c2d2"),
+		"tunic": Color("#3ac8dc"), "tunic2": Color("#1a98b0"), "coat": Color("#3ac8dc"), "pants": Color("#3ac8dc"),
+		"boots": Color("#3ac8dc"), "belt": Color("#1a98b0"), "blade": Color("#ffffff"), "blade_hi": Color("#ffffff"),
+		"gold": Color("#9af0f8"), "grip": Color("#1a98b0"), "band": Color("#1a98b0"), "eye": Color("#0a2a40"),
+		"goo": Color("#4cd2e4"), "core": Color("#ff5aa0")})
+	gella.weapon_type = "tome"
+	gella.slimegirl = true
+	gella.robe = true
+	gella.long_hair = false
+	gella.cape = false
+	gella.bulk = 0.8
+	gella.spells = ["ooze"]
+	gella.skills = {"regen": 10, "absorb": 10, "rally": 0}
+	gella.def = 2
+	gella.eva = 8
+	var kestra := _make("KESTRA", "TALON BOW", 26, 15, 88, 14, x, fc, Color(1.0, 0.8, 0.45), {
+		"hair": Color("#5a3a22"), "skin": Color("#e8c49a"), "arm": Color("#e8c49a"), "arm2": Color("#c8a27a"),
+		"tunic": Color("#6a4a2a"), "tunic2": Color("#4a321c"), "coat": Color("#7a5634"), "pants": Color("#8a6440"),
+		"boots": Color("#e0b030"), "belt": Color("#3a2614"), "blade": Color("#c8ccd4"), "blade_hi": Color("#ffffff"),
+		"gold": Color("#c09040"), "grip": Color("#5a3a20"), "band": Color("#3a2614"), "eye": Color("#c08a10"),
+		"wing": Color("#9a6a3a"), "wing2": Color("#6a4424"), "scale": Color("#e0b030"), "string": Color("#f0e8d8"),
+		"wood": Color("#7a5230")})
+	kestra.weapon_type = "bow"
+	kestra.harpy = true
+	kestra.hover = 6.0
+	kestra.long_hair = false
+	kestra.cape = false
+	kestra.bulk = 0.7
+	kestra.skills = {"all-out": 0, "meteor": 10, "deadeye": 20, "spite": 10}
+	kestra.def = 2
+	kestra.eva = 18
+	var auriel := _make("AURIEL", "SERAPH BLADE", 32, 16, 90, 10, x, fc, Color(1.0, 0.95, 0.7), {
+		"hair": Color("#f0d070"), "skin": Color("#f4d6bc"), "arm": Color("#f8f6f0"), "arm2": Color("#dedad0"),
+		"tunic": Color("#f8f6f0"), "tunic2": Color("#dedad0"), "coat": Color("#f8f6f0"), "pants": Color("#f8f6f0"),
+		"boots": Color("#e8c040"), "belt": Color("#e8c040"), "blade": Color("#eef2f8"), "blade_hi": Color("#ffffff"),
+		"gold": Color("#e8c040"), "grip": Color("#e8c040"), "band": Color("#e8c040"), "eye": Color("#3060a0"),
+		"wing": Color("#fbfaf6"), "wing2": Color("#d8d6d0"), "scale": Color("#e8c040"), "halo": Color("#ffe880")})
+	auriel.weapon_type = "sword"
+	auriel.harpy = true
+	auriel.angel = true
+	auriel.robe = true
+	auriel.hover = 6.0
+	auriel.long_hair = true
+	auriel.cape = false
+	auriel.bulk = 0.75
+	auriel.skills = {"miracle": 20, "favor": 0}
+	auriel.def = 5
+	auriel.eva = 12
+	var nemessa := _make("NEMESSA", "SCOURGE", 30, 17, 84, 14, x, fc, Color(1.0, 0.3, 0.25), {
+		"hair": Color("#141016"), "skin": Color("#d8b8b0"), "arm": Color("#d8b8b0"), "arm2": Color("#b89890"),
+		"tunic": Color("#5a1418"), "tunic2": Color("#3a0c10"), "coat": Color("#3a0c10"), "pants": Color("#9a1c20"),
+		"boots": Color("#c8a040"), "belt": Color("#141016"), "blade": Color("#e0e0e8"), "blade_hi": Color("#ffffff"),
+		"gold": Color("#8a8a90"), "grip": Color("#2a1410"), "band": Color("#141016"), "eye": Color("#ff3020"),
+		"wing": Color("#b01c20"), "wing2": Color("#7a1016"), "scale": Color("#c8a040"), "snake": Color("#4a9a3a"),
+		"glow": Color("#ff4020"), "whip": Color("#1a0c0c")})
+	nemessa.weapon_type = "whip"
+	nemessa.harpy = true
+	nemessa.fury = true
+	nemessa.hover = 6.0
+	nemessa.long_hair = false
+	nemessa.cape = false
+	nemessa.bulk = 0.7
+	nemessa.reach = 50.0
+	nemessa.skills = {"wrath": 0, "grudge": 15, "favor": 0}
+	nemessa.def = 3
+	nemessa.eva = 14
+	var brynja := _make("BRYNJA", "VALHALLA AXE", 36, 18, 65, 10, x, fc, Color(1.0, 0.85, 0.35), {
+		"hair": Color("#f0d890"), "skin": Color("#f0c8a8"), "arm": Color("#f0c8a8"), "arm2": Color("#d4a888"),
+		"tunic": Color("#3a5a9a"), "tunic2": Color("#2a4274"), "coat": Color("#3a5a9a"), "pants": Color("#d8a838"),
+		"boots": Color("#e0b838"), "belt": Color("#e0c060"), "blade": Color("#dce2ec"), "blade_hi": Color("#ffffff"),
+		"gold": Color("#e8c050"), "grip": Color("#5a3a20"), "band": Color("#e0c060"), "helm": Color("#e0c060"),
+		"eye": Color("#103050"), "plate": Color("#e8c860"), "wing": Color("#f4d060"), "wing2": Color("#c8a030"),
+		"scale": Color("#e0b838")})
+	brynja.weapon_type = "axe"
+	brynja.harpy = true
+	brynja.valkyrie = true
+	brynja.hover = 6.0
+	brynja.long_hair = false
+	brynja.cape = false
+	brynja.bulk = 0.8
+	brynja.skills = {"parry": 15, "triforce": 10, "favor": 0}
+	brynja.def = 7
+	brynja.eva = 8
+	var mordecai := _make("MORDECAI", "BONE STAFF", 28, 16, 84, 8, x, fc, Color(0.5, 1.0, 0.55), {
+		"hair": Color("#141418"), "skin": Color("#a8aca0"), "arm": Color("#1e1e24"), "arm2": Color("#141418"),
+		"tunic": Color("#1e1e24"), "tunic2": Color("#141418"), "coat": Color("#1e1e24"), "pants": Color("#141418"),
+		"boots": Color("#0e0e10"), "belt": Color("#3a4a30"), "blade": Color("#e0e0e8"), "blade_hi": Color("#ffffff"),
+		"gold": Color("#6a7a50"), "grip": Color("#2a2420"), "band": Color("#3a4a30"), "eye": Color("#60ff80"),
+		"hood": Color("#121216"), "bone": Color("#e4dcc4"), "glow": Color("#60ff80")})
+	mordecai.weapon_type = "tome"
+	mordecai.necromancer = true
+	mordecai.robe = true
+	mordecai.long_hair = false
+	mordecai.cape = true
+	mordecai.bulk = 0.8
+	mordecai.spells = ["soul"]
+	mordecai.skills = {"silencer": 8, "leech": 0, "nox": 10}
+	mordecai.def = 2
+	mordecai.eva = 6
+	var nerios := _make("NERIOS", "TRIDENT", 36, 17, 82, 10, x, fc, Color(0.4, 0.85, 1.0), {
+		"hair": Color("#2a8a78"), "skin": Color("#8ac4c0"), "arm": Color("#8ac4c0"), "arm2": Color("#6aa4a0"),
+		"tunic": Color("#8ac4c0"), "tunic2": Color("#6aa4a0"), "coat": Color("#2a6a8a"), "pants": Color("#2a6a8a"),
+		"boots": Color("#2a6a8a"), "belt": Color("#3a7a3a"), "blade": Color("#e0e6ee"), "blade_hi": Color("#ffffff"),
+		"gold": Color("#e0b850"), "grip": Color("#6a5a44"), "band": Color("#e0b850"), "eye": Color("#0a2030"),
+		"tail": Color("#2a7a9a"), "belly": Color("#a8e0d8"), "fin": Color("#60d8c8"), "shell": Color("#f0d0b8")})
+	nerios.weapon_type = "spear"
+	nerios.merman = true
+	nerios.long_hair = false
+	nerios.cape = false
+	nerios.bulk = 1.0
+	nerios.reach = 40.0
+	nerios.skills = {"sol": 10, "pavise": 12, "pursuit": 0}
+	nerios.def = 5
+	nerios.eva = 6
+	var zahira := _make("ZAHIRA", "SHAMSHIR", 32, 17, 86, 14, x, fc, Color(0.55, 1.0, 0.45), {
+		"hair": Color("#141016"), "skin": Color("#d8a878"), "arm": Color("#d8a878"), "arm2": Color("#b88a5c"),
+		"tunic": Color("#e0b040"), "tunic2": Color("#d8a878"), "coat": Color("#3a8a4a"), "pants": Color("#3a8a4a"),
+		"boots": Color("#3a8a4a"), "belt": Color("#e0b040"), "blade": Color("#e0e6ee"), "blade_hi": Color("#ffffff"),
+		"gold": Color("#e8c050"), "grip": Color("#3a2414"), "band": Color("#e0b040"), "eye": Color("#e8c020"),
+		"tail": Color("#3a8a4a"), "belly": Color("#e0d090")})
+	zahira.weapon_type = "sword"
+	zahira.lamia = true
+	zahira.long_hair = false
+	zahira.cape = false
+	zahira.bulk = 0.7
+	zahira.skills = {"terra": 12, "grudge": 10}
+	zahira.def = 4
+	zahira.eva = 12
+	var skorgath := _make("SKORGATH", "FLAME LASH", 42, 16, 76, 10, x, fc, Color(1.0, 0.45, 0.15), {
+		"hair": Color("#ff6a1a"), "skin": Color("#2e2220"), "arm": Color("#2e2220"), "arm2": Color("#201816"),
+		"tunic": Color("#2a1e1c"), "tunic2": Color("#1c1412"), "coat": Color("#3a2418"), "pants": Color("#2a1e1c"),
+		"boots": Color("#120c0a"), "belt": Color("#1c1412"), "blade": Color("#ffb040"), "blade_hi": Color("#fff0a0"),
+		"gold": Color("#c04a14"), "grip": Color("#1a1010"), "band": Color("#3a2418"), "eye": Color("#ffd060"),
+		"horn": Color("#3c3434"), "glow": Color("#ff6a1a"), "wing": Color("#3a1814"), "wing2": Color("#26100c"),
+		"bone": Color("#120806"), "tail": Color("#2e2220"), "whip": Color("#a8380e")})
+	skorgath.weapon_type = "whip"
+	skorgath.balrog = true
+	skorgath.size = 1.3
+	skorgath.long_hair = false
+	skorgath.cape = false
+	skorgath.bulk = 1.4
+	skorgath.reach = 54.0
+	skorgath.front_pad = 4.0
+	skorgath.skills = {"wrath": 0, "echo": 0}
+	skorgath.def = 4
+	skorgath.eva = -6
+	var thessor := _make("THESSOR", "LABRYS", 38, 19, 74, 10, x, fc, Color(1.0, 0.8, 0.45), {
+		"hair": Color("#2a1a10"), "skin": Color("#e8b088"), "arm": Color("#e8b088"), "arm2": Color("#c8906a"),
+		"tunic": Color("#e8b088"), "tunic2": Color("#c8906a"), "coat": Color("#6a4424"), "pants": Color("#6a4424"),
+		"boots": Color("#2a1a10"), "belt": Color("#5a3a20"), "blade": Color("#c8ccd0"), "blade_hi": Color("#ffffff"),
+		"gold": Color("#c89a40"), "grip": Color("#7a5a34"), "band": Color("#a03020"), "eye": Color("#100808"),
+		"horse": Color("#7a3e1e"), "horse2": Color("#5a2c14"), "mane": Color("#2a1a10")})
+	thessor.weapon_type = "axe"
+	thessor.mounted = true
+	thessor.centaur = true
+	thessor.long_hair = true
+	thessor.cape = false
+	thessor.bulk = 1.0
+	thessor.reach = 46.0
+	thessor.front_pad = 12.0
+	thessor.skills = {"grudge": 15, "counter": 10}
+	thessor.def = 5
+	thessor.eva = 2
+	var stanislaw := _make("STANISLAW", "KOPIA LANCE", 34, 17, 84, 12, x, fc, Color(1.0, 0.4, 0.4), {
+		"hair": Color("#4a3020"), "skin": Color("#e8c09a"), "arm": Color("#a01c24"), "arm2": Color("#7a141a"),
+		"tunic": Color("#a01c24"), "tunic2": Color("#7a141a"), "coat": Color("#2a3a8a"), "pants": Color("#a01c24"),
+		"boots": Color("#d8a830"), "belt": Color("#d8a830"), "blade": Color("#d8dde4"), "blade_hi": Color("#ffffff"),
+		"gold": Color("#e0b850"), "grip": Color("#e8e0d0"), "band": Color("#d02030"), "band2": Color("#f4f0ea"),
+		"helm": Color("#b8c0cc"), "plume": Color("#f4f0ea"), "plate": Color("#c8d0dc"), "pelt": Color("#d8a040"),
+		"spot": Color("#3a2414"), "wood": Color("#7a4a22"), "feather": Color("#f4f0e6"), "feather2": Color("#cfc6b4"),
+		"horse": Color("#3a2a24"), "horse2": Color("#2a1c18"), "mane": Color("#141010"), "eye": Color("#102030")})
+	stanislaw.weapon_type = "spear"
+	stanislaw.mounted = true
+	stanislaw.hussar = true
+	stanislaw.long_hair = false
+	stanislaw.cape = false
+	stanislaw.bulk = 0.8
+	stanislaw.reach = 52.0
+	stanislaw.front_pad = 12.0
+	stanislaw.skills = {"impact": 0, "vantage": 0}
+	stanislaw.def = 6
+	stanislaw.eva = 2
+	var adamon := _make("ADAMON", "DORY", 36, 15, 82, 8, x, fc, Color(1.0, 0.75, 0.35), {
+		"hair": Color("#2a1a10"), "skin": Color("#ecc4a0"), "arm": Color("#ecc4a0"), "arm2": Color("#c89a78"),
+		"tunic": Color("#a82820"), "tunic2": Color("#7a1c16"), "coat": Color("#a82820"), "pants": Color("#ecc4a0"),
+		"boots": Color("#6a4424"), "belt": Color("#6a4424"), "blade": Color("#d0d6de"), "blade_hi": Color("#ffffff"),
+		"gold": Color("#e0b850"), "grip": Color("#8a6038"), "band": Color("#a82820"), "eye": Color("#100808"),
+		"plate": Color("#a86a22"), "crest": Color("#c82018"), "rim": Color("#8a5418"), "shield": Color("#ece0c4"),
+		"device": Color("#1a1210"), "linen": Color("#ece4d0"), "linen2": Color("#d4cab0")})
+	adamon.weapon_type = "spear"
+	adamon.hoplite = true
+	adamon.long_hair = false
+	adamon.cape = true
+	adamon.bulk = 0.8
+	adamon.reach = 46.0
+	adamon.skills = {"pavise": 14, "terra": 20}
+	adamon.def = 8
+	adamon.eva = -2
+	var voss := _make("VOSS", "HEADSMAN'S AXE", 40, 18, 72, 10, x, fc, Color(0.85, 0.2, 0.25), {
+		"hair": Color("#1a1618"), "skin": Color("#d8a888"), "arm": Color("#d8a888"), "arm2": Color("#b8886a"),
+		"tunic": Color("#d8a888"), "tunic2": Color("#b8886a"), "coat": Color("#5a3a24"), "pants": Color("#2a2426"),
+		"boots": Color("#1a1414"), "belt": Color("#3a2618"), "blade": Color("#b8bcc0"), "blade_hi": Color("#ffffff"),
+		"gold": Color("#8a8a90"), "grip": Color("#5a4028"), "hood": Color("#1a1618"), "eye": Color("#100808")})
+	voss.weapon_type = "axe"
+	voss.executioner = true
+	voss.long_hair = false
+	voss.cape = false
+	voss.bulk = 1.3
+	voss.skills = {"bloodthirst": 0, "pursuit": 0, "sever": 20}
+	voss.def = 5
+	voss.eva = -6
+	var isko := _make("ISKO", "BALEARIC SLING", 26, 15, 88, 12, x, fc, Color(0.7, 0.85, 0.5), {
+		"hair": Color("#2a1a10"), "skin": Color("#d8a070"), "arm": Color("#d8a070"), "arm2": Color("#b8805a"),
+		"tunic": Color("#9a4a2a"), "tunic2": Color("#7a3820"), "coat": Color("#8a4024"), "pants": Color("#d8a070"),
+		"boots": Color("#7a5a3a"), "belt": Color("#7a5030"), "blade": Color("#c8ccd0"), "blade_hi": Color("#ffffff"),
+		"gold": Color("#c89a40"), "grip": Color("#5a3a20"), "fleece": Color("#ece4d4"), "cord": Color("#a08860"),
+		"stone": Color("#9a948a"), "eye": Color("#100808")})
+	isko.weapon_type = "bow"
+	isko.slinger = true
+	isko.long_hair = false
+	isko.cape = false
+	isko.bulk = 0.7
+	isko.skills = {"topple": 32, "headshot": 10, "favor": 0}
+	isko.def = 3
+	isko.eva = 24
+	var kalliste := _make("KALLISTE", "XYSTON", 34, 16, 82, 12, x, fc, Color(0.95, 0.55, 0.4), {
+		"hair": Color("#1a1210"), "skin": Color("#c88a5e"), "arm": Color("#c88a5e"), "arm2": Color("#a86e48"),
+		"tunic": Color("#8a6a3a"), "tunic2": Color("#6a5028"), "coat": Color("#6a4424"), "pants": Color("#6a4424"),
+		"boots": Color("#2a1a10"), "belt": Color("#5a3a20"), "blade": Color("#d0d6de"), "blade_hi": Color("#ffffff"),
+		"gold": Color("#d0a040"), "grip": Color("#8a6038"), "band": Color("#a02828"), "feather": Color("#f0ece0"),
+		"paint": Color("#c03020"), "eye": Color("#100808"),
+		"horse": Color("#d8d0c4"), "horse2": Color("#aaa296"), "mane": Color("#3a2a20")})
+	kalliste.weapon_type = "spear"
+	kalliste.mounted = true
+	kalliste.centaur = true
+	kalliste.centauress = true
+	kalliste.amazon = true
+	kalliste.long_hair = false
+	kalliste.cape = false
+	kalliste.bulk = 0.7
+	kalliste.reach = 50.0
+	kalliste.front_pad = 12.0
+	kalliste.skills = {"astra": 12, "sidestep": 10}
+	kalliste.def = 5
+	kalliste.eva = 6
+	var ilyra := _make("ILYRA", "KOPIS", 36, 16, 80, 8, x, fc, Color(0.6, 0.75, 1.0), {
+		"hair": Color("#d8d8e0"), "skin": Color("#f0c8a8"), "arm": Color("#f0c8a8"), "arm2": Color("#d0a888"),
+		"tunic": Color("#2a4a8a"), "tunic2": Color("#1c3466"), "coat": Color("#1c3466"), "pants": Color("#1c3466"),
+		"boots": Color("#1a1414"), "belt": Color("#3a2a20"), "blade": Color("#d0d6de"), "blade_hi": Color("#ffffff"),
+		"gold": Color("#d8b040"), "grip": Color("#5a3a20"), "band": Color("#d8b040"), "gem": Color("#40a0e0"),
+		"rim": Color("#8a909a"), "shield": Color("#c8ccd4"), "eye": Color("#102040"),
+		"horse": Color("#2e2a2c"), "horse2": Color("#1e1a1c"), "mane": Color("#d8d8e0")})
+	ilyra.weapon_type = "sword"
+	ilyra.mounted = true
+	ilyra.centaur = true
+	ilyra.centauress = true
+	ilyra.long_hair = false
+	ilyra.cape = false
+	ilyra.bulk = 0.7
+	ilyra.reach = 44.0
+	ilyra.front_pad = 12.0
+	ilyra.skills = {"parry": 20, "aether": 12}
+	ilyra.def = 6
+	ilyra.eva = 4
+	var thag := _make("THAG", "KNOBBLED CLUB", 40, 17, 70, 8, x, fc, Color(0.9, 0.7, 0.4), {
+		"hair": Color("#2a1c12"), "skin": Color("#c8946a"), "arm": Color("#c8946a"), "arm2": Color("#a8764e"),
+		"tunic": Color("#c8946a"), "tunic2": Color("#a8764e"), "coat": Color("#8a6038"), "pants": Color("#c8946a"),
+		"boots": Color("#a8764e"), "belt": Color("#4a3018"), "blade": Color("#c8ccd0"), "blade_hi": Color("#ffffff"),
+		"gold": Color("#c89a40"), "grip": Color("#7a5030"), "fur": Color("#9a6a3a"), "spot": Color("#5a3a1c"),
+		"stone": Color("#8a847a"), "eye": Color("#100808")})
+	thag.weapon_type = "axe"
+	thag.caveman = true
+	thag.long_hair = false
+	thag.cape = false
+	thag.bulk = 1.3
+	thag.skills = {"wrath": 0, "grit": 0}
+	thag.def = 3
+	thag.eva = -2
+	var akagane := _make("AKAGANE", "KANABO", 44, 18, 70, 8, x, fc, Color(1.0, 0.4, 0.3), {
+		"hair": Color("#1a1418"), "skin": Color("#c8382c"), "arm": Color("#c8382c"), "arm2": Color("#a02a20"),
+		"tunic": Color("#c8382c"), "tunic2": Color("#a02a20"), "coat": Color("#e0a030"), "pants": Color("#c8382c"),
+		"boots": Color("#a02a20"), "belt": Color("#d8c890"), "blade": Color("#c8ccd0"), "blade_hi": Color("#ffffff"),
+		"gold": Color("#e0b840"), "grip": Color("#2a1a10"), "iron": Color("#3a3a44"), "horn": Color("#ece0b0"),
+		"tiger": Color("#e0a030"), "stone": Color("#8a847a"), "eye": Color("#ffe040")})
+	akagane.weapon_type = "axe"
+	akagane.oni = true
+	akagane.size = 1.2
+	akagane.long_hair = false
+	akagane.cape = false
+	akagane.bulk = 1.5
+	akagane.skills = {"desperado": 0, "meteor": 15}
+	akagane.def = 5
+	akagane.eva = -8
+	var averil := _make("SIR AVERIL", "GRAVE BLADE", 36, 15, 76, 8, x, fc, Color(0.45, 1.0, 0.8), {
+		"hair": Color("#1a1c20"), "skin": Color("#5a6070"), "tunic": Color("#4a4e5a"), "tunic2": Color("#30343e"),
+		"coat": Color("#1e2a28"), "pants": Color("#3e424e"), "boots": Color("#22242a"), "belt": Color("#7aa890"),
+		"blade": Color("#c8d4dc"), "blade_hi": Color("#e8fff8"), "gold": Color("#7aa890"), "grip": Color("#1a1c20"),
+		"band": Color("#2a5a4a"), "helm": Color("#3a3e4a"), "eye": Color("#70ffd0"), "arm": Color("#4a4e5a"),
+		"arm2": Color("#30343e"), "shield": Color("#1e3a34"), "horn": Color("#c8c0a8"), "wisp": Color("#70ffd0")})
+	averil.armored = true
+	averil.headless = true
+	averil.bulk = 1.5
+	averil.reach = 36.0
+	averil.front_pad = 3.0
+	averil.long_hair = false
+	averil.cape = false
+	averil.skills = {"pavise": 14, "eclipse": 10}
+	averil.def = 9
+	averil.eva = -6
+	var absalom := _make("ABSALOM", "HARVEST SCYTHE", 34, 16, 80, 10, x, fc, Color(1.0, 0.6, 0.25), {
+		"hair": Color("#141018"), "skin": Color("#3a3640"), "arm": Color("#1e1a22"), "arm2": Color("#141018"),
+		"tunic": Color("#1e1a22"), "tunic2": Color("#141018"), "coat": Color("#2a0e10"), "pants": Color("#1e1a22"),
+		"boots": Color("#0e0c10"), "belt": Color("#3a3036"), "blade": Color("#b8c0c8"), "blade_hi": Color("#fff4e0"),
+		"gold": Color("#8a7a50"), "grip": Color("#2a2026"), "band": Color("#2a0e10"), "helm": Color("#3a3640"),
+		"plate": Color("#3a3640"), "wisp": Color("#ff9a30"), "pumpkin": Color("#e07820"), "eye": Color("#ff9a30"),
+		"horse": Color("#1c181c"), "horse2": Color("#100e12"), "mane": Color("#2c262c")})
+	absalom.weapon_type = "scythe"
+	absalom.mounted = true
+	absalom.headless = true
+	absalom.long_hair = false
+	absalom.cape = true
+	absalom.bulk = 0.9
+	absalom.reach = 48.0
+	absalom.front_pad = 12.0
+	absalom.skills = {"eclipse": 10, "pursuit": 0, "adept": 12}
+	absalom.def = 6
+	absalom.eva = 2
+	var kohaku := _make("KOHAKU", "FOXFIRE FANGS", 30, 17, 88, 14, x, fc, Color(0.55, 0.8, 1.0), {
+		"hair": Color("#d87a28"), "skin": Color("#e8902e"), "tunic": Color("#e8902e"), "tunic2": Color("#b8661c"),
+		"coat": Color("#e8902e"), "pants": Color("#b8661c"), "boots": Color("#2a1810"), "belt": Color("#b8661c"),
+		"blade": Color("#f6f0e6"), "blade_hi": Color("#ffffff"), "gold": Color("#f6f0e6"), "grip": Color("#b8661c"),
+		"band": Color("#e8902e"), "eye": Color("#e8c040"),
+		"horse": Color("#e8902e"), "horse2": Color("#b8661c"), "belly": Color("#f6f0e6"), "mane": Color("#2a1810"),
+		"fire": Color("#6ab8ff")})
+	kohaku.weapon_type = "fang"
+	kohaku.wolf = true
+	kohaku.kitsune = true
+	kohaku.size = 0.95
+	kohaku.reach = 44.0
+	kohaku.front_pad = 13.0
+	kohaku.skills = {"sidestep": 20, "cancel": 15}
+	kohaku.def = 2
+	kohaku.eva = 14
+	var euryale := _make("EURYALE", "STONE GAZE", 32, 15, 84, 8, x, fc, Color(0.6, 1.0, 0.4), {
+		"hair": Color("#1e2a1a"), "skin": Color("#a8c098"), "arm": Color("#a8c098"), "arm2": Color("#88a078"),
+		"tunic": Color("#b08a3a"), "tunic2": Color("#8a6a2a"), "coat": Color("#2a6a5a"), "pants": Color("#2a6a5a"),
+		"boots": Color("#2a6a5a"), "belt": Color("#b08a3a"), "blade": Color("#e0e6ee"), "blade_hi": Color("#ffffff"),
+		"gold": Color("#e0b040"), "grip": Color("#3a2a1a"), "band": Color("#e0b040"), "eye": Color("#a0ff60"),
+		"tail": Color("#2a6a5a"), "belly": Color("#d8d0a0"), "snake": Color("#9ad848"), "glow": Color("#b0ff50")})
+	euryale.weapon_type = "tome"
+	euryale.gorgon = true
+	euryale.long_hair = false
+	euryale.cape = false
+	euryale.bulk = 0.75
+	euryale.spells = ["stonegaze", "venom"]
+	euryale.skills = {"petrify": 7, "leech": 0, "deadeye":20 }
+	euryale.def = 3
+	euryale.eva = 8
+	var ligeia := _make("LIGEIA", "SIREN SONG", 28, 15, 86, 10, x, fc, Color(0.55, 0.85, 1.0), {
+		"hair": Color("#4a2a78"), "skin": Color("#ecd2c4"), "arm": Color("#ecd2c4"), "arm2": Color("#ccb0a2"),
+		"tunic": Color("#ecd2c4"), "tunic2": Color("#ccb0a2"), "coat": Color("#3a8ab0"), "pants": Color("#3a8ab0"),
+		"boots": Color("#3a8ab0"), "belt": Color("#3a7a6a"), "blade": Color("#ffffff"), "blade_hi": Color("#ffffff"),
+		"gold": Color("#e8d0a0"), "grip": Color("#5a6a7a"), "band": Color("#e8d0a0"), "eye": Color("#10283a"),
+		"tail": Color("#3a8ab0"), "belly": Color("#c8eef0"), "fin": Color("#8ad8f0"), "shell": Color("#e888b0"),
+		"wing": Color(0.62, 0.86, 1.0, 0.88), "wing2": Color(0.42, 0.64, 0.86, 0.88), "glow": Color("#a0e8ff"), "lips": Color("#c04a6a")})
+	ligeia.weapon_type = "tome"
+	ligeia.merman = true
+	ligeia.siren = true
+	ligeia.hover = 8.0
+	ligeia.long_hair = false
+	ligeia.cape = false
+	ligeia.bulk = 0.7
+	ligeia.spells = ["song"]
+	ligeia.skills = {"echo": 0, "cancel": 15}
+	ligeia.def = 2
+	ligeia.eva = 12
+	var coralie := _make("CORALIE", "CORAL CUTLASS", 34, 16, 84, 10, x, fc, Color(1.0, 0.55, 0.5), {
+		"hair": Color("#d0402e"), "skin": Color("#f0c8a8"), "arm": Color("#f0c8a8"), "arm2": Color("#d4a888"),
+		"tunic": Color("#f0c8a8"), "tunic2": Color("#d4a888"), "coat": Color("#2a9a8a"), "pants": Color("#2a9a8a"),
+		"boots": Color("#2a9a8a"), "belt": Color("#3a7a3a"), "blade": Color("#e0e6ee"), "blade_hi": Color("#ffffff"),
+		"gold": Color("#e8c050"), "grip": Color("#6a3a2a"), "band": Color("#e8c050"), "eye": Color("#0a2030"),
+		"tail": Color("#2a9a8a"), "belly": Color("#b8f0d8"), "fin": Color("#f08a70"), "shell": Color("#f0a890"),
+		"shield": Color("#e2d8f4"), "lips": Color("#c04040")})
+	coralie.weapon_type = "sword"
+	coralie.merman = true
+	coralie.mermaid = true
+	coralie.long_hair = false
+	coralie.cape = false
+	coralie.bulk = 0.8
+	coralie.skills = {"pavise": 12, "counter": 15}
+	coralie.def = 5
+	coralie.eva = 6
+	var ophirax := _make("OPHIRAX", "VENOM FANGS", 38, 17, 80, 10, x, fc, Color(1.0, 0.85, 0.35), {
+		"hair": Color("#7a5530"), "skin": Color("#7a5530"), "tunic": Color("#7a5530"), "tunic2": Color("#4a3218"),
+		"coat": Color("#7a5530"), "pants": Color("#4a3218"), "boots": Color("#2a1c10"), "belt": Color("#4a3218"),
+		"blade": Color("#f4ecdc"), "blade_hi": Color("#ffffff"), "gold": Color("#e0c050"), "grip": Color("#4a3218"),
+		"band": Color("#7a5530"), "eye": Color("#ffe040"),
+		"horse": Color("#7a5530"), "horse2": Color("#3e2814"), "belly": Color("#e0c870"), "mane": Color("#c8302c")})
+	ophirax.weapon_type = "fang"
+	ophirax.wolf = true
+	ophirax.basilisk = true
+	ophirax.size = 1.25
+	ophirax.reach = 44.0
+	ophirax.front_pad = 12.0
+	ophirax.skills = {"petrify": 6, "leech": 0, "pursuit": 0, "sap":10}
+	ophirax.def = 4
+	ophirax.eva = 0
+	var gallix := _make("GALLIX", "STONE BEAK", 32, 16, 88, 12, x, fc, Color(1.0, 0.6, 0.4), {
+		"hair": Color("#b84a20"), "skin": Color("#b84a20"), "tunic": Color("#b84a20"), "tunic2": Color("#7a2a14"),
+		"coat": Color("#b84a20"), "pants": Color("#7a2a14"), "boots": Color("#e0a020"), "belt": Color("#7a2a14"),
+		"blade": Color("#f0c030"), "blade_hi": Color("#ffffff"), "gold": Color("#f0c030"), "grip": Color("#7a2a14"),
+		"band": Color("#b84a20"), "eye": Color("#ffe040"),
+		"horse": Color("#b84a20"), "horse2": Color("#7a2a14"), "belly": Color("#e8b040"), "mane": Color("#e02828"),
+		"beak": Color("#f0c030"), "talon": Color("#e0a020"), "tail": Color("#3a7a3a"),
+		"wing": Color("#4a8a40"), "wing2": Color("#2e5e2a"), "bone": Color("#1e3a18")})
+	gallix.weapon_type = "fang"
+	gallix.wolf = true
+	gallix.cockatrice = true
+	gallix.size = 0.9
+	gallix.reach = 40.0
+	gallix.front_pad = 10.0
+	gallix.skills = {"petrify": 7, "adept": 15, "topple": 10}
+	gallix.def = 3
+	gallix.eva = 16
+	var tarobo := _make("TAROBO", "TENGU KATANA", 30, 16, 86, 10, x, fc, Color(0.85, 0.9, 1.0), {
+		"hair": Color("#ecebe4"), "skin": Color("#c8362c"), "arm": Color("#5a6078"), "arm2": Color("#444a60"),
+		"tunic": Color("#6a7088"), "tunic2": Color("#4a5068"), "coat": Color("#3a3a48"), "pants": Color("#3a3a48"),
+		"boots": Color("#5a3a20"), "belt": Color("#2a2a34"), "blade": Color("#e4e8f0"), "blade_hi": Color("#ffffff"),
+		"gold": Color("#c8a050"), "grip": Color("#202028"), "band": Color("#2a2a34"), "eye": Color("#ffd040"),
+		"saya": Color("#1a1a22"), "collar": Color("#ece6d8"), "wing": Color("#24242e"), "wing2": Color("#14141a"),
+		"sash": Color("#ece6d8"), "pom": Color("#e85a8a"), "cap": Color("#141418"), "cord": Color("#141418")})
+	tarobo.weapon_type = "katana"
+	tarobo.tengu = true
+	tarobo.robe = true
+	tarobo.reach = 36.0
+	tarobo.long_hair = false
+	tarobo.cape = false
+	tarobo.bulk = 0.75
+	tarobo.skills = {"astra": 12, "sidestep": 18, "parry": 15}
+	tarobo.def = 3
+	tarobo.eva = 8
+	var thaddeus := _make("THADDEUS", "BREWER'S AXE", 38, 17, 82, 10, x, fc, Color(0.6, 1.0, 0.5), {
+		"hair": Color("#d8682c"), "skin": Color("#eec4a0"), "arm": Color("#e8e2d4"), "arm2": Color("#c8c0b0"),
+		"tunic": Color("#e8e2d4"), "tunic2": Color("#c8c0b0"), "coat": Color("#5a3a6a"), "pants": Color("#3a3040"),
+		"boots": Color("#3a2618"), "belt": Color("#5a3a20"), "apron": Color("#8a5a32"), "blade": Color("#9aa0a8"),
+		"blade_hi": Color("#ffffff"), "grip": Color("#6a4a2a"), "gold": Color("#d8a840"), "band": Color("#5a3a20"),
+		"eye": Color("#100808"), "glass": Color("#c8e8e0"), "lens": Color("#60d0a0")})
+	thaddeus.weapon_type = "axe"
+	thaddeus.alchemist = true
+	thaddeus.long_hair = false
+	thaddeus.cape = false
+	thaddeus.bulk = 0.85
+	thaddeus.reach = 34.0
+	thaddeus.skills = {"regen": 5, "ignis": 20, "perfection": 0}
+	thaddeus.def = 4
+	thaddeus.eva = 6
+	var mortimer := _make("MORTIMER", "GRAVE SPADE", 36, 16, 78, 8, x, fc, Color(0.75, 0.85, 0.6), {
+		"hair": Color("#4a4038"), "skin": Color("#d8b898"), "arm": Color("#d8d0c0"), "arm2": Color("#b0a898"),
+		"tunic": Color("#d8d0c0"), "tunic2": Color("#b0a898"), "coat": Color("#3a3830"), "pants": Color("#4a4438"),
+		"boots": Color("#2a2018"), "belt": Color("#8a7a50"), "vest": Color("#4a5038"), "rope": Color("#a89060"),
+		"iron": Color("#3a3a3e"), "hat": Color("#2e2a26"), "blade": Color("#8a8e96"), "blade_hi": Color("#d8dce4"),
+		"grip": Color("#8a6a40"), "gold": Color("#a89060"), "band": Color("#1a1814"), "eye": Color("#100808")})
+	mortimer.weapon_type = "axe"
+	mortimer.gravedigger = true
+	mortimer.long_hair = false
+	mortimer.cape = false
+	mortimer.bulk = 0.95
+	mortimer.reach = 36.0
+	mortimer.skills = {"grit": 0, "grudge": 20}
+	mortimer.def = 5
+	mortimer.eva = 2
+	var durgan := _make("DURGAN", "PICKAXE", 34, 17, 77, 10, x, fc, Color(1.0, 0.8, 0.4), {
+		"hair": Color("#3a2a1e"), "skin": Color("#e0b090"), "arm": Color("#b8ac90"), "arm2": Color("#988c72"),
+		"tunic": Color("#b8ac90"), "tunic2": Color("#988c72"), "coat": Color("#4a4a52"), "pants": Color("#4a4a52"),
+		"boots": Color("#2a2018"), "belt": Color("#5a3a20"), "braces": Color("#7a2a20"), "sack": Color("#9a8458"),
+		"hat": Color("#6a4a2a"), "gold": Color("#c8a040"), "blade": Color("#7a7e86"), "blade_hi": Color("#d8dce4"),
+		"grip": Color("#9a7448"), "band": Color("#5a3a20"), "eye": Color("#100808")})
+	durgan.weapon_type = "axe"
+	durgan.miner = true
+	durgan.long_hair = false
+	durgan.cape = false
+	durgan.bulk = 1.0
+	durgan.reach = 34.0
+	durgan.skills = {"luna": 12, "grit": 0, "terra": 20}
+	durgan.def = 5
+	durgan.eva = 2
+	var noctiel := _make("NOCTIEL", "BLACK FLAME", 30, 15, 86, 10, x, fc, Color(0.75, 0.4, 0.9), {
+		"hair": Color("#14101c"), "skin": Color("#e8d4d0"), "arm": Color("#2a2234"), "arm2": Color("#1c1626"),
+		"tunic": Color("#2a2234"), "tunic2": Color("#1c1626"), "coat": Color("#2a2234"), "pants": Color("#2a2234"),
+		"boots": Color("#6a6070"), "belt": Color("#6a6070"), "blade": Color("#eef2f8"), "blade_hi": Color("#ffffff"),
+		"gold": Color("#8a8090"), "grip": Color("#6a6070"), "band": Color("#6a6070"), "eye": Color("#ff3040"),
+		"wing": Color("#24202c"), "wing2": Color("#141018"), "scale": Color("#6a6070"), "halo": Color("#a0303a"),
+		"chain": Color("#8a8090"), "gem": Color("#d02030"), "glow": Color("#b060ff")})
+	noctiel.weapon_type = "tome"
+	noctiel.harpy = true
+	noctiel.fallen = true
+	noctiel.robe = true
+	noctiel.hover = 6.0
+	noctiel.long_hair = false
+	noctiel.cape = false
+	noctiel.bulk = 0.75
+	noctiel.spells = ["blackflame", "fallenstar"]
+	noctiel.skills = {"bravado": 0, "eclipse": 8, "adept": 15}
+	noctiel.def = 2
+	noctiel.eva = 12
+	var cuauhtli := _make("CUAUHTLI", "MACUAHUITL", 33, 16, 86, 12, x, fc, Color(1.0, 0.8, 0.4), {
+		"hair": Color("#1a1210"), "skin": Color("#b87a50"), "arm": Color("#b87a50"), "arm2": Color("#9a6040"),
+		"tunic": Color("#ece4d0"), "tunic2": Color("#ccc2a8"), "coat": Color("#ece4d0"), "pants": Color("#ece4d0"),
+		"boots": Color("#8a5a30"), "belt": Color("#c83a2a"), "helm": Color("#6a4424"), "beak": Color("#e8b030"),
+		"feather": Color("#7a4e28"), "feather2": Color("#d8b070"), "shield": Color("#2a8a7a"), "rim": Color("#e8c040"),
+		"blade": Color("#3a3050"), "blade_hi": Color("#c0b0e0"), "grip": Color("#a87040"), "gold": Color("#e8c040"),
+		"band": Color("#c83a2a"), "eye": Color("#100808")})
+	cuauhtli.weapon_type = "sword"
+	cuauhtli.eaglewarrior = true
+	cuauhtli.long_hair = false
+	cuauhtli.cape = false
+	cuauhtli.bulk = 0.85
+	cuauhtli.reach = 36.0
+	cuauhtli.skills = {"adept": 15, "sol": 15, "pursuit": 0}
+	cuauhtli.def = 4
+	cuauhtli.eva = 10
+	var lucien := _make("LUCIEN", "BLOOD RAPIER", 30, 15, 84, 10, x, fc, Color(1.0, 0.3, 0.35), {
+		"hair": Color("#100c10"), "skin": Color("#e4e0e8"), "arm": Color("#1a1620"), "arm2": Color("#120e16"),
+		"tunic": Color("#7a1424"), "tunic2": Color("#5a0e1a"), "coat": Color("#141018"), "pants": Color("#1a1620"),
+		"boots": Color("#0e0a0e"), "belt": Color("#3a2a30"), "lining": Color("#b01830"), "cravat": Color("#f0ece8"),
+		"gem": Color("#e01830"), "blade": Color("#e0e6ee"), "blade_hi": Color("#ffffff"), "gold": Color("#c8a050"),
+		"grip": Color("#2a2026"), "band": Color("#7a1424"), "eye": Color("#ff2030")})
+	lucien.weapon_type = "rapier"
+	lucien.vampire = true
+	lucien.long_hair = false
+	lucien.cape = true
+	lucien.bulk = 0.75
+	lucien.skills = {"leech": 0, "sol": 15, "bloodthirst": 0}
+	lucien.def = 7
+	lucien.eva = 8
+	var asterion := _make("ASTERION", "WARHAMMER", 40, 17, 70, 8, x, fc, Color(1.0, 0.8, 0.5), {
+		"hair": Color("#2a1a12"), "skin": Color("#6a4028"), "muzzle": Color("#c8a080"), "horn": Color("#ece0c4"),
+		"tunic": Color("#8a929e"), "tunic2": Color("#5a626e"), "coat": Color("#6a727e"), "pants": Color("#6a727e"),
+		"boots": Color("#3a3e46"), "belt": Color("#8a5a30"), "blade": Color("#a8b0bc"), "blade_hi": Color("#ffffff"),
+		"gold": Color("#d0a040"), "grip": Color("#5a3a20"), "band": Color("#a02020"), "helm": Color("#b4bcc8"),
+		"eye": Color("#101018"), "arm": Color("#8a929e"), "arm2": Color("#5a626e"), "shield": Color("#6a1a1a")})
+	asterion.weapon_type = "axe"
+	asterion.armored = true
+	asterion.minotaur = true
+	asterion.minoknight = true
+	asterion.bulk = 1.6
+	asterion.reach = 36.0
+	asterion.front_pad = 3.0
+	asterion.long_hair = false
+	asterion.cape = false
+	asterion.skills = {"meteor": 8, "desperado": 0, "pavise": 10}
+	asterion.def = 6
+	asterion.eva = -4
+	var bayard := _make("BAYARD", "IRON FLAIL", 38, 16, 74, 8, x, fc, Color(0.9, 0.9, 1.0), {
+		"hair": Color("#1a1210"), "skin": Color("#5a3a24"), "tunic": Color("#8a929e"), "tunic2": Color("#5a626e"),
+		"coat": Color("#6a727e"), "pants": Color("#6a727e"), "boots": Color("#3a3e46"), "belt": Color("#8a5a30"),
+		"blade": Color("#a8b0bc"), "blade_hi": Color("#ffffff"), "gold": Color("#d0a040"), "grip": Color("#5a3a20"),
+		"band": Color("#c02828"), "helm": Color("#b4bcc8"), "eye": Color("#101018"), "arm": Color("#8a929e"),
+		"arm2": Color("#5a626e"), "shield": Color("#20406a"), "iron": Color("#3a3c46")})
+	bayard.weapon_type = "flail"
+	bayard.armored = true
+	bayard.horseknight = true
+	bayard.bulk = 1.5
+	bayard.reach = 40.0
+	bayard.front_pad = 3.0
+	bayard.long_hair = false
+	bayard.cape = false
+	bayard.skills = {"grit": 0, "pavise": 10}
+	bayard.def = 6
+	bayard.eva = -3
+	var morgrath := _make("MORGRATH", "DOOM BLADE", 34, 19, 70, 10, x, fc, Color(1.0, 0.3, 0.2), {
+		"hair": Color("#e8e4e0"), "skin": Color("#a04838"), "arm": Color("#2a2228"), "arm2": Color("#1a1418"),
+		"tunic": Color("#2a2228"), "tunic2": Color("#1a1418"), "coat": Color("#8a1420"), "pants": Color("#2a2228"),
+		"boots": Color("#141014"), "belt": Color("#3a2a2a"), "plate": Color("#26222a"), "horn": Color("#2a2420"),
+		"iron": Color("#4a4650"), "glow": Color("#ff4a20"), "bone": Color("#e8e0cc"), "blade": Color("#1e1a22"),
+		"blade_hi": Color("#ff6040"), "gold": Color("#c8a050"), "grip": Color("#3a2a2a"), "band": Color("#8a1420"),
+		"eye": Color("#ff4a20")})
+	morgrath.weapon_type = "sword"
+	morgrath.demonlord = true
+	morgrath.size = 1.15
+	morgrath.bulk = 1.1
+	morgrath.reach = 40.0
+	morgrath.long_hair = false
+	morgrath.cape = true
+	morgrath.skills = {"bane": 8, "wrath": 0, "leech": 0, "dread": 0}
+	morgrath.def = 4
+	morgrath.eva = 2
+	var vesk := _make("VESK", "HATCHET", 30, 15, 86, 14, x, fc, Color(1.0, 0.75, 0.35), {
+		"hair": Color("#3a2a1e"), "skin": Color("#e0b898"), "arm": Color("#3a3a40"), "arm2": Color("#2a2a30"),
+		"tunic": Color("#3a3a40"), "tunic2": Color("#2a2a30"), "coat": Color("#2e3028"), "pants": Color("#2e3028"),
+		"boots": Color("#1e1a16"), "belt": Color("#5a3a20"), "helm": Color("#26282a"), "mask": Color("#6a2a24"),
+		"bomb": Color("#1a1a1e"), "rope": Color("#c8a060"), "satchel": Color("#6a5034"), "blade": Color("#9aa0a8"),
+		"blade_hi": Color("#ffffff"), "grip": Color("#6a4a2a"), "gold": Color("#a08050"), "band": Color("#5a3a20"),
+		"eye": Color("#100808")})
+	vesk.weapon_type = "axe"
+	vesk.saboteur = true
+	vesk.hood = true
+	vesk.mask = true
+	vesk.long_hair = false
+	vesk.cape = false
+	vesk.bulk = 0.7
+	vesk.reach = 30.0
+	vesk.skills = {"cancel": 15, "sidestep": 15, "adept": 12}
+	vesk.def = 3
+	vesk.eva = 18
+	var tamati := _make("TAMATI", "TAIAHA", 34, 15, 80, 12, x, fc, Color(1.0, 0.85, 0.5), {
+		"hair": Color("#14100e"), "skin": Color("#a86a44"), "arm": Color("#a86a44"), "arm2": Color("#8a5434"),
+		"tunic": Color("#a86a44"), "tunic2": Color("#8a5434"), "coat": Color("#a86a44"), "pants": Color("#a86a44"),
+		"boots": Color("#8a5434"), "belt": Color("#3a2418"), "cord": Color("#3a2418"), "jade": Color("#3aa070"),
+		"flax": Color("#d8b860"), "flax2": Color("#1a1410"), "plume": Color("#c02820"), "blade": Color("#7a4a28"),
+		"blade_hi": Color("#c08858"), "grip": Color("#6a3a1e"), "gold": Color("#d8b860"), "band": Color("#3a2418"),
+		"eye": Color("#100808")})
+	tamati.weapon_type = "spear"
+	tamati.maori = true
+	tamati.long_hair = false
+	tamati.cape = false
+	tamati.bulk = 1.0
+	tamati.reach = 46.0
+	tamati.skills = {"counter": 15, "sol": 12, "resolve": 0}
+	tamati.def = 4
+	tamati.eva = 7
+	var maisie := _make("MAISIE", "SILVER KNIVES", 26, 14, 90, 18, x, fc, Color(0.85, 0.85, 1.0), {
+		"hair": Color("#2a1e1a"), "skin": Color("#f0c8a8"), "tunic": Color("#1e1c24"), "tunic2": Color("#141218"),
+		"coat": Color("#1e1c24"), "pants": Color("#1e1c24"), "boots": Color("#141218"), "belt": Color("#141218"),
+		"apron": Color("#f4f2f0"), "blade": Color("#dce2ea"), "blade_hi": Color("#ffffff"), "grip": Color("#2a2a30"),
+		"gold": Color("#c8b070"), "band": Color("#f4f2f0"), "eye": Color("#3a2030"), "arm": Color("#1e1c24"),
+		"arm2": Color("#141218")})
+	maisie.weapon_type = "dagger"
+	maisie.maid = true
+	maisie.robe = true
+	maisie.long_hair = false
+	maisie.cape = false
+	maisie.bulk = 0.6
+	maisie.reach = 26.0
+	maisie.skills = {"grace": 0, "adept": 20, "topple": 12, "perfection": 0}
+	maisie.def = 3
+	maisie.eva = 10
+	var meridius := _make("MERIDIUS", "ARCANE STAFF", 30, 17, 87, 8, x, fc, Color(0.6, 0.8, 1.0), {
+		"hair": Color("#f0f0f4"), "skin": Color("#e8c0a0"), "tunic": Color("#2a3a8a"), "tunic2": Color("#1e2a66"),
+		"coat": Color("#2a3a8a"), "pants": Color("#1e2a66"), "boots": Color("#2a2030"), "belt": Color("#c8a050"),
+		"trim": Color("#e0c060"), "hat": Color("#2a3a8a"), "star": Color("#f4d860"), "gem": Color("#9ae0ff"),
+		"grip": Color("#6a4a2a"), "blade": Color("#f0ead0"), "blade_hi": Color("#ffffff"), "gold": Color("#e0c060"),
+		"band": Color("#e0c060"), "eye": Color("#203050"), "arm": Color("#2a3a8a"), "arm2": Color("#1e2a66")})
+	meridius.weapon_type = "tome"
+	meridius.archmage = true
+	meridius.robe = true
+	meridius.long_hair = false
+	meridius.cape = false
+	meridius.bulk = 0.8
+	meridius.spells = ["thunder", "fire", "wind"]
+	meridius.skills = {"veteran": 0, "lock-in": 0, "aether": 10}
+	meridius.def = 2
+	meridius.eva = 3
+	var silas := _make("SILAS", "FLINTLOCK", 32, 18, 82, 14, x, fc, Color(1.0, 0.85, 0.55), {
+		"hair": Color("#141010"), "skin": Color("#d8a07a"), "tunic": Color("#ece6d6"), "tunic2": Color("#d0c8b4"),
+		"coat": Color("#5a1e1e"), "pants": Color("#3a3028"), "boots": Color("#1a1612"), "belt": Color("#2a1e14"),
+		"sash": Color("#b02828"), "hat": Color("#16141a"), "band": Color("#c02a2a"), "gold": Color("#d8a838"),
+		"barrel": Color("#5a5e66"), "stock": Color("#6a4224"), "grip": Color("#6a4224"), "blade": Color("#d0d6de"),
+		"blade_hi": Color("#ffffff"), "eye": Color("#100808"), "arm": Color("#5a1e1e"), "arm2": Color("#401414")})
+	silas.weapon_type = "bow"
+	silas.buccaneer = true
+	silas.long_hair = false
+	silas.cape = false
+	silas.bulk = 0.8
+	silas.skills = {"bravado": 0, "headshot": 10, "pursuit": 0}
+	silas.def = 4
+	silas.eva = 6
+	var einar := _make("EINAR", "LYRE", 28, 13, 80, 10, x, fc, Color(0.75, 0.9, 1.0), {
+		"hair": Color("#e0c070"), "skin": Color("#f0c8a8"), "tunic": Color("#3a6a4a"), "tunic2": Color("#2a4a36"),
+		"coat": Color("#3a6a4a"), "pants": Color("#5a4a3a"), "boots": Color("#3a2a1e"), "belt": Color("#5a3a22"),
+		"fur": Color("#8a7a68"), "lyre": Color("#7a4a26"), "gold": Color("#c89040"), "band": Color("#a03030"),
+		"grip": Color("#5a3a22"), "blade": Color("#ffffff"), "blade_hi": Color("#ffffff"), "eye": Color("#203050"),
+		"arm": Color("#3a6a4a"), "arm2": Color("#2a4a36")})
+	einar.weapon_type = "tome"
+	einar.skald = true
+	einar.long_hair = false
+	einar.cape = false
+	einar.bulk = 1.0
+	einar.spells = ["song"]
+	einar.skills = {"echo": 0, "resolve": 0}
+	einar.def = 3
+	einar.eva = 6
+	var scylla := _make("SCYLLA", "PEARL OF THE DEEP", 31, 17, 85, 10, x, fc, Color(0.4, 1.0, 0.85), {
+		"hair": Color("#14303a"), "skin": Color("#b8c8d8"), "arm": Color("#b8c8d8"), "arm2": Color("#9aaabb"),
+		"tunic": Color("#2a3a5a"), "tunic2": Color("#1e2a44"), "coat": Color("#2a3a5a"), "pants": Color("#2a3a5a"),
+		"boots": Color("#1e2a44"), "belt": Color("#c8b070"), "tail": Color("#7a2a5a"), "belly": Color("#e8c8d8"),
+		"coral": Color("#e04a3a"), "pearl": Color("#f0eef4"), "glow": Color("#7affe0"), "blade": Color("#c8d8c0"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#c8b070"), "grip": Color("#2a3a5a"), "band": Color("#e04a3a"),
+		"eye": Color("#7affe0")})
+	scylla.weapon_type = "tome"
+	scylla.abyssal = true
+	scylla.long_hair = false
+	scylla.cape = false
+	scylla.bulk = 0.8
+	scylla.spells = ["abyss"]
+	scylla.skills = {"eclipse": 10, "leech": 0}
+	scylla.def = 3
+	scylla.eva = 4
+	var krakaur := _make("KRAKAUR", "TENTACLES", 60, 18, 78, 6, x, fc, Color(1.0, 0.45, 0.4), {
+		"skin": Color("#a83a4a"), "skin2": Color("#6a1e30"), "belly": Color("#f0c8c0"), "eye": Color("#f0d040"),
+		"mouth": Color("#2a1a14"), "hair": Color("#6a1e30"), "tunic": Color("#a83a4a"), "tunic2": Color("#6a1e30"),
+		"coat": Color("#a83a4a"), "pants": Color("#6a1e30"), "boots": Color("#6a1e30"), "belt": Color("#6a1e30"),
+		"blade": Color("#f0c8c0"), "blade_hi": Color("#ffffff"), "gold": Color("#f0c8c0"), "grip": Color("#6a1e30"),
+		"band": Color("#a83a4a"), "arm": Color("#a83a4a"), "arm2": Color("#6a1e30"),
+		"horse": Color("#a83a4a"), "horse2": Color("#6a1e30"), "mane": Color("#6a1e30")})
+	krakaur.weapon_type = "fang"
+	krakaur.wolf = true
+	krakaur.kraken = true
+	krakaur.size = 1.25
+	krakaur.reach = 50.0
+	krakaur.front_pad = 16.0
+	krakaur.long_hair = false
+	krakaur.cape = false
+	krakaur.skills = {"grudge": 15}
+	krakaur.def = 1
+	krakaur.eva = -6
+	var limax := _make("SIR LIMAX", "LANCE", 40, 14, 63, 5, x, fc, Color(0.75, 0.9, 0.6), {
+		"hair": Color("#5a4a2a"), "skin": Color("#e0b090"), "tunic": Color("#8a96a0"), "tunic2": Color("#5e6a74"),
+		"coat": Color("#3a6a3a"), "pants": Color("#6a747e"), "boots": Color("#3a404a"), "belt": Color("#6a4a2a"),
+		"blade": Color("#dce2ea"), "blade_hi": Color("#ffffff"), "gold": Color("#d0b050"), "grip": Color("#5a3a20"),
+		"band": Color("#e0d070"), "helm": Color("#a4b0b8"), "eye": Color("#100808"), "arm": Color("#8a96a0"),
+		"arm2": Color("#5e6a74"), "shield": Color("#3a6a3a"), "horn": Color("#e8dcc0"),
+		"horse": Color("#a8b07a"), "horse2": Color("#6e7650"), "shell": Color("#b06a3a"), "shell2": Color("#6a3a1e"),
+		"caparison": Color("#3a6a3a"), "mane": Color("#6e7650"), "belly": Color("#c8d0a0")})
+	limax.weapon_type = "spear"
+	limax.mounted = true
+	limax.snailknight = true
+	limax.armored = true
+	limax.long_hair = false
+	limax.cape = false
+	limax.bulk = 1.3
+	limax.reach = 50.0
+	limax.front_pad = 14.0
+	limax.skills = {"pavise": 12, "grit": 0}
+	limax.def = 10
+	limax.eva = -14
+	var kooka := _make("KOOKA", "FETISH STAFF", 28, 16, 85, 8, x, fc, Color(0.55, 1.0, 0.4), {
+		"hair": Color("#2a4a1e"), "skin": Color("#5e8a3a"), "arm": Color("#5e8a3a"), "arm2": Color("#4a6e2c"),
+		"tunic": Color("#4a3a5a"), "tunic2": Color("#352a44"), "coat": Color("#4a3a5a"), "pants": Color("#4a3a5a"),
+		"boots": Color("#2a2030"), "belt": Color("#6a4a2a"), "blade": Color("#c8d8c0"), "blade_hi": Color("#ffffff"),
+		"gold": Color("#c8a050"), "grip": Color("#5a3e22"), "band": Color("#8a2a3a"), "helm": Color("#2a2434"),
+		"eye": Color("#f0c020"), "crest": Color("#a83a2a"), "belly": Color("#d8d090"), "bone": Color("#ece4cc"),
+		"horn": Color("#d8c8a0"), "feather": Color("#3aa0a0"), "rope": Color("#8a6a40"), "pouch": Color("#7a5a34"),
+		"herb": Color("#6ac040"), "glow": Color("#8aff5a")})
+	kooka.weapon_type = "tome"
+	kooka.lizfolk = true
+	kooka.kooka = true
+	kooka.robe = true
+	kooka.long_hair = false
+	kooka.cape = false
+	kooka.bulk = 0.9
+	kooka.spells = ["hex", "venom"]
+	kooka.skills = {"hex": 10, "leech": 0, "cancel": 15, "grudge": 15}
+	kooka.def = 3
+	kooka.eva = 6
+	var skarz := _make("SKARZ", "TWIN AXES", 32, 17, 78, 12, x, fc, Color(1.0, 0.6, 0.4), {
+		"hair": Color("#3a2a1a"), "skin": Color("#8a7a3a"), "arm": Color("#8a7a3a"), "arm2": Color("#6a5c2a"),
+		"tunic": Color("#8a7a3a"), "tunic2": Color("#6a5c2a"), "coat": Color("#5a3a22"), "pants": Color("#7a6a30"),
+		"boots": Color("#4a3a1e"), "belt": Color("#4a2e18"), "blade": Color("#c0c4c8"), "blade_hi": Color("#f0f0f0"),
+		"gold": Color("#c8a050"), "grip": Color("#5a3a20"), "band": Color("#a02a20"), "eye": Color("#f0c020"),
+		"crest": Color("#3a5a2a"), "belly": Color("#d8c890"), "rope": Color("#8a6a40"), "scarf": Color("#b02a22"),
+		"sash": Color("#b02a22")})
+	skarz.weapon_type = "axe"
+	skarz.lizfolk = true
+	skarz.lizbandit = true
+	skarz.long_hair = false
+	skarz.cape = false
+	skarz.bulk = 1.0
+	skarz.skills = {"adept": 12, "wrath": 0}
+	skarz.def = 4
+	skarz.eva = 8
+	var korrum := _make("KORRUM", "STONE FISTS", 44, 16, 67, 4, x, fc, Color(0.6, 0.9, 1.0), {
+		"hair": Color("#5a8a3a"), "skin": Color("#8a8478"), "arm": Color("#8a8478"), "arm2": Color("#6a655c"),
+		"tunic": Color("#8a8478"), "tunic2": Color("#6a655c"), "coat": Color("#6a655c"), "pants": Color("#7a756a"),
+		"boots": Color("#5a564e"), "belt": Color("#5a564e"), "wrap": Color("#8a8478"), "stone2": Color("#4e4a44"),
+		"glow": Color("#6ad8ff"), "moss": Color("#5a8a3a"), "blade": Color("#8a8478"), "blade_hi": Color("#c8c4b8"),
+		"gold": Color("#6ad8ff"), "grip": Color("#5a564e"), "band": Color("#5a564e"), "eye": Color("#6ad8ff")})
+	korrum.weapon_type = "fist"
+	korrum.golem = true
+	korrum.long_hair = false
+	korrum.cape = false
+	korrum.size = 1.3
+	korrum.bulk = 1.7
+	korrum.reach = 28.0
+	korrum.front_pad = 4.0
+	korrum.skills = {"lock-in": 0}
+	korrum.def = 9
+	korrum.eva = -10
+	var calaver := _make("CALAVER", "GRAVE SCIMITAR", 32, 17, 86, 10, x, fc, Color(0.55, 1.0, 0.75), {
+		"hair": Color("#e6dcc0"), "skin": Color("#e6dcc0"), "bone2": Color("#b4a888"), "arm": Color("#e6dcc0"), "arm2": Color("#b4a888"),
+		"tunic": Color("#e6dcc0"), "tunic2": Color("#b4a888"), "coat": Color("#5a4a3a"), "pants": Color("#e6dcc0"),
+		"boots": Color("#d4c8aa"), "belt": Color("#4a3a2a"), "blade": Color("#a8a49a"), "blade_hi": Color("#e0dcd0"),
+		"rust": Color("#8a4a24"), "gold": Color("#7a6a40"), "grip": Color("#3a2a1e"), "band": Color("#5a4a3a"),
+		"eye": Color("#70ffb0")})
+	calaver.skeleton = true
+	calaver.long_hair = false
+	calaver.cape = false
+	calaver.bulk = 0.0
+	calaver.skills = {"leech": 0, "luna": 15, "adept": 15}
+	calaver.def = 1
+	calaver.eva = 12
+	var ossia := _make("OSSIA", "BONE BOW", 32, 19, 89, 12, x, fc, Color(0.55, 0.85, 1.0), {
+		"hair": Color("#e2dac4"), "skin": Color("#e2dac4"), "bone2": Color("#aea490"), "arm": Color("#e2dac4"), "arm2": Color("#aea490"),
+		"tunic": Color("#e2dac4"), "tunic2": Color("#aea490"), "coat": Color("#3a4248"), "pants": Color("#e2dac4"),
+		"boots": Color("#d0c6ae"), "belt": Color("#5a3e28"), "helm": Color("#3a4248"), "blade": Color("#ece4cc"),
+		"blade_hi": Color("#ffffff"), "rust": Color("#8a4a24"), "gold": Color("#7a6a40"), "grip": Color("#8a7a5e"),
+		"band": Color("#3a4248"), "fletch": Color("#9a9a9a"), "eye": Color("#70d8ff")})
+	ossia.weapon_type = "bow"
+	ossia.skeleton = true
+	ossia.skelarcher = true
+	ossia.long_hair = false
+	ossia.cape = false
+	ossia.skills = {"leech": 0, "deadeye": 25}
+	ossia.def = 1
+	ossia.eva = 12
+	var mortis := _make("MORTIS", "PALE SCYTHE", 37, 18, 86, 10, x, fc, Color(0.55, 1.0, 0.6), {
+		"hair": Color("#ddd2b6"), "skin": Color("#ddd2b6"), "bone2": Color("#a89c80"), "arm": Color("#ddd2b6"), "arm2": Color("#a89c80"),
+		"tunic": Color("#ddd2b6"), "tunic2": Color("#a89c80"), "coat": Color("#2a3a2a"), "pants": Color("#ddd2b6"),
+		"boots": Color("#ccc0a4"), "belt": Color("#4a3a2a"), "helm": Color("#4a4440"), "blade": Color("#b0b4a8"),
+		"blade_hi": Color("#e8f0e0"), "rust": Color("#8a4a24"), "gold": Color("#6a6a50"), "grip": Color("#3a2e22"),
+		"band": Color("#2a3a2a"), "eye": Color("#80ff70"), "glow": Color("#80ff70"),
+		"horse": Color("#d8ccae"), "horse2": Color("#a0947a"), "mane": Color("#4a5a48")})
+	mortis.weapon_type = "scythe"
+	mortis.mounted = true
+	mortis.skelhorse = true
+	mortis.skeleton = true
+	mortis.long_hair = false
+	mortis.cape = false
+	mortis.bulk = 0.0
+	mortis.reach = 48.0
+	mortis.front_pad = 12.0
+	mortis.skills = {"leech": 0, "sever": 15}
+	var esteban := _make("ESTEBAN", "ESTOQUE", 31, 16, 88, 14, x, fc, Color(1.0, 0.45, 0.45), {
+		"hair": Color("#14100e"), "skin": Color("#d8a47a"), "arm": Color("#1e6a64"), "arm2": Color("#16504c"),
+		"tunic": Color("#1e6a64"), "tunic2": Color("#16504c"), "coat": Color("#1e6a64"), "pants": Color("#1e6a64"),
+		"boots": Color("#141014"), "belt": Color("#c8202a"), "shirt": Color("#f4f0e8"), "sash": Color("#c8202a"),
+		"stocking": Color("#f0a0b4"), "cape": Color("#d01828"), "helm": Color("#16121a"), "blade": Color("#d0d6de"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#e8c04a"), "grip": Color("#5a3a22"), "band": Color("#c8202a"),
+		"eye": Color("#100808")})
+	esteban.weapon_type = "rapier"
+	esteban.matador = true
+	esteban.reach = 36.0
+	esteban.long_hair = false
+	esteban.cape = false
+	esteban.bulk = 0.5
+	esteban.skills = {"bravado": 0, "sidestep": 20}
+	esteban.def = 3
+	esteban.eva = 10
+	var roxy := _make("ROXY", "CHROME POLE", 27, 15, 86, 12, x, fc, Color(1.0, 0.55, 0.95), {
+		"hair": Color("#e05aa8"), "skin": Color("#f0c0a0"), "arm": Color("#f0c0a0"), "arm2": Color("#d8a684"),
+		"tunic": Color("#f0c0a0"), "tunic2": Color("#d8a684"), "coat": Color("#2a1430"), "pants": Color("#f0c0a0"),
+		"boots": Color("#c01880"), "belt": Color("#2a1430"), "top": Color("#7a28c8"), "shorts": Color("#2a1430"),
+		"lips": Color("#e0306a"), "blade": Color("#c8d0dc"), "blade_hi": Color("#ffffff"), "gold": Color("#8a94a4"),
+		"grip": Color("#c8d0dc"), "band": Color("#7a28c8"), "eye": Color("#200820")})
+	roxy.weapon_type = "staff"
+	roxy.poledancer = true
+	roxy.reach = 38.0
+	roxy.long_hair = false
+	roxy.cape = false
+	roxy.bulk = 0.4
+	roxy.skills = {"grace": 0, "all-out": 0}
+	roxy.def = 2
+	roxy.eva = 14
+	var dutch := _make("DUTCH", "BALL AND CHAIN", 40, 18, 80, 8, x, fc, Color(1.0, 0.8, 0.4), {
+		"hair": Color("#3a3028"), "skin": Color("#d4a07a"), "arm": Color("#e8e4d6"), "arm2": Color("#c8c4b6"),
+		"tunic": Color("#e8e4d6"), "tunic2": Color("#c8c4b6"), "coat": Color("#e8e4d6"), "pants": Color("#e8e4d6"),
+		"boots": Color("#2a2420"), "belt": Color("#3a3028"), "stripe": Color("#26262c"), "patch": Color("#f8f8f0"),
+		"iron": Color("#4a4c54"), "blade": Color("#4a4c54"), "blade_hi": Color("#a8acb4"), "gold": Color("#4a4c54"),
+		"grip": Color("#4a4c54"), "band": Color("#26262c"), "eye": Color("#100808")})
+	dutch.weapon_type = "flail"
+	dutch.prisoner = true
+	dutch.reach = 40.0
+	dutch.long_hair = false
+	dutch.cape = false
+	dutch.bulk = 1.1
+	dutch.skills = {"grudge": 20}
+	dutch.def = 5
+	dutch.eva = 0
+	var raoni := _make("RAONI", "BLOWGUN", 31, 16, 92, 16, x, fc, Color(0.5, 1.0, 0.5), {
+		"hair": Color("#120e0c"), "skin": Color("#a8683e"), "arm": Color("#a8683e"), "arm2": Color("#8a542e"),
+		"tunic": Color("#a8683e"), "tunic2": Color("#8a542e"), "coat": Color("#7a4a26"), "pants": Color("#a8683e"),
+		"boots": Color("#8a542e"), "belt": Color("#5a3a1a"), "paint": Color("#f0ece0"), "paint2": Color("#d02a1e"),
+		"bone": Color("#f0e8d0"), "bamboo": Color("#b8a85a"), "fluff": Color("#f4f0e6"), "feather": Color("#2ab0a0"),
+		"blade": Color("#8acc40"), "blade_hi": Color("#d0ff90"), "gold": Color("#d0a040"), "grip": Color("#b8a85a"),
+		"band": Color("#d02a1e"), "eye": Color("#100808")})
+	raoni.weapon_type = "bow"
+	raoni.blowdart = true
+	raoni.long_hair = false
+	raoni.cape = false
+	raoni.bulk = 0.4
+	raoni.skills = {"headshot": 14, "vantage": 0, "sap": 10}
+	raoni.def = 1
+	raoni.eva = 14
+	var baybars := _make("BAYBARS", "KILIJ", 34, 16, 84, 10, x, fc, Color(1.0, 0.85, 0.45), {
+		"hair": Color("#1a1410"), "skin": Color("#c89068"), "arm": Color("#8a929a"), "arm2": Color("#6a727a"),
+		"tunic": Color("#8a929a"), "tunic2": Color("#5a626a"), "coat": Color("#b0282a"), "pants": Color("#3a5a8a"),
+		"boots": Color("#5a3a22"), "belt": Color("#c8a040"), "helm": Color("#b8c0c8"), "turban": Color("#f2eee4"),
+		"mail": Color("#7a8088"), "sash": Color("#b0282a"), "shield": Color("#b0282a"), "shield2": Color("#2a7a5a"),
+		"blade": Color("#d0d6de"), "blade_hi": Color("#ffffff"), "gold": Color("#e0b040"), "grip": Color("#3a2414"),
+		"band": Color("#b0282a"), "eye": Color("#100808"), "drape": Color("#2a7a5a"), "drape2": Color("#e0b040"),
+		"horse": Color("#c8c0b4"), "horse2": Color("#a09888"), "mane": Color("#4a4440")})
+	baybars.weapon_type = "sword"
+	baybars.mounted = true
+	baybars.mamluk = true
+	baybars.caparison = true
+	baybars.reach = 47.0
+	baybars.front_pad = 12.0
+	baybars.long_hair = false
+	baybars.cape = false
+	baybars.bulk = 0.8
+	baybars.skills = {"adept": 15, "pursuit": 0}
+	baybars.def = 6
+	baybars.eva = 2
+	var sombat := _make("SOMBAT", "EIGHT LIMBS", 32, 16, 88, 10, x, fc, Color(0.5, 0.75, 1.0), {
+		"hair": Color("#120e0c"), "skin": Color("#c08a5c"), "arm": Color("#c08a5c"), "arm2": Color("#a07048"),
+		"tunic": Color("#c08a5c"), "tunic2": Color("#a07048"), "coat": Color("#1e48b0"), "pants": Color("#c08a5c"),
+		"boots": Color("#c08a5c"), "belt": Color("#1e48b0"), "shorts": Color("#1e48b0"), "trim": Color("#f4f0e8"),
+		"mongkhon": Color("#f0e8d4"), "wrap": Color("#c81e28"), "blade": Color("#c81e28"), "blade_hi": Color("#ff8080"),
+		"gold": Color("#e0b040"), "grip": Color("#c81e28"), "band": Color("#c81e28"), "eye": Color("#100808")})
+	sombat.weapon_type = "fist"
+	sombat.muaythai = true
+	sombat.reach = 24.0
+	sombat.long_hair = false
+	sombat.cape = false
+	sombat.bulk = 0.8
+	sombat.skills = {"momentum": 0, "wrath": 0}
+	sombat.def = 3
+	sombat.eva = 10
+	var vikram := _make("VIKRAM", "KHANDA", 32, 16, 80, 10, x, fc, Color(1.0, 0.65, 0.3), {
+		"hair": Color("#14100e"), "skin": Color("#b8805a"), "arm": Color("#efe4cc"), "arm2": Color("#d4c8ae"),
+		"tunic": Color("#efe4cc"), "tunic2": Color("#c8b890"), "coat": Color("#efe4cc"), "pants": Color("#f6f2ea"),
+		"boots": Color("#8a2a1a"), "belt": Color("#e08a20"), "sash": Color("#e08a20"), "turban": Color("#e0601e"),
+		"plume": Color("#f8f4ec"), "pearl": Color("#f4f0e6"), "rim": Color("#c8a040"), "shield": Color("#3a2a20"),
+		"blade": Color("#d0d6de"), "blade_hi": Color("#ffffff"), "gold": Color("#e8c04a"), "grip": Color("#5a2a1a"),
+		"band": Color("#e0601e"), "eye": Color("#100808")})
+	vikram.weapon_type = "sword"
+	vikram.rajput = true
+	vikram.long_hair = false
+	vikram.cape = false
+	vikram.bulk = 0.7
+	vikram.skills = {"wrath": 0, "parry": 12}
+	vikram.def = 6
+	vikram.eva = 2
+	var hassan := _make("HASSAN", "JAMBIYA", 27, 15, 92, 20, x, fc, Color(0.95, 0.4, 0.4), {
+		"hair": Color("#120e0c"), "skin": Color("#b8845c"), "arm": Color("#efeae0"), "arm2": Color("#d2ccbe"),
+		"tunic": Color("#efeae0"), "tunic2": Color("#d2ccbe"), "coat": Color("#e6e0d2"), "pants": Color("#d8d2c4"),
+		"boots": Color("#6a4a2a"), "belt": Color("#6a4a2a"), "sash": Color("#b0202a"), "helm": Color("#f4f0e8"),
+		"veil": Color("#1a1618"), "blade": Color("#d8dce4"), "blade_hi": Color("#ffffff"), "gold": Color("#c8a040"),
+		"grip": Color("#3a2416"), "band": Color("#b0202a"), "eye": Color("#100808")})
+	hassan.weapon_type = "dagger"
+	hassan.hashashin = true
+	hassan.long_hair = false
+	hassan.cape = false
+	hassan.reach = 24.0
+	hassan.bulk = 0.6
+	hassan.skills = {"silencer": 10, "sidestep": 15, "pursuit": 0}
+	hassan.def = 3
+	hassan.eva = 12
+	var gideon := _make("GIDEON", "SILVER WHIP", 31, 15, 88, 12, x, fc, Color(0.85, 0.9, 1.0), {
+		"hair": Color("#3a2a1e"), "skin": Color("#e0b894"), "arm": Color("#2a2a32"), "arm2": Color("#1e1e26"),
+		"tunic": Color("#3a2a2a"), "tunic2": Color("#2a1e1e"), "coat": Color("#2a2a32"), "pants": Color("#3a3438"),
+		"boots": Color("#1a1414"), "belt": Color("#5a3a20"), "shirt": Color("#f0ece4"), "helm": Color("#1c1a1e"),
+		"silver": Color("#d8dce8"), "stake": Color("#a8804a"), "blade": Color("#d8dce8"), "blade_hi": Color("#ffffff"),
+		"gold": Color("#d8dce8"), "grip": Color("#3a2416"), "band": Color("#7a1a1a"), "whip": Color("#4a2e1c"),
+		"eye": Color("#20303a")})
+	gideon.weapon_type = "whip"
+	gideon.vamphunter = true
+	gideon.long_hair = false
+	gideon.cape = false
+	gideon.reach = 50.0
+	gideon.bulk = 0.7
+	gideon.skills = {"ward": 0, "sol": 12, "resolve": 20}
+	gideon.def = 4
+	gideon.eva = 6
+	var khamar := _make("KHAMAR", "FANGS", 34, 17, 82, 12, x, fc, Color(1.0, 0.8, 0.35), {
+		"hair": Color("#8a4a1a"), "skin": Color("#d8a050"), "arm": Color("#d8a050"), "arm2": Color("#b88238"),
+		"tunic": Color("#d8a050"), "tunic2": Color("#b88238"), "coat": Color("#6a3e1e"), "pants": Color("#d8a050"),
+		"boots": Color("#b88238"), "belt": Color("#4a2a16"), "belly": Color("#f0dcb0"), "nose": Color("#3a2018"),
+		"claw": Color("#f4ecd8"), "blade": Color("#f4ecd8"), "blade_hi": Color("#ffffff"), "gold": Color("#d8b040"),
+		"grip": Color("#4a2a16"), "band": Color("#8a4a1a"), "eye": Color("#e8b030")})
+	khamar.weapon_type = "fang"
+	khamar.lionman = true
+	khamar.long_hair = false
+	khamar.cape = false
+	khamar.reach = 28.0
+	khamar.front_pad = 2.0
+	khamar.bulk = 1.0
+	khamar.skills = {"wrath": 0, "bloodthirst": 0}
+	khamar.def = 4
+	khamar.eva = 4
+	var oakheart := _make("OAKHEART", "GNARLED FISTS", 48, 17, 74, 4, x, fc, Color(0.7, 1.0, 0.45), {
+		"hair": Color("#4a8a3a"), "skin": Color("#6e4e30"), "arm": Color("#6e4e30"), "arm2": Color("#563c24"),
+		"tunic": Color("#6e4e30"), "tunic2": Color("#563c24"), "coat": Color("#563c24"), "pants": Color("#6e4e30"),
+		"boots": Color("#4a3420"), "belt": Color("#4a3420"), "wrap": Color("#6e4e30"), "stone2": Color("#3a2716"),
+		"leaf": Color("#4a9a3a"), "moss": Color("#7ab048"), "glow": Color("#d8ff70"), "blade": Color("#6e4e30"),
+		"blade_hi": Color("#a8845a"), "gold": Color("#d8ff70"), "grip": Color("#4a3420"), "band": Color("#4a3420"),
+		"eye": Color("#d8ff70")})
+	oakheart.weapon_type = "fist"
+	oakheart.golem = true
+	oakheart.treant = true
+	oakheart.long_hair = false
+	oakheart.cape = false
+	oakheart.size = 1.35
+	oakheart.bulk = 1.6
+	oakheart.reach = 28.0
+	oakheart.front_pad = 4.0
+	oakheart.skills = {"sol": 15, "regen": 5}
+	oakheart.def = 7
+	oakheart.eva = -8
+	var hyrrax := _make("HYRRAX", "THREE HEADS", 36, 15, 84, 8, x, fc, Color(0.5, 1.0, 0.7), {
+		"hair": Color("#2e6a52"), "skin": Color("#2e6a52"), "tunic": Color("#2e6a52"), "tunic2": Color("#1a4232"),
+		"coat": Color("#2e6a52"), "pants": Color("#1a4232"), "boots": Color("#10281e"), "belt": Color("#1a4232"),
+		"blade": Color("#f4ecdc"), "blade_hi": Color("#ffffff"), "gold": Color("#e0c050"), "grip": Color("#1a4232"),
+		"band": Color("#2e6a52"), "eye": Color("#ff7030"),
+		"horse": Color("#2e6a52"), "horse2": Color("#163a2a"), "belly": Color("#c8d890"), "mane": Color("#d8c890")})
+	hyrrax.weapon_type = "fang"
+	hyrrax.wolf = true
+	hyrrax.hydra = true
+	hyrrax.size = 1.25
+	hyrrax.reach = 44.0
+	hyrrax.front_pad = 12.0
+	hyrrax.skills = {"leech": 0, "rally": 0, "regen": 5, "sap": 10, "echo": 0}
+	hyrrax.def = 4
+	hyrrax.eva = 0
+	var barnaby := _make("BARNABY", "BARE HANDS", 62, 17, 84, 5, x, fc, Color(0.65, 0.9, 0.5), {
+		"hair": Color("#3a3a2e"), "skin": Color("#8aa086"), "arm": Color("#8aa086"), "arm2": Color("#6e8468"),
+		"tunic": Color("#8a806a"), "tunic2": Color("#6a624e"), "coat": Color("#6a624e"), "pants": Color("#4a4a58"),
+		"boots": Color("#3a3028"), "belt": Color("#3a3028"), "wrap": Color("#8aa086"), "blade": Color("#8aa086"),
+		"blade_hi": Color("#c8d0c0"), "gold": Color("#8a806a"), "grip": Color("#3a3028"), "band": Color("#6a624e"),
+		"eye": Color("#eeeed8")})
+	barnaby.weapon_type = "fist"
+	barnaby.zombie = true
+	barnaby.long_hair = false
+	barnaby.cape = false
+	barnaby.reach = 24.0
+	barnaby.bulk = 0.9
+	barnaby.skills = {"leech": 0}
+	barnaby.def = 0
+	barnaby.eva = -5
+	var vespix := _make("VESPIX", "FANGS", 42, 18, 80, 12, x, fc, Color(0.6, 1.0, 0.5), {
+		"hair": Color("#1e3a24"), "skin": Color("#4a7a3a"), "tunic": Color("#4a7a3a"), "tunic2": Color("#2e5228"),
+		"coat": Color("#4a7a3a"), "pants": Color("#2e5228"), "boots": Color("#1e3a24"), "belt": Color("#2e5228"),
+		"blade": Color("#f0e8d8"), "blade_hi": Color("#ffffff"), "gold": Color("#e0c050"), "grip": Color("#2e5228"),
+		"band": Color("#4a7a3a"), "eye": Color("#ffd040"),
+		"horse": Color("#4e8040"), "horse2": Color("#2e5228"), "belly": Color("#d8d890"),
+		"mane": Color("#1e3018"), "wing": Color("#8aa848"), "horn": Color("#e8dcc0")})
+	vespix.weapon_type = "fang"
+	vespix.dragon = true
+	vespix.wyvern = true
+	vespix.size = 0.9
+	vespix.reach = 52.0
+	vespix.front_pad = 18.0
+	vespix.skills = {"luna": 12, "pursuit": 0}
+	vespix.def = 3
+	vespix.eva = 4
+	var gribgrot := _make("GRIB'N GROT", "POKEY STICK", 32, 14, 84, 14, x, fc, Color(0.75, 1.0, 0.4), {
+		"hair": Color("#2a2a1a"), "skin": Color("#7aa040"), "arm": Color("#7aa040"), "arm2": Color("#5a7a2e"),
+		"tunic": Color("#6a5236"), "tunic2": Color("#4a3a26"), "coat": Color("#5a4630"), "pants": Color("#4a3e2e"),
+		"boots": Color("#5a7a2e"), "belt": Color("#5a4630"), "blade": Color("#9a8676"), "blade_hi": Color("#c8b8a4"),
+		"gold": Color("#8a6a3a"), "grip": Color("#5a3a1e"), "band": Color("#6a5236"), "eye": Color("#f0e040"),
+		"ear": Color("#c07060"), "rope": Color("#b09a6a"), "helm": Color("#7a6a50"),
+		"horse": Color("#7aa040"), "horse2": Color("#5a7a2e"), "mane": Color("#2a2a1a")})
+	gribgrot.weapon_type = "spear"
+	gribgrot.goblin = true
+	gribgrot.mounted = true
+	gribgrot.gobtower = true
+	gribgrot.size = 0.85
+	gribgrot.long_hair = false
+	gribgrot.cape = false
+	gribgrot.bulk = 0.8
+	gribgrot.reach = 40.0
+	gribgrot.front_pad = 6.0
+	gribgrot.skills = {"echo": 0, "sidestep": 10, "adept": 15, "pursuit": 0}
+	gribgrot.def = 3
+	gribgrot.eva = 10
+	var nila := _make("NILA", "URUMI", 31, 17, 90, 16, x, fc, Color(1.0, 0.55, 0.4), {
+		"hair": Color("#120e0c"), "skin": Color("#a06a44"), "arm": Color("#a06a44"), "arm2": Color("#86563a"),
+		"tunic": Color("#a06a44"), "tunic2": Color("#86563a"), "coat": Color("#a06a44"), "pants": Color("#a06a44"),
+		"boots": Color("#86563a"), "belt": Color("#c8a040"), "kacha": Color("#b0202a"), "thread": Color("#f4f0e6"),
+		"shield": Color("#6a3a1e"), "whip": Color("#c8ccd8"), "blade": Color("#d8dce4"), "blade_hi": Color("#ffffff"),
+		"gold": Color("#e0b040"), "grip": Color("#4a2a16"), "band": Color("#b0202a"), "eye": Color("#100808")})
+	nila.weapon_type = "whip"
+	nila.urumi = true
+	nila.long_hair = false
+	nila.cape = false
+	nila.bulk = 0.5
+	nila.reach = 54.0
+	nila.skills = {"astra": 10, "sidestep": 15}
+	nila.def = 2
+	nila.eva = 12
+	var amenkhet := _make("AMENKHET", "LINEN HANDS", 56, 16, 80, 5, x, fc, Color(1.0, 0.85, 0.4), {
+		"hair": Color("#d8ccaa"), "skin": Color("#d8ccaa"), "arm": Color("#d8ccaa"), "arm2": Color("#b8ac8a"),
+		"tunic": Color("#d8ccaa"), "tunic2": Color("#a89a74"), "coat": Color("#c8bc98"), "pants": Color("#d8ccaa"),
+		"boots": Color("#b8ac8a"), "belt": Color("#6a4a24"), "wrap": Color("#d8ccaa"), "scarab": Color("#2a7aa0"),
+		"blade": Color("#d8ccaa"), "blade_hi": Color("#f0e8d0"), "gold": Color("#e0b040"), "grip": Color("#6a4a24"),
+		"band": Color("#a89a74"), "eye": Color("#60f0ff")})
+	amenkhet.weapon_type = "fist"
+	amenkhet.mummy = true
+	amenkhet.long_hair = false
+	amenkhet.cape = false
+	amenkhet.reach = 24.0
+	amenkhet.bulk = 0.8
+	amenkhet.skills = {"reflect": 12}
+	amenkhet.def = 1
+	amenkhet.eva = 0
+	var haruaki := _make("HARUAKI", "OFUDA", 30, 16, 80, 8, x, fc, Color(0.7, 0.85, 1.0), {
+		"hair": Color("#1a1a22"), "skin": Color("#f0d0b0"), "arm": Color("#eeeae0"), "arm2": Color("#c8c4ba"),
+		"tunic": Color("#eeeae0"), "tunic2": Color("#c8c4ba"), "coat": Color("#5a3a7a"), "pants": Color("#5a3a7a"),
+		"boots": Color("#2a2030"), "belt": Color("#2a2030"), "blade": Color("#f4f0e0"), "blade_hi": Color("#ffffff"),
+		"gold": Color("#d8b050"), "grip": Color("#3a2a1a"), "band": Color("#7a2a3a"), "helm": Color("#141418"),
+		"eye": Color("#2a1a10"), "paper": Color("#f6f0d8"), "ink": Color("#c8202a"), "glow": Color("#a0d8ff")})
+	haruaki.weapon_type = "tome"
+	haruaki.onmyoji = true
+	haruaki.robe = true
+	haruaki.long_hair = false
+	haruaki.cape = false
+	haruaki.bulk = 0.8
+	haruaki.spells = ["wind", "starlight"]
+	haruaki.skills = {"ward": 0, "terra": 12, "cancel":14}
+	haruaki.def = 3
+	haruaki.eva = 8
+	var yipzik := _make("YIPZIK", "CRYSTAL STAFF", 28, 16, 90, 10, x, fc, Color(1.0, 0.7, 0.3), {
+		"hair": Color("#5a7a2a"), "skin": Color("#6e8c34"), "arm": Color("#6e8c34"), "arm2": Color("#566e28"),
+		"tunic": Color("#6e8c34"), "tunic2": Color("#566e28"), "coat": Color("#7a5a3a"), "pants": Color("#6e8c34"),
+		"boots": Color("#3a2a1a"), "belt": Color("#4a3220"), "blade": Color("#b8b0a0"), "blade_hi": Color("#e8e4d8"),
+		"gold": Color("#b88a3a"), "grip": Color("#5a3e22"), "band": Color("#a02a2a"), "eye": Color("#f0a020"),
+		"crest": Color("#2e4a18"), "belly": Color("#d8d08a"), "horn": Color("#e8dcc0"), "wax": Color("#f4ecd0"),
+		"hide": Color("#8a6a48"), "bone": Color("#ece4cc"), "pouch": Color("#6a4a2a"), "rope": Color("#8a6a40"),
+		"feather": Color("#3a8ad0"), "feather2": Color("#e0c040"), "paint": Color("#f4f0e0"), "crystal": Color("#ff8a3a"),
+		"glow": Color("#ffb050")})
+	yipzik.weapon_type = "tome"
+	yipzik.kobold = true
+	yipzik.koboldshaman = true
+	yipzik.robe = true
+	yipzik.size = 0.75
+	yipzik.long_hair = false
+	yipzik.cape = false
+	yipzik.bulk = 0.4
+	yipzik.spells = ["fire", "thunder"]
+	yipzik.skills = {"grudge": 12, "sidestep": 12}
+	yipzik.def = 2
+	yipzik.eva = 16
+	var nobody := _make("NOBODY", "CLAWS", 36, 17, 86, 12, x, fc, Color(0.75, 0.75, 0.85), {
+		"hair": Color("#1a1a20"), "skin": Color("#c8c8cc"), "arm": Color("#22222a"), "arm2": Color("#18181e"),
+		"tunic": Color("#26262e"), "tunic2": Color("#1a1a20"), "coat": Color("#121216"), "pants": Color("#2e2e3a"),
+		"boots": Color("#1c1c24"), "belt": Color("#0c0c10"), "blade": Color("#d8d8e0"), "blade_hi": Color("#ffffff"),
+		"gold": Color("#6a6a74"), "grip": Color("#16161c"), "band": Color("#121216"), "eye": Color("#c8c8cc"),
+		"wrap": Color("#c8c8cc"), "claw": Color("#e8e4dc")})
+	nobody.weapon_type = "fist"
+	nobody.faceless = true
+	nobody.size = 1.15
+	nobody.long_hair = false
+	nobody.cape = false
+	nobody.reach = 30.0
+	nobody.bulk = -0.4
+	nobody.skills = {"luna": 12, "sidestep": 12}
+	nobody.def = 3
+	nobody.eva = 10
+	var gunderic := _make("GUNDERIC", "PLUNDER SLING", 30, 17, 86, 10, x, fc, Color(1.0, 0.8, 0.45), {
+		"hair": Color("#e8c878"), "skin": Color("#e4b48c"), "arm": Color("#e4b48c"), "arm2": Color("#c8966e"),
+		"tunic": Color("#3a5a7a"), "tunic2": Color("#2a4058"), "coat": Color("#3a5a7a"), "pants": Color("#8a3a2a"),
+		"boots": Color("#5a3e26"), "belt": Color("#4a2e1a"), "fur": Color("#8a8a86"), "sack": Color("#9e7a4c"),
+		"blade": Color("#c8ccd0"), "blade_hi": Color("#ffffff"), "gold": Color("#e8b840"), "grip": Color("#5a3a20"),
+		"band": Color("#8a3a2a"), "cord": Color("#a08860"), "stone": Color("#9a948a"), "fleece": Color("#8a8a86"),
+		"eye": Color("#2a4a8a")})
+	gunderic.weapon_type = "bow"
+	gunderic.slinger = true
+	gunderic.vandal = true
+	gunderic.long_hair = false
+	gunderic.cape = false
+	gunderic.bulk = 0.9
+	gunderic.skills = {"disarm": 15, "pursuit": 0, "terra": 15}
+	gunderic.def = 3
+	gunderic.eva = 12
+	var ezra := _make("EZRA", "TELEKINESIS", 26, 13, 84, 20, x, fc, Color(0.45, 0.9, 1.0), {
+		"hair": Color("#2a2a30"), "skin": Color("#e0b898"), "arm": Color("#2a3040"), "arm2": Color("#1e2430"),
+		"tunic": Color("#2a3040"), "tunic2": Color("#1e2430"), "coat": Color("#2a3040"), "pants": Color("#1e2430"),
+		"boots": Color("#14161c"), "belt": Color("#14161c"), "trim": Color("#70e0ff"), "sash": Color("#6a2a8a"),
+		"glow": Color("#70e8ff"), "stone": Color("#8a8478"), "blade": Color("#70e8ff"), "blade_hi": Color("#ffffff"),
+		"gold": Color("#70e0ff"), "grip": Color("#2a3040"), "band": Color("#6a2a8a"), "eye": Color("#a8f4ff")})
+	ezra.weapon_type = "tome"
+	ezra.telekinetic = true
+	ezra.hover = 5.0
+	ezra.robe = true
+	ezra.long_hair = false
+	ezra.cape = false
+	ezra.bulk = 0.3
+	ezra.spells = ["fling"]
+	ezra.skills = {"cancel": 15, "topple": 25, "sidestep": 15}
+	ezra.def = 3
+	ezra.eva = 8
+	var lockjaw := _make("LOCKJAW", "FANGS", 26, 16, 80, 10, x, fc, Color(1.0, 0.8, 0.35), {
+		"hair": Color("#4e2e16"), "skin": Color("#7a4a26"), "tunic": Color("#7a4a26"), "tunic2": Color("#4e2e16"),
+		"coat": Color("#7a4a26"), "pants": Color("#4e2e16"), "boots": Color("#3a2418"), "belt": Color("#3a3a44"),
+		"blade": Color("#f4ecd8"), "blade_hi": Color("#ffffff"), "gold": Color("#e0b040"), "grip": Color("#4e2e16"),
+		"band": Color("#3a3a44"), "eye": Color("#ffd040"), "wood": Color("#7a4a26"), "wood2": Color("#4e2e16"),
+		"iron": Color("#3a3a44"), "mouth": Color("#3a0812"), "tongue": Color("#c83a6a"), "fang": Color("#f4ecd8"),
+		"leg": Color("#3a2418"), "horse": Color("#7a4a26"), "horse2": Color("#4e2e16"), "belly": Color("#c83a6a"),
+		"mane": Color("#3a3a44")})
+	lockjaw.weapon_type = "fang"
+	lockjaw.wolf = true
+	lockjaw.mimic = true
+	lockjaw.reach = 40.0
+	lockjaw.front_pad = 10.0
+	lockjaw.skills = {"reflect": 10, "vantage": 0}
+	lockjaw.def = 9
+	lockjaw.eva = -4
+	var bloop := _make("BLOOP", "TINY BODY", 10, 11, 82, 10, x, fc, Color(0.5, 0.8, 1.0), {
+		"hair": Color("#2a78c8"), "skin": Color("#5ab4f0"), "tunic": Color("#5ab4f0"), "tunic2": Color("#2a78c8"),
+		"coat": Color("#5ab4f0"), "pants": Color("#2a78c8"), "boots": Color("#2a78c8"), "belt": Color("#2a78c8"),
+		"blade": Color("#a8dcff"), "blade_hi": Color("#ffffff"), "gold": Color("#a8dcff"), "grip": Color("#2a78c8"),
+		"band": Color("#5ab4f0"), "eye": Color("#0c1a2a"), "goo": Color("#5ab4f0"), "goo2": Color("#2a78c8"),
+		"bone": Color("#e8e0c8"), "mouth": Color("#123a5e"), "blush": Color("#ff8ab0"),
+		"horse": Color("#5ab4f0"), "horse2": Color("#2a78c8"), "belly": Color("#a8dcff"), "mane": Color("#2a78c8")})
+	bloop.weapon_type = "fang"
+	bloop.wolf = true
+	bloop.slime = true
+	bloop.slimey = true
+	bloop.size = 0.6
+	bloop.reach = 28.0
+	bloop.front_pad = 4.0
+	bloop.skills = {"endure": 0, "absorb": 25, "rally": 0, "leech": 0, "regen": 15}
+	bloop.def = 0
+	bloop.eva = 35
+	var rennick := _make("RENNICK", "YEW LONGBOW", 29, 15, 90, 12, x, fc, Color(0.55, 1.0, 0.5), {
+		"hair": Color("#5a3a1e"), "skin": Color("#e0b08a"), "arm": Color("#3e5a2a"), "arm2": Color("#2e4420"),
+		"tunic": Color("#3e5a2a"), "tunic2": Color("#2e4420"), "coat": Color("#4a6a30"), "pants": Color("#5a4a34"),
+		"boots": Color("#4a3220"), "belt": Color("#6a4a2a"), "hood": Color("#2e5a26"), "mask": Color("#2a2620"),
+		"feather": Color("#d0302a"), "quiver": Color("#7a5230"), "fletch": Color("#f0ece0"), "blade": Color("#c8ccd0"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#c8a040"), "grip": Color("#8a5a2e"), "band": Color("#2e5a26"),
+		"eye": Color("#1a2a10")})
+	rennick.weapon_type = "bow"
+	rennick.outlaw = true
+	rennick.long_hair = false
+	rennick.cape = false
+	rennick.bulk = 0.5
+	rennick.skills = {"deadeye": 20, "vantage": 0, "terra": 10, "headshot": 10}
+	rennick.def = 3
+	rennick.eva = 14
+	var fenwick := _make("FENWICK", "STILETTO", 26, 14, 90, 18, x, fc, Color(0.7, 0.7, 0.9), {
+		"hair": Color("#1a1618"), "skin": Color("#dcb494"), "arm": Color("#2a2a34"), "arm2": Color("#1e1e26"),
+		"tunic": Color("#2a2a34"), "tunic2": Color("#1e1e26"), "coat": Color("#2a2a34"), "pants": Color("#24242c"),
+		"boots": Color("#121216"), "belt": Color("#121216"), "cloak": Color("#3a3446"), "hat": Color("#1c1a22"),
+		"sash": Color("#6a1a2a"), "paper": Color("#ece4cc"), "wax": Color("#c01a20"), "blade": Color("#d8dce4"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#a89a70"), "grip": Color("#1c1a22"), "band": Color("#6a1a2a"),
+		"eye": Color("#e0e8ff")})
+	fenwick.weapon_type = "dagger"
+	fenwick.spy = true
+	fenwick.long_hair = false
+	fenwick.cape = false
+	fenwick.reach = 24.0
+	fenwick.bulk = 0.4
+	fenwick.skills = {"sidestep": 15, "hex": 15, "vantage": 0, "equality": 40}
+	fenwick.def = 2
+	fenwick.eva = 16
+	var skab := _make("SKAB", "GOBBO SLING", 22, 12, 84, 14, x, fc, Color(0.75, 1.0, 0.4), {
+		"hair": Color("#2a2a1a"), "skin": Color("#7aa040"), "arm": Color("#7aa040"), "arm2": Color("#5a7a2e"),
+		"tunic": Color("#6a5236"), "tunic2": Color("#4a3a26"), "coat": Color("#5a4630"), "pants": Color("#4a3e2e"),
+		"boots": Color("#5a7a2e"), "belt": Color("#5a4630"), "blade": Color("#9a8676"), "blade_hi": Color("#c8b8a4"),
+		"gold": Color("#8a6a3a"), "grip": Color("#5a3a1e"), "band": Color("#6a5236"), "eye": Color("#f0e040"),
+		"ear": Color("#c07060"), "rope": Color("#b09a6a"), "fleece": Color("#c8c0a8"), "cord": Color("#a08860"),
+		"stone": Color("#9a948a")})
+	skab.weapon_type = "bow"
+	skab.goblin = true
+	skab.slinger = true
+	skab.gobslinger = true
+	skab.size = 0.78
+	skab.long_hair = false
+	skab.cape = false
+	skab.bulk = 0.8
+	skab.skills = {"topple": 30, "sidestep": 15, "endure": 0, "headshot": 13}
+	skab.def = 3
+	skab.eva = 20
+	var duncan := _make("DUNCAN", "CLAYMORE", 36, 18, 80, 10, x, fc, Color(0.5, 0.7, 1.0), {
+		"hair": Color("#c0501e"), "skin": Color("#ecc0a0"), "arm": Color("#efe8d8"), "arm2": Color("#d4ccba"),
+		"tunic": Color("#efe8d8"), "tunic2": Color("#d4ccba"), "coat": Color("#efe8d8"), "pants": Color("#ecc0a0"),
+		"boots": Color("#4a3220"), "belt": Color("#3a2a1a"), "tartan": Color("#2a5a3a"), "tartan2": Color("#a82a2a"),
+		"bonnet": Color("#2a3a7a"), "feather": Color("#2a2a2a"), "fur": Color("#e8e0d0"), "blade": Color("#d0d6de"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#a8acb4"), "grip": Color("#4a2e1a"), "band": Color("#2a3a7a"),
+		"eye": Color("#1a3a6a")})
+	duncan.weapon_type = "sword"
+	duncan.highlander = true
+	duncan.long_hair = false
+	duncan.cape = false
+	duncan.reach = 40.0
+	duncan.bulk = 0.9
+	duncan.skills = {"wrath": 0, "sever": 10}#, "luck": 5}
+	duncan.def = 4
+	duncan.eva = 4
+	var grimkel := _make("GRIMKEL", "TWIN AXES", 38, 17, 78, 8, x, fc, Color(1.0, 0.4, 0.35), {
+		"hair": Color("#a86a2a"), "skin": Color("#e0ac84"), "arm": Color("#e0ac84"), "arm2": Color("#c0906a"),
+		"tunic": Color("#e0ac84"), "tunic2": Color("#c0906a"), "coat": Color("#6a4a2e"), "pants": Color("#4a3a2e"),
+		"boots": Color("#3a2a1e"), "belt": Color("#3a2a1e"), "pelt": Color("#6a4a2e"), "paint": Color("#2a5ab0"),
+		"blade": Color("#b8bcc4"), "blade_hi": Color("#ffffff"), "gold": Color("#b08a40"), "grip": Color("#5a3a20"),
+		"band": Color("#6a4a2e"), "eye": Color("#1a2a4a")})
+	grimkel.weapon_type = "axe"
+	grimkel.berserker = true
+	grimkel.long_hair = false
+	grimkel.cape = false
+	grimkel.bulk = 1.3
+	grimkel.skills = {"desperado": 0, "wrath": 0}
+	grimkel.def = 2
+	grimkel.eva = 2
+	var zelka := _make("ZELKA", "AETHER CANNON", 30, 16, 84, 8, x, fc, Color(0.5, 1.0, 0.85), {
+		"hair": Color("#b0582a"), "skin": Color("#e8bc98"), "arm": Color("#3a4658"), "arm2": Color("#2c3646"),
+		"tunic": Color("#3a4658"), "tunic2": Color("#2c3646"), "coat": Color("#3a4658"), "pants": Color("#4a3e34"),
+		"boots": Color("#2e241c"), "belt": Color("#5a3a22"), "apron": Color("#7a5232"), "cap": Color("#3a2a1e"),
+		"brass": Color("#c8962e"), "iron": Color("#4a4e56"), "crystal": Color("#7af0d0"), "glow": Color("#80ffd8"),
+		"lens": Color("#6ad0e0"), "hose": Color("#2a2a2e"), "glove": Color("#6a4a30"), "blade": Color("#80ffd8"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#c8962e"), "grip": Color("#3a2a1e"), "band": Color("#c8962e"),
+		"eye": Color("#2a4a5a")})
+	zelka.weapon_type = "tome"
+	zelka.magitek = true
+	zelka.long_hair = false
+	zelka.cape = false
+	zelka.bulk = 0.6
+	zelka.spells = ["arcbolt"]
+	zelka.skills = {"ignis": 15, "cancel": 12}
+	zelka.def = 4
+	zelka.eva = 4
+	var mk9 := _make("MK-IX", "PISTON FISTS", 42, 17, 70, 4, x, fc, Color(0.5, 1.0, 0.85), {
+		"hair": Color("#3a3e46"), "skin": Color("#6a7078"), "arm": Color("#6a7078"), "arm2": Color("#50565e"),
+		"tunic": Color("#6a7078"), "tunic2": Color("#50565e"), "coat": Color("#50565e"), "pants": Color("#5a6068"),
+		"boots": Color("#3a3e46"), "belt": Color("#3a3e46"), "wrap": Color("#6a7078"), "stone2": Color("#3a3e46"),
+		"glow": Color("#80ffd8"), "crystal": Color("#7af0d0"), "moss": Color("#c8962e"), "brass": Color("#c8962e"),
+		"blade": Color("#6a7078"), "blade_hi": Color("#c8ccd4"), "gold": Color("#c8962e"), "grip": Color("#3a3e46"),
+		"band": Color("#c8962e"), "eye": Color("#80ffd8")})
+	mk9.weapon_type = "fist"
+	mk9.golem = true
+	mk9.mgolem = true
+	mk9.long_hair = false
+	mk9.cape = false
+	mk9.size = 1.3
+	mk9.bulk = 1.7
+	mk9.reach = 28.0
+	mk9.front_pad = 4.0
+	mk9.skills = {"lock-in": 0, "cancel": 15}
+	mk9.def = 8
+	mk9.eva = -8
+	var ulagai := _make("ULAGAI", "RECURVE BOW", 32, 17, 84, 12, x, fc, Color(1.0, 0.75, 0.4), {
+		"hair": Color("#1a1410"), "skin": Color("#d0a070"), "tunic": Color("#2a4a8a"), "tunic2": Color("#1e3668"),
+		"coat": Color("#2a4a8a"), "pants": Color("#3a2a1e"), "boots": Color("#4a2a18"), "belt": Color("#c8a040"),
+		"sash": Color("#c86a20"), "trim": Color("#e0b840"), "hat": Color("#9a2228"), "tassel": Color("#e04030"),
+		"fur": Color("#6a4a2e"), "quiver": Color("#7a4a26"), "fletch": Color("#f0ece0"), "blade": Color("#d8dde4"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#e0b840"), "grip": Color("#6a3a1e"), "band": Color("#c8a040"),
+		"eye": Color("#100808"), "horse": Color("#a07a4a"), "horse2": Color("#7a5a34"), "mane": Color("#2a1e14"),
+		"saddle": Color("#7a2a20")})
+	ulagai.weapon_type = "bow"
+	ulagai.mounted = true
+	ulagai.khan = true
+	ulagai.long_hair = false
+	ulagai.cape = false
+	ulagai.bulk = 0.8
+	ulagai.front_pad = 12.0
+	ulagai.skills = {"rally": 0, "pursuit": 0}
+	ulagai.def = 4
+	ulagai.eva = 6
+	var varro := _make("VARRO", "GLADIUS", 34, 16, 86, 10, x, fc, Color(1.0, 0.45, 0.4), {
+		"hair": Color("#2a1e16"), "skin": Color("#d8a880"), "arm": Color("#a8201e"), "arm2": Color("#801818"),
+		"tunic": Color("#a8201e"), "tunic2": Color("#801818"), "coat": Color("#9a1a1a"), "pants": Color("#d8a880"),
+		"boots": Color("#6a4428"), "belt": Color("#5a3a22"), "mail": Color("#8a9098"), "helm": Color("#c0c4cc"),
+		"crest": Color("#c82820"), "shield": Color("#a82020"), "boss": Color("#c8a050"), "blade": Color("#d0d6de"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#e0b040"), "grip": Color("#5a3a22"), "band": Color("#c82820"),
+		"eye": Color("#100808")})
+	varro.weapon_type = "sword"
+	varro.centurion = true
+	varro.long_hair = false
+	varro.reach = 30.0
+	varro.bulk = 0.9
+	varro.skills = {"pavise": 12, "veteran": 0, "poise": 0}
+	varro.def = 6
+	varro.eva = 4
+	var heisuke := _make("HEISUKE", "JITTE", 28, 13, 92, 10, x, fc, Color(0.8, 0.6, 1.0), {
+		"hair": Color("#1a1418"), "skin": Color("#e8c098"), "arm": Color("#5a6a7a"), "arm2": Color("#44525e"),
+		"tunic": Color("#5a6a7a"), "tunic2": Color("#44525e"), "coat": Color("#1c1c24"), "pants": Color("#3a3a48"),
+		"boots": Color("#d8d0c0"), "belt": Color("#3a2a5a"), "haori": Color("#1c1c24"), "tasuki": Color("#f0ece4"),
+		"rope": Color("#c8b080"), "tassel": Color("#8a2a8a"), "blade": Color("#8a9098"), "blade_hi": Color("#d0d4d8"),
+		"gold": Color("#8a9098"), "grip": Color("#3a2a5a"), "band": Color("#f0ece4"), "eye": Color("#100808")})
+	heisuke.weapon_type = "sword"
+	heisuke.jitte = true
+	heisuke.long_hair = false
+	heisuke.cape = false
+	heisuke.reach = 28.0
+	heisuke.bulk = 0.4
+	heisuke.skills = {"disarm": 20, "parry": 35, "grit": 0}
+	heisuke.def = 2
+	heisuke.eva = 14
+	var saelir := _make("SAELIR", "ENERGY BLADE", 31, 16, 90, 14, x, fc, Color(0.45, 0.85, 1.0), {
+		"hair": Color("#ece6d0"), "skin": Color("#f0d4bc"), "arm": Color("#e8ecf0"), "arm2": Color("#c4ccd6"),
+		"tunic": Color("#2a3a5a"), "tunic2": Color("#1e2a44"), "coat": Color("#e8ecf0"), "pants": Color("#2a3a5a"),
+		"boots": Color("#e8ecf0"), "belt": Color("#1e2a44"), "trim": Color("#4ab8f0"), "glow": Color("#70d8ff"),
+		"blade": Color("#70d8ff"), "blade_hi": Color("#ffffff"), "gold": Color("#d8b050"), "grip": Color("#e8ecf0"),
+		"band": Color("#4ab8f0"), "eye": Color("#2a6a9a")})
+	saelir.weapon_type = "sword"
+	saelir.elfmage = true
+	saelir.long_hair = false
+	saelir.cape = false
+	saelir.bulk = 0.4
+	saelir.skills = {"ignis": 15, "bravado": 0, "disarm": 15}
+	saelir.def = 4
+	saelir.eva = 12
+	var jogen := _make("JOGEN", "SHAKUJO", 34, 15, 86, 10, x, fc, Color(1.0, 0.95, 0.7), {
+		"hair": Color("#3a3430"), "skin": Color("#d8a880"), "tunic": Color("#d8d0b8"), "tunic2": Color("#b8ae94"),
+		"coat": Color("#d8d0b8"), "pants": Color("#d8d0b8"), "boots": Color("#8a7050"), "belt": Color("#6a3a8a"),
+		"stole": Color("#6a3a8a"), "pom": Color("#f0ece4"), "tokin": Color("#1a1a1e"), "cord": Color("#e8e0d0"),
+		"shell": Color("#ece0c8"), "shell2": Color("#e8a070"), "rope": Color("#c8302a"), "blade": Color("#7a7a80"),
+		"blade_hi": Color("#c8c8cc"), "gold": Color("#c8a050"), "grip": Color("#6a4a2a"), "band": Color("#6a3a8a"),
+		"eye": Color("#100808")})
+	jogen.weapon_type = "staff"
+	jogen.yamabushi = true
+	jogen.long_hair = false
+	jogen.cape = false
+	jogen.bulk = 0.7
+	jogen.skills = {"miracle": 20, "regen": 8, "favor": 0, "karma": 8}
+	jogen.def = 5
+	jogen.eva = 8
+	var yaotl := _make("YAOTL", "TEPOZTOPILLI", 33, 16, 84, 14, x, fc, Color(1.0, 0.8, 0.3), {
+		"hair": Color("#1a1210"), "skin": Color("#b87a50"), "arm": Color("#d8a840"), "arm2": Color("#b88a30"),
+		"tunic": Color("#d8a840"), "tunic2": Color("#b88a30"), "coat": Color("#d8a840"), "pants": Color("#d8a840"),
+		"boots": Color("#8a5a30"), "belt": Color("#c83a2a"), "pelt": Color("#d8a840"), "spot": Color("#3a2414"),
+		"feather": Color("#2a8a5a"), "feather2": Color("#e8c040"), "shield": Color("#c83a2a"), "rim": Color("#e8c040"),
+		"blade": Color("#1e1a26"), "blade_hi": Color("#9a8ab8"), "grip": Color("#8a5a30"), "gold": Color("#e8c040"),
+		"band": Color("#c83a2a"), "eye": Color("#100808")})
+	yaotl.weapon_type = "spear"
+	yaotl.jaguar = true
+	yaotl.long_hair = false
+	yaotl.cape = false
+	yaotl.bulk = 0.8
+	yaotl.skills = {"vantage": 0, "sever": 10, "sol": 10}
+	yaotl.def = 4
+	yaotl.eva = 12
+	var ironhawk := _make("IRON HAWK", "WAR CLUB", 34, 16, 82, 10, x, fc, Color(1.0, 0.5, 0.35), {
+		"hair": Color("#14100e"), "skin": Color("#b8805a"), "arm": Color("#b8805a"), "arm2": Color("#9a6644"),
+		"tunic": Color("#b8805a"), "tunic2": Color("#9a6644"), "coat": Color("#b8805a"), "pants": Color("#a8845a"),
+		"boots": Color("#8a6a44"), "belt": Color("#5a3a22"), "rope": Color("#b0282a"), "feather": Color("#f2ece0"),
+		"bone": Color("#efe8d8"), "cloth": Color("#2a4a8a"), "fur": Color("#6a4a2e"), "paint": Color("#c02a22"),
+		"roach": Color("#c8302a"), "blade": Color("#c8ccd4"), "blade_hi": Color("#ffffff"), "gold": Color("#d0a040"),
+		"grip": Color("#6a4224"), "band": Color("#b0282a"), "eye": Color("#100808")})
+	ironhawk.weapon_type = "axe"
+	ironhawk.dogsoldier = true
+	ironhawk.long_hair = false
+	ironhawk.cape = false
+	ironhawk.bulk = 0.8
+	ironhawk.skills = {"resolve": 0, "endure": 0, "karma": 15}
+	ironhawk.def = 3
+	ironhawk.eva = 8
+	var hazel := _make("HAZEL", "THORN WHIP", 29, 15, 88, 12, x, fc, Color(0.6, 1.0, 0.5), {
+		"hair": Color("#2c5e26"), "skin": Color("#e2d4a4"), "arm": Color("#e2d4a4"), "arm2": Color("#c4b484"),
+		"tunic": Color("#84bc52"), "tunic2": Color("#66a03e"), "coat": Color("#84bc52"), "pants": Color("#84bc52"),
+		"boots": Color("#c4b484"), "belt": Color("#6a4a2a"), "bark": Color("#7a5430"), "leaf": Color("#3e8a2e"),
+		"leaf2": Color("#a8d870"), "flower": Color("#f07898"), "flower2": Color("#ffd0dc"), "whip": Color("#3a6a26"),
+		"thorn": Color("#e8dcb0"), "blade": Color("#3a6a26"), "blade_hi": Color("#88cc5a"), "gold": Color("#f07898"),
+		"grip": Color("#6a4a2a"), "band": Color("#f07898"), "eye": Color("#2a6a1a")})
+	hazel.weapon_type = "whip"
+	hazel.dryad = true
+	hazel.robe = true
+	hazel.long_hair = false
+	hazel.cape = false
+	hazel.bulk = 0.6
+	hazel.reach = 50.0
+	hazel.skills = {"regen": 5, "leech": 12, "terra":20, "echo": 0}
+	hazel.def = 4
+	hazel.eva = 10
+	var bohdan := _make("BOHDAN", "SHASHKA", 33, 16, 86, 12, x, fc, Color(1.0, 0.55, 0.45), {
+		"hair": Color("#3a2618"), "skin": Color("#e0b08a"), "arm": Color("#2c3448"), "arm2": Color("#202638"),
+		"tunic": Color("#2c3448"), "tunic2": Color("#202638"), "coat": Color("#2c3448"), "pants": Color("#1c1c24"),
+		"beshmet": Color("#b02828"),
+		"boots": Color("#141012"), "belt": Color("#3a2a1e"), "hat": Color("#1c1618"), "hat2": Color("#3a3034"),
+		"top": Color("#b02828"), "silver": Color("#d8dce4"), "blade": Color("#d4d8e0"), "blade_hi": Color("#ffffff"),
+		"gold": Color("#d8dce4"), "grip": Color("#3a2416"), "band": Color("#b02828"), "eye": Color("#100808")})
+	bohdan.weapon_type = "sword"
+	bohdan.cossack = true
+	bohdan.long_hair = false
+	bohdan.cape = false
+	bohdan.bulk = 0.8
+	bohdan.reach = 30.0
+	bohdan.skills = {"astra": 10, "pursuit": 0}
+	bohdan.def = 4
+	bohdan.eva = 9
+	var isariel := _make("ISARIEL", "STAR GRIMOIRE", 28, 17, 88, 8, x, fc, Color(1.0, 0.9, 0.5), {
+		"hair": Color("#ecd27a"), "skin": Color("#f2d8c0"), "arm": Color("#f0ece0"), "arm2": Color("#d0cabc"),
+		"tunic": Color("#1e5a48"), "tunic2": Color("#164436"), "coat": Color("#f0ece0"), "pants": Color("#1e5a48"),
+		"boots": Color("#d0cabc"), "belt": Color("#e0b850"), "trim": Color("#e0b850"), "glow": Color("#ffe48a"),
+		"gem": Color("#7ae0b0"), "cover": Color("#1e5a48"), "page": Color("#f6f0dc"), "blade": Color("#f6f0dc"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#e0b850"), "grip": Color("#1e5a48"), "band": Color("#e0b850"),
+		"eye": Color("#2a7a5a")})
+	isariel.weapon_type = "tome"
+	isariel.magister = true
+	isariel.robe = true
+	isariel.long_hair = false
+	isariel.cape = false
+	isariel.bulk = 0.5
+	isariel.spells = ["starmote"]
+	isariel.skills = {"eclipse": 12, "meteor": 12, "astra": 12, "perfection": 0}
+	isariel.def = 3
+	isariel.eva = 6
+	var silkmaw := _make("SILKMAW", "VENOM FANGS", 33, 16, 84, 14, x, fc, Color(1.0, 0.5, 0.35), {
+		"hair": Color("#2c2430"), "skin": Color("#3a3040"), "tunic": Color("#3a3040"), "tunic2": Color("#221c28"),
+		"coat": Color("#3a3040"), "pants": Color("#221c28"), "boots": Color("#221c28"), "belt": Color("#221c28"),
+		"body": Color("#44384c"), "body2": Color("#2a2230"), "leg": Color("#50424e"), "leg2": Color("#30272f"),
+		"mark": Color("#e8782a"), "fang": Color("#f0e6cc"), "blade": Color("#f0e6cc"), "blade_hi": Color("#ffffff"),
+		"gold": Color("#e8782a"), "grip": Color("#221c28"), "band": Color("#e8782a"), "eye": Color("#ff3a2a")})
+	silkmaw.weapon_type = "fang"
+	silkmaw.wolf = true
+	silkmaw.spider = true
+	silkmaw.size = 1.1
+	silkmaw.reach = 45.0
+	silkmaw.front_pad = 14.0
+	silkmaw.skills = {"cancel": 15, "sap": 25, "leech": 0}
+	silkmaw.def = 3
+	silkmaw.eva = 8
+	var hornsby := _make("HORNSBY", "HORNS", 42, 16, 76, 8, x, fc, Color(1.0, 0.8, 0.55), {
+		"hair": Color("#3a2416"), "skin": Color("#a0683a"), "tunic": Color("#a0683a"), "tunic2": Color("#74482a"),
+		"coat": Color("#a0683a"), "pants": Color("#74482a"), "boots": Color("#2a1e18"), "belt": Color("#74482a"),
+		"horse": Color("#a0683a"), "horse2": Color("#74482a"), "belly": Color("#d0a878"), "mane": Color("#3a2416"),
+		"muzzle": Color("#e0c4a0"), "horn": Color("#efe4c8"), "hoof": Color("#2a1e18"), "wood": Color("#7a5a34"),
+		"iron": Color("#4a4e56"), "blade": Color("#efe4c8"), "blade_hi": Color("#ffffff"), "gold": Color("#e0b040"),
+		"grip": Color("#7a5a34"), "band": Color("#a0683a"), "eye": Color("#100808")})
+	hornsby.weapon_type = "horn"
+	hornsby.wolf = true
+	hornsby.ox = true
+	hornsby.size = 1.1
+	hornsby.reach = 50.0
+	hornsby.front_pad = 18.0
+	hornsby.skills = {"momentum": 0, "grit": 0}
+	hornsby.def = 5
+	hornsby.eva = -8
+	var fizzwick := _make("FIZZWICK", "POP CANNON", 28, 15, 84, 10, x, fc, Color(0.5, 1.0, 0.85), {
+		"hair": Color("#d07028"), "skin": Color("#f0c0a0"), "arm": Color("#d8ccb0"), "arm2": Color("#b4a88c"),
+		"tunic": Color("#d8ccb0"), "tunic2": Color("#b4a88c"), "coat": Color("#6a4428"), "pants": Color("#6a4428"),
+		"boots": Color("#2e241c"), "belt": Color("#3e2a1c"), "apron": Color("#6a4428"), "hat": Color("#5a3a8a"),
+		"beard": Color("#d8742c"), "nose": Color("#e8806a"), "brass": Color("#d0a038"), "iron": Color("#5e6470"),
+		"glow": Color("#80ffd8"), "lens": Color("#9af0e0"), "crystal": Color("#7af0d0"), "hose": Color("#2a2a2e"), "glove": Color("#5e6470"), "blade": Color("#80ffd8"), "blade_hi": Color("#ffffff"),
+		"gold": Color("#d0a038"), "grip": Color("#3a2a1e"), "band": Color("#d0a038"), "eye": Color("#1a3a3a")})
+	fizzwick.weapon_type = "tome"
+	fizzwick.spells = ["popshot"]
+	fizzwick.gnomeng = true
+	fizzwick.size = 0.66
+	fizzwick.long_hair = false
+	fizzwick.cape = false
+	fizzwick.bulk = 0.9
+	fizzwick.reach = 28.0
+	fizzwick.skills = {"ignis": 15, "topple": 12, "pavise": 12}
+	fizzwick.def = 5
+	fizzwick.eva = 10
+	var mossback := _make("MOSSBACK", "TREE CLUB", 40, 17, 76, 12, x, fc, Color(0.8, 1.0, 0.6), {
+		"hair": Color("#6a4426"), "skin": Color("#6a4426"), "arm": Color("#6a4426"), "arm2": Color("#4c3019"),
+		"tunic": Color("#6a4426"), "tunic2": Color("#4c3019"), "coat": Color("#5c3a20"), "pants": Color("#5c3a20"),
+		"boots": Color("#3a2a22"), "belt": Color("#573720"), "muzzle": Color("#5a463a"), "wrap": Color("#5c3a20"),
+		"moss": Color("#6a8a3a"), "leaf": Color("#8ab84a"), "dirt": Color("#3a2818"), "stone": Color("#8a847a"),
+		"blade": Color("#c8ccd0"), "blade_hi": Color("#ffffff"), "gold": Color("#c89a40"), "grip": Color("#8a6a48"),
+		"band": Color("#4c3019"), "eye": Color("#f0d890")})
+	mossback.weapon_type = "axe"
+	mossback.sasquatch = true
+	mossback.size = 1.25
+	mossback.long_hair = false
+	mossback.cape = false
+	mossback.bulk = 1.6
+	mossback.reach = 40.0
+	mossback.skills = {"sidestep": 12, "vantage": 0}
+	mossback.def = 4
+	mossback.eva = 2
+	var weilong := _make("WEI LONG", "BO STAFF", 32, 15, 88, 14, x, fc, Color(1.0, 0.85, 0.35), {
+		"hair": Color("#1a1410"), "skin": Color("#e8b88a"), "arm": Color("#e8b88a"), "arm2": Color("#f0b030"),
+		"tunic": Color("#f0b030"), "tunic2": Color("#c08420"), "coat": Color("#f0b030"), "pants": Color("#c08420"),
+		"boots": Color("#4a3a30"), "belt": Color("#a03420"), "sash": Color("#a03420"), "bead": Color("#5a3018"),
+		"wrap": Color("#f0ebdc"), "dot": Color("#8a4a30"), "blade": Color("#c8a060"), "blade_hi": Color("#ffffff"),
+		"gold": Color("#a03420"), "grip": Color("#b08048"), "band": Color("#a03420"), "eye": Color("#100808")})
+	weilong.weapon_type = "staff"
+	weilong.xiaolin = true
+	weilong.long_hair = false
+	weilong.cape = false
+	weilong.bulk = 0.6
+	weilong.skills = {"parry": 18, "adept": 15, "terra": 20, "poise": 0}
+	weilong.def = 3
+	weilong.eva = 10
+	var xylith := _make("XYLITH", "SILK WHIP", 31, 17, 86, 14, x, fc, Color(0.85, 0.55, 1.0), {
+		"hair": Color("#ece6f4"), "skin": Color("#b8a2c8"), "arm": Color("#b8a2c8"), "arm2": Color("#9480a6"),
+		"tunic": Color("#3a2848"), "tunic2": Color("#58406c"), "coat": Color("#3a2848"), "pants": Color("#3a2848"),
+		"boots": Color("#2a1c34"), "belt": Color("#c8b0e0"), "body": Color("#46325a"), "body2": Color("#2c1e3a"),
+		"leg": Color("#54406a"), "leg2": Color("#34263f"), "mark": Color("#e03a6a"), "whip": Color("#f0ecf8"),
+		"blade": Color("#f0ecf8"), "blade_hi": Color("#ffffff"), "gold": Color("#c8b0e0"), "grip": Color("#2c1e3a"),
+		"band": Color("#c8b0e0"), "eye": Color("#e0204a")})
+	xylith.weapon_type = "whip"
+	xylith.drider = true
+	xylith.long_hair = true
+	xylith.cape = false
+	xylith.bulk = 0.4
+	xylith.reach = 52.0
+	xylith.front_pad = 14.0
+	xylith.skills = {"disarm": 15, "luna": 12, "cancel": 15, "sap": 12}
+	xylith.def = 4
+	xylith.eva = 5
+	var shenyue := _make("SHEN YUE", "METEOR HAMMER", 30, 18, 82, 14, x, fc, Color(1.0, 0.55, 0.3), {
+		"hair": Color("#1c1418"), "skin": Color("#ecc09a"), "arm": Color("#ecc09a"), "arm2": Color("#c89a78"),
+		"tunic": Color("#b02a30"), "tunic2": Color("#7c1a24"), "coat": Color("#b02a30"), "pants": Color("#2c2a38"),
+		"boots": Color("#1c1a22"), "belt": Color("#2c2a38"), "wrap": Color("#2c2a38"), "rope": Color("#c8a060"),
+		"tassel": Color("#e8402c"), "iron": Color("#5c6070"), "blade": Color("#8a90a0"), "blade_hi": Color("#e8ecf4"),
+		"gold": Color("#e0b040"), "grip": Color("#d8b878"), "band": Color("#e8402c"), "eye": Color("#140c08")})
+	shenyue.weapon_type = "flail"
+	shenyue.meteorhammer = true
+	shenyue.long_hair = false
+	shenyue.cape = false
+	shenyue.bulk = 0.6
+	shenyue.reach = 46.0
+	shenyue.skills = {"momentum": 0, "adept": 15, "meteor": 20}
+	shenyue.def = 3
+	shenyue.eva = 9
+	var agnes := _make("AGNES", "MISERICORDES", 27, 14, 90, 16, x, fc, Color(1.0, 0.95, 0.65), {
+		"hair": Color("#f4f0e8"), "skin": Color("#f2cdb0"), "arm": Color("#34344a"), "arm2": Color("#242436"),
+		"tunic": Color("#34344a"), "tunic2": Color("#242436"), "coat": Color("#34344a"), "pants": Color("#242436"),
+		"boots": Color("#1a1a24"), "belt": Color("#6a4a30"), "veil": Color("#2c2c42"), "linen": Color("#f4f0e8"),
+		"bead": Color("#7a4a2c"), "blade": Color("#ccd6e4"), "blade_hi": Color("#ffffff"), "gold": Color("#e0c060"),
+		"grip": Color("#5a3a26"), "band": Color("#f4f0e8"), "eye": Color("#2a4a7a")})
+	agnes.weapon_type = "dagger"
+	agnes.nun = true
+	agnes.robe = true
+	agnes.long_hair = false
+	agnes.cape = false
+	agnes.bulk = 0.5
+	agnes.reach = 24.0
+	agnes.skills = {"miracle": 25, "adept": 15, "ward": 0, "grace": 0}
+	agnes.def = 3
+	agnes.eva = 9
+	var swiftelk := _make("SWIFT ELK", "FEATHER LANCE", 33, 17, 82, 12, x, fc, Color(1.0, 0.8, 0.45), {
+		"hair": Color("#1c1614"), "skin": Color("#b07a50"), "arm": Color("#d0a468"), "arm2": Color("#a88048"),
+		"tunic": Color("#d0a468"), "tunic2": Color("#a88048"), "coat": Color("#b83a2a"), "pants": Color("#b89058"),
+		"boots": Color("#8a6238"), "belt": Color("#5a3a24"), "horse": Color("#b87440"), "horse2": Color("#8a5430"),
+		"mane": Color("#2a1c18"), "patch": Color("#f0e8d8"), "paint": Color("#c8302a"), "paint2": Color("#3a7ab8"),
+		"hide": Color("#e8d8b4"), "bead": Color("#3a9ab8"), "bone": Color("#f0e8d0"), "feather": Color("#f4f0e6"),
+		"blade": Color("#c8d0d8"), "blade_hi": Color("#ffffff"), "gold": Color("#e0a840"), "grip": Color("#7a5230"),
+		"band": Color("#c8302a"), "eye": Color("#100808")})
+	swiftelk.weapon_type = "spear"
+	swiftelk.plainsrider = true
+	swiftelk.mounted = true
+	swiftelk.long_hair = true
+	swiftelk.cape = false
+	swiftelk.bulk = 0.7
+	swiftelk.reach = 48.0
+	swiftelk.front_pad = 12.0
+	swiftelk.skills = {"vantage": 0, "pursuit": 0, "deadeye": 15}
+	swiftelk.def = 4
+	swiftelk.eva = 4
+	var nibgrub := _make("NIBGRUB", "FANG SPEAR", 31, 14, 84, 14, x, fc, Color(0.75, 1.0, 0.4), {
+		"hair": Color("#2a2a1a"), "skin": Color("#6f9a44"), "arm": Color("#6f9a44"), "arm2": Color("#52742f"), "tunic": Color("#7a4a30"),
+		"tunic2": Color("#56331f"), "coat": Color("#56331f"), "pants": Color("#4a3e2e"), "boots": Color("#52742f"), "belt": Color("#3a2a1c"),
+		"ear": Color("#c07060"), "rope": Color("#c8b078"), "eye": Color("#f0e040"), "body": Color("#7a5636"), "body2": Color("#4a3220"),
+		"leg": Color("#8a6440"), "leg2": Color("#563c26"), "mark": Color("#f2b430"), "fang": Color("#f4ead0"), "eyes": Color("#ff4a30"),
+		"blanket": Color("#8a2a34"), "silk": Color("#eef0f8"), "grip": Color("#5a3a1e"), "blade": Color("#f4ead0"), "blade_hi": Color("#ffffff"),
+		"gold": Color("#f2b430"), "band": Color("#7a4a30")})
+	nibgrub.weapon_type = "spear"
+	nibgrub.goblin = true
+	nibgrub.mounted = true
+	nibgrub.spiderrider = true
+	nibgrub.size = 0.85
+	nibgrub.long_hair = false
+	nibgrub.cape = false
+	nibgrub.bulk = 0.8
+	nibgrub.reach = 44.0
+	nibgrub.front_pad = 14.0
+	nibgrub.skills = {"sidestep": 12, "pursuit": 0, "cancel": 15, "sap": 20}
+	nibgrub.def = 3
+	nibgrub.eva = 8
+	var saltbones := _make("SALTBONES", "RUSTY FLINTLOCK", 32, 17, 84, 12, x, fc, Color(0.45, 1.0, 0.7), {
+		"hair": Color("#dcd6bc"), "skin": Color("#dcd6bc"), "bone2": Color("#a8a48c"), "arm": Color("#dcd6bc"), "arm2": Color("#a8a48c"),
+		"tunic": Color("#dcd6bc"), "tunic2": Color("#a8a48c"), "coat": Color("#2c4250"), "pants": Color("#dcd6bc"), "boots": Color("#33281f"),
+		"belt": Color("#4a3422"), "sash": Color("#8e2a34"), "hat": Color("#1c1a22"), "plume": Color("#b8323c"), "weed": Color("#4a8a52"),
+		"gold": Color("#c8a040"), "barrel": Color("#6e6a66"), "stock": Color("#5e4028"), "grip": Color("#5e4028"), "rust": Color("#8a4a24"),
+		"blade": Color("#b4b8bc"), "blade_hi": Color("#e8ecec"), "band": Color("#8e2a34"), "eye": Color("#60ffa8")})
+	saltbones.weapon_type = "bow"
+	saltbones.skeleton = true
+	saltbones.skelpirate = true
+	saltbones.long_hair = false
+	saltbones.cape = false
+	saltbones.skills = {"leech": 0, "deadeye": 15, "desperado": 0}
+	saltbones.def = 1
+	saltbones.eva = 10
+	var theodoric := _make("THEODORIC", "BONE SAW", 34, 17, 84, 12, x, fc, Color(0.8, 1.0, 0.95), {
+		"hair": Color("#b8b4b0"), "skin": Color("#e8c0a0"), "arm": Color("#ece8de"), "arm2": Color("#c8c4ba"), "linen": Color("#f4f2ea"),
+		"tunic": Color("#2e3440"), "tunic2": Color("#20242e"), "coat": Color("#2e3440"), "pants": Color("#3a3430"), "boots": Color("#1e1a18"),
+		"belt": Color("#6a4426"), "apron": Color("#e8e2d0"), "stain": Color("#b04a44"), "cap": Color("#1c1c26"), "lens": Color("#a8f0f0"),
+		"gold": Color("#d0a040"), "wood": Color("#9a6a3c"), "grip": Color("#6a4426"), "blade": Color("#c4ccd4"), "blade_hi": Color("#ffffff"),
+		"band": Color("#1c1c26"), "eye": Color("#101820")})
+	theodoric.weapon_type = "dagger"
+	theodoric.chirurgion = true
+	theodoric.long_hair = false
+	theodoric.cape = false
+	theodoric.bulk = 0.5
+	theodoric.reach = 30.0
+	theodoric.skills = {"disarm": 15, "sever": 20, "hex": 10, "regen": 5}
+	theodoric.def = 4
+	theodoric.eva = 2
+	var yunfeng := _make("YUN FENG", "JIAN", 30, 15, 90, 14, x, fc, Color(0.7, 0.9, 1.0), {
+		"hair": Color("#16141c"), "skin": Color("#f2d2b4"), "arm": Color("#f4f6fa"), "arm2": Color("#c8d2e0"), "tunic": Color("#f4f6fa"),
+		"tunic2": Color("#d4deec"), "coat": Color("#e8eef6"), "pants": Color("#c0ccdc"), "boots": Color("#2c3448"), "belt": Color("#3a78b8"),
+		"sash": Color("#3a78b8"), "jade": Color("#58c890"), "tassel": Color("#d83040"), "saya": Color("#24304a"), "gold": Color("#c8d0dc"),
+		"grip": Color("#24304a"), "blade": Color("#e4ecf4"), "blade_hi": Color("#ffffff"), "band": Color("#3a78b8"), "eye": Color("#100c14")})
+	yunfeng.weapon_type = "sword"
+	yunfeng.wuxia = true
+	yunfeng.long_hair = true
+	yunfeng.cape = false
+	yunfeng.bulk = 0.3
+	yunfeng.reach = 36.0
+	yunfeng.skills = {"astra": 10, "sidestep": 12, "vantage": 0}
+	yunfeng.def = 2
+	yunfeng.eva = 12
+	var neferis := _make("NEFERIS", "LION CLAWS", 34, 17, 84, 14, x, fc, Color(1.0, 0.85, 0.45), {
+		"hair": Color("#1c1628"), "skin": Color("#b87848"), "tunic": Color("#d8a860"), "tunic2": Color("#a87838"),
+		"coat": Color("#d8a860"), "pants": Color("#a87838"), "boots": Color("#a87838"), "belt": Color("#f0c040"),
+		"horse": Color("#d8a860"), "horse2": Color("#a87838"), "belly": Color("#f4dca8"), "mane": Color("#4a2c18"),
+		"wing": Color("#2848a0"), "wing2": Color("#28a8a0"), "wing3": Color("#f0d080"), "helm": Color("#2848a0"),
+		"lips": Color("#a02838"), "gold": Color("#f0c040"), "grip": Color("#a87838"), "blade": Color("#fff4d8"),
+		"blade_hi": Color("#ffffff"), "band": Color("#2848a0"), "eye": Color("#60ffe0")})
+	neferis.weapon_type = "fang"
+	neferis.wolf = true
+	neferis.sphinx = true
+	neferis.long_hair = false
+	neferis.cape = false
+	neferis.size = 1.05
+	neferis.reach = 46.0
+	neferis.front_pad = 16.0
+	neferis.skills = {"triforce": 12, "hex": 15, "reflect":8}
+	neferis.def = 4
+	neferis.eva = 6
+	var chompsky := _make("CHOMPSKY", "HUGE JAWS", 46, 20, 70, 8, x, fc, Color(1.0, 0.6, 0.35), {
+		"hair": Color("#2c4630"), "skin": Color("#64904a"), "tunic": Color("#64904a"), "tunic2": Color("#446836"),
+		"coat": Color("#64904a"), "pants": Color("#446836"), "boots": Color("#446836"), "belt": Color("#446836"),
+		"horse": Color("#64904a"), "horse2": Color("#446836"), "belly": Color("#e2d29a"), "mane": Color("#2c4630"),
+		"blade": Color("#fff6de"), "blade_hi": Color("#ffffff"), "gold": Color("#e2d29a"), "grip": Color("#446836"),
+		"band": Color("#c8482c"), "eye": Color("#ffd030")})
+	chompsky.weapon_type = "fang"
+	chompsky.wolf = true
+	chompsky.trex = true
+	chompsky.long_hair = false
+	chompsky.cape = false
+	chompsky.size = 1.1
+	chompsky.reach = 52.0
+	chompsky.front_pad = 20.0
+	chompsky.skills = {"luna": 12, "bloodthirst": 0}
+	chompsky.def = 5
+	chompsky.eva = -10
+	var fathom := _make("FATHOM", "WHALE HARPOON", 38, 16, 78, 8, x, fc, Color(0.45, 0.85, 1.0), {
+		"hair": Color("#8a6a2c"), "skin": Color("#6a4428"), "arm": Color("#c8b088"), "arm2": Color("#9c8660"), "tunic": Color("#c8b088"),
+		"tunic2": Color("#94805a"), "coat": Color("#c8b088"), "pants": Color("#b8a078"), "boots": Color("#4a3626"), "belt": Color("#3c2c22"),
+		"gold": Color("#d89a44"), "brass2": Color("#8a5a26"), "glass": Color("#1c3c50"), "lead": Color("#6c7480"), "tank": Color("#5a7c84"),
+		"hose": Color("#33343c"), "rope": Color("#e0d0a8"), "grip": Color("#7a5432"), "blade": Color("#b8c0c8"), "blade_hi": Color("#ffffff"),
+		"band": Color("#d89a44"), "eye": Color("#081018")})
+	fathom.weapon_type = "spear"
+	fathom.diver = true
+	fathom.long_hair = false
+	fathom.cape = false
+	fathom.bulk = 1.3
+	fathom.reach = 46.0
+	fathom.skills = {"ignis": 15, "lock-in": 0}
+	fathom.def = 8
+	fathom.eva = -8
+	var ishani := _make("ISHANI", "TWIN KATARS", 29, 15, 90, 18, x, fc, Color(1.0, 0.7, 0.25), {
+		"hair": Color("#17121c"), "skin": Color("#b07a50"), "arm": Color("#b07a50"), "arm2": Color("#8e6040"), "tunic": Color("#16807c"),
+		"tunic2": Color("#0f5c5c"), "coat": Color("#16807c"), "pants": Color("#efe6d2"), "pants2": Color("#c6bba2"), "boots": Color("#b07a50"),
+		"belt": Color("#a82450"), "sash": Color("#a82450"), "pelt": Color("#ec8a2a"), "stripe": Color("#2a1810"), "gold": Color("#f0c048"),
+		"grip": Color("#5a2a1a"), "blade": Color("#ccd6e0"), "blade_hi": Color("#ffffff"), "band": Color("#d82838"), "eye": Color("#100808")})
+	ishani.weapon_type = "katar"
+	ishani.katar = true
+	ishani.long_hair = false
+	ishani.cape = false
+	ishani.bulk = 0.2
+	ishani.reach = 30.0
+	ishani.skills = {"luna": 15, "adept": 25, "triforce": 20}
+	ishani.def = 2
+	ishani.eva = 14
+	var glamr := _make("GLAMR", "BARROW SWORD", 40, 17, 70, 8, x, fc, Color(0.45, 0.8, 1.0), {
+		"hair": Color("#8fa4b4"), "beard": Color("#d4e4ec"), "skin": Color("#5a86ac"), "skin2": Color("#3c5f86"), "arm": Color("#5a86ac"),
+		"arm2": Color("#3c5f86"), "tunic": Color("#6a5a52"), "tunic2": Color("#463a38"), "coat": Color("#463a38"), "pants": Color("#4a4438"),
+		"boots": Color("#33291f"), "belt": Color("#2c211a"), "wrap": Color("#8d8468"), "fur": Color("#4c4650"), "fur2": Color("#35303a"),
+		"bone": Color("#d8d2b8"), "helm": Color("#7a6450"), "rust": Color("#a4552c"), "shield": Color("#6e3038"), "wood": Color("#6a5238"),
+		"iron": Color("#5c6068"), "gold": Color("#e0b040"), "grip": Color("#3a2a20"), "blade": Color("#93a3ac"), "blade_hi": Color("#d4f4ff"),
+		"rune": Color("#6fe4ff"), "band": Color("#6e3038"), "eye": Color("#c4fbff")})
+	glamr.weapon_type = "sword"
+	glamr.draugr = true
+	glamr.long_hair = false
+	glamr.cape = false
+	glamr.bulk = 1.2
+	glamr.size = 1.08
+	glamr.reach = 36.0
+	glamr.skills = {"leech": 0, "hex": 15, "dread": 0, "freeze": 5}
+	glamr.def = 6
+	glamr.eva = -6
+	var gudrun := _make("GUDRUN", "SOARING ARIA", 35, 14, 86, 10, x, fc, Color(1.0, 0.88, 0.5), {
+		"hair": Color("#f0c850"), "hair2": Color("#c08a28"), "skin": Color("#f4ccb0"), "arm": Color("#f4ccb0"), "arm2": Color("#d8a88c"),
+		"blush": Color("#ee8c84"), "tunic": Color("#f2ecdc"), "tunic2": Color("#c4b69c"), "coat": Color("#b02a3a"), "pants": Color("#f2ecdc"),
+		"boots": Color("#8a6038"), "belt": Color("#e0b040"), "plate": Color("#aab4c4"), "plate2": Color("#707c90"), "horn": Color("#f0e4c4"),
+		"shield": Color("#b02a3a"), "shield2": Color("#f0e4c4"), "gold": Color("#e8b83c"), "grip": Color("#8a6038"), "blade": Color("#aab4c4"),
+		"blade_hi": Color("#ffffff"), "band": Color("#c8283c"), "eye": Color("#2a4a8a")})
+	gudrun.weapon_type = "tome"
+	gudrun.opera = true
+	gudrun.long_hair = false
+	gudrun.cape = true
+	gudrun.bulk = 1.5
+	gudrun.size = 1.05
+	gudrun.spells = ["aria", "hymn"]
+	gudrun.skills = {"adept": 12, "echo": 0}
+	gudrun.def = 4
+	gudrun.eva = -4
+	var venus := _make("VENUS", "THORNED MAW", 34, 16, 78, 10, x, fc, Color(1.0, 0.55, 0.8), {
+		"hair": Color("#3c8a34"), "skin": Color("#58b048"), "tunic": Color("#58b048"), "tunic2": Color("#347a34"), "coat": Color("#58b048"),
+		"pants": Color("#347a34"), "boots": Color("#347a34"), "belt": Color("#347a34"), "stem": Color("#58b048"), "stem2": Color("#33743a"),
+		"leaf": Color("#3c9a3c"), "leaf2": Color("#8ad860"), "petal": Color("#f04a90"), "petal2": Color("#c42a78"), "face": Color("#ffc23c"),
+		"spot": Color("#e0762a"), "lip": Color("#a82858"), "tongue": Color("#f07a98"), "thorn": Color("#f0e4b8"), "blade": Color("#fffaea"),
+		"blade_hi": Color("#ffffff"), "gold": Color("#ffc23c"), "grip": Color("#33743a"), "band": Color("#f04a90"), "eye": Color("#f4ffd0")})
+	venus.weapon_type = "fang"
+	venus.wolf = true
+	venus.flower = true
+	venus.long_hair = false
+	venus.cape = false
+	venus.reach = 44.0
+	venus.front_pad = 12.0
+	venus.skills = {"sol": 16, "absorb": 10, "counter": 20, "thorn": 0}
+	venus.def = 3
+	venus.eva = -5
+	var rollo := _make("ROLLO", "DAWNBRINGER", 36, 17, 80, 8, x, fc, Color(1.0, 0.9, 0.55), {
+		"hair": Color("#b0582a"), "skin": Color("#ecc09a"), "arm": Color("#ccd4e0"), "arm2": Color("#929cb0"), "tunic": Color("#f6f2e6"),
+		"tunic2": Color("#929cb0"), "coat": Color("#2c54a8"), "pants": Color("#929cb0"), "boots": Color("#929cb0"), "belt": Color("#6a4428"),
+		"plate": Color("#ccd4e0"), "plate2": Color("#929cb0"), "shield": Color("#2c54a8"), "gold": Color("#f0bc3c"), "grip": Color("#5a3420"),
+		"blade": Color("#dce6f0"), "blade_hi": Color("#ffffff"), "band": Color("#d83040"), "eye": Color("#203868")})
+	rollo.weapon_type = "sword"
+	rollo.paladin = true
+	rollo.long_hair = false
+	rollo.cape = true
+	rollo.bulk = 1.0
+	rollo.size = 1.04
+	rollo.skills = {"pavise": 15, "miracle": 25}
+	rollo.def = 7
+	rollo.eva = -5
+	var keppler := _make("KEPPLER", "MAGITEK GUN", 34, 13, 78, 10, x, fc, Color(1.0, 0.55, 0.4), {
+		"hair": Color("#2c3038"), "skin": Color("#3a3e48"), "arm": Color("#3a3e48"), "arm2": Color("#2a2e36"), "tunic": Color("#78845a"),
+		"tunic2": Color("#545e40"), "coat": Color("#545e40"), "pants": Color("#2c3038"), "boots": Color("#2c3038"), "belt": Color("#2c3038"),
+		"iron": Color("#4c525e"), "brass": Color("#d0983c"), "glow": Color("#ff6a48"), "visor": Color("#14121a"), "gold": Color("#d0983c"),
+		"grip": Color("#2c3038"), "blade": Color("#ff6a48"), "blade_hi": Color("#fff4e0"), "band": Color("#ff6a48"), "eye": Color("#ff6a48")})
+	keppler.weapon_type = "tome"
+	keppler.trooper = true
+	keppler.long_hair = false
+	keppler.cape = false
+	keppler.bulk = 0.9
+	keppler.size = 1.04
+	keppler.skills = {"lock-in": 0, "pavise": 15}
+	keppler.def = 6
+	keppler.eva = -4
+	mortis.def = 2
+	mortis.eva = 6
+	wren.eva = 2
+	var adono := _make("ADONO", "MACHETE", 34, 17, 84, 14, x, fc, Color(0.55, 0.75, 1.0), {
+		"hair": Color("#140e0c"), "skin": Color("#6a4028"), "arm": Color("#6a4028"), "arm2": Color("#54301e"), "tunic": Color("#2c50a0"), "tunic2": Color("#1f3a78"),
+		"coat": Color("#2c50a0"), "pants": Color("#b8863c"), "pants2": Color("#8e6428"), "boots": Color("#5c3622"), "belt": Color("#4a2c1a"), "pouch": Color("#8a5a30"),
+		"stripe": Color("#f0e8d4"), "cap": Color("#f6f2e6"), "shell": Color("#f4ecd8"), "stock": Color("#7a4a28"), "barrel": Color("#8a94a4"), "grip": Color("#3a241a"),
+		"gold": Color("#e0b040"), "blade": Color("#ccd4de"), "blade_hi": Color("#ffffff"), "band": Color("#d83c30"), "eye": Color("#f4ece0")})
+	adono.weapon_type = "sword"
+	adono.agojie = true
+	adono.long_hair = false
+	adono.cape = false
+	adono.bulk = 0.4
+	adono.reach = 34.0
+	adono.skills = {"bloodthirst": 0, "sever": 20}
+	adono.def = 4
+	adono.eva = 6
+	var tekle := _make("TEKLE", "SHOTEL", 33, 16, 86, 13, x, fc, Color(1.0, 0.85, 0.5), {
+		"hair": Color("#17100e"), "skin": Color("#7a4c30"), "arm": Color("#7a4c30"), "arm2": Color("#603a24"), "tunic": Color("#f4eee0"), "tunic2": Color("#cfc4ae"),
+		"coat": Color("#f4eee0"), "pants": Color("#ece4d2"), "pants2": Color("#c8bda6"), "boots": Color("#7a4c30"), "belt": Color("#4c2a1c"), "sash": Color("#c0302c"),
+		"mane": Color("#c8802c"), "mane2": Color("#8e5220"), "shield": Color("#2c2026"), "shield2": Color("#6a5460"), "grip": Color("#3c2418"), "gold": Color("#e8bc48"),
+		"blade": Color("#d4dce6"), "blade_hi": Color("#ffffff"), "band": Color("#c0302c"), "eye": Color("#f4ece0")})
+	tekle.weapon_type = "sword"
+	tekle.shotelai = true
+	tekle.long_hair = false
+	tekle.cape = false
+	tekle.bulk = 0.5
+	tekle.reach = 35.0
+	tekle.front_pad = 4.0
+	tekle.skills = {"parry": 15, "luna": 15, "disarm": 15}
+	tekle.def = 5
+	tekle.eva = 6
+	var kusi := _make("KUSI", "STAR MACE", 31, 16, 86, 12, x, fc, Color(1.0, 0.75, 0.4), {
+		"hair": Color("#17121a"), "skin": Color("#b06c40"), "arm": Color("#b06c40"), "arm2": Color("#8a5230"), "tunic": Color("#f2ecdc"), "tunic2": Color("#cfc6b0"),
+		"check": Color("#241c28"), "coat": Color("#f2ecdc"), "pants": Color("#b06c40"), "boots": Color("#8a5230"), "belt": Color("#c8302c"), "cloth": Color("#2f7f8c"),
+		"cloth2": Color("#f0b038"), "feather": Color("#fbf8f0"), "shell": Color("#f6e6cc"), "shell2": Color("#b08a6c"), "grip": Color("#7a5030"), "gold": Color("#f0c040"),
+		"blade": Color("#d89040"), "blade_hi": Color("#ffe6a8"), "band": Color("#c8302c"), "eye": Color("#140c0c")})
+	kusi.weapon_type = "axe"
+	kusi.chasqui = true
+	kusi.long_hair = false
+	kusi.cape = false
+	kusi.bulk = 0.2
+	kusi.reach = 33.0
+	kusi.skills = {"momentum": 0, "sidestep": 15}
+	kusi.def = 3
+	kusi.eva = 12
+	var lemayian := _make("LEMAYIAN", "LION SPEAR", 36, 17, 84, 13, x, fc, Color(1.0, 0.5, 0.4), {
+		"hair": Color("#8e3420"), "hair2": Color("#c05a34"), "skin": Color("#5c3624"), "arm": Color("#5c3624"), "arm2": Color("#482818"), "tunic": Color("#d0282c"),
+		"tunic2": Color("#5c1420"), "coat": Color("#d0282c"), "pants": Color("#5c3624"), "boots": Color("#482818"), "belt": Color("#7a4c2c"), "bead": Color("#f8f4ea"),
+		"bead2": Color("#2c6cd0"), "bead3": Color("#f08c28"), "hide": Color("#f2eadc"), "hide2": Color("#2a1c1c"), "iron": Color("#7c8490"), "grip": Color("#6a3e22"),
+		"gold": Color("#e0b040"), "blade": Color("#ccd4de"), "blade_hi": Color("#ffffff"), "band": Color("#d0282c"), "eye": Color("#f4ece0")})
+	lemayian.weapon_type = "spear"
+	lemayian.maasai = true
+	lemayian.long_hair = false
+	lemayian.cape = false
+	lemayian.bulk = 0.1
+	lemayian.size = 1.07
+	lemayian.reach = 42.0
+	lemayian.front_pad = 4.0
+	lemayian.skills = {"topple": 20, "pursuit": 0}
+	lemayian.def = 4
+	lemayian.eva = 6
+	var amani := _make("AMANI", "LONGBOW", 32, 17, 88, 14, x, fc, Color(1.0, 0.82, 0.45), {
+		"hair": Color("#120c0e"), "skin": Color("#553020"), "arm": Color("#553020"), "arm2": Color("#432416"), "tunic": Color("#553020"), "tunic2": Color("#432416"),
+		"coat": Color("#f2ecdc"), "pants": Color("#553020"), "boots": Color("#432416"), "belt": Color("#e8b840"), "linen": Color("#f6f0e2"), "linen2": Color("#c8bca0"),
+		"sash": Color("#c4342c"), "blue": Color("#2c88b8"), "feather": Color("#fbf6ea"), "fletch": Color("#f4ecdc"), "bow": Color("#8a4a24"), "grip": Color("#b08450"),
+		"gold": Color("#f0c040"), "blade": Color("#d8e0ea"), "blade_hi": Color("#ffffff"), "band": Color("#c4342c"), "eye": Color("#f8f0e0")})
+	amani.weapon_type = "bow"
+	amani.taseti = true
+	amani.long_hair = false
+	amani.cape = false
+	amani.bulk = 0.2
+	amani.skills = {"hex": 15, "deadeye": 20}
+	amani.def = 4
+	amani.eva = 8
+	var cometa := _make("EL COMETA", "LUCHA LIBRE", 38, 17, 84, 12, x, fc, Color(1.0, 0.75, 0.35), {
+		"hair": Color("#2048b8"), "skin": Color("#c88a5c"), "skin2": Color("#9c6440"), "arm": Color("#c88a5c"), "arm2": Color("#a46c46"), "tunic": Color("#c88a5c"), "tunic2": Color("#a46c46"),
+		"coat": Color("#2048b8"), "pants": Color("#2048b8"), "boots": Color("#f0f0f4"), "belt": Color("#181828"), "cloak": Color("#2c5cd8"), "mask": Color("#2450c8"),
+		"flame": Color("#f07828"), "trim": Color("#ffffff"), "wrap": Color("#f0f0f4"), "grip": Color("#2048b8"), "gold": Color("#ffc840"), "blade": Color("#ffd860"),
+		"blade_hi": Color("#ffffff"), "band": Color("#f07828"), "eye": Color("#181020")})
+	cometa.weapon_type = "fist"
+	cometa.luchador = true
+	cometa.long_hair = false
+	cometa.cape = false
+	cometa.bulk = 1.0
+	cometa.reach = 25.0
+	cometa.skills = {"topple": 15, "meteor": 12, "bravado": 0}
+	cometa.def = 4
+	cometa.eva = 8
+	var kaitu := _make("KAITU", "TOOTH SWORD", 34, 16, 82, 12, x, fc, Color(0.5, 0.9, 0.9), {
+		"hair": Color("#18100e"), "skin": Color("#96603c"), "arm": Color("#b08a58"), "arm2": Color("#8c6a40"), "tunic": Color("#c09a64"), "tunic2": Color("#94703f"),
+		"coat": Color("#c09a64"), "pants": Color("#a07c4c"), "boots": Color("#96603c"), "belt": Color("#3c4450"), "fibre": Color("#c8a26a"), "fibre2": Color("#a07c4c"),
+		"weave": Color("#3a2418"), "ray": Color("#46505e"), "tooth": Color("#fbf8ee"), "wood": Color("#6a3c22"), "wood2": Color("#94603a"), "fish": Color("#dcc48c"),
+		"fish2": Color("#f4ead0"), "spine": Color("#f2e6c4"), "eye2": Color("#141018"), "grip": Color("#4a2a1a"), "gold": Color("#d8b060"), "blade": Color("#e8e4d8"),
+		"blade_hi": Color("#ffffff"), "band": Color("#3a2418"), "eye": Color("#f8f0e0")})
+	kaitu.weapon_type = "sword"
+	kaitu.sharktooth = true
+	kaitu.long_hair = false
+	kaitu.cape = false
+	kaitu.bulk = 0.8
+	kaitu.reach = 36.0
+	kaitu.skills = {"counter": 15, "echo": 0}
+	kaitu.def = 4
+	kaitu.eva = 3
+	var diegis := _make("DIEGIS", "FALX", 36, 19, 82, 12, x, fc, Color(1.0, 0.65, 0.45), {
+		"hair": Color("#6a4426"), "hair2": Color("#95683e"), "skin": Color("#dca888"), "arm": Color("#dca888"), "arm2": Color("#bc8a6c"), "tunic": Color("#e8dcc0"), "tunic2": Color("#bcae8e"),
+		"coat": Color("#e8dcc0"), "pants": Color("#8a5c3c"), "pants2": Color("#6c462c"), "boots": Color("#4c3020"), "belt": Color("#54301c"), "cloak": Color("#3c7448"),
+		"cloak2": Color("#285234"), "cap": Color("#a8442c"), "grip": Color("#7c5030"), "gold": Color("#e0b040"), "blade": Color("#c8d0dc"), "blade_hi": Color("#ffffff"),
+		"band": Color("#c43c2c"), "eye": Color("#140c0c")})
+	diegis.weapon_type = "sword"
+	diegis.falxman = true
+	diegis.long_hair = false
+	diegis.cape = false
+	diegis.bulk = 0.7
+	diegis.reach = 39.0
+	diegis.skills = {"sever": 15, "luna": 15}
+	diegis.def = 4
+	diegis.eva = 4
+	var haerang := _make("HAERANG", "RING SWORD", 30, 16, 86, 12, x, fc, Color(1.0, 0.7, 0.85), {
+		"hair": Color("#1c1420"), "skin": Color("#f6dcc4"), "arm": Color("#f4eef4"), "arm2": Color("#cfc4d6"), "tunic": Color("#f4eef4"), "tunic2": Color("#c8b8d0"),
+		"coat": Color("#f4eef4"), "pants": Color("#d8cce0"), "boots": Color("#2a2030"), "belt": Color("#3a2030"), "vest": Color("#8c3c88"), "sash": Color("#f090b0"),
+		"sash2": Color("#40a8a0"), "saya": Color("#5c2438"), "cap": Color("#241a2c"), "plume": Color("#d89850"), "plume2": Color("#5a3420"), "jade": Color("#58d0a0"),
+		"lip": Color("#d83c50"), "blush": Color("#f4b0a8"), "feather": Color("#fbf8f0"), "grip": Color("#4a2434"), "gold": Color("#f0c850"), "blade": Color("#d4dce8"),
+		"blade_hi": Color("#ffffff"), "band": Color("#f090b0"), "eye": Color("#18101c")})
+	haerang.weapon_type = "sword"
+	haerang.hwarang = true
+	haerang.long_hair = true
+	haerang.cape = false
+	haerang.bulk = 0.1
+	haerang.reach = 35.0
+	haerang.skills = {"grace": 0, "adept": 15}
+	haerang.def = 3
+	haerang.eva = 8
+	var fateh := _make("FATEH", "TULWAR", 30, 16, 84, 12, x, fc, Color(0.55, 0.72, 1.0), {
+		"hair": Color("#17120f"), "skin": Color("#b07c54"), "arm": Color("#b07c54"), "arm2": Color("#8e6242"), "tunic": Color("#2c50b4"), "tunic2": Color("#1c3680"),
+		"coat": Color("#2c50b4"), "pants": Color("#b07c54"), "boots": Color("#7a4a2a"), "belt": Color("#5a341e"), "sash": Color("#f0a030"), "turban": Color("#243f94"),
+		"turban2": Color("#4468c8"), "steel": Color("#c4ceda"), "shield": Color("#241c20"), "shield2": Color("#6a5c64"), "saya": Color("#6c1f28"), "grip": Color("#3a241a"),
+		"gold": Color("#e8bc48"), "blade": Color("#d0d8e4"), "blade_hi": Color("#ffffff"), "band": Color("#f0a030"), "eye": Color("#140c0c")})
+	fateh.weapon_type = "sword"
+	fateh.nihang = true
+	fateh.long_hair = false
+	fateh.cape = false
+	fateh.bulk = 0.5
+	fateh.reach = 35.0
+	fateh.front_pad = 4.0
+	fateh.skills = {"vantage": 0, "resolve": 0}
+	fateh.def = 4
+	fateh.eva = 6
+	var janaina := _make("JANAINA", "CAPOEIRA", 31, 16, 88, 12, x, fc, Color(0.75, 1.0, 0.5), {
+		"hair": Color("#2a1812"), "skin": Color("#9a5e38"), "arm": Color("#9a5e38"), "arm2": Color("#7a4828"), "tunic": Color("#f6f4ee"), "tunic2": Color("#cfcabc"), "coat": Color("#f6f4ee"), "pants": Color("#f6f4ee"),
+		"pants2": Color("#ccc8c0"), "boots": Color("#9a5e38"), "belt": Color("#f0c828"), "cord": Color("#f4cc2c"), "cord2": Color("#2c9c48"), "wrap": Color("#9a5e38"), "tooth": Color("#ffffff"), "grip": Color("#7a4828"),
+		"gold": Color("#f0c040"), "blade": Color("#f4cc2c"), "blade_hi": Color("#ffffff"), "band": Color("#f4cc2c"), "eye": Color("#140a08")})
+	janaina.weapon_type = "fist"
+	janaina.capoeirista = true
+	janaina.long_hair = false
+	janaina.cape = false
+	janaina.bulk = 0.0
+	janaina.reach = 26.0
+	janaina.skills = {"grace": 0, "counter": 12, "topple": 15}
+	janaina.def = 3
+	janaina.eva = 10
+	var ninsun := _make("NINSUN", "CLAY TABLET", 30, 16, 84, 10, x, fc, Color(1.0, 0.8, 0.45), {
+		"hair": Color("#15101a"), "skin": Color("#c08a5c"), "arm": Color("#c08a5c"), "arm2": Color("#9c6c46"), "tunic": Color("#f2e8d0"), "tunic2": Color("#d4c29c"), "coat": Color("#d4c29c"), "pants": Color("#b8a480"),
+		"boots": Color("#9c6c46"), "belt": Color("#2c54b0"), "sash": Color("#2c54b0"), "trim": Color("#b83c30"), "lapis": Color("#2c5cc8"), "bead": Color("#c8442c"), "reed": Color("#c8b060"), "bag": Color("#7c4c2c"),
+		"clay": Color("#c8875a"), "clay2": Color("#a0623c"), "mark": Color("#6c3a22"), "glow": Color("#fff0a0"), "grip": Color("#a0623c"), "gold": Color("#f0c040"), "blade": Color("#c8875a"), "blade_hi": Color("#fff0c0"),
+		"band": Color("#f0c040"), "eye": Color("#140c10")})
+	ninsun.weapon_type = "tome"
+	ninsun.scribe = true
+	ninsun.long_hair = false
+	ninsun.cape = false
+	ninsun.bulk = 0.2
+	ninsun.spells = ["wedges", "tablet"]
+	ninsun.skills = {"reversal": 15, "hex": 15}
+	ninsun.def = 3
+	ninsun.eva = 6
+	var eyvind := _make("EYVIND", "DANE AXE", 37, 18, 78, 9, x, fc, Color(1.0, 0.6, 0.4), {
+		"hair": Color("#d0642c"), "skin": Color("#eabc98"), "arm": Color("#b02c2c"), "arm2": Color("#7c1e22"), "tunic": Color("#b02c2c"), "tunic2": Color("#7c1e22"), "coat": Color("#b02c2c"), "pants": Color("#34508c"),
+		"pants2": Color("#263c6c"), "boots": Color("#5a3a24"), "belt": Color("#4a2c1c"), "lamel": Color("#c89c48"), "lamel2": Color("#7c5828"), "cloak": Color("#8c1c34"), "mail": Color("#8c96a4"), "iron": Color("#6c7684"),
+		"iron2": Color("#565e6c"), "helm": Color("#a8b2c0"), "shield": Color("#e8dcc0"), "shield2": Color("#b02c2c"), "grip": Color("#7c5230"), "gold": Color("#f0c048"), "blade": Color("#ccd6e2"), "blade_hi": Color("#ffffff"),
+		"band": Color("#b02c2c"), "eye": Color("#101020")})
+	eyvind.weapon_type = "axe"
+	eyvind.varangian = true
+	eyvind.long_hair = false
+	eyvind.cape = false
+	eyvind.bulk = 1.0
+	eyvind.size = 1.05
+	eyvind.reach = 38.0
+	eyvind.skills = {"sever": 15, "parry": 25}
+	eyvind.def = 4
+	eyvind.eva = -1
+	var keet := _make("KEET", "TWIN DAGGER", 33, 16, 84, 12, x, fc, Color(0.55, 0.9, 0.9), {
+		"hair": Color("#17131a"), "skin": Color("#b87c54"), "arm": Color("#c8a070"), "arm2": Color("#9c7848"), "tunic": Color("#c8a070"), "tunic2": Color("#9c7848"), "coat": Color("#c8a070"), "pants": Color("#b48c5c"),
+		"pants2": Color("#8c6a42"), "boots": Color("#6c4a30"), "belt": Color("#5c3c28"), "hide": Color("#d0a878"), "hide2": Color("#a07c50"), "slat": Color("#a86c40"), "slat2": Color("#6c4024"), "sinew": Color("#ecdcb4"),
+		"black": Color("#242030"), "red": Color("#c8382c"), "copper": Color("#3cb0a0"), "tooth": Color("#f8f4e8"), "grip": Color("#5c3c28"), "gold": Color("#d88c48"), "blade": Color("#d0d8e2"), "blade_hi": Color("#ffffff"),
+		"band": Color("#c8382c"), "eye": Color("#100c10")})
+	keet.weapon_type = "dagger"
+	keet.tlingit = true
+	keet.long_hair = false
+	keet.cape = false
+	keet.bulk = 0.6
+	keet.reach = 28.0
+	keet.skills = {"pavise": 12, "vantage": 0}
+	keet.def = 5
+	keet.eva = 3
+	var quintus := _make("QUINTUS", "LANCEA", 34, 16, 84, 10, x, fc, Color(0.85, 0.6, 1.0), {
+		"hair": Color("#3c281c"), "skin": Color("#d8a47c"), "arm": Color("#d8a47c"), "arm2": Color("#b4825e"), "tunic": Color("#f0eae0"), "tunic2": Color("#c4bcae"), "coat": Color("#f0eae0"), "pants": Color("#d8a47c"),
+		"boots": Color("#6c4028"), "belt": Color("#6c4028"), "strap": Color("#6c4028"), "strip": Color("#f4eee4"), "plate": Color("#d09a48"), "plate2": Color("#8c5c2a"), "sash": Color("#8030a0"), "cloak": Color("#6c2890"),
+		"cloak2": Color("#4c1a68"), "crest": Color("#9038b0"), "crest2": Color("#d080e8"), "shield": Color("#64207c"), "grip": Color("#7c5030"), "gold": Color("#f8d060"), "blade": Color("#d0d8e4"), "blade_hi": Color("#fff4d0"),
+		"band": Color("#8030a0"), "eye": Color("#140c0c")})
+	quintus.weapon_type = "spear"
+	quintus.praetorian = true
+	quintus.long_hair = false
+	quintus.cape = false
+	quintus.bulk = 0.7
+	quintus.reach = 42.0
+	quintus.front_pad = 4.0
+	quintus.skills = {"disarm": 20, "all-out": 0, "silencer": 3}
+	quintus.def = 5
+	quintus.eva = 3
+	var tansy := _make("TANSY", "THORNWOOD BOW", 28, 16, 90, 18, x, fc, Color(0.75, 1.0, 0.45), {
+		"hair": Color("#e8a83c"), "hair2": Color("#ffd878"), "skin": Color("#f4d0a8"), "arm": Color("#3c8040"), "arm2": Color("#2c6234"), "tunic": Color("#4c9a48"), "tunic2": Color("#357436"), "coat": Color("#4c9a48"), "pants": Color("#8a6a42"),
+		"boots": Color("#6a4428"), "cuff": Color("#a87848"), "belt": Color("#6a4428"), "cloak": Color("#2c6a3c"), "leaf": Color("#7cc84c"), "leaf2": Color("#2f7438"), "bow": Color("#8a5c30"), "fletch": Color("#f4f0d8"), "grip": Color("#a87c48"),
+		"gold": Color("#f0d060"), "blade": Color("#dce4ec"), "blade_hi": Color("#ffffff"), "band": Color("#7cc84c"), "eye": Color("#1c5a2c")})
+	tansy.weapon_type = "bow"
+	tansy.woodelf = true
+	tansy.long_hair = false
+	tansy.cape = false
+	tansy.bulk = 0.0
+	tansy.size = 0.91
+	tansy.skills = {"deadeye": 20, "sidestep": 15, "vantage": 0}
+	tansy.def = 2
+	tansy.eva = 12
+	var merilen := _make("MERILEN", "TIDE SABER", 31, 16, 86, 13, x, fc, Color(0.45, 0.95, 0.95), {
+		"hair": Color("#3cd0b8"), "hair2": Color("#a4f8e4"), "skin": Color("#d4e8f8"), "arm": Color("#28487c"), "arm2": Color("#1c3460"), "tunic": Color("#28487c"), "tunic2": Color("#1c3460"), "coat": Color("#28487c"), "coat2": Color("#e8705c"),
+		"pants": Color("#e8e4dc"), "boots": Color("#3a2c3c"), "cuff": Color("#d8b050"), "belt": Color("#3a2c3c"), "sash": Color("#f06a58"), "sash2": Color("#b8443c"), "shirt": Color("#fbfaf4"), "fin": Color("#58d8d0"), "glow": Color("#58e4f0"),
+		"grip": Color("#4a3040"), "gold": Color("#f0c850"), "blade": Color("#d4e4f0"), "blade_hi": Color("#ffffff"), "band": Color("#f06a58"), "eye": Color("#14487c")})
+	merilen.weapon_type = "sword"
+	merilen.seaelf = true
+	merilen.long_hair = false
+	merilen.cape = false
+	merilen.bulk = 0.3
+	merilen.reach = 35.0
+	merilen.skills = {"counter": 15, "momentum": 0}
+	merilen.def = 3
+	merilen.eva = 9
+	var nix := _make("NIX", "MAGITEK GUN", 29, 14, 82, 12, x, fc, Color(0.75, 1.0, 0.35), {
+		"hair": Color("#ece8d4"), "hair2": Color("#ffffff"), "skin": Color("#3450a0"), "arm": Color("#3450a0"), "arm2": Color("#263c7c"), "tunic": Color("#7c5c44"), "tunic2": Color("#5c4232"), "coat": Color("#7c5c44"), "pants": Color("#4c4850"),
+		"boots": Color("#3c302c"), "belt": Color("#3c302c"), "strap": Color("#c08850"), "iron": Color("#5c6470"), "brass": Color("#dca040"), "glow": Color("#b4ff48"), "grip": Color("#3c302c"), "gold": Color("#f0c850"), "blade": Color("#b4ff48"),
+		"blade_hi": Color("#fcffe8"), "band": Color("#dca040"), "eye": Color("#f4ffb0")})
+	nix.weapon_type = "tome"
+	nix.lowelf = true
+	nix.long_hair = false
+	nix.cape = false
+	nix.bulk = 0.1
+	nix.size = 0.92
+	nix.skills = {"desperado": 0, "cancel": 15}
+	nix.def = 3
+	nix.eva = 7
+	var malveth := _make("MALVETH", "MOON GLAIVE", 32, 17, 84, 12, x, fc, Color(0.75, 0.45, 1.0), {
+		"hair": Color("#f4f0fc"), "hair2": Color("#c0b4dc"), "skin": Color("#9678ac"), "arm": Color("#3c3054"), "arm2": Color("#2c2240"), "tunic": Color("#3c3054"), "tunic2": Color("#2c2240"), "coat": Color("#3c3054"), "pants": Color("#2c2438"),
+		"boots": Color("#241c30"), "belt": Color("#241c30"), "plate": Color("#5c4a80"), "cloak": Color("#30204c"), "cloak2": Color("#a82c50"), "glow": Color("#c478ff"), "grip": Color("#4a3a58"), "gold": Color("#ccd0e0"), "blade": Color("#5a4684"),
+		"blade_hi": Color("#ecd8ff"), "band": Color("#a82c50"), "eye": Color("#ff5068")})
+	malveth.weapon_type = "spear"
+	malveth.darkelf = true
+	malveth.long_hair = false
+	malveth.cape = false
+	malveth.bulk = 0.3
+	malveth.reach = 42.0
+	malveth.skills = {"eclipse": 12, "hex": 15, "nox": 15}
+	malveth.def = 4
+	malveth.eva = 6
+	var lumi := _make("LUMI", "DANDELION WAND", 22, 14, 86, 12, x, fc, Color(0.6, 1.0, 0.9), {
+		"hair": Color("#58c458"), "skin": Color("#fcdcc0"), "skin2": Color("#e0b898"), "arm": Color("#e0b898"), "arm2": Color("#e0b898"), "tunic": Color("#3c9448"), "tunic2": Color("#2c7038"), "coat": Color("#9a5ce0"), "petal": Color("#d0a4ff"),
+		"pants": Color("#3c9448"), "boots": Color("#2c7038"), "belt": Color("#f0d060"), "leaf": Color("#3c9448"), "leaf2": Color("#8cdc68"), "glow": Color("#70f4e0"), "wing": Color("#e4fff4"), "bloom": Color("#ffffff"), "blush": Color("#ff9c90"),
+		"gold": Color("#ffd84c"), "grip": Color("#3c9448"), "blade": Color("#ffffff"), "blade_hi": Color("#ffffff"), "band": Color("#9a5ce0"), "eye": Color("#3c1c6c")})
+	lumi.weapon_type = "tome"
+	lumi.fairy = true
+	lumi.spells = ["faelight", "briar"]
+	lumi.long_hair = false
+	lumi.cape = false
+	lumi.bulk = -0.5
+	lumi.size = 0.7
+	lumi.hover = 9.0
+	lumi.skills = {"hex": 15, "sidestep": 15, "bravado": 0}
+	lumi.def = 1
+	lumi.eva = 20
+	var brontes := _make("BRONTES", "FORGE HAMMER", 42, 19, 70, 9, x, fc, Color(1.0, 0.7, 0.35), {
+		"hair": Color("#b4562c"), "skin": Color("#7c94bc"), "skin2": Color("#5c7098"), "arm": Color("#7c94bc"), "arm2": Color("#5c7098"), "tunic": Color("#7c94bc"), "tunic2": Color("#5c7098"), "coat": Color("#b84830"), "apron": Color("#74482c"),
+		"pants": Color("#5c7098"), "boots": Color("#54361f"), "belt": Color("#3c2818"), "bone": Color("#f0e4c4"), "sclera": Color("#fff8e4"), "iron": Color("#4c5060"), "grip": Color("#7c5430"), "gold": Color("#c88838"), "blade": Color("#8c94a4"),
+		"blade_hi": Color("#f0f4fc"), "band": Color("#b84830"), "eye": Color("#f09020")})
+	brontes.weapon_type = "axe"
+	brontes.cyclops = true
+	brontes.long_hair = false
+	brontes.cape = false
+	brontes.bulk = 1.5
+	brontes.size = 1.2
+	brontes.reach = 44.0
+	brontes.skills = {"ignis": 18, "terra": 12}
+	brontes.def = 6
+	brontes.eva = -8
+	var grumgut := _make("GRUMGUT", "TREE AXE", 49, 19, 68, 8, x, fc, Color(0.95, 0.9, 0.5), {
+		"hair": Color("#2c2018"), "skin": Color("#a89c60"), "skin2": Color("#8c8050"), "arm": Color("#a89c60"), "arm2": Color("#8c8050"), "tunic": Color("#a89c60"), "tunic2": Color("#8c8050"), "belly": Color("#ccc088"), "coat": Color("#845030"),
+		"hide": Color("#543824"), "pants": Color("#8c8050"), "boots": Color("#54402c"), "belt": Color("#54402c"), "rope": Color("#d4b478"), "bone": Color("#f4ecd0"), "rust": Color("#a45c34"), "grip": Color("#6c4828"), "gold": Color("#d4b478"),
+		"blade": Color("#7c8490"), "blade_hi": Color("#dce4ec"), "band": Color("#845030"), "eye": Color("#ffe050")})
+	grumgut.weapon_type = "axe"
+	grumgut.ogre = true
+	grumgut.long_hair = false
+	grumgut.cape = false
+	grumgut.bulk = 2.1
+	grumgut.size = 1.2
+	grumgut.reach = 44.0
+	grumgut.front_pad = 3.0
+	grumgut.skills = {"sol": 15, "bloodthirst": 0}
+	grumgut.def = 4
+	grumgut.eva = -11
+	var varg := _make("VARG", "FALCHION", 33, 16, 84, 12, x, fc, Color(1.0, 0.65, 0.45), {
+		"hair": Color("#1c1818"), "skin": Color("#dc9c70"), "skin2": Color("#b07450"), "ear": Color("#b85c4c"), "arm": Color("#5c3430"), "arm2": Color("#44262a"), "tunic": Color("#5c3430"), "tunic2": Color("#44262a"), "coat": Color("#b02c2c"),
+		"cloak": Color("#6c2028"), "hide": Color("#8c6c4c"), "pants": Color("#4c4038"), "boots": Color("#382820"), "belt": Color("#382820"), "iron": Color("#707884"), "bone": Color("#f8f0d8"), "grip": Color("#382820"), "gold": Color("#d09c40"),
+		"blade": Color("#b4bcc8"), "blade_hi": Color("#ffffff"), "band": Color("#b02c2c"), "eye": Color("#ffdc3c")})
+	varg.weapon_type = "sword"
+	varg.hobgoblin = true
+	varg.long_hair = false
+	varg.cape = false
+	varg.bulk = 0.6
+	varg.reach = 35.0
+	varg.skills = {"parry": 15, "cancel": 12, "pursuit": 0}
+	varg.def = 5
+	varg.eva = 4
+	var aurelie := _make("AURELIE", "MOONWINGS", 27, 14, 86, 12, x, fc, Color(0.6, 0.75, 1.0), {
+		"hair": Color("#ffc870"), "hair2": Color("#fff0b8"), "skin": Color("#fce0d0"), "skin2": Color("#e4bcb4"), "arm": Color("#fce0d0"), "arm2": Color("#e4bcb4"), "tunic": Color("#b888e0"), "tunic2": Color("#9468c0"), "coat": Color("#b888e0"),
+		"gown": Color("#fbf0ff"), "gown2": Color("#d4b8ec"), "pants": Color("#fbf0ff"), "boots": Color("#d4b8ec"), "belt": Color("#f0c850"), "wing": Color("#4c9cf4"), "wing2": Color("#6c74ec"), "wingrim": Color("#241c5c"), "wingpip": Color("#f4fbff"),
+		"glow": Color("#a4e8ff"), "blush": Color("#e0607c"), "gold": Color("#f8cc50"), "grip": Color("#b888e0"), "blade": Color("#a4e8ff"), "blade_hi": Color("#ffffff"), "band": Color("#f8cc50"), "eye": Color("#2c2c8c")})
+	aurelie.weapon_type = "tome"
+	aurelie.fairylady = true
+	aurelie.spells = ["moonwing", "petalgale"]
+	aurelie.long_hair = false
+	aurelie.cape = false
+	aurelie.bulk = -0.2
+	aurelie.hover = 3.0
+	aurelie.skills = {"reflect": 10, "poise": 0, "hex": 10, "dread": 0, "nox": 15}
+	aurelie.def = 2
+	aurelie.eva = 10
+	var urgash := _make("URGASH", "BLACK IRON AXE", 38, 20, 61, 12, x, fc, Color(1.0, 0.6, 0.45), {
+		"hair": Color("#1c181c"), "skin": Color("#6c9c4c"), "skin2": Color("#4c7438"), "arm": Color("#6c9c4c"), "arm2": Color("#4c7438"), "tunic": Color("#6c9c4c"), "tunic2": Color("#4c7438"), "coat": Color("#7c4c34"), "fur": Color("#8c8480"),
+		"pants": Color("#4c4038"), "boots": Color("#3c2c24"), "belt": Color("#3c2820"), "iron": Color("#585c68"), "bone": Color("#f4ecd0"), "paint": Color("#d83c30"), "grip": Color("#6c4830"), "gold": Color("#d8a040"), "blade": Color("#4c505c"),
+		"blade_hi": Color("#e4ecf4"), "band": Color("#d83c30"), "eye": Color("#ffd040")})
+	urgash.weapon_type = "axe"
+	urgash.orc = true
+	urgash.long_hair = false
+	urgash.cape = false
+	urgash.bulk = 1.2
+	urgash.size = 1.14
+	urgash.reach = 38.0
+	urgash.skills = {"terra": 15, "wrath": 0}
+	urgash.def = 5
+	urgash.eva = -2
+	var bai := _make("LORD BAI", "GRAVE NAILS", 36, 16, 80, 10, x, fc, Color(0.55, 1.0, 0.85), {
+		"hair": Color("#1c1c28"), "skin": Color("#a4c8bc"), "skin2": Color("#7098a0"), "arm": Color("#283c78"), "arm2": Color("#1c2c5c"), "tunic": Color("#283c78"), "tunic2": Color("#1c2c5c"), "coat": Color("#283c78"), "robe2": Color("#3c5ca4"),
+		"wave": Color("#8cd0e8"), "cuff": Color("#d8e4f0"), "shirt": Color("#f4f4f4"), "badge": Color("#b02c34"), "pants": Color("#1c2c5c"), "boots": Color("#20202c"), "belt": Color("#1c2c5c"), "tassel": Color("#d83434"), "plume": Color("#4ca484"),
+		"hatbrim": Color("#24202c"), "finial": Color("#e84848"), "paper": Color("#ffe05c"), "ink": Color("#c42020"), "nail": Color("#e8e4b8"), "bone": Color("#fcfcf0"), "gold": Color("#e8b840"), "grip": Color("#1c2c5c"), "blade": Color("#d8e4f0"),
+		"blade_hi": Color("#ffffff"), "band": Color("#d83434"), "eye": Color("#f4f4d0")})
+	bai.weapon_type = "fist"
+	bai.jiangshi = true
+	bai.long_hair = false
+	bai.cape = false
+	bai.bulk = 0.2
+	bai.reach = 30.0
+	bai.skills = {"absorb": 12, "leech": 0}
+	bai.def = 6
+	bai.eva = -3
+	var toggle := _make("TOGGLE", "DRILL ARM", 36, 17, 78, 9, x, fc, Color(1.0, 0.55, 0.85), {
+		"hair": Color("#f078a8"), "skin": Color("#fcd0b0"), "nose": Color("#f09480"), "arm": Color("#4c8c5c"), "arm2": Color("#3c6c4c"), "tunic": Color("#4c8c5c"), "tunic2": Color("#3c6c4c"), "coat": Color("#4c8c5c"), "pants": Color("#4c4c5c"),
+		"boots": Color("#3c3038"), "belt": Color("#6c4430"), "hat": Color("#e0a430"), "lens": Color("#a4f0ff"), "tassel": Color("#e04848"), "hull": Color("#3c74c4"), "hull2": Color("#2c4c90"), "stripe": Color("#f8cc3c"), "brass": Color("#d89c40"),
+		"iron": Color("#707888"), "glow": Color("#ff70cc"), "glass": Color("#c8f0ff"), "gold": Color("#d89c40"), "grip": Color("#5c6478"), "blade": Color("#c4ccd8"), "blade_hi": Color("#ffffff"), "band": Color("#e04848"), "eye": Color("#201828")})
+	toggle.weapon_type = "fist"
+	toggle.gnomemech = true
+	toggle.armored = true
+	toggle.long_hair = false
+	toggle.cape = false
+	toggle.reach = 44.0
+	toggle.front_pad = 8.0
+	toggle.skills = {"meteor": 12, "impact": 0, "lock-in": 0}
+	toggle.def = 7
+	toggle.eva = -7
+	var shenlong := _make("SHENLONG", "FANGS", 48, 18, 78, 12, x, fc, Color(1.0, 0.85, 0.35), {
+		"hair": Color("#d8342c"), "skin": Color("#f0b430"), "tunic": Color("#f0b430"), "tunic2": Color("#b87818"), "coat": Color("#f0b430"), "pants": Color("#b87818"), "boots": Color("#b87818"), "belt": Color("#b87818"), "blade": Color("#fff8e4"), "blade_hi": Color("#ffffff"), "gold": Color("#ffe070"), "grip": Color("#b87818"), "band": Color("#d8342c"), "eye": Color("#1c1010"), "horse": Color("#f0b430"), "horse2": Color("#b06c18"), "belly": Color("#fff0c0"), "mane": Color("#d8342c"), "horn": Color("#f4e8cc"), "claw": Color("#fff8e4"), "whisker": Color("#fff4c8"), "pearl": Color("#dcf0ff"), "glow": Color("#ff9c50")})
+	shenlong.weapon_type = "fang"
+	shenlong.dragon = true
+	shenlong.wyrm = true
+	shenlong.reach = 50.0
+	shenlong.front_pad = 16.0
+	shenlong.skills = {"aether": 12, "favor": 0}
+	shenlong.def = 4
+	shenlong.eva = 2
+	var dovre := _make("DOVRE", "TUSKS", 58, 17, 70, 7, x, fc, Color(0.7, 0.95, 0.6), {
+		"hair": Color("#88a838"), "skin": Color("#8c9c98"), "skin2": Color("#647470"), "arm": Color("#8c9c98"), "arm2": Color("#647470"), "tunic": Color("#8c9c98"), "tunic2": Color("#647470"), "gut": Color("#b4c0b0"), "nose": Color("#b48c80"), "coat": Color("#70482c"), "pants": Color("#647470"), "boots": Color("#647470"), "belt": Color("#483428"), "fir": Color("#2c6c44"), "cap": Color("#d0442c"), "bone": Color("#f0e8cc"), "tusk": Color("#fff4d4"), "gold": Color("#d8a848"), "grip": Color("#483428"), "blade": Color("#fff4d4"), "blade_hi": Color("#ffffff"), "band": Color("#70482c"), "eye": Color("#ffdc40")})
+	dovre.weapon_type = "horn"
+	dovre.troll = true
+	dovre.long_hair = false
+	dovre.cape = false
+	dovre.bulk = 2.2
+	dovre.size = 1.24
+	dovre.reach = 40.0
+	dovre.front_pad = 5.0
+	dovre.skills = {"rally": 0, "topple": 12}
+	dovre.def = 3
+	dovre.eva = -12
+	var shale := _make("SHALE", "CRYSTAL KATARS", 28, 15, 89, 17, x, fc, Color(0.45, 1.0, 0.9), {
+		"hair": Color("#2c2024"), "hair2": Color("#5c4440"), "skin": Color("#cc9460"), "arm": Color("#cc9460"), "arm2": Color("#a87448"), "tunic": Color("#74503c"), "tunic2": Color("#583a2c"), "coat": Color("#74503c"), "mantle": Color("#4c3848"), "rib": Color("#846478"), "wrap": Color("#dcc8a0"), "ochre": Color("#dc5428"), "pants": Color("#cc9460"), "boots": Color("#583a2c"), "belt": Color("#3c2820"), "bone": Color("#f4ecd4"), "gold": Color("#dc9c40"), "grip": Color("#f4ecd4"), "blade": Color("#60e4d4"), "blade2": Color("#2ca8b0"), "blade_hi": Color("#f0fffc"), "glow": Color("#70fff0"), "band": Color("#dc5428"), "eye": Color("#083c40")})
+	shale.weapon_type = "katar"
+	shale.katar = true
+	shale.caveelf = true
+	shale.long_hair = false
+	shale.cape = false
+	shale.bulk = 0.0
+	shale.size = 0.91
+	shale.reach = 29.0
+	shale.skills = {"adept": 22, "sidestep": 15, "lock-in": 0}
+	shale.def = 2
+	shale.eva = 13
+	var holly := _make("HOLLY", "CANDY SLING", 27, 15, 88, 13, x, fc, Color(1.0, 0.45, 0.4), {
+		"hair": Color("#e8702c"), "skin": Color("#fce8dc"), "arm": Color("#2c9c48"), "arm2": Color("#207838"), "tunic": Color("#2c9c48"), "tunic2": Color("#207838"), "coat": Color("#2c9c48"), "pants": Color("#f4f4f4"), "boots": Color("#1c5c30"), "belt": Color("#2c2028"), "fur": Color("#fbfbff"), "red": Color("#e03038"), "sack": Color("#a4703c"), "blush": Color("#ff9c90"), "cord": Color("#fbfbff"), "stone": Color("#e03038"), "fleece": Color("#fbfbff"), "gold": Color("#ffd04c"), "grip": Color("#2c2028"), "blade": Color("#f4f4ff"), "blade_hi": Color("#ffffff"), "band": Color("#e03038"), "eye": Color("#1c6c3c")})
+	holly.weapon_type = "bow"
+	holly.slinger = true
+	holly.holidayelf = true
+	holly.long_hair = false
+	holly.cape = false
+	holly.bulk = 0.1
+	holly.size = 0.91
+	holly.skills = {"cancel": 15, "miracle": 15, "bravado": 0, "freeze": 12}
+	holly.def = 2
+	holly.eva = 14
+	var zola := _make("ZOLA", "KPINGA", 33, 17, 82, 12, x, fc, Color(1.0, 0.95, 0.85), {
+		"hair": Color("#18141c"), "skin": Color("#7c4a30"), "arm": Color("#7c4a30"), "arm2": Color("#5e3624"), "tunic": Color("#e0482c"), "tunic2": Color("#a82c28"), "coat": Color("#e89c2c"), "cloak": Color("#d83428"), "pants": Color("#7c4a30"), "boots": Color("#5a3420"), "belt": Color("#5a3420"), "bead": Color("#2cb8b4"), "bone": Color("#f8f4ec"), "gold": Color("#f4c840"), "grip": Color("#6c4428"), "blade": Color("#c0c8d4"), "blade_hi": Color("#ffffff"), "band": Color("#2cb8b4"), "eye": Color("#100808"), "horse": Color("#f8f6f2"), "horse2": Color("#c4c0c8"), "mane": Color("#201c28")})
+	zola.weapon_type = "axe"
+	zola.zebrarider = true
+	zola.mounted = true
+	zola.long_hair = false
+	zola.cape = false
+	zola.bulk = 0.1
+	zola.reach = 47.0
+	zola.front_pad = 12.0
+	zola.skills = {"sidestep": 15, "adept": 15}
+	zola.def = 4
+	zola.eva = 5
+	var rowan := _make("SIR ROWAN", "HORNET STING", 29, 15, 88, 14, x, fc, Color(0.55, 1.0, 0.75), {
+		"hair": Color("#f0dca0"), "skin": Color("#fce0c8"), "arm": Color("#1c7c5c"), "arm2": Color("#145848"), "tunic": Color("#1c7c5c"), "tunic2": Color("#145848"), "coat": Color("#1c7c5c"), "shell": Color("#24a070"), "shell2": Color("#166050"), "shell_hi": Color("#b0ffb8"), "leaf": Color("#6c3c94"), "horn": Color("#54282c"), "horn_hi": Color("#b46c50"), "wing": Color("#dcfff4"), "glow": Color("#fff4a0"), "pants": Color("#145848"), "boots": Color("#54282c"), "belt": Color("#e8c048"), "gold": Color("#f0c850"), "grip": Color("#54282c"), "blade": Color("#f8c848"), "blade_hi": Color("#fffce8"), "band": Color("#6c3c94"), "eye": Color("#2c1858")})
+	rowan.weapon_type = "rapier"
+	rowan.fairyknight = true
+	rowan.long_hair = false
+	rowan.cape = false
+	rowan.bulk = 0.2
+	rowan.size = 0.94
+	rowan.reach = 36.0
+	rowan.skills = {"parry": 20, "grace": 0}
+	rowan.def = 5
+	rowan.eva = 9
+	var motley := _make("MOTLEY", "SPARE HANDS", 70, 16, 72, 6, x, fc, Color(0.6, 1.0, 0.5), {
+		"hair": Color("#2c2430"), "skin": Color("#8cac74"), "skin2": Color("#9c7498"), "skin3": Color("#dcc8a0"), "skin4": Color("#88604c"), "arm": Color("#9c7498"), "arm2": Color("#88604c"), "tunic": Color("#8cac74"), "tunic2": Color("#6c8858"), "coat": Color("#8cac74"), "pants": Color("#6c5044"), "pants2": Color("#4c5470"), "boots": Color("#3c302c"), "belt": Color("#3c302c"), "wrap": Color("#8cac74"), "rope": Color("#d0b078"), "stitch": Color("#2c1824"), "meat": Color("#b03c48"), "bone": Color("#f4ecd4"), "glow": Color("#a0ff60"), "gold": Color("#d0b078"), "grip": Color("#88604c"), "blade": Color("#f4ecd4"), "blade_hi": Color("#ffffff"), "band": Color("#6c5044"), "eye": Color("#c8ff50")})
+	motley.weapon_type = "fist"
+	motley.abomination = true
+	motley.long_hair = false
+	motley.cape = false
+	motley.bulk = 1.8
+	motley.size = 1.22
+	motley.reach = 32.0
+	motley.front_pad = 4.0
+	motley.skills = {"adept": 12, "spite": 20, "grudge": 10}
+	motley.def = 1
+	motley.eva = -13
+	var skarga := _make("SKARGA", "TUSK BOW", 33, 20, 76, 12, x, fc, Color(0.75, 1.0, 0.55), {
+		"hair": Color("#b8382c"), "skin": Color("#98ac54"), "skin2": Color("#6c8040"), "arm": Color("#98ac54"), "arm2": Color("#6c8040"), "tunic": Color("#98ac54"), "tunic2": Color("#6c8040"), "coat": Color("#6c4430"), "cloth": Color("#2c6c7c"), "fur": Color("#d4c4a4"), "quiver": Color("#543424"), "fletch": Color("#28242c"), "pants": Color("#98ac54"), "boots": Color("#4c3428"), "belt": Color("#3c2820"), "iron": Color("#687080"), "bone": Color("#f4ecd4"), "tusk": Color("#f8f0d4"), "rust": Color("#b05834"), "paint": Color("#f8f4ec"), "grip": Color("#74482c"), "gold": Color("#d8a040"), "blade": Color("#a8b0bc"), "blade_hi": Color("#ffffff"), "band": Color("#b8382c"), "eye": Color("#e08c18")})
+	skarga.weapon_type = "bow"
+	skarga.orcarcher = true
+	skarga.long_hair = false
+	skarga.cape = false
+	skarga.bulk = 0.6
+	skarga.size = 1.1
+	skarga.skills = {"luna": 15, "headshot": 8}
+	skarga.def = 4
+	skarga.eva = 1
+	var amos := _make("AMOS", "COACH GUN", 34, 17, 80, 12, x, fc, Color(1.0, 0.85, 0.4), {
+		"hair": Color("#b8b4ac"), "skin": Color("#d89c74"), "tunic": Color("#e4ded0"), "tunic2": Color("#bcb4a4"),
+		"coat": Color("#2c2a30"), "pants": Color("#57504a"), "boots": Color("#42281a"), "belt": Color("#6a4224"),
+		"blade": Color("#d0d6de"), "blade_hi": Color("#ffffff"), "gold": Color("#f0c440"), "grip": Color("#8a5428"),
+		"band": Color("#8a2a22"), "helm": Color("#26232a"), "vest": Color("#6a4a30"), "barrel": Color("#69727e"),
+		"eye": Color("#100808"), "arm": Color("#2c2a30"), "arm2": Color("#1e1c22")})
+	amos.weapon_type = "bow"
+	amos.sheriff = true
+	amos.long_hair = false
+	amos.cape = false
+	amos.bulk = 1.1
+	amos.skills = {"vantage": 0, "resolve": 0, "cancel": 15}
+	amos.def = 5
+	amos.eva = 1
+	var jacques := _make("JACQUES", "FELLING AXE", 39, 18, 76, 10, x, fc, Color(1.0, 0.6, 0.4), {
+		"hair": Color("#a8521f"), "hair2": Color("#7c3814"), "skin": Color("#e8b08a"), "tunic": Color("#cc2f2a"), "tunic2": Color("#8f1f20"),
+		"coat": Color("#cc2f2a"), "check": Color("#2a1618"), "pants": Color("#3f5c8c"), "boots": Color("#a06a34"), "belt": Color("#4a2f1c"),
+		"brace": Color("#e0c48a"), "cap": Color("#1f6f5c"), "cap2": Color("#2f947a"), "gold": Color("#e0b850"),
+		"grip": Color("#d8a860"), "blade": Color("#c4ced8"), "blade_hi": Color("#ffffff"), "poll": Color("#b02c28"),
+		"band": Color("#2f947a"), "eye": Color("#100808")})
+	jacques.weapon_type = "axe"
+	jacques.lumberjack = true
+	jacques.long_hair = false
+	jacques.cape = false
+	jacques.bulk = 1.3
+	jacques.size = 1.05
+	jacques.reach = 40.0
+	jacques.skills = {"topple": 20, "momentum": 0}
+	jacques.def = 4
+	jacques.eva = -2
+	var alfie := _make("ALFIE", "BRASS KNUCKLES", 35, 16, 84, 14, x, fc, Color(1.0, 0.8, 0.35), {
+		"hair": Color("#4a2c1c"), "skin": Color("#e6b08c"), "stubble": Color("#b98a72"), "tunic": Color("#ece4d4"), "tunic2": Color("#bfb5a2"),
+		"coat": Color("#4f5a3c"), "vest": Color("#4f5a3c"), "pants": Color("#564a44"), "boots": Color("#2e1e18"), "belt": Color("#2a1c16"),
+		"cap": Color("#7c6a52"), "cap2": Color("#544636"), "brass": Color("#f0b830"), "brass_hi": Color("#fff6c0"), "wrap": Color("#f0b830"),
+		"gold": Color("#f0c850"), "grip": Color("#8a5a30"), "blade": Color("#f0b830"), "blade_hi": Color("#fff6c0"),
+		"band": Color("#c8302c"), "eye": Color("#100808")})
+	alfie.weapon_type = "fist"
+	alfie.knuckleduster = true
+	alfie.long_hair = false
+	alfie.cape = false
+	alfie.bulk = 1.0
+	alfie.reach = 28.0
+	alfie.skills = {"grit": 0, "disarm": 15}
+	alfie.def = 3
+	alfie.eva = 5
+	var prokop := _make("PROKOP", "WAR FLAIL", 35, 17, 80, 10, x, fc, Color(1.0, 0.45, 0.4), {
+		"hair": Color("#8a5a2c"), "skin": Color("#dca482"), "tunic": Color("#cdb98c"), "tunic2": Color("#97835a"),
+		"coat": Color("#2c2832"), "pants": Color("#6a5a48"), "boots": Color("#4a3020"), "wrap": Color("#a89a7c"), "belt": Color("#6e4526"),
+		"helm": Color("#a4b0bc"), "mail": Color("#727c88"), "iron": Color("#59626e"), "blade": Color("#c8d0da"), "blade_hi": Color("#ffffff"),
+		"gold": Color("#e8c050"), "grip": Color("#b8854a"), "grip2": Color("#8a5c30"), "band": Color("#e23a30"), "eye": Color("#100808")})
+	prokop.weapon_type = "flail"
+	prokop.hussite = true
+	prokop.long_hair = false
+	prokop.cape = false
+	prokop.bulk = 0.9
+	prokop.reach = 38.0
+	prokop.skills = {"topple": 20, "dread": 0}
+	prokop.def = 4
+	prokop.eva = 0
+	var niketas := _make("NIKETAS", "KONTOS", 36, 17, 77, 8, x, fc, Color(1.0, 0.8, 0.5), {
+		"hair": Color("#2a1c14"), "skin": Color("#d8a27c"), "tunic": Color("#b8a272"), "tunic2": Color("#6f6248"), "arm": Color("#6f6248"), "arm2": Color("#57503e"),
+		"coat": Color("#8e1f3a"), "cloak": Color("#b02440"), "scale": Color("#c4ab74"), "scale2": Color("#77684c"), "plate": Color("#c2c8d0"),
+		"pants": Color("#77684c"), "boots": Color("#5a3a22"), "belt": Color("#7a4a22"), "band": Color("#b02440"), "gold": Color("#f4cc58"),
+		"grip": Color("#7a4c28"), "blade": Color("#dde3ea"), "blade_hi": Color("#fffbe8"), "horse": Color("#3c2a22"), "horse2": Color("#281b17"),
+		"mane": Color("#18100e"), "eye": Color("#100808")})
+	niketas.weapon_type = "spear"
+	niketas.mounted = true
+	niketas.cataphract = true
+	niketas.long_hair = false
+	niketas.cape = false
+	niketas.bulk = 0.8
+	niketas.reach = 54.0
+	niketas.front_pad = 12.0
+	niketas.skills = {"poise": 0, "momentum": 0}
+	niketas.def = 7
+	niketas.eva = -6
+	var siku := _make("SIKU", "TOGGLE HARPOON", 31, 16, 87, 14, x, fc, Color(0.7, 0.92, 1.0), {
+		"hair": Color("#1c1418"), "skin": Color("#cc9068"), "tunic": Color("#92623c"), "tunic2": Color("#6c4529"), "trim": Color("#efe4cc"),
+		"coat": Color("#92623c"), "pants": Color("#4e453f"), "boots": Color("#8a93a0"), "belt": Color("#4a3020"), "ruff": Color("#b5a795"),
+		"bone": Color("#fff6dc"), "rope": Color("#d8c8a0"), "gold": Color("#e0c070"), "grip": Color("#a87848"), "blade": Color("#cfdde8"),
+		"blade_hi": Color("#ffffff"), "band": Color("#c8403a"), "eye": Color("#4a1c18")})
+	siku.weapon_type = "spear"
+	siku.inuit = true
+	siku.long_hair = false
+	siku.cape = false
+	siku.bulk = 0.6
+	siku.reach = 42.0
+	siku.skills = {"deadeye": 15, "cancel": 12, "freeze":16}
+	siku.def = 3
+	siku.eva = 8
+	var ryusei := _make("RYUSEI", "HENSHIN GLOVES", 34, 14, 86, 14, x, fc, Color(0.55, 1.0, 0.6), {
+		"hair": Color("#1a1a22"), "skin": Color("#e0b088"), "tunic": Color("#23243a"), "tunic2": Color("#17182a"), "coat": Color("#23243a"),
+		"arm": Color("#23243a"), "arm2": Color("#17182a"), "pants": Color("#23243a"), "boots": Color("#e8ecf2"), "belt": Color("#c8d0dc"),
+		"plate": Color("#d8283a"), "helm": Color("#d8283a"), "visor": Color("#40e070"), "glove": Color("#dfe6ee"), "glow": Color("#70ffd0"),
+		"gem": Color("#ff5040"), "scarf": Color("#e8303c"), "gold": Color("#f4c440"), "grip": Color("#17182a"), "blade": Color("#dfe6ee"),
+		"blade_hi": Color("#ffffff"), "band": Color("#e8303c"), "wrap": Color("#dfe6ee"), "eye": Color("#100808")})
+	ryusei.weapon_type = "fist"
+	ryusei.henshin = true
+	ryusei.long_hair = false
+	ryusei.cape = false
+	ryusei.bulk = 0.8
+	ryusei.reach = 28.0
+	ryusei.skills = {"momentum": 0, "resolve": 0}
+	ryusei.def = 5
+	ryusei.eva = 8
+	var pierrot := _make("PIERROT", "THIN AIR", 30, 15, 86, 12, x, fc, Color(1.0, 1.0, 1.0), {
+		"hair": Color("#1a1418"), "skin": Color("#f4f0ea"), "face": Color("#f6f4f0"), "tunic": Color("#f0ece4"), "tunic2": Color("#22202a"),
+		"coat": Color("#22202a"), "arm": Color("#f0ece4"), "arm2": Color("#d8d2c8"), "pants": Color("#22202a"), "boots": Color("#141218"),
+		"belt": Color("#22202a"), "brace": Color("#141218"), "cap": Color("#18161c"), "band": Color("#d82838"), "glove": Color("#ffffff"),
+		"lip": Color("#d82838"), "gold": Color("#e0c050"), "grip": Color("#22202a"), "blade": Color("#ffffff"), "blade_hi": Color("#ffffff"),
+		"wrap": Color("#ffffff"), "eye": Color("#100808")})
+	pierrot.weapon_type = "fist"
+	pierrot.mime = true
+	pierrot.long_hair = false
+	pierrot.cape = false
+	pierrot.bulk = 0.4
+	pierrot.reach = 28.0
+	pierrot.skills = {"reflect": 12, "pavise": 12, "bravado": 0}
+	pierrot.def = 3
+	pierrot.eva = 10
+	var frank := _make("FRANK", "BARE HANDS", 66, 18, 80, 6, x, fc, Color(0.6, 1.0, 0.6), {
+		"hair": Color("#14161a"), "skin": Color("#8cae7a"), "arm": Color("#2a2a32"), "arm2": Color("#1e1e26"), "tunic": Color("#e8e6dc"),
+		"tunic2": Color("#c8c6bc"), "coat": Color("#2a2a32"), "suit": Color("#2a2a32"), "suit2": Color("#141418"), "pants": Color("#2a2a32"),
+		"boots": Color("#121214"), "belt": Color("#141418"), "band": Color("#6a1a24"), "bolt": Color("#8a929c"), "scar": Color("#2a3426"),
+		"gold": Color("#8a929c"), "grip": Color("#141418"), "blade": Color("#8cae7a"), "blade_hi": Color("#c8dcbc"), "wrap": Color("#8cae7a"),
+		"eye": Color("#e8e070")})
+	frank.weapon_type = "fist"
+	frank.frankenstein = true
+	frank.long_hair = false
+	frank.cape = false
+	frank.size = 1.18
+	frank.bulk = 1.5
+	frank.reach = 30.0
+	frank.front_pad = 2.0
+	frank.skills = {"endure": 0, "rally": 0}
+	frank.def = 0
+	frank.eva = -8
+	var scuttle := _make("SCUTTLE", "GREAT CLAW", 34, 17, 78, 10, x, fc, Color(1.0, 0.5, 0.35), {
+		"hair": Color("#4a1410"), "skin": Color("#c8442c"), "tunic": Color("#c8442c"), "tunic2": Color("#8c2a20"), "coat": Color("#c8442c"), "pants": Color("#8c2a20"), "boots": Color("#8c2a20"), "belt": Color("#8c2a20"), "blade": Color("#f4ecd8"), "blade_hi": Color("#ffffff"), "gold": Color("#e0b040"), "grip": Color("#8c2a20"), "band": Color("#c8442c"), "eye": Color("#181010"), "horse": Color("#c8442c"), "horse2": Color("#8c2a20"), "belly": Color("#f0d0a0"), "mane": Color("#4a1410"), "shell": Color("#d8502c"), "shell2": Color("#98301c"), "claw": Color("#e8643c")})
+	scuttle.weapon_type = "claw"
+	scuttle.wolf = true
+	scuttle.crab = true
+	scuttle.long_hair = false
+	scuttle.cape = false
+	scuttle.size = 1.1
+	scuttle.reach = 70.0
+	scuttle.front_pad = 24.0
+	scuttle.skills = {"pavise": 15, "counter": 12}
+	scuttle.def = 8
+	scuttle.eva = -4
+	var trigg := _make("TRIGG", "THREE HORNS", 44, 18, 76, 9, x, fc, Color(0.85, 0.95, 0.55), {
+		"hair": Color("#343820"), "skin": Color("#7c8450"), "tunic": Color("#7c8450"), "tunic2": Color("#586038"), "coat": Color("#7c8450"), "pants": Color("#586038"), "boots": Color("#586038"), "belt": Color("#586038"), "blade": Color("#f4ecd8"), "blade_hi": Color("#ffffff"), "gold": Color("#e0b040"), "grip": Color("#586038"), "band": Color("#7c8450"), "eye": Color("#f0b830"), "horse": Color("#7c8450"), "horse2": Color("#586038"), "belly": Color("#d8cc98"), "mane": Color("#343820"), "horn": Color("#f4e8c8"), "frill": Color("#a09050"), "flush": Color("#d8301c")})
+	trigg.weapon_type = "horn"
+	trigg.wolf = true
+	trigg.triceratops = true
+	trigg.long_hair = false
+	trigg.cape = false
+	trigg.size = 1.15
+	trigg.reach = 56.0
+	trigg.front_pad = 26.0
+	trigg.skills = {"momentum": 0, "pavise": 10}
+	trigg.def = 6
+	trigg.eva = -10
+	var brimstone := _make("BRIMSTONE", "THREE MAWS", 36, 17, 84, 12, x, fc, Color(1.0, 0.4, 0.25), {
+		"hair": Color("#100a10"), "skin": Color("#3a3038"), "tunic": Color("#3a3038"), "tunic2": Color("#221a22"), "coat": Color("#3a3038"), "pants": Color("#221a22"), "boots": Color("#221a22"), "belt": Color("#221a22"), "blade": Color("#f4ecd8"), "blade_hi": Color("#ffffff"), "gold": Color("#e0b040"), "grip": Color("#221a22"), "band": Color("#3a3038"), "eye": Color("#ff5020"), "horse": Color("#3a3038"), "horse2": Color("#221a22"), "belly": Color("#6a4a48"), "mane": Color("#100a10"), "collar": Color("#9a2c28"), "fire": Color("#ff8c28")})
+	brimstone.weapon_type = "fang"
+	brimstone.wolf = true
+	brimstone.cerberus = true
+	brimstone.long_hair = false
+	brimstone.cape = false
+	brimstone.size = 1.2
+	brimstone.reach = 50.0
+	brimstone.front_pad = 20.0
+	brimstone.skills = {"echo": 0, "triforce": 12, "leech": 0}
+	brimstone.def = 4
+	brimstone.eva = 4
+	var hrimm := _make("HRIMM", "ICE CLUB", 54, 18, 69, 8, x, fc, Color(0.6, 0.9, 1.0), {
+		"hair": Color("#c4e0f8"), "skin": Color("#5c8cc0"), "skin2": Color("#3c6090"), "arm": Color("#5c8cc0"), "arm2": Color("#466c98"), "tunic": Color("#6c9cc8"), "tunic2": Color("#466c98"), "gut": Color("#a8d0e8"), "nose": Color("#5478b0"), "coat": Color("#b8c0d0"), "pants": Color("#466c98"), "boots": Color("#466c98"), "belt": Color("#3c3448"), "bone": Color("#f0f0e8"), "tusk": Color("#f4f8ff"), "gold": Color("#a8c0d8"), "grip": Color("#4c3828"), "wood": Color("#6c5038"), "ice": Color("#a8e4fc"), "ice2": Color("#d8f6ff"), "blade": Color("#d8f6ff"), "blade_hi": Color("#ffffff"), "band": Color("#8894a8"), "eye": Color("#f8fcff")})
+	hrimm.weapon_type = "axe"
+	hrimm.troll = true
+	hrimm.frosttroll = true
+	hrimm.long_hair = false
+	hrimm.cape = false
+	hrimm.bulk = 2.2
+	hrimm.size = 1.24
+	hrimm.reach = 40.0
+	hrimm.front_pad = 5.0
+	hrimm.skills = {"rally": 0, "freeze": 12}
+	hrimm.def = 4
+	hrimm.eva = -10
+	var r := {"crab": scuttle, "triceratops": trigg, "cerberus": brimstone, "frosttroll": hrimm, "henshin": ryusei, "mime": pierrot, "frankenstein": frank, "knuckleduster": alfie, "hussite": prokop, "cataphract": niketas, "inuit": siku, "lumberjack": jacques, "sheriff": amos, "zebrarider": zola, "fairyknight": rowan, "abomination": motley, "orcarcher": skarga, "wyrm": shenlong, "troll": dovre, "caveelf": shale, "holidayelf": holly, "fairylady": aurelie, "orc": urgash, "jiangshi": bai, "gnomemech": toggle, "fairy": lumi, "cyclops": brontes, "ogre": grumgut, "hobgoblin": varg, "woodelf": tansy, "seaelf": merilen, "lowelf": nix, "darkelf": malveth, "capoeirista": janaina, "scribe": ninsun, "varangian": eyvind, "tlingit": keet, "praetorian": quintus, "luchador": cometa, "sharktooth": kaitu, "falxman": diegis, "hwarang": haerang, "nihang": fateh, "agojie": adono, "shotelai": tekle, "chasqui": kusi, "maasai": lemayian, "taseti": amani, "opera": gudrun, "flower": venus, "paladin": rollo, "trooper": keppler, "spiderrider": nibgrub, "skelpirate": saltbones, "chirurgion": theodoric, "wuxia": yunfeng, "sphinx": neferis, "trex": chompsky, "diver": fathom, "katar": ishani, "draugr": glamr, "drider": xylith, "meteorhammer": shenyue, "nun": agnes, "plainsrider": swiftelk, "spider": silkmaw, "ox": hornsby, "gnomeng": fizzwick, "sasquatch": mossback, "xiaolin": weilong, "dryad": hazel, "cossack": bohdan, "magister": isariel, "elfmage": saelir, "yamabushi": jogen, "jaguar": yaotl, "dogsoldier": ironhawk, "mgolem": mk9, "khan": ulagai, "centurion": varro, "jitte": heisuke, "magitek": zelka, "outlaw": rennick, "spy": fenwick, "gobslinger": skab, "highlander": duncan, "berserker": grimkel, "vandal": gunderic, "telekinetic": ezra, "mimic": lockjaw, "slimey": bloop, "snailknight": limax, "lizwitch": kooka, "lizbandit": skarz, "golem": korrum, "skeleton": calaver, "skelarcher": ossia, "skelrider": mortis, "matador": esteban, "poledancer": roxy, "prisoner": dutch, "blowdart": raoni, "mamluk": baybars, "muaythai": sombat, "rajput": vikram, "hashashin": hassan, "vamphunter": gideon, "lionman": khamar, "treant": oakheart, "hydra": hyrrax, "zombie": barnaby, "wyvern": vespix, "gobtower": gribgrot, "urumi": nila, "mummy": amenkhet, "onmyoji": haruaki, "koboldshaman": yipzik, "faceless": nobody, "abyssal": scylla, "kraken": krakaur, "maid": maisie, "archmage": meridius, "buccaneer": silas, "skald": einar, "minoknight": asterion, "horseknight": bayard, "demonlord": morgrath, "saboteur": vesk, "maori": tamati, "miner": durgan, "fallen": noctiel, "eaglewarrior": cuauhtli, "vampire": lucien, "tengu": tarobo, "alchemist": thaddeus, "gravedigger": mortimer, "hero": corin, "werewolf": fenrik, "reaper": morvain, "psychic": nyssa, "gladiator": cassian, "reindeer": tuva, "flail": baldric, "fishrider": marel, "ninja": hayate, "minotaur": astera, "jester": jinx, "pirate": brannock, "horsemage": liora, "dragoon": draven, "valkyrie": hilde, "janissary": kasim, "musketeer": gaspard, "nightlady": selene, "lizard": sserra, "goblin": snik, "bearrider": bjorn, "crossbow": ulric, "martial": lin, "gunslinger": della, "birdrider": wren, "magigirl": mira, "wolfrider": talla, "bard": orla, "inquisitor": severin, "artificer": brixa, "merchant": gilbert, "miko": sayo, "elder": tobias, "gnome": pip, "birdarcher": iona, "zulu": themba, "mistress": cordelia, "kunoichi": ayame, "sohei": genkai, "deepcaller": nhala, "plaguedoc": corvus, "witchhunter": mathilde, "ringmaster": augustus, "yeti": kangri, "occultist": malachai, "monk": anselm, "gazer": vorloth, "landsknecht": jorg, "cowboy": dusty, "adventurer": vera, "kobold": skrik, "lord": alaric, "pharaoh": sethepra, "exorcist": ambrose, "horsesamurai": munetaka, "druid": caerwyn, "immortal": kaveh, "deathknight": valdrak, "blacksmith": brom, "farmer": hobb, "tiger": sunstripe, "judge": aldous, "slime": gloop, "demon": azrath, "imp": fitch, "succubus": velvette, "banshee": moira, "acrobat": anya, "clown": boffo, "slimegirl": gella, "harpy": kestra, "angel": auriel, "fury": nemessa, "truevalkyrie": brynja, "necromancer": mordecai, "merman": nerios, "lamia": zahira, "bayonet": holt, "camelsword": tariq, "dragon": vaernyx, "brigand": grusk, "corsair": morwen, "viking": sigrun, "wolf": ashfang, "elephant": kesh, "phantom": roux, "assassin": shae, "bear": ursok, "armormage": isolde, "armoraxe": gorm, "armorbow": bastia, "armorsword": odran, "armorstaff": marek, "witch": hesper, "dancer": amara, "priest": osric, "sword": vorn, "axe": brakk, "spear": halde, "bow": wynn, "staff": pell,
+		"mage": serin, "horse": brenn, "pegasus": skye, "horsesword": kael, "horseaxe": rusk, "horsebow": nessa, "horsestaff": tamsin, "camel": adeya, "drake": torvik, "gryphon": galen, "armor": thorne, "rogue": vex, "fencer": luce, "samurai": kaito, "balrog": skorgath, "centaur": thessor, "hussar": stanislaw, "hoplite": adamon, "executioner": voss, "slinger": isko, "amazon": kalliste, "centauress": ilyra, "caveman": thag, "oni": akagane, "dullahan": averil, "horseman": absalom, "kitsune": kohaku, "gorgon": euryale, "siren": ligeia, "mermaid": coralie, "basilisk": ophirax, "cockatrice": gallix}
+	for k in r:
+		r[k].class_title = CLASS_TITLES.get(k, k.to_upper())
+	for f in r.values():
+		f.base_skills = f.skills.duplicate()
+		f.visible = false
+	return r
+
+
+func _make(n: String, wpn: String, hp: int, dmg: int, hit: int, crt: int, x: float, fc: int, gcol: Color, pal: Dictionary) -> Fighter:
+	var f := Fighter.new()
+	f.display_name = n
+	f.weapon = wpn
+	f.max_hp = hp
+	f.dmg = dmg
+	f.hit = hit
+	f.crt = crt
+	f.home_x = x
+	f.home_facing = fc
+	f.ground_y = GROUND
+	f.ghost_col = gcol
+	if not pal.has("arm"):
+		pal["arm"] = pal["tunic"]
+		pal["arm2"] = pal["tunic2"]
+	f.pal = pal
+	add_child(f)
+	return f

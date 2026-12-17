@@ -1,0 +1,168 @@
+extends "res://scripts/battle/roster.gd"
+## Entry point attached to main.tscn: setup, input and the frame loop.
+## The code is layered, each file extending the one before:
+##   base -> looks -> stages -> effects -> animations -> scenes -> ui -> roster -> battle
+
+
+
+var paused := false
+
+
+func _ready() -> void:
+	RenderingServer.set_default_clear_color(Color(0.04, 0.04, 0.08))
+	Engine.time_scale = SPEEDS[game_speed]
+	rng.randomize()
+	# the whole cast exists twice: facing right on the foe side, facing left
+	# on the player side, so any class can fight any class (mirrors too)
+	foes = _roster(80.0, 1)
+	allies = _roster(176.0, -1)
+	enemy = foes["sword"]
+	player = allies["hero"]
+	if OS.is_debug_build():
+		_check_lists()
+	add_child(fx_layer)
+	add_child(ui_layer)
+	fx_layer.draw.connect(_draw_fx)
+	ui_layer.draw.connect(_draw_ui)
+	_build_looks()
+	_main()
+
+
+## CLASSES and STAGE_MODES are the master lists. The inspector dropdowns
+## (@export_enum) have to be written out by hand, and the roster and
+## STAGE_NAMES list the same ids, so stop here if any of them falls out of step.
+func _check_lists() -> void:
+	var class_modes := ",".join(CLASS_MODES)
+	var stage_modes := ",".join(STAGE_MODES)
+	for p in get_property_list():
+		if p.name in ["enemy_class", "player_class"]:
+			assert(p.hint_string == class_modes, p.name + "'s @export_enum must list CLASS_MODES (CLASSES + \"mix\") in order")
+		elif p.name == "stage_choice":
+			assert(p.hint_string == stage_modes, "stage_choice's @export_enum must list STAGE_MODES in order")
+	var cast := foes.keys()
+	var want := CLASSES.duplicate()
+	cast.sort()
+	want.sort()
+	assert(cast == want, "_roster() must build exactly the fighters in CLASSES")
+	var titled := CLASS_TITLES.keys()
+	titled.sort()
+	assert(titled == want, "CLASS_TITLES must name exactly the classes in CLASSES")
+	var names := STAGE_NAMES.keys()
+	var stages := STAGE_MODES.duplicate()
+	names.sort()
+	stages.sort()
+	assert(names == stages, "STAGE_NAMES must name exactly the stages in STAGE_MODES (and \"mix\")")
+	for st: String in STAGE_LOOKS:
+		assert(st in STAGE_MODES, "STAGE_LOOKS names an unknown stage: " + st)
+		for l: String in STAGE_LOOKS[st]["looks"]:
+			assert(LOOKS.has(l), "STAGE_LOOKS gives " + st + " an unknown look: " + l)
+
+
+func _unhandled_input(e: InputEvent) -> void:
+	if e is InputEventKey and e.pressed and not e.echo:
+		var k: int = e.keycode
+		# Shift + a cycling key steps backward
+		var dir := -1 if e.shift_pressed else 1
+		if k >= KEY_1 and k <= KEY_9:
+			random_override = 0
+			start_with = SCENES[k - KEY_1]
+			if k == KEY_9 and not random_only:
+				# 9 again steps through the skill demos (SCENES from "skills" on)
+				var skill_scenes: Array = SCENES.slice(SCENES.find("skills"))
+				start_with = _cycle(skill_scenes, current, dir)
+			get_tree().reload_current_scene()
+		elif k == KEY_0:
+			random_override = 0 if random_only else 1
+			get_tree().reload_current_scene()
+		elif k == KEY_E:
+			var cur: String = enemy_override if enemy_override != "" else enemy_class
+			enemy_override = _cycle(CLASS_MODES, cur, dir)
+			start_with = current
+			get_tree().reload_current_scene()
+		elif k == KEY_P:
+			var cur: String = player_override if player_override != "" else player_class
+			player_override = _cycle(CLASS_MODES, cur, dir)
+			start_with = current
+			get_tree().reload_current_scene()
+		elif k == KEY_B:
+			var cur: String = _stage_mode()
+			stage_override = _cycle(STAGE_MODES, cur, dir)
+			start_with = current
+			get_tree().reload_current_scene()
+		elif k == KEY_V:
+			_cycle_look(dir)
+		elif k == KEY_R:
+			start_with = current
+			get_tree().reload_current_scene()
+		elif k == KEY_H:
+			hp_style = posmod(hp_style + dir, HP_STYLES.size())
+			sfx("click")
+			banner = "HP BAR %d HP / %dPX" % HP_STYLES[hp_style]
+			banner_t = 1.2
+		elif k == KEY_TAB:
+			game_speed = posmod(game_speed + dir, SPEEDS.size())
+			if not paused:
+				Engine.time_scale = SPEEDS[game_speed]
+		elif k == KEY_SPACE:
+			# pausing freezes time itself (delta becomes 0), so every timer,
+			# tween and animation stops while input keeps working
+			paused = not paused
+			if paused:
+				Engine.time_scale = 0.0
+				banner = "PAUSED"
+				banner_t = 1.0e9
+			else:
+				Engine.time_scale = SPEEDS[game_speed]
+				banner_t = 0.0
+
+
+## V: step through the looks this stage has, live. With a "mix" stage the list
+## ends in "auto", which goes back to rolling a look for each battle.
+func _cycle_look(dir: int) -> void:
+	sfx("click")
+	var all := _looks_of(stage)
+	var said: String = STAGE_NAMES[stage]
+	if all.size() == 1:
+		said += "\nHAS ONE LOOK"
+	else:
+		var cur := look
+		if _stage_mode() == "mix":
+			all.append("auto")
+			if look_override == "auto":
+				cur = "auto"
+		look_override = _cycle(all, cur, dir)
+		if look_override != "auto":
+			_set_look(look_override)
+		said += "\n" + look_override.to_upper()
+	if not paused:
+		banner = said
+		banner_t = 1.2
+
+
+## Step through a list by dir (+1 forward, -1 back), wrapping at both ends.
+## An unknown cur starts at the first entry forward, or the last backward.
+func _cycle(list: Array, cur: String, dir: int) -> String:
+	var i := list.find(cur)
+	if i < 0:
+		i = -1 if dir > 0 else 0
+	return list[posmod(i + dir, list.size())]
+
+
+func _process(delta: float) -> void:
+	t += delta
+	flash = maxf(0.0, flash - delta * 3.5)
+	shake = maxf(0.0, shake - delta * 20.0)
+	position = Vector2(rng.randf_range(-shake, shake), rng.randf_range(-shake, shake)).round() if shake > 0.3 else Vector2.ZERO
+	banner_t = maxf(0.0, banner_t - delta)
+	_update_fx(delta)
+	_update_stage(delta)
+	_update_look()
+	queue_redraw()
+	fx_layer.queue_redraw()
+	ui_layer.queue_redraw()
+	# Many animations step once per tick (await wait(1)), which a higher
+	# time_scale alone would not hurry, so tick more than once a frame when fast
+	var steps := maxi(1, ceili(Engine.time_scale))
+	tick_dt = delta / steps
+	for i in steps:
+		tick.emit()
