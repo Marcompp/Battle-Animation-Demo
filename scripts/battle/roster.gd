@@ -444,7 +444,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	isolde.skills = {"aegis": 12, "ignis": 12}
 	isolde.def = 7
 	isolde.eva = -6
-	var ursok := _make("URSOK", "FANGS", 48, 20, 65, 8, x, fc, Color(1.0, 0.7, 0.45), {
+	var ursok := _make("URSOK", "FANGS", 48, 19, 65, 8, x, fc, Color(1.0, 0.7, 0.45), {
 		"hair": Color("#4a2e1a"), "skin": Color("#6a4228"), "tunic": Color("#6a4228"),
 		"tunic2": Color("#4a2e1a"), "coat": Color("#6a4228"), "pants": Color("#4a2e1a"),
 		"boots": Color("#2a1a10"), "belt": Color("#4a2e1a"), "blade": Color("#f0e8d8"),
@@ -974,7 +974,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	holt.long_hair = false
 	holt.cape = false
 	holt.reach = 44.0
-	holt.skills = {"adept": 15, "terra": 10, "grudge": 12}
+	holt.skills = {"adept": 15, "terra": 10, "grudge": 12, "focus": 40}
 	holt.def = 5
 	holt.eva = 1
 	var lin := _make("LIN", "FISTS", 30, 15, 90, 18, x, fc, Color(1.0, 0.75, 0.4), {
@@ -1399,7 +1399,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	vorloth.hover = 5.0
 	vorloth.size = 1.15
 	vorloth.spells = ["gaze", "hex"]
-	vorloth.skills = {"eclipse": 15, "cancel": 10}
+	vorloth.skills = {"eclipse": 15, "cancel": 10, "focus": 20, "petrify": 3}
 	vorloth.def = 3
 	vorloth.eva = 6
 	var jorg := _make("JORG", "ZWEIHANDER", 38, 19, 70, 12, x, fc, Color(1.0, 0.5, 0.35), {
@@ -1578,7 +1578,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	valdrak.skills = {"silencer": 6, "luna": 12, "bloodthirst": 0}
 	valdrak.def = 7
 	valdrak.eva = 0
-	var brom := _make("BROM", "FORGE HAMMER", 40, 20, 74, 8, x, fc, Color(1.0, 0.6, 0.3), {
+	var brom := _make("BROM", "FORGE HAMMER", 40, 19, 74, 8, x, fc, Color(1.0, 0.6, 0.3), {
 		"hair": Color("#1a1210"), "beard": Color("#1a1210"), "skin": Color("#d89a70"), "arm": Color("#d89a70"),
 		"arm2": Color("#b87c56"), "tunic": Color("#8a8478"), "tunic2": Color("#6a6458"), "coat": Color("#4a3a2a"),
 		"pants": Color("#3a3028"), "boots": Color("#2a2018"), "belt": Color("#4a3220"), "apron": Color("#7a4a2a"),
@@ -1634,7 +1634,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	aldous.long_hair = false
 	aldous.cape = false
 	aldous.reach = 34.0
-	aldous.skills = {"sol": 12, "cancel": 10, "equality": 10, "favor": 0}
+	aldous.skills = {"sol": 12, "cancel": 10, "equality": 10, "karma": 8, "favor": 0}
 	aldous.def = 6
 	aldous.eva = 1
 	var gloop := _make("GLOOP", "ACID BODY", 40, 14, 78, 6, x, fc, Color(0.5, 1.0, 0.55), {
@@ -2252,7 +2252,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	noctiel.cape = false
 	noctiel.bulk = 0.75
 	noctiel.spells = ["blackflame", "fallenstar"]
-	noctiel.skills = {"bravado": 0, "eclipse": 8, "adept": 15}
+	noctiel.skills = {"bravado": 0, "eclipse": 8, "adept": 15, "spite": 25}
 	noctiel.def = 2
 	noctiel.eva = 12
 	var cuauhtli := _make("CUAUHTLI", "MACUAHUITL", 33, 16, 86, 12, x, fc, Color(1.0, 0.8, 0.4), {

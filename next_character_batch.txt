@@ -21,9 +21,11 @@ The Swiss Guard
 Halberdier
 The Philosopher - fights with magic
 Demigod - wears a lion pelt, has Bravado Favor Aether and Topple(?), at least one crit involves lighting from above
+Maestro - a caster who wields a baton
+The Swiss Guard
 
 Eastern:
-The Schollar General - fights using magic through fan, has Veteran, Poise, Perfection
+The Schollar General/Seneschal - fights using magic through fan, has Veteran, Poise, Perfection
 Fang Tian Hua Ji - warlord on a horse
 Hook Swords - Adept + Parry + Disarm?
 The Tiger Rider - korean woman with a polearm
@@ -35,8 +37,9 @@ Chu-ko-nu
 Nunchaku
 Monkey King - Son Wukong expy, fights with staff, has Miracle Topple Grit and Sidestep
 
-Africa:
+Africa/Middle East:
 Pharaonic Guard - uses spears; has Reflect and Hex
+The Belly Dancer - casts by dancing, has Grace Sidestep and Terra(?)
 
 Americas:
 Cangaceiro
@@ -46,8 +49,8 @@ Bandeirante
 Gaucho - fights with a whip
 The Saci-Pererê - Fights with wind magic
 The Boxer - Adept, Counter, Endure
-The Hitman - wears a fedora, uses a gun, has Silencer among other things
-The Don
+The Hitman - wears a white fedora, uses a gun, has Silencer among other things
+The Don - itallian mob-boss type, wears a white fedora and black clothes, uses a gun
 
 Polinesia:
 Boomerang
@@ -70,6 +73,7 @@ The Medium
 The Dominatrix - fights with a whip, has Grace, Cancel and Dread(?)
 Unicorn Maiden - a woman in a white gown that rides an unicorn and fights with magic; has Grace, Poise and Miracle
 The Illusionist - magician in a masquerade mask and a top hat
+The Astronaut - wields a magitek gun. Has Meteor, Poise, and something else
 
 Beasts:
 Animals:
@@ -113,10 +117,15 @@ Fantasy Races:
 Elves:
 Cave Elf Sentinel - a cave elf (short-ish, tan skin, dark purple hair) in full armor, wielding a shield and spear
 Elk Rider - a wood elf (short-ish, with auburn hair and blue celtic tattoos) who fights with an Elk's antlers
-Low Elf Thief - a low-elf (short-ish dark purple skin, pale pink hair) that wields daggers
+Low Elf Thief - a low-elf (short-ish, dark purple skin, pale pink hair) that wields daggers
 The Sled Rider (santa) - a holiday elf (short-ish, pale skin, dark green hair, wears a red santa costume) fights with the antlers of the reindeer pulling the sled (the Inuit has a sled as part of a crit to draw upon)
 The Dark Elf Rogue
 The Sea Elf Witch
+The Snow Elf Maiden - an elf Snow Elf (pale blue hair, pale skin and hyuuga-colored eyes). Probably a mage with Freeze, among other things
+The Fire Elf - a fire elf (like a high elf, but with bright red hair) A woman dressed like a belly dancer, with fiery red tattoos, wielding a shield and curved blade - probably has Ignis, Parry and Poise?
+The Star Elf Shaman - a star elf (short-ish, purply-blue skin, glowing yellow eyes) maiden with light blue tribal tattoos, casts light magic with her staff - probably has Astra, Miracle and Regen
+The Green Elf - a green elf (short-ish elf with green skin, purple eyes and bluish-hair), dressed as a jungle wild woman. Fights with a bow, and has Vantage, Sap, Bloodthirst and maybe Leech
+The Snow Elf Knight - fully armored Snow Elf man
 
 Tritons: short humanoids with fish heads.
 Triton - uses a harpoon
@@ -130,23 +139,28 @@ The Harpy Harpist - female harpy that fights by casting with harp, has Grace, Ec
 Lizardmen:
 Lizardman drake rider
 
+Centaurs:
+The Centaur Knight - heavily armored centaur with a shield and hammer
+
 Merfolk:
 Conch - a bearded old merman that fights with a conch (song magic), the far crit involves summoning a shark (see: Shark-tooth Warrior crit). Has Echo, Veteran and Spite
 
 Saurians: tall humanoids with dinossaur heads and features
-Male Saurian - green man with triceratops head, dressed like a caveman, fights with Horseman
-Female Saurian - yellow-orange woman with sauropod head and neck, dressed like a cavewoman, fights with club
+Male Saurian - green man with triceratops head, dressed like a caveman, fights with horns
+Female Saurian - yellow-orange woman with sauropod head and neck, dressed like a cavewoman, fights with fists
 
 Fairies:
 Nymphs: like the dryad
 Nereid - water nymph, has water for hair, fights with water magic
 Pyriad - fire nymph, has fire for hair, fights with fire magic
+Nymph - has auburn hair, leafy clothing, antenae. 
 
 Demons:
 The Fiend - big demon (ogre-like) fights with claws
 The Ifrit - wears a turban, fights with fire magic
 The Behemoth - very big demon, fights with horns
 The Demon Rider - demon on Thestral-back, uses an axe
+Demon Guitarrist - a demon who wields sound magic with an electric guitar. Has Echo, Bravado, Hype and Cancel
 
 Greenskins:
 The Orc Shaman - fights with magic
@@ -154,6 +168,7 @@ The Goblin Rogue - fights with daggers, very low HP, high Eva, Endure, Bane, Hyp
 
 Gnomes:
 The Leprechaun - would have Luck - probably a meme unit, with stats comparable to pip, plus Luck 25+ and Endure, maybe also Miracle
+The Gnome Witch - would have Hex, Grudge, Reflect, Endure and something else, probably
 
 Others:
 The Alien - fights with a laser gun (counts as magic)
@@ -166,6 +181,8 @@ The Hekatonkere - tall like the ogre, has six sets of arms and fights with fists
 The Asura - fights with fists? Has Astra, Grit and Veteran?
 Satyr - fights with sling?
 The Garuda - harpy with bird head, fights with spear
+The Toy Soldier
+The Apis - bee girl (shortish, with big bug eyes, antenae and wings, cream-colored hair, yellow and black stripped ectoskeleton, black skin), fights with her stinger. Would have Sap, plus other skills
 
 Shapeshifters: - users of the signature skill Mimic(?), which triggers at the start of battle, changing their shape and stats to mimic the opponent's, but leaving the Skills and HP the same (we get to see the stats update in the hud after the shapeshifting) Shapeshifting fails/does not happen when opponent is also a shapeshifter?
 The Boogieman - looks like a shadow: exactly like that one Dark Elf crit - has Mimic, Eclipse and Nox and decently high HP
@@ -243,3 +260,28 @@ Caatinga backlands
 Pampas
 Moon Surface - go nuts with the fantasy elements
 Sumo Dohyo
+
+
+Some rules of thumb / guidelines:
+Musicians and such attack with sound magic, as the existing ones like the Bard, Skald, Opera, etc do. They all have Echo.
+Non-mounted smallfolk (gnomes, goblins, kobolds, imps, etc), have very low HP, and high EVA. They often, will get Endure
+Big monsters have big HP, but not necessarily big def
+Armored units have big def, but not necessarily big HP
+Zombies and zombie adjacent things have 0 Def and high HP - they also tend to have Leech
+Skeletons and such have 1 Def, decent avoid and Leech
+The Sap skill abstracts poison
+Most mechanical characters have Lock-In
+Religious-adjacent figures get Miracle, Favor, or both - sometimes coupled with healing skills
+Monster hunters and other anti-magical people get Ward
+Non-corporeal beings and spiritual entities (like Ghosts, Ghouls, genies, etc) will get Phase once it exists
+Egyptian characters get Reflect
+Vantage is sometimes used to abstract ambushes and such, so character that engage in guerrilla warfare tend to get it
+Plant-based characters often get healing skills
+Slimes get Absorb and other healing skills
+Beasts that fight by biting often get Leech or Bloodthirst
+Units rarely have more than four skills. Good-stated units tend to have less skills as such:
+-Big monsters tend to have just one or two skills (depending on how impactful they are)
+-Armored characters tend to have two skills, maybe three if including low-impact ones
+-Speedy characters often get more skills (usually three or four)
+-Small guys and meme units often get the most skills
+-These are very loose guidelines, though
