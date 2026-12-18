@@ -1137,7 +1137,7 @@ func _shoot(a: Fighter, d: Fighter, outcome: String) -> void:
 			if current == "counter" or (current != "crit" and rng.randi_range(0, 1) == 1):
 				await anim_fire_quarrel(a, d)
 			else:
-				await anim_pavise_shot(a, d)
+				await anim_aegis_shot(a, d)
 		else:
 			await _crossbow_shot(a, d, outcome)
 		return
@@ -1876,7 +1876,7 @@ func _bastion_strike(a: Fighter, d: Fighter) -> void:
 	a.set_pose("ready", {"lean": 30, "ox": 6, "crouch": 3})
 	_light_hit(a, d)
 	shake = 5.0
-	fx.append({"type": "pavise", "p": a.position + Vector2(dir * 14, -18), "life": 1.0, "age": 0.0})
+	fx.append({"type": "aegis", "p": a.position + Vector2(dir * 14, -18), "life": 1.0, "age": 0.0})
 	await _knock(d, dir, 30.0)
 	d.reacting = false
 	await wait(4)
@@ -6663,12 +6663,12 @@ func _span(a: Fighter, cranks: int) -> void:
 	await wait(4)
 
 
-## Crossbow critical (scene 3): a tall painted pavise is planted in front of
+## Crossbow critical (scene 3): a tall painted aegis is planted in front of
 ## him; kneeling behind it he cranks the windlass to full draw, rests the
 ## crossbow on its top and looses a heavy quarrel that pins the foe back.
-func anim_pavise_shot(a: Fighter, d: Fighter) -> void:
+func anim_aegis_shot(a: Fighter, d: Fighter) -> void:
 	var dir := a.facing
-	var pv := {"type": "pavise_wall", "p": a.position + Vector2(dir * 14, 0), "h": 0.0, "facing": dir, "pal": a.pal, "life": 1.0, "age": 0.0}
+	var pv := {"type": "aegis_wall", "p": a.position + Vector2(dir * 14, 0), "h": 0.0, "facing": dir, "pal": a.pal, "life": 1.0, "age": 0.0}
 	fx.append(pv)
 	for i in 8:
 		pv["h"] = float(i + 1) / 8.0
@@ -18675,11 +18675,11 @@ func impact(a: Fighter, d: Fighter, heavy: bool) -> void:
 			fx.append({"type": "spark", "p": d.position + Vector2(-_away(a, d) * 9, -22), "v": Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(40, 100),
 				"col": SKILL_COLORS["ward"], "life": 1.0, "age": 0.0})
 	if d.shielded:
-		# Pavise: a barrier takes the blow, nothing gets through (Absorb and
+		# Aegis: a barrier takes the blow, nothing gets through (Absorb and
 		# Reflect are the same barrier in their own color: Absorb's sparks
 		# sink into the defender, Reflect's fly back at the attacker)
 		var away := _away(a, d)
-		var sk := d.shield_skill if d.shield_skill != "" else "pavise"
+		var sk := d.shield_skill if d.shield_skill != "" else "aegis"
 		_proc_label(d, sk)
 		sfx("block")
 		if d.mime and not d.reacting:
@@ -18687,11 +18687,11 @@ func impact(a: Fighter, d: Fighter, heavy: bool) -> void:
 		d.glint = 1.0
 		flash = 0.3
 		shake = 2.0
-		var bar := {"type": "pavise", "p": d.position + Vector2(-away * 10, -18), "life": 1.0, "age": 0.0}
-		if sk != "pavise":
+		var bar := {"type": "aegis", "p": d.position + Vector2(-away * 10, -18), "life": 1.0, "age": 0.0}
+		if sk != "aegis":
 			bar["col"] = SKILL_COLORS[sk]
 		fx.append(bar)
-		var spark_col: Color = Color(0.7, 0.92, 1.0) if sk == "pavise" else SKILL_COLORS[sk]
+		var spark_col: Color = Color(0.7, 0.92, 1.0) if sk == "aegis" else SKILL_COLORS[sk]
 		var sdir := away if sk == "absorb" else -away
 		for i in 12:
 			fx.append({"type": "spark", "p": d.position + Vector2(-away * 10, -18 + rng.randf_range(-8, 8)),

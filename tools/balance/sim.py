@@ -4,7 +4,7 @@ from collections import Counter
 import rules_key
 
 ORDER = ["petrify", "silencer", "astra", "aether", "triforce", "bane", "eclipse", "sever", "meteor", "topple", "luna", "ignis", "nox", "reversal", "karma", "grudge", "terra", "sol"]
-KNOWN = set(ORDER) | {"ward", "leech", "wrath", "adept", "pavise", "parry", "miracle", "resolve", "cancel",
+KNOWN = set(ORDER) | {"ward", "leech", "wrath", "adept", "aegis", "parry", "miracle", "resolve", "cancel",
                       "grace", "deadeye", "lock-in", "counter",
                       "perfection", "all-out", "veteran", "favor", "bravado", "sidestep", "endure", "echo", "regen",
                       "headshot", "pursuit", "bloodthirst", "grit", "desperado",
@@ -120,11 +120,11 @@ class Fight:
         if "grudge" in mods and amt > 0: amt += (a.max - a.hp) // 2
         if "terra" in mods and amt > 0: amt += a.hp // 2
         if amt > 0 and a.hits and "momentum" in a.skills: amt += MOMENTUM * a.hits; s.proc(a, "momentum")
-        # Disarm: the whole blow at half (at least 1), before Pavise/Parry and the like
+        # Disarm: the whole blow at half (at least 1), before Aegis/Parry and the like
         if amt > 0 and a.disarmed: amt = max(1, amt // 2)
         elif a.spited: amt *= 2  # Spite: double
         a.hits += 1
-        # Pavise / Absorb (heals what it would have done) / Reflect (throws it back): block outright
+        # Aegis / Absorb (heals what it would have done) / Reflect (throws it back): block outright
         shield = ""
         if amt > 0:
             for k in d.shields:
@@ -141,9 +141,10 @@ class Fight:
             rip = amt - amt // 2; amt //= 2; s.proc(d, "riposte")
         if "bane" in mods and amt > 0 and d.hp > 1: amt = max(amt, d.hp - 1)
         if "sever" in mods and amt > 0 and d.hp > 1: amt = max(amt, d.max // 2)
+        shown = amt
         if amt >= d.hp and d.hp > 1 and "silencer" not in mods and "endure" in d.skills and full: amt = d.hp - 1; s.proc(d, "endure")
         if amt >= d.hp and d.hp > 1 and "miracle" in d.skills and "silencer" not in mods and s.ch(d, "miracle"): amt = d.hp - 1; s.proc(d, "miracle")
-        dealt = min(amt, d.hp); d.hp = max(0, d.hp - amt)
+        dealt = min(amt, d.hp); blow = max(dealt, shown); d.hp = max(0, d.hp - amt)
         if shield == "absorb": d.hp = min(d.max, d.hp + blocked)
         # Poise: no damage from Reflect, Echo or Counter
         elif shield == "reflect" and "poise" in a.skills: s.proc(a, "poise")
@@ -155,25 +156,25 @@ class Fight:
             else:
                 a.hp -= min(rip, a.hp)
                 if a.hp <= 0: return True
-        if "sol" in mods and dealt > 0 and a.hp < a.max: a.hp = min(a.max, a.hp + dealt)
-        if "leech" in a.skills and dealt > 0 and a.hp < a.max: a.hp = min(a.max, a.hp + max(1, dealt // 4)); s.proc(a, "leech")
+        if "sol" in mods and dealt > 0 and a.hp < a.max: a.hp = min(a.max, a.hp + blow)
+        if "leech" in a.skills and dealt > 0 and a.hp < a.max: a.hp = min(a.max, a.hp + max(1, blow // 4)); s.proc(a, "leech")
         # Rally: heal 1/4 of a hit you survive
-        if "rally" in d.skills and dealt > 0 and d.hp > 0: d.hp = min(d.max, d.hp + max(1, dealt // 4)); s.proc(d, "rally")
+        if "rally" in d.skills and dealt > 0 and d.hp > 0: d.hp = min(d.max, d.hp + max(1, blow // 4)); s.proc(d, "rally")
         # Thorn: a survivor throws a quarter back
         if "thorn" in d.skills and dealt > 0 and d.hp > 0:
             s.proc(d, "thorn")
             if "poise" in a.skills: s.proc(a, "poise")
             else:
-                a.hp -= min(max(1, dealt // 4), a.hp)
+                a.hp -= min(max(1, blow // 4), a.hp)
                 if a.hp <= 0: return True
         if "echo" in a.skills and dealt > 0 and d.hp > 0:
             s.proc(a, "echo")
             if "poise" in d.skills: s.proc(d, "poise")
-            else: d.hp -= min(max(1, dealt // 4), d.hp)
+            else: d.hp -= min(max(1, blow // 4), d.hp)
         if dealt > 0 and d.hp > 0 and "counter" in d.skills and s.ch(d, "counter"):
             s.proc(d, "counter")
             if "poise" in a.skills: s.proc(a, "poise")
-            else: a.hp -= min(dealt, a.hp)
+            else: a.hp -= min(blow, a.hp)
             if a.hp <= 0: return True
         if dealt > 0 and d.hp > 0 and d.hp < d.max and "regen" in d.skills and s.ch(d, "regen"): d.hp = d.max; s.proc(d, "regen")
         if dealt > 0 and d.hp > 0:
@@ -273,7 +274,7 @@ class Fight:
 def tag(f, t):
     f = copy.deepcopy(f); f["name"] = t
     f["order"] = [k for k in ORDER if k in f["skills"]]
-    f["shields"] = [k for k in ("pavise", "absorb", "reflect") if k in f["skills"]]
+    f["shields"] = [k for k in ("aegis", "absorb", "reflect") if k in f["skills"]]
     return f
 
 # job: (x_dict, y_dict, n, seed, count_procs) -> x attacks first n times, then y first n times

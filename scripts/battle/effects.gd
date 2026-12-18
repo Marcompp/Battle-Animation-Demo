@@ -137,7 +137,7 @@ func _update_fx(delta: float) -> void:
 					e["life"] -= delta * 2.5
 			"handaxe", "quoit":
 				e["p"] += e["v"] * delta
-			"pavise":
+			"aegis":
 				e["life"] -= delta * 1.4
 			"parry":
 				e["life"] -= delta * 2.2
@@ -560,15 +560,15 @@ func _draw_fx() -> void:
 				L.draw_line(lp + Vector2(-6, -1), lp + Vector2(4, -1), Color(0.33, 0.21, 0.11, la), 1.0)
 				L.draw_circle(lp + Vector2(7, 0), 3.0, Color(0.78, 0.62, 0.4, la))
 				L.draw_circle(lp + Vector2(7, 0), 1.2, Color(0.55, 0.38, 0.22, la))
-			"pavise_wall":
+			"aegis_wall":
 				# a tall painted shield standing on the ground ("h" raises it)
 				var pp5: Vector2 = e["p"]
 				var ph5: float = 17.0 * e["h"]
 				var ppal: Dictionary = e["pal"]
 				var pa := minf(1.0, life * 3.0)
-				var pc6: Color = ppal["pavise"]
+				var pc6: Color = ppal["aegis"]
 				pc6.a = pa
-				var pc7: Color = ppal["pavise2"]
+				var pc7: Color = ppal["aegis2"]
 				pc7.a = pa
 				L.draw_rect(Rect2(pp5.x - 6.0, pp5.y - ph5 - 1.0, 12.0, ph5 + 1.0), Color(0.07, 0.04, 0.1, pa))
 				L.draw_rect(Rect2(pp5.x - 5.0, pp5.y - ph5, 10.0, ph5), pc6)
@@ -2363,7 +2363,7 @@ func _draw_fx() -> void:
 				L.draw_rect(Rect2(hp.x - 9, hp.y, 18, GROUND - hp.y), Color(1, 0.95, 0.6, 0.18 * a))
 				L.draw_arc(hp, 6.0, 0.0, TAU, 20, Color(1, 0.9, 0.4, a), 2.0)
 				L.draw_arc(hp, 6.0, 0.0, TAU, 20, Color(1, 1, 0.9, a * 0.8), 1.0)
-			"pavise":
+			"aegis":
 				# a tall shield of light that swells as it fades
 				var sp: Vector2 = e["p"]
 				var sz := 1.0 + (1.0 - life) * 0.3

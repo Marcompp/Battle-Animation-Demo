@@ -169,13 +169,13 @@ func run_scene(sc: String) -> void:
 				[player, enemy, "melee", "hit", {"skill": "astra", "astra": ["hit", "miss", "hit", "hit", "hit"]}]]
 		"skills2":
 			# Corin starts wounded and carries Wrath + Grudge for this demo;
-			# the foe carries Pavise (only, so the panel stays readable)
+			# the foe carries Aegis (only, so the panel stays readable)
 			player.skills = {"wrath": 0, "grudge": 20}
-			if not enemy.skills.has("pavise"):
-				enemy.skills = {"pavise": 20}
+			if not enemy.skills.has("aegis"):
+				enemy.skills = {"aegis": 20}
 			player.hp = 15
 			player.shown_hp = 15
-			plan = [[player, enemy, "melee", "hit", {"pavise": true}],
+			plan = [[player, enemy, "melee", "hit", {"aegis": true}],
 				[enemy, player, "melee", "hit"],
 				[player, enemy, "melee", "hit", {"skill": "grudge"}],
 				[enemy, player, "melee", "miss"],
@@ -653,7 +653,7 @@ func run_scene(sc: String) -> void:
 				"birdrider": {"crit": "3 FAR BIRD RIDER CRITICAL - GALE STRIDE", "counter": "4 CLOSE BIRD RIDER CRITICAL - BEAK AND BLADE"},
 				"gunslinger": {"crit": "3 GUNSLINGER CRITICAL - FAN THE HAMMER", "counter": "4 GUNSLINGER CRITICAL - HIGH NOON"},
 				"martial": {"crit": "3 FAR MARTIAL ARTIST CRITICAL - SOARING KICK", "counter": "4 CLOSE MARTIAL ARTIST CRITICAL - RISING STORM"},
-				"crossbow": {"crit": "3 CROSSBOW CRITICAL - PAVISE SHOT", "counter": "4 CROSSBOW CRITICAL - FIRE QUARREL"},
+				"crossbow": {"crit": "3 CROSSBOW CRITICAL - AEGIS SHOT", "counter": "4 CROSSBOW CRITICAL - FIRE QUARREL"},
 				"bayonet": {"crit": "3 FAR FUSILIER CRITICAL - FIRE AND CHARGE", "counter": "4 CLOSE FUSILIER CRITICAL - BUTT AND BAYONET"},
 				"lizard": {"crit": "3 FAR LIZARDFOLK CRITICAL - SWAMP RUSH", "counter": "4 CLOSE LIZARDFOLK CRITICAL - VENOM FANG"},
 				"goblin": {"crit": "3 FAR GOBLIN CRITICAL - BOMB AND BASH", "counter": "4 CLOSE GOBLIN CRITICAL - HEAD HACKER"},
@@ -722,7 +722,7 @@ func run_scene(sc: String) -> void:
 ##    stack: Lock-In + Pursuit is +60 HIT.
 ##    HEADSHOT rolls before all that, on any attack: the blow is a sure
 ##    critical that no dodge skill can avoid and Veteran cannot soften
-##    (Pavise, Parry and Endure still apply). Not inside Astra/Triforce/Aether.
+##    (Aegis, Parry and Endure still apply). Not inside Astra/Triforce/Aether.
 ## 1. Activation skills (Petrify > Silencer > Astra > Aether > Triforce > Bane >
 ##    Eclipse > Sever > Meteor > Topple > Luna > Ignis > Nox > Reversal >
 ##    Karma > Grudge > Terra > Sol, at most one) are
@@ -736,7 +736,7 @@ func run_scene(sc: String) -> void:
 ##             normal blow would do as much, or would kill.
 ##      ECLIPSE: like Luna, and adds the defender's DEF on top.
 ##      Luna and Eclipse also cancel the defender's passive damage reduction
-##      (Ward, Grit, Dread, not Pavise or Parry); Aether's Luna strike too.
+##      (Ward, Grit, Dread, not Aegis or Parry); Aether's Luna strike too.
 ##      SEVER: the blow takes half the defender's max HP, so it finishes a
 ##             foe at half HP or less. It never procs when a normal blow
 ##             would do as much.
@@ -751,14 +751,14 @@ func run_scene(sc: String) -> void:
 ##      GRUDGE: the same, but only half the missing HP.
 ##      TERRA: the opposite of Grudge: adds half the attacker's current HP.
 ##      SOL:   heals the attacker by the damage dealt.
-##      SILENCER: the blow is simply fatal (only Pavise can stop it).
+##      SILENCER: the blow is simply fatal (only Aegis can stop it).
 ##      PETRIFY: no blow at all: the foe turns to stone where they stand and
 ##               the battle ends, won, with them still alive. No dodge,
-##               Pavise or Miracle stops it, and it overrides Freeze.
+##               Aegis or Miracle stops it, and it overrides Freeze.
 ##    LEECH is passive: every blow that deals damage heals the
 ##    attacker by a quarter of it (at least 1), Astra and Adept strikes too.
 ##    ECHO is passive too: every blow that deals damage is followed by an
-##    aftershock of a quarter of it (at least 1). Pavise, Parry and Miracle
+##    aftershock of a quarter of it (at least 1). Aegis, Parry and Miracle
 ##    do not stop it, and it can kill.
 ##    WRATH is not a roll: at half HP or less every hit becomes a critical.
 ##    DESPERADO, not a roll either: at half HP or less every blow does 1.5x.
@@ -768,18 +768,18 @@ func run_scene(sc: String) -> void:
 ##    RALLY, the defender's, passive: after a blow that hurts them (and they
 ##    survive), they heal a quarter of it (at least 1), before Echo.
 ##    GRIT, the defender's, no roll: at half HP or less blows do half damage
-##    (after Pavise and Ward, before Parry; Silencer, Luna and Eclipse ignore it).
+##    (after Aegis and Ward, before Parry; Silencer, Luna and Eclipse ignore it).
 ##    DREAD: the same, while the defender is at full HP as the blow begins.
 ##    POISE, passive: its owner is hurt by nothing but attacks. Echo, Counter,
 ##    Thorn, Reflect and Riposte do no damage to them (a Reflected blow is still
 ##    stopped, a Riposted one still halved), Sap does nothing, Equality does
 ##    not lower them, and Cancel, Disarm, Hex and Freeze do not stick.
 ##    Petrify still works.
-##    PAVISE belongs to the defender: it can nullify any connecting blow
+##    AEGIS belongs to the defender: it can nullify any connecting blow
 ##    (rolled per strike, so also inside Astra and Adept).
-##    ABSORB, the defender's: like Pavise (rolled after it), and they heal
+##    ABSORB, the defender's: like Aegis (rolled after it), and they heal
 ##    the damage the blow would have done.
-##    REFLECT, the defender's: like Pavise (rolled after Absorb), and the
+##    REFLECT, the defender's: like Aegis (rolled after Absorb), and the
 ##    damage the blow would have done goes back to the attacker (it can kill).
 ##    PARRY, also the defender's: the weapon catches the blow, half damage.
 ##    RIPOSTE, the defender's, rolled after Parry: the same, and the half it
@@ -797,6 +797,9 @@ func run_scene(sc: String) -> void:
 ##    critical that would land, sure ones included, is a plain hit. Not
 ##    against Headshot, which is sure.
 ##    DEADEYE also rolls against a Resolve/Grace/Sidestep dodge and cancels it.
+##    Sol, Leech, Rally, Thorn, Echo and Counter go by the whole blow, not the HP
+##    actually lost: a kill or an Endure/Miracle save does not shrink them (the
+##    damage pop-up shows it too).
 ##    ENDURE: not a roll. A blow that would kill a defender who was at full
 ##    HP leaves them on 1 HP instead (Silencer ignores it, as it does Miracle).
 ##    THORN, the defender's, passive: after a blow that hurts them (and they
@@ -825,7 +828,7 @@ func run_scene(sc: String) -> void:
 ## 3. Finally, if any blow of the turn connected, CANCEL may seal the
 ##    defender's next attack: that turn is skipped. One pending Cancel at most.
 ##    Then DISARM may halve the defender's damage for the rest of the battle
-##    (the whole blow, at least 1, before Pavise/Parry and the like), and
+##    (the whole blow, at least 1, before Aegis/Parry and the like), and
 ##    HEX may halve their hit chance (after evasion; Lock-In and the like
 ##    still add their +30 on top). Each sticks once and never rolls again.
 ##    Then FREEZE may freeze the defender (not one already frozen), and SAP
@@ -837,7 +840,7 @@ func run_scene(sc: String) -> void:
 ## entry forces it through its options dictionary (5th element):
 ##   {"skill": "luna"}, {"skill": "astra", "astra": [outcomes...]},
 ##   {"skill": "triforce", "triforce": [outcomes...]}, {"adept": "hit"},
-##   {"skill": "wrath"} (still needs the HP condition), {"pavise": true},
+##   {"skill": "wrath"} (still needs the HP condition), {"aegis": true},
 ##   {"parry": true}, {"miracle": true} (still needs a lethal blow),
 ##   {"resolve": true} / {"grace": true} / {"lock-in": true} (still need the HP
 ##   condition), {"deadeye": true} (on a "miss"), {"counter": true}, {"cancel": true},
@@ -940,7 +943,7 @@ func _turn(s: Array) -> bool:
 	var died := false
 	if skill == "petrify":
 		# not a blow: the foe turns to stone where they stand (no dodge, no
-		# Pavise or Miracle), and the battle is over with them still alive
+		# Aegis or Miracle), and the battle is over with them still alive
 		active = a
 		d.frozen = false  # stone overrides ice
 		d.ice = 0.0
@@ -954,7 +957,7 @@ func _turn(s: Array) -> bool:
 		died = await _aether(a, d, kind, outcome, opts.get("aether", []))
 	else:
 		var mods := {skill: true} if skill != "" else {}
-		for k in ["pavise", "absorb", "reflect", "parry", "miracle", "resolve", "grace", "sidestep", "deadeye", "counter", "echo", "regen", "momentum", "rally", "thorn", "riposte", "equality", "spite", "focus", "hype", "thaw"]:
+		for k in ["aegis", "absorb", "reflect", "parry", "miracle", "resolve", "grace", "sidestep", "deadeye", "counter", "echo", "regen", "momentum", "rally", "thorn", "riposte", "equality", "spite", "focus", "hype", "thaw"]:
 			if opts.get(k, false):
 				mods[k] = true
 		died = await exchange(a, d, kind, outcome, mods)
@@ -1560,16 +1563,16 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 		amount += 2 * a.hits_landed
 		_proc_label(a, "momentum")
 	# Disarm (half) / Spite (double): the whole blow, before the defender's
-	# Pavise, Parry etc. (so Absorb heals, and Reflect throws back, that blow)
+	# Aegis, Parry etc. (so Absorb heals, and Reflect throws back, that blow)
 	amount = _status_dmg(a, amount)
 	if outcome != "miss":
 		a.hits_landed += 1
-	# Pavise, Absorb and Reflect all stop the blow outright; Absorb then heals
+	# Aegis, Absorb and Reflect all stop the blow outright; Absorb then heals
 	# what it would have done, Reflect throws it back (after the animation)
 	var blocked := 0
 	var riposte := 0
-	if amount > 0 and d.skills.has("pavise") and (mods.has("pavise") or _proc(d, "pavise")):
-		d.shield_skill = "pavise"
+	if amount > 0 and d.skills.has("aegis") and (mods.has("aegis") or _proc(d, "aegis")):
+		d.shield_skill = "aegis"
 	elif amount > 0 and d.skills.has("absorb") and (mods.has("absorb") or _proc(d, "absorb")):
 		d.shield_skill = "absorb"
 	elif amount > 0 and d.skills.has("reflect") and (mods.has("reflect") or _proc(d, "reflect")):
@@ -1580,7 +1583,7 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 		d.shielded = true
 	if mods.has("silencer") and amount > 0:
 		amount = d.hp  # no Parry, no Miracle: the blow is fatal
-	# Luna and Eclipse cancel the passive reductions (Ward, Grit, Dread), not Pavise or Parry
+	# Luna and Eclipse cancel the passive reductions (Ward, Grit, Dread), not Aegis or Parry
 	var lifts := mods.has("silencer") or mods.has("luna") or mods.has("eclipse")
 	if amount > 0 and not lifts and d.skills.has("ward") and a.weapon_type in ["tome", "magic", "magitek"]:
 		amount = maxi(1, amount / 2)  # Ward: magic only ever does half
@@ -1615,6 +1618,7 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 		amount = d.hp - 1
 		d.miracled = true
 	var dealt := mini(amount, d.hp)
+	var blow := maxi(dealt, shown)  # the blow before the HP clamp, Endure and Miracle: what lifesteal and returns go by
 	d.hp = maxi(0, d.hp - amount)
 	d.pending_dmg = maxi(dealt, shown)
 	d.pending_crit = outcome == "crit" or mods.has("silencer")
@@ -2840,25 +2844,25 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 		if await _counter(d, a, riposte, "riposte"):
 			return true
 	if mods.has("sol") and dealt > 0 and a.hp < a.max_hp:
-		await _heal(a, dealt)
+		await _heal(a, blow)
 	# Leech is passive: every blow that deals damage drinks a quarter of it back
 	# (scripted scenes only show it when the plan forces it)
 	if a.skills.has("leech") and dealt > 0 and a.hp < a.max_hp and (current == "random" or mods.has("leech")):
 		_proc_label(a, "leech")
-		await _leech(a, d, maxi(1, dealt / 4))
+		await _leech(a, d, maxi(1, blow / 4))
 	# Rally is passive: a survivor heals a quarter of the blow back
 	if d.skills.has("rally") and dealt > 0 and d.hp > 0 and (current == "random" or mods.has("rally")):
 		_proc_label(d, "rally")
-		await _heal(d, maxi(1, dealt / 4), SKILL_COLORS["rally"])
+		await _heal(d, maxi(1, blow / 4), SKILL_COLORS["rally"])
 	# Thorn is passive: a survivor throws a quarter of the blow back
 	if d.skills.has("thorn") and dealt > 0 and d.hp > 0 and (current == "random" or mods.has("thorn")):
-		if await _counter(d, a, maxi(1, dealt / 4), "thorn"):
+		if await _counter(d, a, maxi(1, blow / 4), "thorn"):
 			return true
 	# Echo is passive: an aftershock of a quarter of the blow; it can kill
 	if a.skills.has("echo") and dealt > 0 and d.hp > 0 and (current == "random" or mods.has("echo")):
-		await _echo(a, d, maxi(1, dealt / 4))
+		await _echo(a, d, maxi(1, blow / 4))
 	if dealt > 0 and d.hp > 0 and d.skills.has("counter") and (mods.has("counter") or _proc(d, "counter")):
-		if await _counter(d, a, dealt):
+		if await _counter(d, a, blow):
 			return true
 	# Regen: a hurt survivor may knit back to full HP
 	if dealt > 0 and d.hp > 0 and d.hp < d.max_hp and d.skills.has("regen") and (mods.has("regen") or _proc(d, "regen")):

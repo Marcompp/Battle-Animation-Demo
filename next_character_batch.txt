@@ -15,11 +15,12 @@ Western:
 Platokles the Pankration - white-bearded man in a chiton, has Veteran, Topple, Terra
 The Retiarius - Disarm, Cancel, Sidestep
 The Templar
-The Secutor - Pavise, Pursuit
+The Secutor - Aegis, Pursuit
 The Chariotter - has Impact and Momentum, and low Eva
 The Swiss Guard
 Halberdier
 The Philosopher - fights with magic
+Demigod - wears a lion pelt, has Bravado Favor Aether and Topple(?), at least one crit involves lighting from above
 
 Eastern:
 The Schollar General - fights using magic through fan, has Veteran, Poise, Perfection
@@ -30,7 +31,9 @@ Jeet Kune Do - close crit could be the one inch punch
 Drunken Fist - would have idle animation (similar to the capoerista), far crit could involve throwing a drink at foe to cover a jump kick. Would have Sidestep, Reversal and Resolve, I think
 Tiefutu 
 Nuxia
-Chukonu
+Chu-ko-nu
+Nunchaku
+Monkey King - Son Wukong expy, fights with staff, has Miracle Topple Grit and Sidestep
 
 Africa:
 Pharaonic Guard - uses spears; has Reflect and Hex
@@ -150,7 +153,7 @@ The Orc Shaman - fights with magic
 The Goblin Rogue - fights with daggers, very low HP, high Eva, Endure, Bane, Hype, and Nox
 
 Gnomes:
-The Leprechaun - would have Luck
+The Leprechaun - would have Luck - probably a meme unit, with stats comparable to pip, plus Luck 25+ and Endure, maybe also Miracle
 
 Others:
 The Alien - fights with a laser gun (counts as magic)
@@ -178,17 +181,29 @@ Luck - like having a version of Sidestep, Deadeye, Headshot, and Veteran rolled 
     - They have a 5% chance to crit instead of a regular hit (a little like Headshot)
     - They have a 5% chance to not be crit when the enemy would have crit (kind of like Veteran)
 Phase - equivalent to Ward for physical attacks, used by spiritual entities like the Banshee, Genie, ghosts, etc (might be too overpowered as written)
+Pendulum - passive that multiplies the damage of every other attack by 1.5 (probably the even numbered hits -> 2, 4, 6, etc)
+Revive - a skill meant for Phoenixes, maybe also necromancers. A few possible designs:
+  - A straight upgrade over Miracle -> a proc chance to survive, then heal to 25%HP
+  - A guaranteed version of the above, that triggers the first time the user would die, then gets grayed out for the rest of the battle (would trigger after Miracle and Endure, so it doesn't get wasted)
+  - Just a guaranteed version of endure -> leaves the user at 1 hp once with no strings attached, but gets grayed out for the rest of the battle
+Awe - a meta skill like Bravado and Favor. Probably a proc buff that triples proc chances for the rest of the battle?
+Deathmatch/Abandon(?) - post survive proc buff skill -> doubles the displayed damage of both user and foe for the rest of the battle - probably cancels out Disarm, but doesn't stack with Spite
+Hurrah (?) - User can make one last attack at 0 HP: 
+  - not sure if killing during this would force a draw or count as a victory
+  - Could make for a very fun meme build for a gnome or goblin or imp with Hurrah, Wrath, and Desperado (plus maybe a proc skill)
+  - might allow a character with Sol or Leech to save themselves
 Self-Destruct (needs shorter name) - attack proc skill used by some magitek characters, 
   - proc that can only trigger when at half hp / when at less hp than the foe's displayed dmg (tbd), and when the foe's HP is greater than the user's displayed dmg. 
   - Replaces the attack with an explosion that sets own HP to zero in the same tempo as a guaranteed 2 or 3 times damage attack that ignores def and can stack with other skills like Momentum, Meteor or Desperado.  
   - This can be dodged, or blocked by a skill, which will only set the user HP to zero. 
   - This might force a draw when it kills, or count as the user's victory (tbd)
   - Like Silencer, this would have a custom, per-user animation.
+Levant - a post survive proc skill with the same stipulations to roll as Self-Destruct. Causes the user to flee the battle, forcing a draw. (Like silencer, this would would have a custom, per-user animation)
 
 X Freeze - a proc to immobilize the foe (frozen foes look sort of like Petrified ones, except light blue) (blocked by Poise)
   - A frozen unit skips its turns.
   - Each hit it takes gives a 50% chance to thaw, rolled after the hit lands, just after its survive procs.
-  - While frozen it still procs skills that don't need its turn (Miracle, survive skills, Pavise, etc.), and buffs gained while frozen (e.g. Spite) stay after thawing.
+  - While frozen it still procs skills that don't need its turn (Miracle, survive skills, Aegis, etc.), and buffs gained while frozen (e.g. Spite) stay after thawing.
   - Frozen units can't dodge, and can't trigger forced-dodge skills like Sidestep.
   - Petrify overrides Freeze.
 X Thorn - a variant on Leech or Rally or Echo; always deals back 1/4 damage to the attacker (blocked by Poise)

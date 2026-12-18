@@ -157,7 +157,7 @@ skills use `0`:
 - **Passive (`0`):** all-out, bloodthirst, bravado, desperado, dread, echo, endure, favor, grace, grit,
   impact, leech, lock-in, momentum, perfection, poise, pursuit, rally, resolve, thorn, vantage, veteran, ward, wrath
 - **Chance, usually 10-25:** absorb, adept, aether, astra, cancel, counter, deadeye, disarm,
-  eclipse, equality, focus, freeze, headshot, hex, hype, ignis, karma, luck (keep to 5-12: it rolls four ways), luna, meteor, miracle, nox, parry, pavise, reflect, regen, reversal, riposte, sap, spite,
+  eclipse, equality, focus, freeze, headshot, hex, hype, ignis, karma, luck (keep to 5-12: it rolls four ways), luna, meteor, miracle, nox, parry, aegis, reflect, regen, reversal, riposte, sap, spite,
   sever, sidestep, sol, terra, topple, triforce, grudge
 - **Chance, kept low:** silencer (3-15), bane (5-15), petrify (3-7)
 
@@ -195,7 +195,7 @@ func anim_long_charge(a: Fighter, d: Fighter) -> void:
 
 Rules for criticals:
 
-- **Call `impact(a, d, true)` exactly once.** It drains the HP bar and handles Pavise, Parry and
+- **Call `impact(a, d, true)` exactly once.** It drains the HP bar and handles Aegis, Parry and
   the rest. Without it the battle hangs, waiting for the bar to catch up. The damage is already
   decided, so never change `hp` yourself.
 - **Use `_light_hit(a, d)` for the earlier hits of a flurry.** It does no damage.
