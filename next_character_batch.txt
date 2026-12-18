@@ -19,6 +19,7 @@ The Secutor - Pavise, Pursuit
 The Chariotter - has Impact and Momentum, and low Eva
 The Swiss Guard
 Halberdier
+The Philosopher - fights with magic
 
 Eastern:
 The Schollar General - fights using magic through fan, has Veteran, Poise, Perfection
@@ -29,6 +30,7 @@ Jeet Kune Do - close crit could be the one inch punch
 Drunken Fist - would have idle animation (similar to the capoerista), far crit could involve throwing a drink at foe to cover a jump kick. Would have Sidestep, Reversal and Resolve, I think
 Tiefutu 
 Nuxia
+Chukonu
 
 Africa:
 Pharaonic Guard - uses spears; has Reflect and Hex
@@ -87,6 +89,7 @@ Magitek Drone - floating magitek drone, attacks much like the Magitek Engineers.
 The Kaiju - (make it a little bigger than the T-Rex)
 Gargoyle - probably very similar to the imp, just a bit bigger and gray, fights with a spear
 The Terrasque
+The Scarecrow - fights with scythe
 Manticore
 Phoenix - has Regen, Miracle and Ignis (will probably share some design elements with the Eagle)
 Sandworm - high HP, has Terra
