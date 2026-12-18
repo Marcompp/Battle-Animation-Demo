@@ -157,7 +157,7 @@ skills use `0`:
 - **Passive (`0`):** all-out, bloodthirst, bravado, desperado, dread, echo, endure, favor, grace, grit,
   impact, leech, lock-in, momentum, perfection, poise, pursuit, rally, resolve, thorn, vantage, veteran, ward, wrath
 - **Chance, usually 10-25:** absorb, adept, aether, astra, cancel, counter, deadeye, disarm,
-  eclipse, equality, focus, freeze, headshot, hex, hype, ignis, karma, luna, meteor, miracle, nox, parry, pavise, reflect, regen, reversal, riposte, sap, spite,
+  eclipse, equality, focus, freeze, headshot, hex, hype, ignis, karma, luck (keep to 5-12: it rolls four ways), luna, meteor, miracle, nox, parry, pavise, reflect, regen, reversal, riposte, sap, spite,
   sever, sidestep, sol, terra, topple, triforce, grudge
 - **Chance, kept low:** silencer (3-15), bane (5-15), petrify (3-7)
 

@@ -10,7 +10,7 @@ KNOWN = set(ORDER) | {"ward", "leech", "wrath", "adept", "pavise", "parry", "mir
                       "headshot", "pursuit", "bloodthirst", "grit", "desperado",
                       "momentum", "rally", "absorb", "reflect", "vantage", "disarm", "hex",
                       "dread", "impact", "poise", "freeze", "thorn", "sap", "riposte", "spite", "focus",
-                      "hype", "equality"}
+                      "hype", "equality", "luck"}
 
 IGNIS = lambda a, d, base: base + a.df
 # Momentum: + this much damage per hit it has landed so far this fight (never resets)
@@ -55,6 +55,12 @@ class Fight:
         if r < p * 2 and (("favor" in f.skills and f.hp * 2 <= f.max) or ("bravado" in f.skills and f.hp >= f.max)):
             s.proc(f, "favor" if "favor" in f.skills and f.hp * 2 <= f.max else "bravado"); return True
         return False
+    def shown_hit(s, a, d):  # the HIT shown for a against d (Hex / Focus applied)
+        ch = max(0, min(100, a.hit - (0 if d.frozen else d.eva)))
+        return ch // 2 if a.hexed else min(100, ch * 2) if a.focused else ch
+    def shown_dmg(s, a, d):  # the DMG shown for a against d (Disarm / Spite applied)
+        v = s.hd(a, d)
+        return max(1, v // 2) if a.disarmed and v > 0 else v * 2 if a.spited else v
     def hd(s, a, d): return a.dmg if a.wt in ("tome","magic","magitek") else max(1, a.dmg - d.df)
     # _attack_roll: Headshot (a sure crit past hit, dodges and Veteran) only on a turn's
     # opening blow or Adept's, not on Astra/Triforce follow-ups
@@ -71,11 +77,18 @@ class Fight:
             if r < ch + 30 * len(aims):
                 for k in aims: s.proc(a, k)
             elif s.ch(a, "deadeye"): s.proc(a, "deadeye")
+            elif s.ch(a, "luck"): s.proc(a, "luck")
             else: return "miss"
         vet = "veteran" in d.skills
         rc = s.ri(); crt = 100 if a.hyped else a.crt  # Hype: CRT 100
-        if rc < crt // (2 if vet else 1): return "crit"
+        if rc < crt // (2 if vet else 1):
+            if s.ch(d, "luck"): s.proc(d, "luck"); return "hit"  # Luck: the crit is a plain hit
+            return "crit"
         if vet and rc < crt: s.proc(d, "veteran")
+        elif s.ch(a, "luck"):  # Luck: a plain hit is a crit (Veteran may halve it)
+            s.proc(a, "luck")
+            if vet and s.ri() < 50: s.proc(d, "veteran"); return "hit"
+            return "crit"
         return "hit"
     # returns True if someone died
     def exchange(s, a, d, out, mods):
@@ -86,6 +99,7 @@ class Fight:
             if "resolve" in d.skills and d.hp * 2 <= d.max and s.ri() < 50: ev = "resolve"
             elif "grace" in d.skills and full and s.ri() < 50: ev = "grace"
             elif "sidestep" in d.skills and s.ch(d, "sidestep"): ev = "sidestep"
+            elif s.ch(d, "luck"): ev = "luck"
         if ev:
             if s.ch(a, "deadeye"): s.proc(a, "deadeye")
             else: out = "miss"; mods = mods - {"silencer"}; s.proc(d, ev)
@@ -117,9 +131,9 @@ class Fight:
                 if s.ch(d, k): shield = k; s.proc(d, k); break
         blocked, amt = (amt, 0) if shield else (0, amt)
         if "silencer" in mods and amt > 0: amt = d.hp
-        if amt > 0 and "silencer" not in mods and "ward" in d.skills and a.wt in ["tome", "magic", "magitek"]: amt = max(1, amt // 2); s.proc(d, "ward")
-        if amt > 0 and "silencer" not in mods and "grit" in d.skills and d.hp * 2 <= d.max: amt = max(1, amt // 2); s.proc(d, "grit")
-        if amt > 0 and "silencer" not in mods and "dread" in d.skills and full: amt = max(1, amt // 2); s.proc(d, "dread")
+        if amt > 0 and "silencer" not in mods and "luna" not in mods and "eclipse" not in mods and "ward" in d.skills and a.wt in ["tome", "magic", "magitek"]: amt = max(1, amt // 2); s.proc(d, "ward")
+        if amt > 0 and "silencer" not in mods and "luna" not in mods and "eclipse" not in mods and "grit" in d.skills and d.hp * 2 <= d.max: amt = max(1, amt // 2); s.proc(d, "grit")
+        if amt > 0 and "silencer" not in mods and "luna" not in mods and "eclipse" not in mods and "dread" in d.skills and full: amt = max(1, amt // 2); s.proc(d, "dread")
         rip = 0
         if amt > 0 and "parry" in d.skills and "silencer" not in mods and s.ch(d, "parry"): amt = max(1, amt // 2); s.proc(d, "parry")
         # Riposte: a Parry that sends the half it caught back
@@ -170,8 +184,8 @@ class Fight:
                 else: d.hp = a.hp = min((d.hp + a.hp) // 2, d.max, a.max)
             # Spite / Focus cancel Disarm / Hex (then neither); Hype: CRT 100
             if not d.spited and "spite" in d.skills and s.ch(d, "spite"): s.proc(d, "spite"); d.spited = not d.disarmed; d.disarmed = False
-            if not d.focused and "focus" in d.skills and s.ch(d, "focus"): s.proc(d, "focus"); d.focused = not d.hexed; d.hexed = False
-            if not d.hyped and d.crt < 100 and "hype" in d.skills and s.ch(d, "hype"): s.proc(d, "hype"); d.hyped = True
+            if not d.focused and s.shown_hit(d, a) < 100 and "focus" in d.skills and s.ch(d, "focus"): s.proc(d, "focus"); d.focused = not d.hexed; d.hexed = False
+            if not d.hyped and (100 if d.hyped else d.crt) < 100 and "hype" in d.skills and s.ch(d, "hype"): s.proc(d, "hype"); d.hyped = True
         # Freeze: every blow that lands may thaw
         if d.frozen and d.hp > 0 and s.ri() < 50: d.frozen = False
         return d.hp <= 0
@@ -188,6 +202,7 @@ class Fight:
         else: sure = False
         # Veteran halves those sure crits too
         if sure and "veteran" in d.skills and s.ri() < 50: out = "hit"; s.proc(d, "veteran")
+        if sure and out == "crit" and s.ch(d, "luck"): out = "hit"; s.proc(d, "luck")
         skill = ""
         if out != "miss" and a.order:
             plain = s.hd(a, d) * (2 if out in ("crit", "headshot") else 1)
@@ -199,8 +214,9 @@ class Fight:
                 if k == "topple" and d.max == a.max: continue
                 if k == "nox" and a.crt <= 0 and not a.hyped: continue
                 if k in ("grudge", "karma", "sol") and a.hp >= a.max: continue
-                if k == "luna" and (d.df <= 0 or a.wt in ["tome","magic","magitek"]): continue
-                if k == "eclipse" and d.df <= 0: continue
+                red = ("ward" in d.skills and a.wt in ["tome","magic","magitek"]) or ("grit" in d.skills and d.hp * 2 <= d.max) or ("dread" in d.skills and d.hp >= d.max)
+                if k == "luna" and (d.df <= 0 or a.wt in ["tome","magic","magitek"]) and not red: continue
+                if k == "eclipse" and d.df <= 0 and not red: continue
                 if k == "ignis" and a.df <= 0: continue
                 if s.ch(a, k): skill = k; break
         if skill: s.proc(a, skill)
@@ -225,11 +241,11 @@ class Fight:
             if "poise" in d.skills: s.proc(d, "poise")  # Poise: Cancel, Disarm and Hex do not stick
             else: s.cancelled.add(d)
         # Disarm / Hex: after Cancel, on a turn that landed; each sticks once
-        if s.landed and "disarm" in a.skills and not d.disarmed and s.ch(a, "disarm"):
+        if s.landed and "disarm" in a.skills and not d.disarmed and s.shown_dmg(d, a) > 1 and s.ch(a, "disarm"):
             s.proc(a, "disarm")
             if "poise" in d.skills: s.proc(d, "poise")
             else: d.disarmed = not d.spited; d.spited = False  # Disarm and Spite cancel out
-        if s.landed and "hex" in a.skills and not d.hexed and s.ch(a, "hex"):
+        if s.landed and "hex" in a.skills and not d.hexed and s.shown_hit(d, a) > 0 and s.ch(a, "hex"):
             s.proc(a, "hex")
             if "poise" in d.skills: s.proc(d, "poise")
             else: d.hexed = not d.focused; d.focused = False  # Hex and Focus cancel out

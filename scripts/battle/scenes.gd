@@ -483,7 +483,7 @@ func run_scene(sc: String) -> void:
 				"harpy": {"crit": "3 FAR HARPY CRITICAL - FEATHERSTORM", "counter": "4 CLOSE HARPY CRITICAL - TALON SNATCH"},
 				"angel": {"crit": "3 FAR ANGEL CRITICAL - JUDGMENT FROM ON HIGH", "counter": "4 CLOSE ANGEL CRITICAL - WINGS OF GRACE"},
 				"fury": {"crit": "3 FAR FURY CRITICAL - THE HUNT", "counter": "4 CLOSE FURY CRITICAL - SCOURGE"},
-				"truevalkyrie": {"crit": "3 FAR VALKYRIE CRITICAL - SKYBREAKER", "counter": "4 CLOSE VALKYRIE CRITICAL - CHOOSER OF THE SLAIN"},
+				"valkyrie": {"crit": "3 FAR VALKYRIE CRITICAL - SKYBREAKER", "counter": "4 CLOSE VALKYRIE CRITICAL - CHOOSER OF THE SLAIN"},
 				"necromancer": {"crit": "3 FAR NECROMANCER CRITICAL - RAISE THE DEAD", "counter": "4 CLOSE NECROMANCER CRITICAL - SOUL REND"},
 				"merman": {"crit": "3 FAR MERMAN CRITICAL - TIDAL CHARGE", "counter": "4 CLOSE MERMAN CRITICAL - WHIRLPOOL"},
 				"lamia": {"crit": "3 FAR LAMIA CRITICAL - STRIKING COBRA", "counter": "4 CLOSE LAMIA CRITICAL - CONSTRICT"},
@@ -661,7 +661,7 @@ func run_scene(sc: String) -> void:
 				"nightlady": {"crit": "3 FAR NIGHT LADY CRITICAL - MOONLIT LASH", "counter": "4 CLOSE NIGHT LADY CRITICAL - MIDNIGHT WALTZ"},
 				"musketeer": {"crit": "3 FAR MUSKETEER CRITICAL - VOLLEY AND ADVANCE", "counter": "4 CLOSE MUSKETEER CRITICAL - CAPE AND RIPOSTE"},
 				"janissary": {"crit": "3 FAR JANISSARY CRITICAL - THUNDER VOLLEY", "counter": "4 CLOSE JANISSARY CRITICAL - POINT BLANK"},
-				"valkyrie": {"crit": "3 FAR VALKYRIE CRITICAL - STORMWING DIVE", "counter": "4 CLOSE VALKYRIE CRITICAL - WINGED JUDGMENT"},
+				"einherjar": {"crit": "3 FAR EINHERJAR CRITICAL - STORMWING DIVE", "counter": "4 CLOSE EINHERJAR CRITICAL - WINGED JUDGMENT"},
 				"camelsword": {"crit": "3 FAR CAMEL WARRIOR CRITICAL - DESERT MIRAGE", "counter": "4 CLOSE CAMEL WARRIOR CRITICAL - CRESCENT MOON"},
 				"dragoon": {"crit": "3 FAR DRAGOON CRITICAL - SKYFALL LANCE", "counter": "4 CLOSE DRAGOON CRITICAL - WYRMFIRE LANCE"},
 				"pirate": {"crit": "3 FAR PIRATE CRITICAL - BOARDING SWING", "counter": "4 CLOSE PIRATE CRITICAL - PARROT AMBUSH"},
@@ -735,6 +735,8 @@ func run_scene(sc: String) -> void:
 ##      BANE:  the blow leaves the defender on 1 HP. It never procs when a
 ##             normal blow would do as much, or would kill.
 ##      ECLIPSE: like Luna, and adds the defender's DEF on top.
+##      Luna and Eclipse also cancel the defender's passive damage reduction
+##      (Ward, Grit, Dread, not Pavise or Parry); Aether's Luna strike too.
 ##      SEVER: the blow takes half the defender's max HP, so it finishes a
 ##             foe at half HP or less. It never procs when a normal blow
 ##             would do as much.
@@ -766,7 +768,7 @@ func run_scene(sc: String) -> void:
 ##    RALLY, the defender's, passive: after a blow that hurts them (and they
 ##    survive), they heal a quarter of it (at least 1), before Echo.
 ##    GRIT, the defender's, no roll: at half HP or less blows do half damage
-##    (after Pavise and Ward, before Parry; Silencer ignores it).
+##    (after Pavise and Ward, before Parry; Silencer, Luna and Eclipse ignore it).
 ##    DREAD: the same, while the defender is at full HP as the blow begins.
 ##    POISE, passive: its owner is hurt by nothing but attacks. Echo, Counter,
 ##    Thorn, Reflect and Riposte do no damage to them (a Reflected blow is still
@@ -788,6 +790,12 @@ func run_scene(sc: String) -> void:
 ##    would connect are dodged instead (rolled per strike).
 ##    GRACE: the same, but only while the defender is at full HP.
 ##    SIDESTEP: a %-chance dodge at any HP.
+##    LUCK: four small rolls at its own %-chance (Favor and Bravado double each).
+##    Attacking: a missed blow connects (after Deadeye), and a plain hit
+##    becomes a critical (Veteran may halve that). Defending: a blow that
+##    would connect is dodged (after Sidestep; Deadeye cancels it), and a
+##    critical that would land, sure ones included, is a plain hit. Not
+##    against Headshot, which is sure.
 ##    DEADEYE also rolls against a Resolve/Grace/Sidestep dodge and cancels it.
 ##    ENDURE: not a roll. A blow that would kill a defender who was at full
 ##    HP leaves them on 1 HP instead (Silencer ignores it, as it does Miracle).
@@ -806,7 +814,9 @@ func run_scene(sc: String) -> void:
 ##    Disarm). FOCUS: their hit chance doubles (applied like Hex, at most 100).
 ##    HYPE: their CRT is 100 for the rest of the battle. Spite and Disarm
 ##    cancel out, whichever comes second, as do Focus and Hex: then the unit
-##    has neither. Each rolls only while its owner lacks it.
+##    has neither. Each rolls only while its owner lacks it. Focus does not proc
+##    at a shown HIT of 100, Hype at a shown CRT of 100, Hex at a shown HIT of 0,
+##    Disarm at a shown DMG of 1 or less.
 ##    FROZEN units (see Freeze) skip their turns and cannot dodge: no Resolve,
 ##    Grace or Sidestep, and no evasion in the hit roll. Every blow that
 ##    lands on them (not a miss), after all the procs above, thaws them
@@ -907,6 +917,10 @@ func _turn(s: Array) -> bool:
 			or (not rolling and opts.get("veteran", false))):
 		await _veteran(d)
 		outcome = "hit"
+	# Luck, the defender's, also softens a sure critical (a Headshot stays sure)
+	if sure and outcome == "crit" and rolling and _proc(d, "luck"):
+		await _skill_proc(d, "luck")
+		outcome = "hit"
 	if skill == "wrath":
 		skill = ""
 	if skill == "" and rolling and outcome != "miss":
@@ -961,13 +975,13 @@ func _turn(s: Array) -> bool:
 		if not await _poised(a, d, "cancel"):
 			await _cancel_seal(a, d)
 			cancelled[d] = true
-	if landed and a.skills.has("disarm") and not d.disarmed and (opts.get("disarm", false)
+	if landed and a.skills.has("disarm") and not d.disarmed and _status_dmg(d, _hit_dmg(d, a)) > 1 and (opts.get("disarm", false)
 			or _proc(a, "disarm")):
 		if not await _poised(a, d, "disarm"):
 			d.disarmed = not d.spited  # Disarm and Spite cancel out
 			d.spited = false
 			await _debuff(a, d, "disarm")
-	if landed and a.skills.has("hex") and not d.hexed and (opts.get("hex", false)
+	if landed and a.skills.has("hex") and not d.hexed and _hit_chance(d, a) > 0 and (opts.get("hex", false)
 			or _proc(a, "hex")):
 		if not await _poised(a, d, "hex"):
 			d.hexed = not d.focused  # Hex and Focus cancel out
@@ -1296,6 +1310,8 @@ func _attack_roll(a: Fighter, d: Fighter, allow_headshot := true) -> String:
 			await _multi_proc(a, aims)
 		elif _proc(a, "deadeye"):
 			await _skill_proc(a, "deadeye")
+		elif _proc(a, "luck"):
+			await _skill_proc(a, "luck")
 		else:
 			return "miss"
 	# CRT: the defender's Veteran halves it, Hype's 100 too (All-Out and
@@ -1304,9 +1320,20 @@ func _attack_roll(a: Fighter, d: Fighter, allow_headshot := true) -> String:
 	var vet := d.skills.has("veteran")
 	var rc := rng.randi_range(0, 99)
 	if rc < _crt(a) / (2 if vet else 1):
+		# Luck, the defender's: a critical that would have landed is a plain hit
+		if _proc(d, "luck"):
+			await _skill_proc(d, "luck")
+			return "hit"
 		return "crit"
 	if vet and rc < _crt(a):
 		await _veteran(d)
+	elif _proc(a, "luck"):
+		# Luck, the attacker's: a plain hit is a critical (Veteran may still halve it)
+		await _skill_proc(a, "luck")
+		if vet and rng.randi_range(0, 99) < 50:
+			await _veteran(d)
+			return "hit"
+		return "crit"
 	return "hit"
 
 
@@ -1391,14 +1418,23 @@ func _wasted(a: Fighter, d: Fighter, k: String, plain: int) -> bool:
 		"topple":
 			return _topple_bonus(a, d) <= 0
 		"luna":
-			return d.def <= 0 or a.weapon_type in ["tome", "magic", "magitek"] # magic already ignores DEF
+			# magic already ignores DEF, but Luna still lifts Ward, Grit and Dread
+			return (d.def <= 0 or a.weapon_type in ["tome", "magic", "magitek"]) and not _has_reduction(a, d)
 		"eclipse":
-			return d.def <= 0
+			return d.def <= 0 and not _has_reduction(a, d)
 		"ignis":
 			return a.def <= 0
 		"nox":
 			return _crt(a) <= 0
 	return false
+
+
+## True when the defender's passive damage reduction (Ward, Grit or Dread)
+## would apply to a blow from `a` as it begins: what Luna and Eclipse cancel.
+func _has_reduction(a: Fighter, d: Fighter) -> bool:
+	return (d.skills.has("ward") and a.weapon_type in ["tome", "magic", "magitek"]) \
+			or (d.skills.has("grit") and d.hp * 2 <= d.max_hp) \
+			or (d.skills.has("dread") and d.hp >= d.max_hp)
 
 
 ## Topple: the gap between the two max HPs, whichever side is bigger.
@@ -1471,6 +1507,8 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 			evade = "grace"
 		elif d.skills.has("sidestep") and (mods.has("sidestep") or _proc(d, "sidestep")):
 			evade = "sidestep"
+		elif _proc(d, "luck"):
+			evade = "luck"
 	if mods.has("headshot") or d.frozen:
 		evade = ""  # a frozen defender cannot dodge either
 	if evade != "":
@@ -1542,13 +1580,15 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 		d.shielded = true
 	if mods.has("silencer") and amount > 0:
 		amount = d.hp  # no Parry, no Miracle: the blow is fatal
-	if amount > 0 and not mods.has("silencer") and d.skills.has("ward") and a.weapon_type in ["tome", "magic", "magitek"]:
+	# Luna and Eclipse cancel the passive reductions (Ward, Grit, Dread), not Pavise or Parry
+	var lifts := mods.has("silencer") or mods.has("luna") or mods.has("eclipse")
+	if amount > 0 and not lifts and d.skills.has("ward") and a.weapon_type in ["tome", "magic", "magitek"]:
 		amount = maxi(1, amount / 2)  # Ward: magic only ever does half
 		d.warded = true
-	if amount > 0 and not mods.has("silencer") and d.skills.has("grit") and d.hp * 2 <= d.max_hp:
+	if amount > 0 and not lifts and d.skills.has("grit") and d.hp * 2 <= d.max_hp:
 		amount = maxi(1, amount / 2)  # Grit: half damage at half HP or less
 		d.gritted = true
-	if amount > 0 and not mods.has("silencer") and d.skills.has("dread") and full:
+	if amount > 0 and not lifts and d.skills.has("dread") and full:
 		amount = maxi(1, amount / 2)  # Dread: half damage at full HP
 		d.dreaded = true
 	if amount > 0 and not mods.has("silencer") and d.skills.has("parry") and (mods.has("parry") or _proc(d, "parry")):
@@ -1564,6 +1604,7 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 		amount = maxi(amount, d.hp - 1)  # after Parry: a parried Bane still bites to 1 HP
 	if mods.has("sever") and amount > 0 and d.hp > 1:
 		amount = maxi(amount, d.max_hp / 2)  # half their max HP: fatal at half HP or less
+	var shown := amount  # the pop-up shows the full blow, even if the kill is clamped or survived
 	# Endure (no roll) is checked first, so it does not waste a Miracle
 	if amount >= d.hp and d.hp > 1 and not mods.has("silencer") and d.skills.has("endure") and full:
 		amount = d.hp - 1
@@ -1575,7 +1616,7 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 		d.miracled = true
 	var dealt := mini(amount, d.hp)
 	d.hp = maxi(0, d.hp - amount)
-	d.pending_dmg = dealt
+	d.pending_dmg = maxi(dealt, shown)
 	d.pending_crit = outcome == "crit" or mods.has("silencer")
 	await _face(a, d)
 	var dims := mods.has("luna") or mods.has("bane") or mods.has("eclipse") or mods.has("sever") or mods.has("nox")
@@ -2845,11 +2886,11 @@ func _survive_procs(d: Fighter, a: Fighter, mods: Dictionary) -> void:
 		d.spited = not d.disarmed  # Spite and Disarm cancel out
 		d.disarmed = false
 		await _buff(d, "spite")
-	if not d.focused and d.skills.has("focus") and (mods.has("focus") or _proc(d, "focus")):
+	if not d.focused and _hit_chance(d, a) < 100 and d.skills.has("focus") and (mods.has("focus") or _proc(d, "focus")):
 		d.focused = not d.hexed  # Focus and Hex cancel out
 		d.hexed = false
 		await _buff(d, "focus")
-	if not d.hyped and d.crt < 100 and d.skills.has("hype") and (mods.has("hype") or _proc(d, "hype")):
+	if not d.hyped and _crt(d) < 100 and d.skills.has("hype") and (mods.has("hype") or _proc(d, "hype")):
 		d.hyped = true
 		await _buff(d, "hype")
 
@@ -2868,7 +2909,7 @@ func _echo(a: Fighter, d: Fighter, amount: int) -> void:
 		return
 	var dealt := mini(amount, d.hp)
 	d.hp -= dealt
-	d.pending_dmg = dealt
+	d.pending_dmg = amount  # full blow, even if clamped by HP
 	d.pending_crit = false
 	d.flash = 0.8
 	flash = 0.2
@@ -2897,7 +2938,7 @@ func _counter(d: Fighter, a: Fighter, amount: int, skill := "counter") -> bool:
 		return false
 	var dealt := mini(amount, a.hp)
 	a.hp -= dealt
-	a.pending_dmg = dealt
+	a.pending_dmg = amount  # full blow, even if clamped by HP
 	a.pending_crit = false
 	a.flash = 1.0
 	flash = 0.3

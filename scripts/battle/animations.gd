@@ -1526,7 +1526,7 @@ func _cls(f: Fighter) -> String:
 		if f.fury:
 			return "fury"
 		if f.valkyrie:
-			return "truevalkyrie"
+			return "valkyrie"
 		return "harpy"
 	if f.succubus:
 		return "succubus"
