@@ -120,15 +120,15 @@ func reset() -> void:
 func run_scene(sc: String) -> void:
 	current = sc
 	_pick_enemy()
-	if sc == "skills7" and enemy.weapon_type != "tome":
+	if sc == "skills7" and not enemy.weapon_type in ["tome", "magitek"]:
 		# Ward only answers magic: the mage steps in for this demo
 		enemy.visible = false
 		enemy = foes["mage"]
 		enemy.visible = true
 	_pick_stage()
 	reset()
-	if sc == "ranged" or enemy.weapon_type == "bow" or player.weapon_type == "bow":
-		# bows only fight at range, so archer battles start far apart
+	if sc == "ranged" or enemy.weapon_type in ["bow", "magitek"] or player.weapon_type in ["bow", "magitek"]:
+		# bows and magitek guns only fight at range, so these battles start far apart
 		enemy.position.x = 56.0
 		player.position.x = 200.0
 	caption = "0 RANDOM BATTLES ONLY" if random_only else TITLES[sc]
@@ -145,7 +145,7 @@ func run_scene(sc: String) -> void:
 		"counter":
 			plan = [[enemy, player, "melee", "hit"], [player, enemy, "melee", "crit"], [enemy, player, "melee", "hit"]]
 		"ranged":
-			if enemy.weapon_type in ["axe", "spear", "bow", "tome", "dagger", "whip", "flail"]:
+			if enemy.weapon_type in ["axe", "spear", "bow", "tome", "dagger", "whip", "flail", "magitek"]:
 				# these can answer at range (hand axe / javelin / bow / knives /
 				# a whip or flail chain stretched out across the field);
 				# swords (no wind blade) and staves cannot counter
@@ -687,7 +687,7 @@ func run_scene(sc: String) -> void:
 				"rapier": {"crit": "3 FAR FENCER CRITICAL - FLECHE", "counter": "4 CLOSE FENCER CRITICAL - FLOURISH PIERCE"},
 				"katana": {"crit": "3 FAR SAMURAI CRITICAL - QUICKDRAW", "counter": "4 CLOSE SAMURAI CRITICAL - SWALLOW RETURN"},
 			}[_cls(doer)][sc]
-		if sc == "crit" and (doer.weapon_type in ["spear", "dagger", "rapier", "katana", "sabre", "holystaff"] or doer.henshin or doer.mime or doer.frankenstein or doer.knuckleduster or doer.hussite or doer.lumberjack or doer.abomination or doer.troll or doer.fairylady or doer.orc or doer.jiangshi or doer.fairy or doer.cyclops or doer.ogre or doer.hobgoblin or doer.seaelf or doer.lowelf or doer.capoeirista or doer.varangian or doer.luchador or doer.sharktooth or doer.falxman or doer.hwarang or doer.nihang or doer.agojie or doer.shotelai or doer.chasqui or doer.opera or doer.trooper or doer.paladin or doer.bear or doer.wolf or doer.dragon or doer.werewolf or doer.pirate or doer.janissary or doer.nightlady or doer.lizard or doer.goblin or doer.martial or doer.magigirl or doer.bard or doer.inquisitor or doer.merchant or doer.elder or doer.gnome or doer.zulu or doer.mistress or doer.kunoichi or doer.plaguedoc or doer.ringmaster or doer.yeti or doer.monk or doer.landsknecht or doer.adventurer or doer.pharaoh or doer.druid or doer.deathknight or doer.blacksmith or doer.judge or doer.demon or doer.succubus or doer.acrobat or doer.necromancer or doer.merman or doer.lamia or doer.balrog or doer.hoplite or doer.executioner or doer.oni or doer.caveman or doer.angel or doer.fury or (doer.harpy and doer.valkyrie) or doer.banshee or doer.slimegirl or doer.gorgon or doer.siren or doer.alchemist or doer.gravedigger or doer.miner or doer.minoknight or doer.horseknight or doer.demonlord or doer.saboteur or doer.maori or doer.archmage or doer.skald or doer.abyssal or doer.kooka or doer.onmyoji or doer.koboldshaman or doer.faceless or doer.lizbandit or doer.golem or (doer.skeleton and not doer.skelarcher and not doer.skelpirate) or doer.wuxia or doer.matador or doer.poledancer or doer.prisoner or doer.muaythai or doer.rajput or doer.vamphunter or doer.lionman or doer.zombie or doer.mummy or doer.urumi or doer.snailknight or doer.eaglewarrior or doer.fallen or doer.dryad or doer.cossack or doer.gnomeng or doer.sasquatch or doer.xiaolin or doer.drider or doer.meteorhammer or doer.draugr or doer.katar or ((doer.armored or doer.mounted) and doer.weapon_type != "bow")):
+		if sc == "crit" and (doer.weapon_type in ["spear", "dagger", "rapier", "katana", "sabre", "holystaff"] or doer.henshin or doer.mime or doer.frankenstein or doer.knuckleduster or doer.hussite or doer.lumberjack or doer.abomination or doer.troll or doer.fairylady or doer.orc or doer.jiangshi or doer.fairy or doer.cyclops or doer.ogre or doer.hobgoblin or doer.seaelf or doer.lowelf or doer.capoeirista or doer.varangian or doer.luchador or doer.sharktooth or doer.falxman or doer.hwarang or doer.nihang or doer.agojie or doer.shotelai or doer.chasqui or doer.opera or doer.trooper or doer.paladin or doer.bear or doer.wolf or doer.dragon or doer.werewolf or doer.pirate or doer.janissary or doer.nightlady or doer.lizard or doer.goblin or doer.martial or doer.magigirl or doer.bard or doer.inquisitor or doer.merchant or doer.elder or doer.gnome or doer.zulu or doer.mistress or doer.kunoichi or doer.plaguedoc or doer.ringmaster or doer.yeti or doer.monk or doer.landsknecht or doer.adventurer or doer.pharaoh or doer.druid or doer.deathknight or doer.blacksmith or doer.judge or doer.demon or doer.succubus or doer.acrobat or doer.necromancer or doer.merman or doer.lamia or doer.balrog or doer.hoplite or doer.executioner or doer.oni or doer.caveman or doer.angel or doer.fury or (doer.harpy and doer.valkyrie) or doer.banshee or doer.slimegirl or doer.gorgon or doer.siren or doer.alchemist or doer.gravedigger or doer.miner or doer.minoknight or doer.horseknight or doer.demonlord or doer.saboteur or doer.maori or doer.archmage or doer.skald or doer.abyssal or doer.kooka or doer.onmyoji or doer.koboldshaman or doer.faceless or doer.lizbandit or doer.golem or (doer.skeleton and not doer.skelarcher and not doer.skelpirate) or doer.wuxia or doer.matador or doer.poledancer or doer.prisoner or doer.muaythai or doer.rajput or doer.vamphunter or doer.lionman or doer.zombie or doer.mummy or doer.urumi or doer.snailknight or doer.eaglewarrior or doer.fallen or doer.dryad or doer.cossack or doer.gnomeng or doer.sasquatch or doer.xiaolin or doer.drider or doer.meteorhammer or doer.draugr or doer.katar or ((doer.armored or doer.mounted) and not doer.weapon_type in ["bow", "magitek"])):
 			# after a dodge the units are still (nearly) "close" for these, so
 			# the far crit would barely travel: open with it straight
 			# from the starting positions instead
@@ -1391,7 +1391,7 @@ func _wasted(a: Fighter, d: Fighter, k: String, plain: int) -> bool:
 		"topple":
 			return _topple_bonus(a, d) <= 0
 		"luna":
-			return d.def <= 0 or a.weapon_type == "tome"  # magic already ignores DEF
+			return d.def <= 0 or a.weapon_type in ["tome", "magic", "magitek"] # magic already ignores DEF
 		"eclipse":
 			return d.def <= 0
 		"ignis":
@@ -1441,7 +1441,7 @@ func _crt(f: Fighter) -> int:
 ## Damage of a plain connecting hit after the defender's DEF (at least 1).
 ## Magic (tome and wand casters) ignores DEF.
 func _hit_dmg(a: Fighter, d: Fighter) -> int:
-	if a.weapon_type == "tome":
+	if a.weapon_type in ["tome", "magic", "magitek"]:
 		return a.dmg
 	return maxi(1, a.dmg - d.def)
 
@@ -1542,7 +1542,7 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 		d.shielded = true
 	if mods.has("silencer") and amount > 0:
 		amount = d.hp  # no Parry, no Miracle: the blow is fatal
-	if amount > 0 and not mods.has("silencer") and d.skills.has("ward") and a.weapon_type == "tome":
+	if amount > 0 and not mods.has("silencer") and d.skills.has("ward") and a.weapon_type in ["tome", "magic", "magitek"]:
 		amount = maxi(1, amount / 2)  # Ward: magic only ever does half
 		d.warded = true
 	if amount > 0 and not mods.has("silencer") and d.skills.has("grit") and d.hp * 2 <= d.max_hp:
@@ -1581,8 +1581,8 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 	var dims := mods.has("luna") or mods.has("bane") or mods.has("eclipse") or mods.has("sever") or mods.has("nox")
 	if dims:
 		await _tween_dim(0.5, 8)
-	if a.weapon_type == "bow" or d.weapon_type == "bow":
-		kind = "ranged"  # nobody closes in on (or with) an archer
+	if a.weapon_type in ["bow", "magitek"] or d.weapon_type in ["bow", "magitek"]:
+		kind = "ranged"  # nobody closes in on (or with) an archer or a gunner
 	if a.bear or a.wolf or a.dragon or a.werewolf or a.elephant or a.reindeer or a.minotaur or a.troll or a.lizard or a.monk or a.muaythai or a.luchador or a.capoeirista or a.lionman or a.zombie or a.mummy or a.faceless or a.jiangshi or a.abomination or a.frankenstein:
 		kind = "melee"  # a bear has nothing to throw: it always closes in
 	if mods.has("silencer") and a.hashashin:
@@ -1595,7 +1595,7 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 		await anim_necromancer_silencer(a, d)
 	elif mods.has("silencer"):
 		await anim_silencer(a, d)
-	elif a.weapon_type == "tome":
+	elif a.weapon_type in ["tome", "magitek"]:
 		# magic works at any range: cast from where you stand
 		if outcome == "crit" and not (a.magigirl or a.bard or a.deepcaller or a.occultist or a.gazer or a.exorcist):
 			await _crit_charge(a)
@@ -1753,7 +1753,7 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 		if outcome == "crit":
 			_tween_dim(0.0, 12)
 	elif kind == "ranged":
-		if outcome == "crit" and not (a.weapon_type == "bow" and (a.miko or a.wolfmount or a.artificer or a.birdmount or a.witchhunter or a.cowboy)):
+		if outcome == "crit" and not (a.weapon_type in ["bow", "magitek"] and (a.miko or a.wolfmount or a.artificer or a.birdmount or a.witchhunter or a.cowboy or a.buccaneer)):
 			await _crit_charge(a)
 		await anim_ranged(a, d, outcome)
 		if outcome == "crit":

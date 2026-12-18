@@ -84,7 +84,7 @@ var hex_t := 0.0       # >0 while the HUD's HIT number pulses after a Hex or Foc
 var hype_t := 0.0      # >0 while the HUD's CRT number pulses after a Hype
 var proc_name := ""
 # body / weapon build
-var weapon_type := "sword"  # "sword", "axe", "spear", "bow", "staff" or "tome"
+var weapon_type := "sword"  # "sword", "axe", "spear", "bow", "staff", "tome" or "magitek" (and others)
 var reach := 34.0  # striking distance with this weapon
 var helmet := false
 var hood := false
@@ -118,7 +118,7 @@ var fish := false     # the mount is a giant fish swimming through the air
 var harpoon := false  # the spear is a barbed harpoon with a rope tied to the butt
 var ninja := false    # hooded shinobi: eye slit, headband tails, ninjato, empty scabbard on the back
 var clones: Array = []  # shadow clones placed by the battle: {pos, pose, facing, a}; "shade" (a Color) draws one as a
-                        # solid shadow with red eyes, "size" times as big
+						# solid shadow with red eyes, "size" times as big
 var minotaur := false  # bull-headed: horns, muzzle with a nose ring, tufted tail; gores with the horns
 var jester := false  # belled two-point cap, white face paint, red/gold motley, ruff; a knife in each hand
 var pirate := false  # bandana, eyepatch, beard, striped shirt, peg leg, a parrot on the shoulder; a saber
@@ -128,13 +128,13 @@ var dragoon := false    # dragon-crested helm with a snouted visor, pauldron; a 
 var valkyrie := false  # winged helm with a nasal, two braids, a breastplate
 var shamshir := false  # turban and veil; a deeply curved shamshir and a round painted shield
 var janissary := false  # tall white bork cap with a back flap, mustache; a yatagan, and a matchlock
-                         # musket slung on the back (pose key "musket" brings it to the hands, "butt" reverses it)
+						 # musket slung on the back (pose key "musket" brings it to the hands, "butt" reverses it)
 var musketeer := false  # plumed cavalier hat, tabard with a cross, cuffed boots; a rapier, and a musket
-                         # on the back ("musket" pose key brings it to the hands; "doff" lifts the hat off)
+						 # on the back ("musket" pose key brings it to the hands; "doff" lifts the hat off)
 var nightlady := false  # a courtesan of the night: gown, corset, feather boa, lace mask, a rose in her
-                         # hair; fights with a whip ("whip" weapon: "lash", "wang", "wrap", "kiss" pose keys)
+						 # hair; fights with a whip ("whip" weapon: "lash", "wang", "wrap", "kiss" pose keys)
 var lizard := false   # a lizardfolk: long toothed snout ("jaw" opens it, "tongue" flicks), crest
-                       # spines, scaled belly, a long tail ("tail" 0..1 swings it up and out); bites
+					   # spines, scaled belly, a long tail ("tail" 0..1 swings it up and out); bites
 var goblin := false   # big drooping ears, hooked nose, tusks, rags; drawn small (see size)
 var merchant := false   # a merchant: velvet cap, fur collar, gold chain, coin purse ("sack" pose key: the money sack in hand)
 var miko := false       # a shrine maiden: white haori, red hakama, long black hair tied with a paper ribbon
@@ -158,26 +158,26 @@ var necromancer := false  # a necromancer: deep hood, gaunt grey face, green eye
 var merman := false  # a merman: a scaly fish tail for legs ending in a fluke, fins on the arms and head, a shell pauldron; a trident (the "spear")
 var lamia := false  # a lamia: a long snake tail for legs, a cobra hood behind the head ("hood" flares it), gold jewellery; a shamshir (the "sword")
 var balrog := false  # a balrog: a hulking demon of shadow and flame, charcoal hide split by glowing cracks, great horns,
-                      # a mane of fire, huge bat wings ("fly": fast wingbeats) and a tail; a burning whip
+					  # a mane of fire, huge bat wings ("fly": fast wingbeats) and a tail; a burning whip
 var centaur := false  # a centaur (set mounted too): a man's body rising from a horse's chest, wild hair and beard,
-                       # a hide baldric; a great double-bitted axe (the "axe")
+					   # a hide baldric; a great double-bitted axe (the "axe")
 var centauress := false  # (with centaur) a woman's body on the horse's chest: long hair, a leather bodice, no beard
 var amazon := false  # (with centauress) an amazon: a feathered headband, a long braid, war paint, scale bodice; a xyston
-                      # spear (the "spear") and a quiver of javelins on the flank
+					  # spear (the "spear") and a quiver of javelins on the flank
 var executioner := false  # an executioner: a black hood with eye holes over a bare, heavy chest, a leather apron,
-                           # bracers; a broad-bladed headsman's axe (the "axe"), two-handed
+						   # bracers; a broad-bladed headsman's axe (the "axe"), two-handed
 var slinger := false  # a slinger: curly hair bound by a spare sling, a sheepskin vest, a pouch of stones; a sling
-                       # (the "bow": "whirl" spins it overhead, "sling" sets the pouch's angle, "loaded" a stone in it)
+					   # (the "bow": "whirl" spins it overhead, "sling" sets the pouch's angle, "loaded" a stone in it)
 var caveman := false  # a caveman: a shaggy mane and beard, heavy brow, a fur pelt over one shoulder, bare feet; a knobbly club (the "axe")
 var oni := false  # an oni: red skin, two horns, a wild white mane, fangs, a tiger-skin loincloth, gold armbands; an iron-studded
-                   # kanabo (the "axe"), two-handed
+				   # kanabo (the "axe"), two-handed
 var headless := false  # no head at all: a ghostly wisp of flame burns where it should be (with armored, a dullahan; with
-                        # mounted, the horse is headless too, a wisp at the end of its neck)
+						# mounted, the horse is headless too, a wisp at the end of its neck)
 var hussar := false  # a winged hussar (set mounted too): a lobster-tail helm, steel breastplate, leopard pelt, a wooden
-                      # frame of eagle feathers rising from the back; a long lance with a two-tailed pennant (the "spear")
+					  # frame of eagle feathers rising from the back; a long lance with a two-tailed pennant (the "spear")
 var lance_broken := false  # the hussar's lance has shattered on a charge (only a stump is drawn)
 var hoplite := false  # a hoplite: a crested Corinthian helm, bronze muscle cuirass, linen pteruges, greaves, red cloak;
-                       # a great round aspis ("bash" punches it out) and a dory spear with a butt spike
+					   # a great round aspis ("bash" punches it out) and a dory spear with a butt spike
 var deathknight := false  # a death knight: black spiked plate, horned helm with a bone face and glowing eyes, ragged cape; a scythe
 var blacksmith := false  # a blacksmith: bald, bushy black beard, bare arms, leather apron, tongs at the belt; a forge hammer ("hot": glowing)
 var farmer := false  # a farmer: straw hat, a stalk of straw in the mouth, red shirt, blue overalls; a pitchfork
@@ -185,96 +185,96 @@ var tiger := false  # a tiger (set wolf too, for its moves): long striped body, 
 var sphinx := false  # a sphinx (set wolf too, for its moves): a winged lioness with a woman's head in a striped nemes; strikes with her claws
 var trex := false  # a tyrannosaur (set wolf too, for its moves): a huge toothy head, a heavy tail, two great legs, two tiny arms; see _trex for its pose keys
 var diver := false  # a deep-sea diver: a brass helmet with round windows, a canvas suit, a bolted corselet, lead boots, an air
-                     # tank and hose; a harpoon on a line (the "spear"); pose keys "flood" and "port", see _diver_helmet
+					 # tank and hose; a harpoon on a line (the "spear"); pose keys "flood" and "port", see _diver_helmet
 var katar := false  # a katar fighter: a long black braid, a short blouse, loose trousers, a tiger pelt over the shoulder; a blade
-                     # on each fist (the "katar"); pose keys "arm2" aims the rear one, "open" splits the blades in three
+					 # on each fist (the "katar"); pose keys "arm2" aims the rear one, "open" splits the blades in three
 var opera := false  # a viking opera singer: a horned cap, two long gold braids, a breastplate with coiled cups, a floor-length gown,
-                     # a round shield on her back; her voice is the weapon (the "tome"). Pose keys "sing" 0..1 opens her mouth,
-                     # "breath" 0..1 fills her lungs, "wide" 0..1 flings the rear arm out
+					 # a round shield on her back; her voice is the weapon (the "tome"). Pose keys "sing" 0..1 opens her mouth,
+					 # "breath" 0..1 fills her lungs, "wide" 0..1 flings the rear arm out
 var flower := false  # (with wolf, for its moves) a flower monster: a toothed blossom on a stalk, walking on its roots; see _flower
-                      # for its pose keys
+					  # for its pose keys
 var paladin := false  # a paladin: copper hair and beard, a gold circlet, plate under a white tabard with a gold sun, a kite shield
-                       # (pose key "bash"); a winged longsword whose pose key "light" lengthens it with a blade of daylight
+					   # (pose key "bash"); a winged longsword whose pose key "light" lengthens it with a blade of daylight
 var agojie := false  # an Agojie of Dahomey: white cap with a crocodile, sleeveless blue tunic, striped shorts, a musket on her back
-                      # ("musket" brings it to the hands); a machete, or with pose key "razor" (0..1 open) the great razor
+					  # ("musket" brings it to the hands); a machete, or with pose key "razor" (0..1 open) the great razor
 var shotelai := false  # a Shotelai: white cotton, a lion's mane over the shoulders, a round hide shield ("bash"), a hooked shotel
 var chasqui := false  # a Chasqui: white feather crown, checkerboard tunic, a bundle on his back, a star-headed mace (the "axe");
-                       # pose keys "conch" (blows it) and "quipu" (holds out a knotted message)
+					   # pose keys "conch" (blows it) and "quipu" (holds out a knotted message)
 var maasai := false  # a Maasai warrior: red shuka, bead collar, ochre braids, a long painted shield ("bash"), a lion spear (the
-                      # "spear"); pose key "club" swaps the spear for a throwing club
+					  # "spear"); pose key "club" swaps the spear for a throwing club
 var taseti := false  # a bowman of Ta-Seti: ostrich feather, gold collar, linen kilt with a red apron, a longbow taller than most
 var luchador := false  # a Luchador: a blue and gold mask, bare chest, starry tights, a champion's belt, a short cape; pose key
-                        # "armsup" lifts the rear arm too
+						# "armsup" lifts the rear arm too
 var sharktooth := false  # a warrior of the atolls: coconut fibre armour with a tall back-board, a porcupinefish helmet (pose key
-                          # "puff", 0..1, blows it up), a long sword edged with shark's teeth
+						  # "puff", 0..1, blows it up), a long sword edged with shark's teeth
 var falxman := false  # a Dacian: long beard, peaked felt cap, green cloak, a two-handed falx hooked forward like a beak
 var hwarang := false  # a Hwarang: silk robes, two pheasant plumes in his cap, a straight ring-pommel sword; pose keys "star" (the
-                       # blade lit by a star) and "mask" (a dancer's mask)
+					   # blade lit by a star) and "mask" (a dancer's mask)
 var nihang := false  # a Nihang: tall dark blue turban with steel quoits on it, blue robe, a tulwar and a round dhal ("bash"); pose
-                      # key "ring" puts the dhal away and spins a quoit on one finger
+					  # key "ring" puts the dhal away and spins a quoit on one finger
 var capoeirista := false  # a Capoeirista: a cloud of curls, a white top and wide white trousers, a yellow and green cord; she
-                           # never stands still ("ginga"), and pose key "arm2" angles the other arm
+						   # never stands still ("ginga"), and pose key "arm2" angles the other arm
 var scribe := false  # a scribe of Sumer: a tiered fleece robe, a wreath of gold leaves, lapis beads, a reed stylus and a clay tablet
-                      # (the "tome"); pose keys "write" (the stylus at work) and "carry" (how many tablets are stacked in her arms)
+					  # (the "tome"); pose keys "write" (the stylus at work) and "carry" (how many tablets are stacked in her arms)
 var varangian := false  # a Varangian guardsman: a pointed helm with mail, gilded lamellar, a crimson cloak, a shield on his back; a
-                         # two-handed Dane axe (the "axe")
+						 # two-handed Dane axe (the "axe")
 var tlingit := false  # a Tlingit warrior: a carved raven helmet, a wooden collar to the eyes, slat armour; a dagger with a blade at
-                       # each end ("flip" turns it round); pose key "box" holds out a bentwood box
+					   # each end ("flip" turns it round); pose key "box" holds out a bentwood box
 var praetorian := false  # a Praetorian guardsman: a tall crest, a bronze muscle cuirass, a purple cloak, an oval shield with a
-                          # scorpion ("bash"), a light spear
+						  # scorpion ("bash"), a light spear
 var woodelf := false  # a Wood Elf: small, a honey braid, leaf-green jerkin and cape; a bow of living wood (the "bow")
 var seaelf := false  # a Sea Elf corsair: long aquamarine hair, pale blue skin, finned ears, a navy captain's coat; a curved saber
 var lowelf := false  # a Low-Elf: small, dark blue skin, pale ponytail, brass goggles; a magitek gun (held and fired like the
-                      # trooper's, with the same pose key "charge")
+					  # trooper's, with the same pose key "charge")
 var darkelf := false  # a Dark Elf: dusky violet skin, straight white hair, black lacquer, a torn cape; a crescent glaive (the "spear")
 var fairy := false  # a Fairy: gnome-sized, a leaf-green crop, a bellflower for a skirt, four glowing dragonfly wings; hovers; a dandelion
-                     # clock for a wand ("wand" turns it, in degrees; "bare" once its seeds are gone)
+					 # clock for a wand ("wand" turns it, in degrees; "bare" once its seeds are gone)
 var cyclops := false  # a Cyclops: oni-sized, slate-blue, one great eye, a smith's apron; a forge hammer
 var ogre := false  # an Ogre: oni-sized, khaki skin, a huge gut, tusks, hides; a tree-felling axe ("flat" turns the blade side on)
 var hobgoblin := false  # a Hobgoblin: a goblin's face and ears at a man's size and colour; steel cap, scales, a company tabard; a falchion
 var wyrm := false  # (with dragon, for its moves) a Wyrm: a long golden serpent dragon of the east, red mane, antlers, whiskers; floats;
-                   # a pearl in its claw; "spine" and "gaps" bend it to any shape (see _wyrm)
+				   # a pearl in its claw; "spine" and "gaps" bend it to any shape (see _wyrm)
 var troll := false  # a Troll: the biggest there is, stone-grey, a root of a nose, moss and a fir growing on his back; his tusks (the "horn")
 var caveelf := false  # (with katar) a Cave Elf: small, tan, long dark hair, hides and ochre, a bat-leather mantle; crystal katars
 var holidayelf := false  # (with slinger) a Holiday Elf: small, pale, ginger, a green santa suit; a candy-striped sling that throws baubles
 var fairylady := false  # the Fairy Lady: a woman's height, golden hair, a moth's feathered antennae, a swallowtail's wings with eye-spots
-                         # ("spread", "span", "eyes", "beat": see _swallowtail_wings), a ball gown; floats; a light in her palm (the "tome")
+						 # ("spread", "span", "eyes", "beat": see _swallowtail_wings), a ball gown; floats; a light in her palm (the "tome")
 var zebrarider := false  # (mounted) a savanna rider in a red wrap and beads, her hair a crest like the zebra's mane; a many-bladed
-                          # throwing knife (the "axe"). "buck" 0..1: the zebra kicks out behind; "herd": the zebra alone, "ph" its step
+						  # throwing knife (the "axe"). "buck" 0..1: the zebra kicks out behind; "herd": the zebra alone, "ph" its step
 var fairyknight := false  # a Fairy Knight: beetle-shell plate, a stag beetle's jaws on the helm ("clench" 0..1), wings under hard cases
-                           # ("open" 0..1); a hornet's sting (the "rapier")
+						   # ("open" 0..1); a hornet's sting (the "rapier")
 var abomination := false  # corpses sewn together: no two limbs alike, a spare head, a third arm ("arm3" degrees), a "jaw" (0..1); fights with
-                           # its hands ("noarm" and "club": it has torn one off and is holding it)
+						   # its hands ("noarm" and "club": it has torn one off and is holding it)
 var sheriff := false  # a broad old sheriff: flat black hat, grey moustache, long black coat, a big star; a double-barrelled coach
-                     # gun (the "bow" weapon): "rest" shoulders it, "open" (0..1) breaks it at the breech
+					 # gun (the "bow" weapon): "rest" shoulders it, "open" (0..1) breaks it at the breech
 var lumberjack := false  # a lumberjack: knit cap, a huge ginger beard, buffalo plaid with the sleeves rolled, braces, tall boots; a long felling
-                         # axe (the "axe"): "rest" shoulders it, "flip" turns the edge round to lead an upswing
+						 # axe (the "axe"): "rest" shoulders it, "flip" turns the edge round to lead an upswing
 var knuckleduster := false  # a back-street bruiser: flat cap, broken nose, waistcoat and rolled sleeves; a brass knuckleduster on each hand (the
-                            # "fist"): "grab" (0..1) reaches out with the rear hand
+							# "fist"): "grab" (0..1) reaches out with the rear hand
 var hussite := false  # a Hussite of the wagon forts: kettle hat, mail hood, quilted coat, a black tabard with the red chalice; a two-handed
-                      # war flail (the "flail"), or a handgun on a stave ("gun")
+					  # war flail (the "flail"), or a handgun on a stave ("gun")
 var cataphract := false  # (mounted) man and horse in scale from head to hoof, a mail veil and a tall helm; the kontos, held in both hands
-                         # (the "spear"): "mace" slings it and draws an iron mace
+						 # (the "spear"): "mace" slings it and draws an iron mace
 var inuit := false  # an Inuit hunter: a caribou parka with a deep fur ruff, bone snow goggles, sealskin boots; a toggling harpoon (the
-                    # "spear")
+					# "spear")
 var henshin := false  # a transforming hero: red helmet with big green eyes and a V crest, dark suit, red chest armour, a long red scarf, a
-                      # glowing belt; fights with the Henshin Gloves (the "fist"): "power" (0..1) is the gold final form, "lamps" (0..3) the
-                      # glove's charge, "arm2" (degrees) the rear arm
+					  # glowing belt; fights with the Henshin Gloves (the "fist"): "power" (0..1) is the gold final form, "lamps" (0..3) the
+					  # glove's charge, "arm2" (degrees) the rear arm
 var mime := false  # a mime: white face, black beret, striped shirt, braces, white gloves; fights with things that are not there (the
-                   # "fist"): "flat" shows open palms, "mallet" the unseen mallet, "arm2" (degrees) the rear arm
+				   # "fist"): "flat" shows open palms, "mallet" the unseen mallet, "arm2" (degrees) the rear arm
 var frankenstein := false  # Frank: a huge green man in a black suit too small for him, flat-topped head, neck bolts, stitches, big
-                           # boots; bare hands (the "fist"): "jolt" (0..1) sparks at the bolts, "arm2" (degrees) the rear arm
+						   # boots; bare hands (the "fist"): "jolt" (0..1) sparks at the bolts, "arm2" (degrees) the rear arm
 var orcarcher := false  # an Orc woman, lean, a red topknot, clay across the eyes; a bow of two tusks ("feet" degrees: she lies back and draws
-                         # it with both feet; "stab" 0..1: an arrow in the fist)
+						 # it with both feet; "stab" 0..1: an arrow in the fist)
 var orc := false  # an Orc: a tall man's height, green, tusked, a black braid, a wolf's pelt and one spiked pauldron; a black iron axe
 var jiangshi := false  # a jiangshi: a hopping corpse in a Qing official's robe and hat, arms held straight out, a paper seal on its
-                        # face ("tag" 1..0, "wild" 0..1 for the eyes, "nails" 0..1); fights with its nails (the "fist")
+						# face ("tag" 1..0, "wild" 0..1 for the eyes, "nails" 0..1); fights with its nails (the "fist")
 var gnomemech := false  # a gnome in the cockpit of a two-legged magitek machine, a clamp on one arm and a drill on the other; drawn
-                         # whole by _gnome_mech(), which lists its pose keys (a "fist" for its melee; set "armored" too, for the weight)
+						 # whole by _gnome_mech(), which lists its pose keys (a "fist" for its melee; set "armored" too, for the weight)
 var trooper := false  # a magitek trooper: sealed helmet with three lenses, boxy plate with a glowing core, a power pack; a magitek
-                       # gun (a "tome": it fires magic, but is held in the bow poses). Pose keys "scan" 0..1 lights the lenses, "charge" 0..1 the gun, "jet" 0..1 the pack's jets
+					   # gun (weapon "magitek": it fires magic, but is held in the bow poses). Pose keys "scan" 0..1 lights the lenses, "charge" 0..1 the gun, "jet" 0..1 the pack's jets
 var draugr := false  # a draugr: a swollen blue-black corpse in rusted mail, a spectacle helm with cold lights behind it, a frosted
-                      # beard, a rotten fur mantle, half a shield; a runed old sword; pose key "stare" 0..1 makes the eyes blaze
+					  # beard, a rotten fur mantle, half a shield; a runed old sword; pose key "stare" 0..1 makes the eyes blaze
 var kitsune := false  # a kitsune (set wolf too, for its moves): a slim golden fox, five white-tipped tails, red face markings, blue foxfire
 var basilisk := false  # a basilisk (set wolf too, for its moves): a giant serpent reared up from its coils, a crown of crimson spines, burning eyes, fangs
 var cockatrice := false  # a cockatrice (set wolf too, for its moves): a rooster's head, comb and wattles, leathery wings, scaly legs, a serpent's tail
@@ -282,169 +282,169 @@ var gorgon := false  # a gorgon: a long snake tail for legs, a nest of hissing s
 var siren := false  # (with merman) a siren: long sea-blue hair, a shell top, flying-fish wing-fins; she sings (the "tome"; "wail" opens her mouth)
 var mermaid := false  # (with merman) a mermaid: coral-red hair, a shell top; a cutlass and a scallop-shell shield (the "sword")
 var tengu := false  # a tengu: a red face with a long nose, a white mane under a small black tokin cap, black crow wings,
-                    # a yamabushi's surplice with fluffy bonbori tassels; a katana ("fly": fast wingbeats)
+					# a yamabushi's surplice with fluffy bonbori tassels; a katana ("fly": fast wingbeats)
 var alchemist := false  # an alchemist: wild hair, brass goggles pushed up on the brow, a stained leather apron, a bandolier
-                         # of bubbling vials; an axe
+						 # of bubbling vials; an axe
 var gravedigger := false  # a gravedigger: a battered wide-brimmed hat, stubble, a patched waistcoat, rolled sleeves, a rope
-                           # belt with a lantern; a spade (the "axe")
+						   # belt with a lantern; a spade (the "axe")
 var miner := false  # a miner: a leather hard hat with a candle lamp, a soot-smudged face and moustache, braces over a grimy
-                    # shirt, rolled sleeves; a pickaxe (the "axe")
+					# shirt, rolled sleeves; a pickaxe (the "axe")
 var fallen := false  # (with harpy) a fallen angel: black wings, long black hair, a broken, dimmed halo, red eyes, a dark
-                      # robe with a tarnished chain; casts from a bare glowing hand (the "tome")
+					  # robe with a tarnished chain; casts from a bare glowing hand (the "tome")
 var eaglewarrior := false  # an Aztec eagle warrior: an eagle helmet (the face looking out of the open beak), a feathered
-                            # tunic and cape of eagle feathers, a feather-fringed round shield; a macuahuitl (the "sword")
+							# tunic and cape of eagle feathers, a feather-fringed round shield; a macuahuitl (the "sword")
 var vampire := false  # a vampire: slicked black hair with a widow's peak, pale skin, red eyes and fangs, a stiff
-                       # red-lined collar, a cravat, a black cape; a rapier
+					   # red-lined collar, a cravat, a black cape; a rapier
 var minoknight := false  # (with minotaur and armored) a minotaur knight: the bull's head under a steel chanfron, full plate
-                          # and a tower shield; a warhammer (the "axe")
+						  # and a tower shield; a warhammer (the "axe")
 var horseknight := false  # (with armored) a horse-headed knight: a long horse's head with a steel chanfron and a crest, a
-                           # flowing mane and tail, full plate and a tower shield; a flail
+						   # flowing mane and tail, full plate and a tower shield; a flail
 var demonlord := false  # a demon lord: towering, ashen-red skin, great ram's horns and a spiked iron crown, burning eyes,
-                         # black plate scored with glowing runes, a crimson cape; a jagged two-handed doom blade (the "sword")
+						 # black plate scored with glowing runes, a crimson cape; a jagged two-handed doom blade (the "sword")
 var saboteur := false  # (with hood and mask) a saboteur: a dark hood and a scarf over the face, a bandolier of little bombs,
-                        # a satchel of powder; a hatchet (the "axe")
+						# a satchel of powder; a hatchet (the "axe")
 var maori := false  # a Maori warrior: hair in a topknot with two black-and-white feathers, moko lines on the face, a
-                     # greenstone pendant, a striped flax piupiu; a taiaha (the "spear")
+					 # greenstone pendant, a striped flax piupiu; a taiaha (the "spear")
 var maid := false  # a maid: a black dress under a white apron, a frilled headdress over a bun; throws knives ("dagger")
 var archmage := false  # an old archmage: a long white beard, a tall starry hat, robes; casts (the "tome") with a crystal-topped staff
 var buccaneer := false  # a buccaneer: a tricorn over a bandana, a black beard, a sash; flintlock pistols (the "bow", with the
-                         # gun poses; "both" draws the second pistol too)
+						 # gun poses; "both" draws the second pistol too)
 var skald := false  # a Norse skald: braided hair and beard, a fur mantle; plays a lyre (the "tome") whose songs are spells
 var abyssal := false  # an abyssal: a sea-witch with the lower body of an octopus, long sea-dark hair and a coral crown;
-                       # casts (the "tome") with a glowing pearl
+					   # casts (the "tome") with a glowing pearl
 var kraken := false  # a kraken (set wolf too, for its moves): a giant octopus, a towering mantle, great eyes, a beak and
-                      # a nest of tentacles; bear pose keys raise it (rise), lash a tentacle (paw), open the beak (maw)
+					  # a nest of tentacles; bear pose keys raise it (rise), lash a tentacle (paw), open the beak (maw)
 var snailknight := false  # (with mounted and armored) a knight riding a giant snail: a great spiral shell with a
-                           # saddle on its crown, a long glistening foot, eye stalks ("tuck" 0..1 draws them in)
+						   # saddle on its crown, a long glistening foot, eye stalks ("tuck" 0..1 draws them in)
 var lizfolk := false  # a lizardman who fights with a weapon: the lizard's snout, crest, belly and tail, but no bite
 var kooka := false  # (with lizfolk) Kooka, a lizardman witch: a battered crooked witch's hat, a bone-bead necklace,
-                     # a ragged robe; casts (the "tome") with a horned-skull fetish staff
+					 # a ragged robe; casts (the "tome") with a horned-skull fetish staff
 var lizbandit := false  # (with lizfolk) a lizardman bandit: a red head scarf, an eye patch, crossed belts and a sash;
-                         # an axe, and a hatchet in the off hand
+						 # an axe, and a hatchet in the off hand
 var golem := false  # a stone golem: a body of mortared blocks, a glowing rune in the chest, a squat block head with
-                     # glowing eye slits, moss in the cracks; fights with huge stone fists (the "fist")
+					 # glowing eye slits, moss in the cracks; fights with huge stone fists (the "fist")
 var skeleton := false  # a skeleton: bare bones (thin limb bones with knobbly joints, a ribcage hung off the spine, a
-                        # pelvis), a grinning skull with a pinpoint of light in the socket ("jaw" 0..1 drops the jaw);
-                        # a rusted scimitar (the "sword")
+						# pelvis), a grinning skull with a pinpoint of light in the socket ("jaw" 0..1 drops the jaw);
+						# a rusted scimitar (the "sword")
 var skelarcher := false  # (with skeleton) a skeleton archer: a ragged hood and a quiver on the back; a bow
 var skelhorse := false  # the horse is a skeleton too: bare ribs, spine and leg bones, a long horse's skull with burning eyes
 var matador := false  # a matador: a black montera, a short gold-embroidered jacket with epaulettes, knee breeches, pink
-                       # stockings; an estoque (the "rapier") and a red muleta cape in the off hand ("sweep" 0..1 swings it out)
+					   # stockings; an estoque (the "rapier") and a red muleta cape in the off hand ("sweep" 0..1 swings it out)
 var poledancer := false  # a pole dancer: a high ponytail, a glittering crop top and shorts, bare legs, platform heels;
-                          # a chrome pole (the "staff")
+						  # a chrome pole (the "staff")
 var prisoner := false  # a prisoner: a striped convict suit and cap, stubble, an iron shackle on each wrist, a broken chain
-                        # hanging from one; an iron ball on a chain (the "flail")
+						# hanging from one; an iron ball on a chain (the "flail")
 var blowdart := false  # a jungle hunter: a bowl cut under a red band, face paint, body paint, a loincloth, a dart tube
-                        # at the hip; a long blowgun (the "bow": raised to the lips when nocked)
+						# at the hip; a long blowgun (the "bow": raised to the lips when nocked)
 var mamluk := false  # a mamluk (set mounted too): a spiked steel helm wound with a turban, a mail aventail, a lamellar coat,
-                      # a painted round shield; a kilij with a flared tip (the "sword")
+					  # a painted round shield; a kilij with a flared tip (the "sword")
 var muaythai := false  # a muay thai fighter: a mongkhon headband, pra jiad armbands, red gloves, satin shorts, ankle wraps;
-                        # fists and knees (the "fist")
+						# fists and knees (the "fist")
 var rajput := false  # a rajput warrior: a saffron turban with a plume, an upturned moustache, an angarkha coat with a sash;
-                      # a khanda (the "sword") and a round dhal shield with gold bosses
+					  # a khanda (the "sword") and a round dhal shield with gold bosses
 var hashashin := false  # a hashashin: a white hood and robe, a black face veil, a red sash, a bandolier of knives;
-                         # a curved jambiya (the "dagger")
+						 # a curved jambiya (the "dagger")
 var vamphunter := false  # a vampire hunter: a wide-brimmed hat, a long dark coat with a high collar, a cravat, a silver
-                          # cross, stakes in a bandolier; a silver-tipped whip ("stake"/"cross" raise one in the off hand)
+						  # cross, stakes in a bandolier; a silver-tipped whip ("stake"/"cross" raise one in the off hand)
 var treant := false  # (with golem, for its moves) a treant: a trunk of furrowed bark, root feet, a knot-hole face with
-                      # glowing eyes, a leafy crown and branches at the shoulders; gnarled wooden fists
+					  # glowing eyes, a leafy crown and branches at the shoulders; gnarled wooden fists
 var hydra := false  # (with wolf, for its moves) a hydra: the basilisk's coiled serpent body with three necks and heads;
-                     # "hk" (0..2) picks the one head that lunges, the others rear back
+					 # "hk" (0..2) picks the one head that lunges, the others rear back
 var zombie := false  # a zombie: grey-green skin, stringy hair, a slack jaw and a dead eye, a torn shirt over bare ribs,
-                      # both arms reaching forward; fights with bare hands (the "fist")
+					  # both arms reaching forward; fights with bare hands (the "fist")
 var wyvern := false  # (with dragon, for its moves) a wyvern: a lean two-legged dragon standing on its hind legs, the
-                      # wings its forelimbs, a crest of horns and a barbed stinger on the tail
+					  # wings its forelimbs, a crest of horns and a barbed stinger on the tail
 var gobtower := false  # (with mounted and goblin) a goblin standing on another goblin's shoulders: the one below runs,
-                        # grips its ankles and peers out between its knees; the one on top fights with a spear
+						# grips its ankles and peers out between its knees; the one on top fights with a spear
 var urumi := false  # an urumi fighter: a kalari warrior with a topknot, a red kacha wrapped at the hips, bare arms with
-                     # armlets, a small round shield; a whip-sword of flexible steel ribbons (the "whip")
+					 # armlets, a small round shield; a whip-sword of flexible steel ribbons (the "whip")
 var mummy := false  # a mummy: wrapped head to foot in old linen, loose strips trailing, one burning eye in the gap of the
-                     # wrappings, a gold scarab on the chest, arms reaching forward; fights bare-handed (the "fist")
+					 # wrappings, a gold scarab on the chest, arms reaching forward; fights bare-handed (the "fist")
 var onmyoji := false  # an onmyoji: a court diviner in a white kariginu with wide sleeves over purple hakama, a tall
-                       # black eboshi cap, a round crest on the chest; casts (the "tome") with a fan of paper talismans
+					   # black eboshi cap, a round crest on the chest; casts (the "tome") with a fan of paper talismans
 var koboldshaman := false  # (with kobold) a kobold shaman: a hide cloak with a tooth necklace, a feathered headband
-                            # with the candle stub; casts (the "tome") with a crooked staff crowned by a glowing crystal
+							# with the candle stub; casts (the "tome") with a crooked staff crowned by a glowing crystal
 var faceless := false  # a faceless stalker: very tall and gaunt, long limbs, a blank grey face with no features, a long
-                        # ragged black coat; long crooked claws on both hands (the "fist")
+						# ragged black coat; long crooked claws on both hands (the "fist")
 var vandal := false  # (with slinger, for its sling) a Vandal raider: long fair hair tied up in a knot at the side, a
-                      # drooping moustache, a wolf pelt over the shoulders, striped trousers, a sack of loot on the hip
+					  # drooping moustache, a wolf pelt over the shoulders, striped trousers, a sack of loot on the hip
 var telekinetic := false  # a telekinetic: a shaven head with a glowing mark on the brow, glowing eyes, a long high-collared
-                           # coat; levitates, pebbles drift round him; casts (the "tome") by lifting and flinging the foe
+						   # coat; levitates, pebbles drift round him; casts (the "tome") by lifting and flinging the foe
 var mimic := false  # (with wolf, for its moves) a mimic: an iron-bound treasure chest whose lid is the jaw, rows of
-                     # fangs, a long tongue, an eye glinting inside; bear pose keys: maw opens the lid, paw lashes the tongue
+					 # fangs, a long tongue, an eye glinting inside; bear pose keys: maw opens the lid, paw lashes the tongue
 var slimey := false  # (with slime) a very small slime: a droplet with a curl on top, big shiny eyes and a little smile
 var outlaw := false  # a forest outlaw: a green hood with a long tail and a red feather, a dark kerchief over the nose,
-                      # a quiver on the back and a leather bracer; a longbow (the "bow")
+					  # a quiver on the back and a leather bracer; a longbow (the "bow")
 var spy := false  # a spy: a wide-brimmed hat pulled low, a cloak with its high collar turned up over the mouth, a sealed
-                   # letter tucked in the belt; a stiletto (the "dagger")
+				   # letter tucked in the belt; a stiletto (the "dagger")
 var spy_cloak := true  # the spy's cloak is on his back (a special throws it)
 var gobslinger := false  # (with goblin and slinger) a goblin slinger: the goblin's face and rags, a sheepskin vest
-                          # and a sling; a string of stones over the shoulder
+						  # and a sling; a string of stones over the shoulder
 var highlander := false  # a highlander: wild red hair and beard under a blue bonnet with a feather, a tartan kilt and a
-                          # plaid over the shoulder, a sporran; a two-handed claymore (the "sword")
+						  # plaid over the shoulder, a sporran; a two-handed claymore (the "sword")
 var berserker := false  # a berserker: a bear's pelt worn as a hood, its head over his own, a bare chest daubed with blue
-                         # war paint, a wild beard; an axe in each hand (the "axe", the second drawn in the off hand)
+						 # war paint, a wild beard; an axe in each hand (the "axe", the second drawn in the off hand)
 var magitek := false  # a magitek engineer: a leather cap with brass goggles pushed up on the brow (pose key
-                       # "goggles" pulls them down), a scorched work apron and a tool belt, a brass core pack on the
-                       # back with a glowing crystal in it, piped to a crystal hand cannon (a "tome": the cannon casts)
+					   # "goggles" pulls them down), a scorched work apron and a tool belt, a brass core pack on the
+					   # back with a glowing crystal in it, piped to a crystal hand cannon (a "tome": the cannon casts)
 var mgolem := false  # (with golem, for its moves) a magitek golem: riveted iron plates trimmed in brass, a crystal core
-                      # glowing in a porthole in the chest, a smokestack on the back, a domed helm with one glowing eye;
-                      # piston fists (pose key "nofist" fires the front one off: only the wrist socket is left)
+					  # glowing in a porthole in the chest, a smokestack on the back, a domed helm with one glowing eye;
+					  # piston fists (pose key "nofist" fires the front one off: only the wrist socket is left)
 var khan := false  # a khan of the steppe: a silk hat with an upturned fur brim and a red tassel, a drooping moustache,
-                    # a brocade robe with a broad sash, a quiver at the hip; a recurve bow from horseback (the "bow")
+					# a brocade robe with a broad sash, a quiver at the hip; a recurve bow from horseback (the "bow")
 var centurion := false  # a centurion: a galea with cheek guards and a transverse red crest, mail hung with phalerae, a
-                         # studded belt apron, a red cloak; a gladius (the "sword") and a curved scutum (pose key "bash")
+						 # studded belt apron, a red cloak; a gladius (the "sword") and a curved scutum (pose key "bash")
 var jitte := false  # a jitte officer: a shaven crown and topknot, a white headband, a black haori over the kimono, white
-                     # tasuki cords crossed over the chest, a coil of binding rope at the hip; a jitte (the "sword")
+					 # tasuki cords crossed over the chest, a coil of binding rope at the hip; a jitte (the "sword")
 var elfmage := false  # a high elf magitek swordsman: long pale hair, a pointed ear, a jewelled circlet, a fitted white
-                       # coat trimmed in azure with a crystal power cell at the belt; an energy blade (the "sword"):
-                       # pose keys "blen" stretches the blade (1 = normal), "off" leaves only the hilt
+					   # coat trimmed in azure with a crystal power cell at the belt; an energy blade (the "sword"):
+					   # pose keys "blen" stretches the blade (1 = normal), "off" leaves only the hilt
 var yamabushi := false  # a yamabushi: a little black tokin cap on the brow, a beard, a checked robe with a stole of pom-poms,
-                         # a conch-shell horn at the hip (pose key "conch" raises it to the lips); a ringed shakujo (the "staff")
+						 # a conch-shell horn at the hip (pose key "conch" raises it to the lips); a ringed shakujo (the "staff")
 var jaguar := false  # an Aztec jaguar warrior: a spotted jaguar suit, the face looking out of the jaguar's open jaws, a
-                      # tail; a tepoztopilli, a spear edged with obsidian (the "spear"), and the round chimalli shield
+					  # tail; a tepoztopilli, a spear edged with obsidian (the "spear"), and the round chimalli shield
 var dogsoldier := false  # a Cheyenne dog soldier: braids, a red roach crest and an eagle feather, a hairpipe breastplate,
-                          # the dog-rope sash trailing to a stake behind him; a gunstock war club (the "axe")
+						  # the dog-rope sash trailing to a stake behind him; a gunstock war club (the "axe")
 var dryad := false  # a dryad: hair of leaves with two little leafing twigs growing out of it, a blossom at the temple,
-                    # a gown of leaves with a flowering vine at the waist; a thorned vine whip (the "whip")
+					# a gown of leaves with a flowering vine at the waist; a thorned vine whip (the "whip")
 var cossack := false  # a cossack: a tall black papakha with a red crown, a forelock, long moustaches, a dark cherkeska
-                      # with gazyri cartridges over a red beshmet, a kinzhal and a scabbard; a shashka (the "sword")
+					  # with gazyri cartridges over a red beshmet, a kinzhal and a scabbard; a shashka (the "sword")
 var magister := false  # a high elf magister: long golden hair, a pointed ear, a tall gold diadem, white robes of state
-                       # with a standing collar and a green stole; a star grimoire floating over the palm (the "tome")
+					   # with a standing collar and a green stole; a star grimoire floating over the palm (the "tome")
 var spider := false  # (with wolf, for its moves) a giant spider: a fat marked abdomen, a cluster of red eyes, eight banded legs;
-                      # pose key "spin" lifts the abdomen to shoot silk
+					  # pose key "spin" lifts the abdomen to shoot silk
 var ox := false  # (with wolf) an ox: a humped barrel of a body, wide horns, a broken yoke with a bell; takes the elephant's pose
-                  # keys instead of the bear's, plus "scrape" and "buck"
+				  # keys instead of the bear's, plus "scrape" and "buck"
 var gnomeng := false  # a gnome engineer: a pointed hat with a brass band and a cog, round goggles, a forked ginger moustache; a
-                       # reactor pack with two magitek arms, worked from a control box: the front one carries an aether cannon
-                       # (the "tome": the cannon casts), the rear one a claw. Pose keys: "claw" and "claw2" put the cannon's
-                       # breech and the claw at a point, "ext" the front arm's reach, "aim" the cannon's angle, "grip" 0..1 opens
-                       # the claw, "charge" 0..1 lights it all up
+					   # reactor pack with two magitek arms, worked from a control box: the front one carries an aether cannon
+					   # (the "tome": the cannon casts), the rear one a claw. Pose keys: "claw" and "claw2" put the cannon's
+					   # breech and the claw at a point, "ext" the front arm's reach, "aim" the cannon's angle, "grip" 0..1 opens
+					   # the claw, "charge" 0..1 lights it all up
 var sasquatch := false  # a sasquatch: the yeti's build in brown fur, a high crested skull, big feet, moss and leaves caught in the
-                         # coat; a torn-up young tree for a club (the "axe"); pose key "look" turns the face to the camera
+						 # coat; a torn-up young tree for a club (the "axe"); pose key "look" turns the face to the camera
 var xiaolin := false  # a xiaolin monk: shaven head with six burn marks, saffron robe, rust sash, big prayer beads, wrapped shins; a
-                       # bo staff; pose keys "stow" slings it on the back, "pray" puts the palms together, "wings" spreads the arms
+					   # bo staff; pose keys "stow" slings it on the back, "pray" puts the palms together, "wings" spreads the arms
 var drider := false  # a drider: a pale woman from the waist up, rising out of the body of a great spider; pose keys "gallop"
-                      # (the legs scuttle), "rise" 0..1 (the front legs lift), "stab" and "stab2" 0..1 (one strikes), "down" 0..1
-                      # (the legs curl up)
+					  # (the legs scuttle), "rise" 0..1 (the front legs lift), "stab" and "stab2" 0..1 (one strikes), "down" 0..1
+					  # (the legs curl up)
 var meteorhammer := false  # a meteor hammer fighter: sleeveless red tunic, long braid; two iron balls on one long cord (the "flail").
-                            # Pose keys: "whirl" 0..1 spins the ball, "wha" fixes where it is in the circle, "twin" spins the
-                            # other ball too, "fire" 0..1 sets it alight, "bend" (a point) passes the cord round an elbow or knee,
-                            # "feed" 0..1 raises the rear hand
+							# Pose keys: "whirl" 0..1 spins the ball, "wha" fixes where it is in the circle, "twin" spins the
+							# other ball too, "fire" 0..1 sets it alight, "bend" (a point) passes the cord round an elbow or knee,
+							# "feed" 0..1 raises the rear hand
 var nun := false  # a nun: black habit and veil, white wimple, a silver cross and a rosary, a dagger in either hand; "pray" puts
-                   # the daggers away and the hands together, "spread" opens the arms wide
+				   # the daggers away and the hands together, "spread" opens the arms wide
 var plainsrider := false  # (mounted) a Great Plains warrior: buckskin, eagle feathers, a painted hide shield and a feathered lance, on
-                           # a pinto in war paint; pose key "flank" hangs the rider down the far side of the horse
+						   # a pinto in war paint; pose key "flank" hangs the rider down the far side of the horse
 var spiderrider := false  # (with goblin and mounted) a goblin on a giant spider, a spear tipped with a fang; the spider takes the giant
-                           # spider's pose keys ("rise", "maw", "lunge", "dip", "spin"), and "hop" (a Vector2) is the goblin out of the saddle
+						   # spider's pose keys ("rise", "maw", "lunge", "dip", "spin"), and "hop" (a Vector2) is the goblin out of the saddle
 var skelpirate := false  # (with skeleton) a skeleton pirate: a captain's hat and rotted coat, a seaweed beard, a hook; a flintlock (the "bow",
-                          # with the buccaneer's poses); pose keys "jaw", and "nohead" for when he has taken it off
+						  # with the buccaneer's poses); pose keys "jaw", and "nohead" for when he has taken it off
 var chirurgion := false  # a chirurgion: black cap, brass loupe, grey beard, ruff and a stained apron, forceps; a bone saw (the "dagger");
-                          # pose key "tool" puts a "mallet" or a "needle" in his hand instead
+						  # pose key "tool" puts a "mallet" or a "needle" in his hand instead
 var wuxia := false  # a wuxia hero: white robes with wide sleeves, a blue sash, hair in a silver crown with long ribbons; a jian (the
-                     # "sword") and its scabbard on the back; pose keys "stow" sheathes it, "seal" raises two fingers
+					 # "sword") and its scabbard on the back; pose keys "stow" sheathes it, "seal" raises two fingers
 var lionman := false  # a lionman: a great mane, a lion's muzzle with a hinged jaw ("jaw", like the lizard's), round ears,
-                       # claws, a tufted tail, a leather harness and loincloth; bites with the fangs (the "fang")
+					   # claws, a tufted tail, a leather harness and loincloth; bites with the fangs (the "fang")
 var stone := 0.0  # 0..1: turned to stone by Petrify; greys the figure out and slows it to a stop
 var ice := 0.0  # 0..1: frozen by Freeze; like stone, but pale blue, and the pose holds while it is 1
 var exorcist := false  # an exorcist: black cassock, biretta, white collar, purple stole, silver pectoral cross, a rosary; a rituale (tome)
@@ -461,14 +461,14 @@ var adventurer := false  # an explorer: pith helmet, khaki shirt, satchel, a tor
 var yeti := false  # a yeti: shaggy white fur, blue-grey face, short horns; fights with huge fists
 var ringmaster := false  # a ringmaster: top hat, red tailcoat with gold frogging, curled moustache; a whip
 var deepcaller := false  # a deep-sea cultist: ragged hood with darkness and two glowing eyes inside,
-                          # tentacles hanging from under it; rides an anglerfish ("lure" 0..1 flares its light)
+						  # tentacles hanging from under it; rides an anglerfish ("lure" 0..1 flares its light)
 var kunoichi := false   # a kunoichi: high ponytail, half mask, red obi; a kusarigama (the "whip" is the
-                         # weighted chain, the sickle stays in the fist)
+						 # weighted chain, the sickle stays in the fist)
 var sohei := false      # a warrior monk: white cloth hood, black robes, a brown stole, big prayer beads; a naginata
 var mistress := false   # the Mistress: riding habit, high collar, lace jabot, small veiled top hat, a bun; a bullwhip
 var gnome := false      # a garden gnome: tall floppy pointed hat, huge white beard, round nose; drawn small
 var zulu := false       # a Zulu warrior: iklwa stabbing spear, tall cowhide shield, fur headband,
-                         # cow-tail fringes and a kilt of fur strips ("bash" punches the shield out)
+						 # cow-tail fringes and a kilt of fur strips ("bash" punches the shield out)
 var elder := false      # an old sage: bald crown, long white beard, stooped at rest
 var artificer := false  # an artificer: a crossbow, flying on clockwork wings with a boiler on her back
 var inquisitor := false  # an inquisitor: capotain hat, long black coat, a lantern in the off hand ("lantern" 0..1 raises it)
@@ -479,21 +479,21 @@ var birdmount := false  # rides a giant running bird ("peck", "rake", "flare", "
 var bearmount := false  # rides a bear (the mount roars and bites: "maw", "lunge" pose keys)
 var size := 1.0       # extra draw scale of the whole unit (a goblin is small)
 var crossbow := false  # the bow is a crossbow: "spanned" (string cocked), "loaded" (bolt on), "crank"
-                        # (windlass handle angle, degrees) pose keys; kettle hat and padded jack
+						# (windlass handle angle, degrees) pose keys; kettle hat and padded jack
 var bayonet := false   # a flintlock musket with a fixed bayonet, used like a spear; tricorne, red coat
-                        # with white crossbelts, gaiters ("musket" pose key levels it to fire)
+						# with white crossbelts, gaiters ("musket" pose key levels it to fire)
 var martial := false  # a barehanded martial artist: sleeveless gi, sash, headband, wrapped fists,
-                       # bare feet ("fist" weapon; "kick" 0..1 + "kang" degrees swing the front leg up)
+					   # bare feet ("fist" weapon; "kick" 0..1 + "kang" degrees swing the front leg up)
 var gunslinger := false  # two revolvers (the "bow" weapon, fired from range): "holster" puts both on the
-                          # hips, "both" levels the second one too, "fan" (0..1) fans the hammer with the
-                          # off hand; cowboy hat, bandana, duster, gunbelt, spurred boots
+						  # hips, "both" levels the second one too, "fan" (0..1) fans the hammer with the
+						  # off hand; cowboy hat, bandana, duster, gunbelt, spurred boots
 var crab := false  # (with wolf, for its moves) a giant enemy crab: a wide flat shell, eyes on stalks, four walking legs a side,
-                   # one huge claw and one small one; bear pose keys ("rise" stands it tall, "paw" raises the big claw, "maw"
-                   # opens it) plus "reach" (0..1, the claw stretched out) and "clamp" (0..1, held shut)
+				   # one huge claw and one small one; bear pose keys ("rise" stands it tall, "paw" raises the big claw, "maw"
+				   # opens it) plus "reach" (0..1, the claw stretched out) and "clamp" (0..1, held shut)
 var triceratops := false  # (with wolf, for its moves) a triceratops: three horns, a beak, a great bony frill; takes the
-                          # elephant's pose keys plus "scrape", "buck" and "flush" (0..1, the frill burns red)
+						  # elephant's pose keys plus "scrape", "buck" and "flush" (0..1, the frill burns red)
 var cerberus := false  # (with wolf, for its moves) Cerberus: a great black hound with three heads, spiked collars and a
-                       # serpent for a tail; bear pose keys plus "howl" and "hk" (which head strikes: 0..2, or 3 for all)
+					   # serpent for a tail; bear pose keys plus "howl" and "hk" (which head strikes: 0..2, or 3 for all)
 var frosttroll := false  # (with troll) a Frost Troll: blue, snow on his back and icicles for a fir, a frost beard, an iced club
 var musket_away := false  # the musket has been left elsewhere (not drawn on the back)
 var hover := 6.0       # pegasus float height (drawn only; shadow stays down)
@@ -888,7 +888,7 @@ const BATCH28_POSES := {
 func set_pose(n: String, extra: Dictionary = {}) -> void:
 	if ice >= 1.0:
 		return  # frozen solid: the pose holds until the ice breaks
-	if weapon_type == "tome" and not trooper and not lowelf and TOME_POSES.has(n):
+	if weapon_type == "tome" and TOME_POSES.has(n):
 		pose = TOME_POSES[n].duplicate()
 	elif (gunslinger or buccaneer or skelpirate) and GUN_POSES.has(n):
 		pose = GUN_POSES[n].duplicate()
@@ -896,7 +896,7 @@ func set_pose(n: String, extra: Dictionary = {}) -> void:
 		pose = SHERIFF_POSES[n].duplicate()
 	elif slinger and SLING_POSES.has(n):
 		pose = SLING_POSES[n].duplicate()
-	elif (weapon_type == "bow" or trooper or lowelf) and BOW_POSES.has(n):
+	elif (weapon_type in ["bow", "magitek"] or trooper or lowelf) and BOW_POSES.has(n):
 		pose = BOW_POSES[n].duplicate()
 	elif weapon_type == "holystaff" and HOLY_POSES.has(n):
 		pose = HOLY_POSES[n].duplicate()
@@ -1268,7 +1268,7 @@ func _figure(p: Dictionary, off: Vector2, fc: int, col: Color, mono: bool) -> vo
 	var back_hand := hand
 	if slinger:
 		back_hand = sh + fwd * 1.6 + Vector2(0, 5.4)  # the free hand dipping into the stone pouch at the hip
-	elif weapon_type == "bow" or trooper or lowelf:
+	elif weapon_type in ["bow", "magitek"] or trooper or lowelf:
 		# bow arm points along the aim; the string hand pulls back toward the chest
 		hand = sh + fwd * 0.5 + sw_d * 6.0
 		back_hand = hand - sw_d * (2.5 + float(p.get("draw", 0.0)) * 5.5)
@@ -1927,7 +1927,7 @@ func _figure(p: Dictionary, off: Vector2, fc: int, col: Color, mono: bool) -> vo
 		_line(back_hand - fwd * 0.5, back_hand + fwd * 6.0 + up * 0.4, _c("gun", col, mono), 1.5)
 		_line(back_hand, back_hand - fwd * 1.8 - up * 2.6, _c("grip", col, mono), 1.6)
 		_circ(back_hand, 1.1, _c("skin", col, mono))
-	if weapon_type == "bow" or trooper or lowelf:
+	if weapon_type in ["bow", "magitek"] or trooper or lowelf:
 		_circ(back_hand, 1.2, _c("skin", col, mono))
 	if abyssal:
 		_octo_skirt(hip, col, mono)

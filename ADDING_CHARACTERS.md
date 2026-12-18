@@ -39,6 +39,8 @@ On-screen text can only use A-Z, 0-9, space and `- : / ! . '`.
 | `whip`, `flail` | whip: lash; flail: slash | long reach |
 | `bow` | always fights at range | `_shoot()` |
 | `tome` | always casts, ignores DEF | `_cast()`, cycling through `spells` |
+| `magitek` | a magitek gun: always fights at range, ignores DEF | `_trooper_burst()` |
+| `magic` | slash, ignores DEF | wind blade |
 
 ## 1. Register the id (`base.gd`)
 
@@ -255,7 +257,7 @@ out of your animation:
 
 - **`bow`:** in `_shoot()` in `animations.gd`. Copy the `a.skelpirate` block if normal shots are
   custom too, or the `a.skelarcher` one if only the criticals are.
-- **`tome`:** in the `a.weapon_type == "tome"` part of `exchange()`. Copy the `a.necromancer` block.
+- **`tome`:** in the `a.weapon_type in ["tome", "magitek"]` part of `exchange()`. Copy the `a.necromancer` block.
 
 In `run_scene()`, add the titles to the big `caption` dictionary:
 

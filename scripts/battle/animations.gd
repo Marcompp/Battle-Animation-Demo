@@ -11809,7 +11809,7 @@ func anim_petrify(a: Fighter, d: Fighter) -> void:
 	var dir := _away(a, d)
 	await _face(a, d)
 	await _tween_dim(0.6, 10)
-	a.set_pose("cast_up" if a.weapon_type == "tome" else "crit_ready", {"open": true})
+	a.set_pose("cast_up" if a.weapon_type in ["tome", "magitek"] else "crit_ready", {"open": true})
 	a.glint = 1.0
 	sfx("eclipse", 0.6, 3.0)
 	await wait(12)
@@ -18766,7 +18766,7 @@ func _hit_sound(a: Fighter, d: Fighter, heavy: bool) -> void:
 		sfx("final")
 	else:
 		# the spell or arrow already made its noise
-		sfx("hit", 1.0, -5.0 if a.weapon_type in ["tome", "bow"] else 0.0)
+		sfx("hit", 1.0, -5.0 if a.weapon_type in ["tome", "bow", "magitek"] else 0.0)
 	if d.armored or d.diver or d.paladin or d.trooper:
 		sfx("armor")
 

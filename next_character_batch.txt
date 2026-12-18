@@ -27,6 +27,8 @@ Hook Swords - Adept + Parry + Disarm?
 The Tiger Rider - korean woman with a polearm
 Jeet Kune Do - close crit could be the one inch punch
 Drunken Fist - would have idle animation (similar to the capoerista), far crit could involve throwing a drink at foe to cover a jump kick. Would have Sidestep, Reversal and Resolve, I think
+Tiefutu 
+Nuxia
 
 Africa:
 Pharaonic Guard - uses spears; has Reflect and Hex

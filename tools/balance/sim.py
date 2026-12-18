@@ -55,7 +55,7 @@ class Fight:
         if r < p * 2 and (("favor" in f.skills and f.hp * 2 <= f.max) or ("bravado" in f.skills and f.hp >= f.max)):
             s.proc(f, "favor" if "favor" in f.skills and f.hp * 2 <= f.max else "bravado"); return True
         return False
-    def hd(s, a, d): return a.dmg if a.wt == "tome" else max(1, a.dmg - d.df)
+    def hd(s, a, d): return a.dmg if a.wt in ("tome","magic","magitek") else max(1, a.dmg - d.df)
     # _attack_roll: Headshot (a sure crit past hit, dodges and Veteran) only on a turn's
     # opening blow or Adept's, not on Astra/Triforce follow-ups
     def roll(s, a, hs=True):
@@ -117,7 +117,7 @@ class Fight:
                 if s.ch(d, k): shield = k; s.proc(d, k); break
         blocked, amt = (amt, 0) if shield else (0, amt)
         if "silencer" in mods and amt > 0: amt = d.hp
-        if amt > 0 and "silencer" not in mods and "ward" in d.skills and a.wt == "tome": amt = max(1, amt // 2); s.proc(d, "ward")
+        if amt > 0 and "silencer" not in mods and "ward" in d.skills and a.wt in ["tome", "magic", "magitek"]: amt = max(1, amt // 2); s.proc(d, "ward")
         if amt > 0 and "silencer" not in mods and "grit" in d.skills and d.hp * 2 <= d.max: amt = max(1, amt // 2); s.proc(d, "grit")
         if amt > 0 and "silencer" not in mods and "dread" in d.skills and full: amt = max(1, amt // 2); s.proc(d, "dread")
         rip = 0
@@ -199,7 +199,7 @@ class Fight:
                 if k == "topple" and d.max == a.max: continue
                 if k == "nox" and a.crt <= 0 and not a.hyped: continue
                 if k in ("grudge", "karma", "sol") and a.hp >= a.max: continue
-                if k == "luna" and (d.df <= 0 or a.wt == "tome"): continue
+                if k == "luna" and (d.df <= 0 or a.wt in ["tome","magic","magitek"]): continue
                 if k == "eclipse" and d.df <= 0: continue
                 if k == "ignis" and a.df <= 0: continue
                 if s.ch(a, k): skill = k; break

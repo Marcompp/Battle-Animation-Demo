@@ -5,5 +5,6 @@
 [node name="Battle" type="Node2D"]
 script = ExtResource("1_battle")
 random_only = true
-player_class = "mix"
+enemy_class = "angel"
+player_class = "fairylady"
 stage_choice = "mix"
