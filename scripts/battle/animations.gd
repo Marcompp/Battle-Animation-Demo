@@ -26141,12 +26141,12 @@ func anim_special_delivery(a: Fighter, d: Fighter) -> void:
 	sfx("shine", 1.2, -4.0)
 	d.set_pose("idle")
 	await wait(46)
-	for k in 2:
-		d.set_pose("ready", {"lean": 24, "crouch": 3})
-		_callout("HMM" if k == 0 else "KNOTS...", d.position + Vector2(0, -54 - _tall(d)), Color.WHITE)
-		await wait(30)
-		d.set_pose("idle", {"lean": 12})
-		await wait(14)
+	# for k in 2:
+	# 	d.set_pose("ready", {"lean": 24, "crouch": 3})
+	# 	_callout("HMM" if k == 0 else "KNOTS...", d.position + Vector2(0, -54 - _tall(d)), Color.WHITE)
+	# 	await wait(30)
+	# 	d.set_pose("idle", {"lean": 12})
+	# 	await wait(14)
 	a.set_pose("ready", {"quipu": true, "lean": 4, "arm": -40, "sword": -60})
 	_callout("IT SAYS -", a.position + Vector2(0, -68), CHASQUI_COL)
 	d.set_pose("ready", {"lean": 28, "crouch": 3})

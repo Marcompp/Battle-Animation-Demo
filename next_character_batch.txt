@@ -165,6 +165,7 @@ Demon Guitarrist - a demon who wields sound magic with an electric guitar. Has E
 Greenskins:
 The Orc Shaman - fights with magic
 The Goblin Rogue - fights with daggers, very low HP, high Eva, Endure, Bane, Hype, and Nox
+The Goblin Duelist - fights with a rapier, has Riposte 50 and Bravado
 
 Gnomes:
 The Leprechaun - would have Luck - probably a meme unit, with stats comparable to pip, plus Luck 25+ and Endure, maybe also Miracle
@@ -191,19 +192,25 @@ The Slime Shifter - a light purple slime, has Regen and Absorb to make up for lo
 
 Skill ideas:
 Mimic - at the start of battle, user shapeshifts to match the target's shape, animations, and stats (minus HP and skills). Fails if the foe also has Mimic?
-Luck - like having a version of Sidestep, Deadeye, Headshot, and Veteran rolled into one
+X Luck - like having a version of Sidestep, Deadeye, Headshot, and Veteran rolled into one
   - Let's say the character has Luck 5 -> it'd mean:
     - They have a 5% chance to proc luck and hit with an attack that would have missed (like Deadeye)
     - They have a 5% chance to dodge an attack that would have hit (like Sidestep)
     - They have a 5% chance to crit instead of a regular hit (a little like Headshot)
     - They have a 5% chance to not be crit when the enemy would have crit (kind of like Veteran)
 Phase - equivalent to Ward for physical attacks, used by spiritual entities like the Banshee, Genie, ghosts, etc (might be too overpowered as written)
+Crush - Desperado variant of bloodthirst and pursuit, user deals 1.5x damage while foe's HP is under 50%
+Finisher - Favor variant of bloodthirst and pursuit, user has double proc chance while foe's HP is under 50%
+??? - reverse of Bloodthirst - user is guaranteed to crit while foe's HP is full
+??? - reverse of Pursuit - user has enhanced chance to hit while foe's HP is full
+Awe - reverse of Finisher - user has double proc chance while foe's HP is full
+Shock(?) - reverwse of Crush - user deals 1.5 damage while foe's HP is full
 Pendulum - passive that multiplies the damage of every other attack by 1.5 (probably the even numbered hits -> 2, 4, 6, etc)
 Revive - a skill meant for Phoenixes, maybe also necromancers. A few possible designs:
   - A straight upgrade over Miracle -> a proc chance to survive, then heal to 25%HP
   - A guaranteed version of the above, that triggers the first time the user would die, then gets grayed out for the rest of the battle (would trigger after Miracle and Endure, so it doesn't get wasted)
   - Just a guaranteed version of endure -> leaves the user at 1 hp once with no strings attached, but gets grayed out for the rest of the battle
-Awe - a meta skill like Bravado and Favor. Probably a proc buff that triples proc chances for the rest of the battle?
+??? - a meta skill like Bravado and Favor. Probably a proc buff that triples proc chances for the rest of the battle?
 Deathmatch/Abandon(?) - post survive proc buff skill -> doubles the displayed damage of both user and foe for the rest of the battle - probably cancels out Disarm, but doesn't stack with Spite
 Hurrah (?) - User can make one last attack at 0 HP: 
   - not sure if killing during this would force a draw or count as a victory
@@ -216,6 +223,7 @@ Self-Destruct (needs shorter name) - attack proc skill used by some magitek char
   - This might force a draw when it kills, or count as the user's victory (tbd)
   - Like Silencer, this would have a custom, per-user animation.
 Levant - a post survive proc skill with the same stipulations to roll as Self-Destruct. Causes the user to flee the battle, forcing a draw. (Like silencer, this would would have a custom, per-user animation)
+
 
 X Freeze - a proc to immobilize the foe (frozen foes look sort of like Petrified ones, except light blue) (blocked by Poise)
   - A frozen unit skips its turns.
@@ -231,7 +239,8 @@ X Focus - the opposite of Hex - post survive proc that buffs user hit -> cancels
 X Hype - like Focus, a post survive proc buff, that sets user crit to 100. (yes, this synergises with Nox)
 
 Skill rework ideas:
-Luna and Eclipse - also prevent Ward from activating
+Silencer - should be survivable by Miracle and Endure, and probably have a display damage of 999 or something
+X Luna and Eclipse - also prevent Ward from activating
 X Equalize - rename to Equality, and change from an attack proc skill to a survive proc skill (like Regen) - sets both user and foe HP to the average between both current HPs (triggers only when user's is lower, clamped by the lower of the two's Max HP, so both always end equal - e.g. a user near full HP against a foe with 30 more HP sets the foe down to the user's cap)
   - Against Poise: the foe's HP loss is blocked, and the user's HP rises to match the foe's instead (capped at the user's Max HP). Like Reflect vs Poise, only the part that would hurt the Poise unit is blocked; the HP gap still closes (except when the foe's HP is above the user's Max HP, since the foe can't be lowered).
 X Topple - make it work on the absolute value of the difference between Max HP, meaning it's also useful for characters with high HP
@@ -260,6 +269,7 @@ Caatinga backlands
 Pampas
 Moon Surface - go nuts with the fantasy elements
 Sumo Dohyo
+Art Gallery 
 
 
 Some rules of thumb / guidelines:
