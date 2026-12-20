@@ -154,8 +154,9 @@ Where the current 269 characters sit:
 Most characters have 2 or 3 skills. The number is the chance to trigger, in percent. Passive
 skills use `0`:
 
-- **Passive (`0`):** all-out, bloodthirst, bravado, desperado, dread, echo, endure, favor, grace, grit,
-  impact, leech, lock-in, momentum, perfection, poise, pursuit, rally, resolve, thorn, vantage, veteran, ward, wrath
+- **Passive (`0`):** all-out, shock, assay, awe, bloodthirst, bravado, crush, desperado, dread, echo,
+  endure, favor, finisher, grace, grit, impact, leech, lock-in, momentum, pendulum, perfection, poise,
+  pursuit, rally, rattle, resolve, thorn, vantage, veteran, ward, wrath, zen
 - **Chance, usually 10-25:** absorb, adept, aether, astra, cancel, counter, deadeye, disarm,
   eclipse, equality, focus, freeze, headshot, hex, hype, ignis, karma, luna, meteor, miracle, nox, parry, aegis, reflect, regen, reversal, riposte, sap, spite,
   sever, sidestep, sol, terra, topple, triforce, grudge

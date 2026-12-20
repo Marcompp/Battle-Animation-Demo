@@ -55,9 +55,13 @@ const SKILL_COLORS := {
 	"sap": Color(0.7, 0.85, 0.25), "riposte": Color(0.95, 0.85, 1.0),
 	"spite": Color(1.0, 0.45, 0.25), "focus": Color(0.45, 0.9, 1.0),
 	"hype": Color(1.0, 0.9, 0.2),
+	"crush": Color(0.9, 0.35, 0.15), "finisher": Color(0.95, 0.4, 0.6),
+	"shock": Color(0.6, 0.8, 0.3), "assay": Color(0.95, 0.85, 0.45),
+	"rattle": Color(0.95, 0.65, 0.3), "awe": Color(0.8, 0.65, 1.0),
+	"pendulum": Color(0.55, 0.85, 0.8), "zen": Color(0.65, 0.95, 0.75),
 }
 
-const SCENES := ["chain", "dodge", "crit", "counter", "ranged", "random", "aftercut", "adept", "skills", "skills2", "skills3", "skills4", "skills5", "skills6", "skills7", "skills8", "skills9", "skills10", "skills11", "skills12", "skills13", "skills14", "skills15", "skills16", "skills17", "skills18", "skills19", "skills20", "skills21", "skills22", "skills23", "skills24"]
+const SCENES := ["chain", "dodge", "crit", "counter", "ranged", "random", "aftercut", "adept", "skills", "skills2", "skills3", "skills4", "skills5", "skills6", "skills7", "skills8", "skills9", "skills10", "skills11", "skills12", "skills13", "skills14", "skills15", "skills16", "skills17", "skills18", "skills19", "skills20", "skills21", "skills22", "skills23", "skills24", "skills25", "skills26", "skills27"]
 const TITLES := {
 	"chain": "1 HIT CHAIN",
 	"dodge": "2 DODGE AND RUN-UP",
@@ -91,6 +95,9 @@ const TITLES := {
 	"skills22": "9 SKILLS - FREEZE",
 	"skills23": "9 SKILLS - THORN SAP RIPOSTE",
 	"skills24": "9 SKILLS - SPITE FOCUS HYPE",
+	"skills25": "9 SKILLS - SHOCK ASSAY RATTLE AWE",
+	"skills26": "9 SKILLS - PENDULUM CRUSH FINISHER",
+	"skills27": "9 SKILLS - ZEN",
 }
 
 ## Random-only mode: loop random battles forever and skip the scripted demos.

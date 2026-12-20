@@ -10,7 +10,8 @@ KNOWN = set(ORDER) | {"ward", "leech", "wrath", "adept", "aegis", "parry", "mira
                       "headshot", "pursuit", "bloodthirst", "grit", "desperado",
                       "momentum", "rally", "absorb", "reflect", "vantage", "disarm", "hex",
                       "dread", "impact", "poise", "freeze", "thorn", "sap", "riposte", "spite", "focus",
-                      "hype", "equality", "luck"}
+                      "hype", "equality", "luck",
+                      "crush", "finisher", "shock", "assay", "rattle", "awe", "pendulum", "zen"}
 
 IGNIS = lambda a, d, base: base + a.df
 # Momentum: + this much damage per hit it has landed so far this fight (never resets)
@@ -54,7 +55,11 @@ class Fight:
         if r < p: return True
         if r < p * 2 and (("favor" in f.skills and f.hp * 2 <= f.max) or ("bravado" in f.skills and f.hp >= f.max)):
             s.proc(f, "favor" if "favor" in f.skills and f.hp * 2 <= f.max else "bravado"); return True
+        # Finisher (foe at half HP or less) / Awe (foe at full HP): the same, not on top of Favor or Bravado
+        if r < p * 2 and "finisher" in f.skills and s.foe(f).hp * 2 <= s.foe(f).max: s.proc(f, "finisher"); return True
+        if r < p * 2 and "awe" in f.skills and s.foe(f).hp >= s.foe(f).max: s.proc(f, "awe"); return True
         return False
+    def foe(s, f): return s.e if f is s.p else s.p
     def shown_hit(s, a, d):  # the HIT shown for a against d (Hex / Focus applied)
         ch = max(0, min(100, a.hit - (0 if d.frozen else d.eva)))
         return ch // 2 if a.hexed else min(100, ch * 2) if a.focused else ch
@@ -71,9 +76,9 @@ class Fight:
         if a.hexed: ch //= 2  # Hex: the final chance at half
         elif a.focused: ch = min(100, ch * 2)  # Focus: double, at most 100
         if r >= ch:
-            # +30 HIT from each of Lock-In, Perfection and Pursuit that applies
+            # +30 HIT from each of Lock-In, Perfection, Pursuit and Assay that applies
             aims = [k for k, on in (("lock-in", a.hp * 2 <= a.max), ("perfection", a.hp >= a.max),
-                                    ("pursuit", d.hp * 2 <= d.max)) if on and k in a.skills]
+                                    ("pursuit", d.hp * 2 <= d.max), ("assay", d.hp >= d.max)) if on and k in a.skills]
             if r < ch + 30 * len(aims):
                 for k in aims: s.proc(a, k)
             elif s.ch(a, "deadeye"): s.proc(a, "deadeye")
@@ -116,6 +121,10 @@ class Fight:
         if "meteor" in mods: amt = amt * 3 // 2
         if "desperado" in a.skills and a.hp * 2 <= a.max: amt = amt * 3 // 2; s.proc(a, "desperado")
         if "impact" in a.skills and a.hp >= a.max: amt = amt * 3 // 2; s.proc(a, "impact")
+        # Crush (foe at half HP or less) / Rattle (foe at full HP) / Pendulum (every second blow landed): 1.5x too
+        if "crush" in a.skills and d.hp * 2 <= d.max: amt = amt * 3 // 2; s.proc(a, "crush")
+        if "rattle" in a.skills and full: amt = amt * 3 // 2; s.proc(a, "rattle")
+        if "pendulum" in a.skills and a.hits % 2 == 1: amt = amt * 3 // 2; s.proc(a, "pendulum")
         if "karma" in mods and amt > 0: amt += a.max - a.hp
         if "grudge" in mods and amt > 0: amt += (a.max - a.hp) // 2
         if "terra" in mods and amt > 0: amt += a.hp // 2
@@ -134,6 +143,7 @@ class Fight:
         if amt > 0 and "silencer" not in mods and "luna" not in mods and "eclipse" not in mods and "ward" in d.skills and a.wt in ["tome", "magic", "magitek"]: amt = max(1, amt // 2); s.proc(d, "ward")
         if amt > 0 and "silencer" not in mods and "luna" not in mods and "eclipse" not in mods and "grit" in d.skills and d.hp * 2 <= d.max: amt = max(1, amt // 2); s.proc(d, "grit")
         if amt > 0 and "silencer" not in mods and "luna" not in mods and "eclipse" not in mods and "dread" in d.skills and full: amt = max(1, amt // 2); s.proc(d, "dread")
+        if amt > 0 and "silencer" not in mods and "luna" not in mods and "eclipse" not in mods and "zen" in d.skills and a.hp >= a.max: amt = max(1, amt // 2); s.proc(d, "zen")
         rip = 0
         if amt > 0 and "parry" in d.skills and "silencer" not in mods and s.ch(d, "parry"): amt = max(1, amt // 2); s.proc(d, "parry")
         # Riposte: a Parry that sends the half it caught back
@@ -197,9 +207,10 @@ class Fight:
         out = s.roll(a)
         sure = out == "hit"
         if out == "hit" and "wrath" in a.skills and a.hp * 2 <= a.max: out = "crit"; s.proc(a, "wrath")
-        # All-Out (own full HP) / Bloodthirst (foe at half HP or less): the same, like Wrath
+        # All-Out (own full HP) / Bloodthirst (foe at half HP or less) / Shock: the same, like Wrath
         elif out == "hit" and "all-out" in a.skills and a.hp >= a.max: out = "crit"; s.proc(a, "all-out")
         elif out == "hit" and "bloodthirst" in a.skills and d.hp * 2 <= d.max: out = "crit"; s.proc(a, "bloodthirst")
+        elif out == "hit" and "shock" in a.skills and d.hp >= d.max: out = "crit"; s.proc(a, "shock")  # foe at full HP
         else: sure = False
         # Veteran halves those sure crits too
         if sure and "veteran" in d.skills and s.ri() < 50: out = "hit"; s.proc(d, "veteran")
@@ -215,7 +226,7 @@ class Fight:
                 if k == "topple" and d.max == a.max: continue
                 if k == "nox" and a.crt <= 0 and not a.hyped: continue
                 if k in ("grudge", "karma", "sol") and a.hp >= a.max: continue
-                red = ("ward" in d.skills and a.wt in ["tome","magic","magitek"]) or ("grit" in d.skills and d.hp * 2 <= d.max) or ("dread" in d.skills and d.hp >= d.max)
+                red = ("ward" in d.skills and a.wt in ["tome","magic","magitek"]) or ("grit" in d.skills and d.hp * 2 <= d.max) or ("dread" in d.skills and d.hp >= d.max) or ("zen" in d.skills and a.hp >= a.max)
                 if k == "luna" and (d.df <= 0 or a.wt in ["tome","magic","magitek"]) and not red: continue
                 if k == "eclipse" and d.df <= 0 and not red: continue
                 if k == "ignis" and a.df <= 0: continue

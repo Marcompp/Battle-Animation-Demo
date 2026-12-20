@@ -2,12 +2,12 @@ extends "res://scripts/battle/effects.gd"
 ## Attack animations: the shared melee/ranged/crit moves and every class's special.
 
 
-func _proc_label(f: Fighter, skill: String) -> void:
+func _proc_label(f: Fighter, skill: String, row := 0) -> void:
 	var label := skill.to_upper()
 	sfx("skill")
 	f.proc_t = 1.2
 	f.proc_name = skill
-	_text_pop(label, f.position + Vector2(-label.length() * 4 + 1, -58), SKILL_COLORS.get(skill, Color(1, 0.85, 0.3)))
+	_text_pop(label, f.position + Vector2(-label.length() * 4 + 1, -58 - row * 10), SKILL_COLORS.get(skill, Color(1, 0.85, 0.3)))
 
 
 
@@ -18654,6 +18654,7 @@ func _dust(p: Vector2) -> void:
 func impact(a: Fighter, d: Fighter, heavy: bool) -> void:
 	if a.weapon_type == "holystaff" and not d.shielded:
 		_holy_sparks(d.position + Vector2(0, -18), 12 if heavy else 6)
+	var zen_row := 1 if d.gritted or d.dreaded or d.warded else 0  # above another skill's label
 	if d.gritted:
 		d.gritted = false
 		_proc_label(d, "grit")
@@ -18661,6 +18662,10 @@ func impact(a: Fighter, d: Fighter, heavy: bool) -> void:
 	if d.dreaded:
 		d.dreaded = false
 		_proc_label(d, "dread")
+		d.glint = 1.0
+	if d.zenned:
+		d.zenned = false
+		_proc_label(d, "zen", zen_row)
 		d.glint = 1.0
 	if d.warded:
 		# Ward: a seal of runes flares up in front and the spell breaks on it;

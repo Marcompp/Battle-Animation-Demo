@@ -87,6 +87,7 @@ func reset() -> void:
 		f.warded = false
 		f.gritted = false
 		f.dreaded = false
+		f.zenned = false
 		f.miracled = false
 		f.endured = false
 		f.hits_landed = 0
@@ -401,6 +402,38 @@ func run_scene(sc: String) -> void:
 				[player, enemy, "melee", "hit"],
 				[enemy, player, "melee", "hit", {"spite": true, "focus": true, "hype": true}],
 				[player, enemy, "melee", "crit"]]
+		"skills25":
+			# Corin carries Shock + Assay + Rattle + Awe, all for a foe at full
+			# HP, and Aegis keeps the foe there for two blows: Shock turns a hit
+			# into a critical, Assay saves a miss, then Awe gets Luna through.
+			# Rattle adds half to all three, and nothing to the last blow
+			player.skills = {"shock": 0, "assay": 0, "rattle": 0, "awe": 0, "luna": 15}
+			enemy.skills = {"aegis": 15}
+			plan = [[player, enemy, "melee", "hit", {"shock": true, "aegis": true}],
+				[enemy, player, "melee", "miss"],
+				[player, enemy, "melee", "miss", {"assay": true, "aegis": true}],
+				[enemy, player, "melee", "hit"],
+				[player, enemy, "melee", "hit", {"skill": "luna", "awe": true}],
+				[enemy, player, "melee", "miss"],
+				[player, enemy, "melee", "hit"]]
+		"skills26":
+			# Corin carries Pendulum + Crush + Finisher: his second hit swings
+			# for half more, then with the foe at half HP or less Finisher gets
+			# Luna through and Crush adds half to it
+			player.skills = {"pendulum": 0, "crush": 0, "finisher": 0, "luna": 15}
+			plan = [[player, enemy, "melee", "hit"],
+				[enemy, player, "melee", "hit"],
+				[player, enemy, "melee", "hit"],
+				[enemy, player, "melee", "miss"],
+				[player, enemy, "melee", "hit", {"skill": "luna", "finisher": true}]]
+		"skills27":
+			# Corin carries Zen: it halves the foe's blows while the foe is at
+			# full HP, so once he has hurt them their next blow lands in full
+			player.skills = {"zen": 0}
+			enemy.skills = {}
+			plan = [[enemy, player, "melee", "hit"],
+				[player, enemy, "melee", "hit"],
+				[enemy, player, "melee", "hit"]]
 		"random":
 			# trade blows until someone falls (the loop below stops on a death)
 			var first := _vantage_first()
@@ -713,13 +746,16 @@ func run_scene(sc: String) -> void:
 ##    connect anyway. A hit then rolls CRT: the defender's VETERAN halves it.
 ##    WRATH: at half HP or less, a hit that did not crit becomes a critical.
 ##    ALL-OUT: the same, at full HP. BLOODTHIRST: the same, against a foe at
-##    half HP or less. Only the turn's first blow; not Adept or follow-ups.
+##    half HP or less. SHOCK: the same, against a foe at full HP.
+##    Only the turn's first blow; not Adept or follow-ups.
 ##    VETERAN halves these sure criticals too: half the time, a plain hit.
 ##    HYPE's CRT 100 (see below) is halved by Veteran the same way.
 ##    FAVOR: at half HP or less, every %-chance skill rolls at double chance.
-##    BRAVADO: the same, at full HP.
-##    PURSUIT adds +30 HIT against a foe at half HP or less. HIT bonuses
-##    stack: Lock-In + Pursuit is +60 HIT.
+##    BRAVADO: the same, at full HP. FINISHER: the same, while the foe is at
+##    half HP or less. AWE: the same, while the foe is at full HP. These four
+##    do not stack: double is the most a chance gets.
+##    PURSUIT adds +30 HIT against a foe at half HP or less, ASSAY against a
+##    foe at full HP. HIT bonuses stack: Lock-In + Pursuit is +60 HIT.
 ##    HEADSHOT rolls before all that, on any attack: the blow is a sure
 ##    critical that no dodge skill can avoid and Veteran cannot soften
 ##    (Aegis, Parry and Endure still apply). Not inside Astra/Triforce/Aether.
@@ -736,7 +772,7 @@ func run_scene(sc: String) -> void:
 ##             normal blow would do as much, or would kill.
 ##      ECLIPSE: like Luna, and adds the defender's DEF on top.
 ##      Luna and Eclipse also cancel the defender's passive damage reduction
-##      (Ward, Grit, Dread, not Aegis or Parry); Aether's Luna strike too.
+##      (Ward, Grit, Dread, Zen, not Aegis or Parry); Aether's Luna strike too.
 ##      SEVER: the blow takes half the defender's max HP, so it finishes a
 ##             foe at half HP or less. It never procs when a normal blow
 ##             would do as much.
@@ -762,7 +798,11 @@ func run_scene(sc: String) -> void:
 ##    do not stop it, and it can kill.
 ##    WRATH is not a roll: at half HP or less every hit becomes a critical.
 ##    DESPERADO, not a roll either: at half HP or less every blow does 1.5x.
-##    IMPACT: the same, at full HP.
+##    IMPACT: the same, at full HP. CRUSH: the same, against a foe at half HP
+##    or less. RATTLE: the same, against a foe at full HP as the blow begins.
+##    PENDULUM, passive: every second blow the attacker lands this battle (the
+##    2nd, 4th, 6th...) does 1.5x. Dodged blows do not count, blocked ones do.
+##    All these 1.5x bonuses multiply together, and with Meteor.
 ##    MOMENTUM, passive: every blow does +2 for each blow the attacker has
 ##    already landed this battle (never resets; dodged blows do not count).
 ##    RALLY, the defender's, passive: after a blow that hurts them (and they
@@ -770,6 +810,7 @@ func run_scene(sc: String) -> void:
 ##    GRIT, the defender's, no roll: at half HP or less blows do half damage
 ##    (after Aegis and Ward, before Parry; Silencer, Luna and Eclipse ignore it).
 ##    DREAD: the same, while the defender is at full HP as the blow begins.
+##    ZEN: the same, while the attacker is at full HP as the blow begins.
 ##    POISE, passive: its owner is hurt by nothing but attacks. Echo, Counter,
 ##    Thorn, Reflect and Riposte do no damage to them (a Reflected blow is still
 ##    stopped, a Riposted one still halved), Sap does nothing, Equality does
@@ -790,7 +831,7 @@ func run_scene(sc: String) -> void:
 ##    would connect are dodged instead (rolled per strike).
 ##    GRACE: the same, but only while the defender is at full HP.
 ##    SIDESTEP: a %-chance dodge at any HP.
-##    LUCK: four small rolls at its own %-chance (Favor and Bravado double each).
+##    LUCK: four small rolls at its own %-chance (Favor and the like double each).
 ##    Attacking: a missed blow connects (after Deadeye), and a plain hit
 ##    becomes a critical (Veteran may halve that). Defending: a blow that
 ##    would connect is dodged (after Sidestep; Deadeye cancels it), and a
@@ -849,6 +890,8 @@ func run_scene(sc: String) -> void:
 ##   (pops Favor with the forced skill, still needs the HP condition),
 ##   {"bravado": true} (likewise), {"echo": true}, {"regen": true},
 ##   {"pursuit": true} (on a "miss"), {"bloodthirst": true} (on a "hit"),
+##   {"assay": true} (on a "miss"), {"shock": true} (on a "hit"),
+##   {"finisher": true} / {"awe": true} (like favor),
 ##   {"headshot": true}, {"skill": "aether", "aether": [outcomes...]},
 ##   {"momentum": true}, {"rally": true}, {"absorb": true}, {"reflect": true},
 ##   {"disarm": true}, {"hex": true}, {"thorn": true}, {"riposte": true},
@@ -870,7 +913,7 @@ func _turn(s: Array) -> bool:
 		await _cancelled(a, d)
 		return false
 	landed = false
-	var sure := false  # Wrath, All-Out or Bloodthirst made this blow a critical (Veteran may soften it)
+	var sure := false  # Wrath, All-Out, Bloodthirst or Shock made this blow a critical (Veteran may soften it)
 	if outcome == "roll":
 		outcome = await _attack_roll(a, d)
 	elif outcome == "miss" and opts.get("lock-in", false) and _locked_in(a):
@@ -896,6 +939,13 @@ func _turn(s: Array) -> bool:
 		await _skill_proc(a, "bloodthirst")
 		outcome = "crit"
 		sure = true
+	elif outcome == "miss" and opts.get("assay", false) and _assaying(a, d):
+		await _skill_proc(a, "assay")
+		outcome = "hit"
+	elif outcome == "hit" and opts.get("shock", false) and _shocking(a, d):
+		await _skill_proc(a, "shock")
+		outcome = "crit"
+		sure = true
 	if opts.get("headshot", false) and a.skills.has("headshot"):
 		await _skill_proc(a, "headshot")
 		outcome = "headshot"
@@ -905,7 +955,8 @@ func _turn(s: Array) -> bool:
 		await _skill_proc(a, "wrath")
 		outcome = "crit"
 		sure = true
-	# All-Out (at full HP) and Bloodthirst (foe at half HP or less) do the same
+	# All-Out (at full HP), Bloodthirst (foe at half HP or less) and Shock (foe
+	# at full HP) do the same
 	# (scripted scenes force them with their opts above)
 	elif outcome == "hit" and rolling and _all_out(a):
 		await _skill_proc(a, "all-out")
@@ -913,6 +964,10 @@ func _turn(s: Array) -> bool:
 		sure = true
 	elif outcome == "hit" and rolling and _bloodthirsty(a, d):
 		await _skill_proc(a, "bloodthirst")
+		outcome = "crit"
+		sure = true
+	elif outcome == "hit" and rolling and _shocking(a, d):
+		await _skill_proc(a, "shock")
 		outcome = "crit"
 		sure = true
 	# Veteran halves a sure critical too: half the time it is a plain hit
@@ -938,6 +993,10 @@ func _turn(s: Array) -> bool:
 		_boost_pop(a, "favor")
 	if skill != "" and opts.get("bravado", false) and _bravado(a):
 		_boost_pop(a, "bravado")
+	if skill != "" and opts.get("finisher", false) and _finishing(a):
+		_boost_pop(a, "finisher")
+	if skill != "" and opts.get("awe", false) and _awing(a):
+		_boost_pop(a, "awe")
 	if skill != "":
 		await _skill_proc(a, skill)
 	var died := false
@@ -1301,7 +1360,7 @@ func _attack_roll(a: Fighter, d: Fighter, allow_headshot := true) -> String:
 	var r := rng.randi_range(0, 99)
 	var chance := _hit_chance(a, d)
 	if r >= chance:
-		# +30 HIT from each of Lock-In, Perfection and Pursuit that applies
+		# +30 HIT from each of Lock-In, Perfection, Pursuit and Assay that applies
 		var aims: Array = []
 		if _locked_in(a):
 			aims.append("lock-in")
@@ -1309,6 +1368,8 @@ func _attack_roll(a: Fighter, d: Fighter, allow_headshot := true) -> String:
 			aims.append("perfection")
 		if _pursuing(a, d):
 			aims.append("pursuit")
+		if _assaying(a, d):
+			aims.append("assay")
 		if r < chance + 30 * aims.size():
 			await _multi_proc(a, aims)
 		elif _proc(a, "deadeye"):
@@ -1317,8 +1378,8 @@ func _attack_roll(a: Fighter, d: Fighter, allow_headshot := true) -> String:
 			await _skill_proc(a, "luck")
 		else:
 			return "miss"
-	# CRT: the defender's Veteran halves it, Hype's 100 too (All-Out and
-	# Bloodthirst turn the hit into a critical afterwards, in the turn itself,
+	# CRT: the defender's Veteran halves it, Hype's 100 too (All-Out,
+	# Bloodthirst and Shock turn the hit into a critical afterwards, in the turn itself,
 	# like Wrath, and Veteran halves those there)
 	var vet := d.skills.has("veteran")
 	var rc := rng.randi_range(0, 99)
@@ -1361,6 +1422,15 @@ func _bloodthirsty(a: Fighter, d: Fighter) -> bool:
 	return a.skills.has("bloodthirst") and d.hp * 2 <= d.max_hp
 
 
+## The foe is at full HP (Assay, Shock).
+func _assaying(a: Fighter, d: Fighter) -> bool:
+	return a.skills.has("assay") and d.hp >= d.max_hp
+
+
+func _shocking(a: Fighter, d: Fighter) -> bool:
+	return a.skills.has("shock") and d.hp >= d.max_hp
+
+
 func _locked_in(a: Fighter) -> bool:
 	return a.skills.has("lock-in") and a.hp * 2 <= a.max_hp
 
@@ -1381,9 +1451,24 @@ func _bravado(f: Fighter) -> bool:
 	return f.skills.has("bravado") and f.hp >= f.max_hp
 
 
+## The other fighter in the battle.
+func _foe(f: Fighter) -> Fighter:
+	return enemy if f == player else player
+
+
+func _finishing(f: Fighter) -> bool:
+	return f.skills.has("finisher") and _foe(f).hp * 2 <= _foe(f).max_hp
+
+
+func _awing(f: Fighter) -> bool:
+	return f.skills.has("awe") and _foe(f).hp >= _foe(f).max_hp
+
+
 ## Rolls one of a fighter's %-chance skills (random battles only; scripted
-## scenes force their procs). Favor (half HP or less) and Bravado (full HP)
-## double the chance, and pop up when only the doubling made it trigger.
+## scenes force their procs). Favor (half HP or less), Bravado (full HP),
+## Finisher (foe at half HP or less) and Awe (foe at full HP) double the
+## chance (once, however many apply), and pop up when only the doubling made
+## it trigger.
 func _proc(f: Fighter, k: String) -> bool:
 	if current != "random" or not f.skills.has(k):
 		return false
@@ -1397,6 +1482,12 @@ func _proc(f: Fighter, k: String) -> bool:
 			return true
 		if _bravado(f):
 			_boost_pop(f, "bravado")
+			return true
+		if _finishing(f):
+			_boost_pop(f, "finisher")
+			return true
+		if _awing(f):
+			_boost_pop(f, "awe")
 			return true
 	return false
 
@@ -1421,7 +1512,7 @@ func _wasted(a: Fighter, d: Fighter, k: String, plain: int) -> bool:
 		"topple":
 			return _topple_bonus(a, d) <= 0
 		"luna":
-			# magic already ignores DEF, but Luna still lifts Ward, Grit and Dread
+			# magic already ignores DEF, but Luna still lifts Ward, Grit, Dread and Zen
 			return (d.def <= 0 or a.weapon_type in ["tome", "magic", "magitek"]) and not _has_reduction(a, d)
 		"eclipse":
 			return d.def <= 0 and not _has_reduction(a, d)
@@ -1432,12 +1523,13 @@ func _wasted(a: Fighter, d: Fighter, k: String, plain: int) -> bool:
 	return false
 
 
-## True when the defender's passive damage reduction (Ward, Grit or Dread)
+## True when the defender's passive damage reduction (Ward, Grit, Dread or Zen)
 ## would apply to a blow from `a` as it begins: what Luna and Eclipse cancel.
 func _has_reduction(a: Fighter, d: Fighter) -> bool:
 	return (d.skills.has("ward") and a.weapon_type in ["tome", "magic", "magitek"]) \
 			or (d.skills.has("grit") and d.hp * 2 <= d.max_hp) \
-			or (d.skills.has("dread") and d.hp >= d.max_hp)
+			or (d.skills.has("dread") and d.hp >= d.max_hp) \
+			or (d.skills.has("zen") and a.hp >= a.max_hp)
 
 
 ## Topple: the gap between the two max HPs, whichever side is bigger.
@@ -1529,6 +1621,7 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 	if outcome != "miss":
 		landed = true
 	var amount := 0
+	var boosts: Array = []  # passives that raise this blow: their labels stack upward
 	if outcome != "miss":
 		# DEF soaks the blow before a crit doubles it; Luna pierces it entirely
 		var base := a.dmg if mods.has("luna") else _hit_dmg(a, d)
@@ -1547,10 +1640,19 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 			amount = amount * 3 / 2
 		if a.skills.has("desperado") and a.hp * 2 <= a.max_hp:
 			amount = amount * 3 / 2
-			_proc_label(a, "desperado")
+			boosts.append("desperado")
 		if a.skills.has("impact") and a.hp >= a.max_hp:
 			amount = amount * 3 / 2
-			_proc_label(a, "impact")
+			boosts.append("impact")
+		if a.skills.has("crush") and d.hp * 2 <= d.max_hp:
+			amount = amount * 3 / 2
+			boosts.append("crush")
+		if a.skills.has("rattle") and full:
+			amount = amount * 3 / 2
+			boosts.append("rattle")
+		if a.skills.has("pendulum") and a.hits_landed % 2 == 1:
+			amount = amount * 3 / 2  # every second blow landed
+			boosts.append("pendulum")
 	if mods.has("karma") and amount > 0:
 		amount += a.max_hp - a.hp
 	if mods.has("grudge") and amount > 0:
@@ -1561,7 +1663,9 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 	# (scripted scenes only show it when the plan forces it)
 	if amount > 0 and a.hits_landed > 0 and a.skills.has("momentum") and (current == "random" or mods.has("momentum")):
 		amount += 2 * a.hits_landed
-		_proc_label(a, "momentum")
+		boosts.append("momentum")
+	for i in boosts.size():
+		_proc_label(a, boosts[i], i)
 	# Disarm (half) / Spite (double): the whole blow, before the defender's
 	# Aegis, Parry etc. (so Absorb heals, and Reflect throws back, that blow)
 	amount = _status_dmg(a, amount)
@@ -1583,7 +1687,7 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 		d.shielded = true
 	if mods.has("silencer") and amount > 0:
 		amount = d.hp  # no Parry, no Miracle: the blow is fatal
-	# Luna and Eclipse cancel the passive reductions (Ward, Grit, Dread), not Aegis or Parry
+	# Luna and Eclipse cancel the passive reductions (Ward, Grit, Dread, Zen), not Aegis or Parry
 	var lifts := mods.has("silencer") or mods.has("luna") or mods.has("eclipse")
 	if amount > 0 and not lifts and d.skills.has("ward") and a.weapon_type in ["tome", "magic", "magitek"]:
 		amount = maxi(1, amount / 2)  # Ward: magic only ever does half
@@ -1594,6 +1698,9 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 	if amount > 0 and not lifts and d.skills.has("dread") and full:
 		amount = maxi(1, amount / 2)  # Dread: half damage at full HP
 		d.dreaded = true
+	if amount > 0 and not lifts and d.skills.has("zen") and a.hp >= a.max_hp:
+		amount = maxi(1, amount / 2)  # Zen: half damage while the foe is at full HP
+		d.zenned = true
 	if amount > 0 and not mods.has("silencer") and d.skills.has("parry") and (mods.has("parry") or _proc(d, "parry")):
 		amount = maxi(1, amount / 2)
 		d.parried = true
@@ -2831,6 +2938,7 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 	d.warded = false
 	d.gritted = false
 	d.dreaded = false
+	d.zenned = false
 	if d.miracled:
 		d.miracled = false
 		await _miracle_glow(d, SKILL_COLORS["endure"] if d.endured else Color(1, 0.95, 0.6))

@@ -36,10 +36,12 @@ Nuxia
 Chu-ko-nu
 Nunchaku
 Monkey King - Son Wukong expy, fights with staff, has Miracle Topple Grit and Sidestep
+Enlightened - Buddha like figure, sits crosslegged. Fights by casting (manifesting hands and figures of light like in the Shaolin's ranged crit) - I think has Awe, Zen, Poise, Miracle, and Dread 
 
 Africa/Middle East:
 Pharaonic Guard - uses spears; has Reflect and Hex
 The Belly Dancer - casts by dancing, has Grace Sidestep and Terra(?)
+Persian Rogue - an Aladin/prince of Persia inspired rogue, fights with sword
 
 Americas:
 Cangaceiro
@@ -52,7 +54,7 @@ The Boxer - Adept, Counter, Endure
 The Hitman - wears a white fedora, uses a gun, has Silencer among other things
 The Don - itallian mob-boss type, wears a white fedora and black clothes, uses a gun
 
-Polinesia:
+Oceania:
 Boomerang
 
 Fiction:
@@ -204,6 +206,7 @@ Finisher - Favor variant of bloodthirst and pursuit, user has double proc chance
 ??? - reverse of Bloodthirst - user is guaranteed to crit while foe's HP is full
 ??? - reverse of Pursuit - user has enhanced chance to hit while foe's HP is full
 Awe - reverse of Finisher - user has double proc chance while foe's HP is full
+Zen - Def variant of Awe - user takes half damage while foe's HP is full
 Shock(?) - reverwse of Crush - user deals 1.5 damage while foe's HP is full
 Pendulum - passive that multiplies the damage of every other attack by 1.5 (probably the even numbered hits -> 2, 4, 6, etc)
 Revive - a skill meant for Phoenixes, maybe also necromancers. A few possible designs:

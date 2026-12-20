@@ -68,6 +68,7 @@ var shield_skill := ""  # ...which one: "aegis", "absorb" or "reflect"
 var warded := false    # Ward is halving the current (magic) blow
 var gritted := false   # Grit is halving the current blow
 var dreaded := false   # Dread is halving the current blow
+var zenned := false    # Zen is halving the current blow
 var parried := false   # Parry is halving the current blow
 var riposted := false  # ...and that Parry was a Riposte, which sends the other half back
 var miracled := false  # Miracle is holding on at 1 HP through the current blow

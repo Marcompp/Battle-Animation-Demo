@@ -79,7 +79,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	pell.long_hair = false
 	pell.cape = false
 	pell.bulk = 0.6
-	pell.skills = {"adept": 25, "sol": 10, "triforce": 12}
+	pell.skills = {"adept": 25, "sol": 10, "triforce": 12, "zen": 0}
 	pell.def = 5
 	pell.eva = 1
 	var serin := _make("SERIN", "FIRE TOME", 26, 19, 80, 8, x, fc, Color(0.8, 0.6, 1.0), {
@@ -155,7 +155,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	nessa.weapon_type = "bow"
 	nessa.mounted = true
 	nessa.front_pad = 12.0
-	nessa.skills = {"adept": 20, "astra": 10, "pursuit": 0}
+	nessa.skills = {"adept": 20, "astra": 10, "pursuit": 0, "shock": 0}
 	nessa.def = 4
 	nessa.eva = 2
 	var tamsin := _make("TAMSIN", "IRON STAFF", 32, 16, 82, 12, x, fc, Color(1.0, 0.9, 0.6), {
@@ -3337,7 +3337,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	weilong.long_hair = false
 	weilong.cape = false
 	weilong.bulk = 0.6
-	weilong.skills = {"parry": 18, "adept": 15, "terra": 20, "poise": 0}
+	weilong.skills = {"parry": 18, "adept": 15, "terra": 20, "poise": 0, "zen": 0}
 	weilong.def = 3
 	weilong.eva = 10
 	var xylith := _make("XYLITH", "SILK WHIP", 31, 17, 86, 14, x, fc, Color(0.85, 0.55, 1.0), {
@@ -3369,7 +3369,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	shenyue.cape = false
 	shenyue.bulk = 0.6
 	shenyue.reach = 46.0
-	shenyue.skills = {"momentum": 0, "adept": 15, "meteor": 20}
+	shenyue.skills = {"momentum": 0, "adept": 15, "meteor": 20, "pendulum": 0}
 	shenyue.def = 3
 	shenyue.eva = 9
 	var agnes := _make("AGNES", "MISERICORDES", 27, 14, 90, 16, x, fc, Color(1.0, 0.95, 0.65), {
