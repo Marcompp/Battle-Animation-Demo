@@ -34,12 +34,13 @@ var leg_w := 2.7
 var waist := 2.8  ## half widths of the trunk
 var chest := 3.2
 var arm_len := 6.0
+var arm2_rest: Variant = null  ## where the rear arm hangs (degrees) in a pose with no "arm2"
 var hefty := false  ## too big to be thrown around (see _hefty() in animations.gd)
 
 
 ## Changes to the shared poses, by pose name: {"idle": {"arm": 20}}. "arm2" (degrees)
-## aims the rear arm; without it the rear fist guards the chin. "ext" lengthens the
-## front one, for a punch at full stretch.
+## aims the rear arm; without it the rear fist guards the chin, or hangs at arm2_rest.
+## "ext" lengthens the front one, for a punch at full stretch.
 func poses() -> Dictionary:
 	return {}
 
@@ -91,9 +92,28 @@ func _skeleton() -> void:
 	hand = sh + fwd * 0.5 + ad * (arm_len + float(p.get("ext", 0.0)))
 	if p.has("arm2"):
 		back = sh - fwd * 0.5 + Vector2.from_angle(deg_to_rad(float(p["arm2"]))) * arm_len
+	elif arm2_rest != null:
+		back = sh - fwd * 0.5 + Vector2.from_angle(deg_to_rad(float(arm2_rest))) * arm_len
 	else:
 		back = sh + fwd * 2.6 + up * 2.0 + ad * 0.6
 	sw = Vector2.from_angle(deg_to_rad(float(p["sword"])))
+
+
+## Puts the rear hand on the shaft of a weapon held in both, at whichever point of it is
+## easiest to reach: from "lo" to "hi" along it from the front hand. Call it at the end of
+## _skeleton(). A pose with an "arm2" of its own keeps that.
+func both_hands(lo := -8.0, hi := 8.0) -> void:
+	if p.has("arm2"):
+		return
+	var from := sh - fwd * 0.5
+	var best := INF
+	for i in 17:
+		var k := lerpf(lo, hi, i / 16.0)
+		var q := hand + sw * k
+		var off := absf(q.distance_to(from) - arm_len)
+		if absf(k) > 2.8 and off < best:
+			best = off
+			back = q
 
 
 # ---- points and drawing ----
@@ -155,6 +175,33 @@ func dpoly(pts: Array, k: Variant) -> void:
 func ribbon(pts: Array, k: Variant, w0: float, w1: float) -> void:
 	for i in pts.size() - 1:
 		ln(pts[i], pts[i + 1], k, lerpf(w0, w1, float(i) / maxf(1.0, pts.size() - 2.0)))
+
+
+## A blade from u along the unit vector d, "length" long and w wide, its edge on the
+## forward side. "bend" is how far the tip curves back from it (0: straight). Returns the tip.
+func blade(u: Vector2, d: Vector2, length: float, w: float, bend := 0.0) -> Vector2:
+	var n := Vector2(d.y, -d.x)  # towards the back of the blade
+	var top: Array = []
+	var edge: Array = []
+	for i in 6:
+		var q := i / 6.0
+		var m := u + d * length * q + n * bend * q * q
+		top.append(m + n * w * 0.5)
+		edge.push_front(m - n * w * 0.5)
+	var tip := u + d * length + n * bend
+	poly(top + [tip] + edge, "blade")
+	for i in 5:
+		dln(edge[i], edge[i + 1], "blade_hi", 0.6)
+	dln(edge[0], tip, "blade_hi", 0.6)
+	return tip
+
+
+## A long skirt or robe from the waist down over both legs, its hem "hem" above the feet.
+func skirt(k: Variant, hem := 1.5) -> void:
+	var lo := -hem
+	var x1 := maxf(bf.x, minf(ff.x, 13.0)) + 2.0
+	var x0 := minf(bf.x, ff.x) - 2.0 - hf * 0.5
+	poly([b(-waist, 1.0), b(waist, 1.0), Vector2(lerpf(hip.x + waist, x1, 0.7), hip.y * 0.45), Vector2(x1, lo), Vector2((x0 + x1) * 0.5, lo + 0.8), Vector2(x0, lo), Vector2(lerpf(hip.x - waist, x0, 0.65), hip.y * 0.45)], k)
 
 
 # ---- the layers, back to front ----

@@ -49,7 +49,7 @@ func _check_lists() -> void:
 	assert(titled == want, "CLASS_TITLES must name exactly the classes in CLASSES")
 	for id: String in CRITS:
 		assert(id in CLASSES, "CRITS names an unknown class: " + id)
-		for key in ["far", "close", "melee", "ranged"]:
+		for key in ["far", "close", "melee", "ranged", "close_in", "dodge"]:
 			if CRITS[id].has(key) or key in ["far", "close"]:
 				assert(has_method(CRITS[id].get(key, "")), "CRITS names a missing " + key + " animation for " + id)
 		assert(CRITS[id].has("far_title") and CRITS[id].has("close_title"), "CRITS needs both titles for " + id)

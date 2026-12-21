@@ -110,6 +110,11 @@ Pose keys beyond the usual ones: `arm2` aims the rear arm (degrees), `ext` lengt
 arm for a punch at full stretch, `kick` (0 to 1) and `kang` (degrees) raise the front leg, and `nod`
 tilts the head. You can add your own; read them with a default: `p.get("point", false)`.
 
+Without `arm2` the rear fist guards the chin. For someone who fights with one hand, set `arm2_rest`
+in `_init()` to the angle the rear arm hangs at. `blade()` draws a sword blade, straight or curved, and
+`skirt()` a long robe over both legs. For a pole held in two hands, call `both_hands()` at the end of
+`_skeleton()`: it puts the rear hand on the shaft.
+
 At this size a fist in front of the chin hides the whole face. Aim guards low or reach further
 out, and look at every pose.
 
@@ -255,10 +260,12 @@ const CRITS := {
 }
 ```
 
-Three more keys are optional:
+A few more keys are optional:
 
 - **`"melee"` and `"ranged"`** name your own basic attacks, `func(a, d, outcome)`, to use in place of
   the weapon type's. `_gourd_toss`, `_staff_reach` and `_eye_beams` in `crits.gd` are examples.
+- **`"close_in"`**, `func(a, x)`, replaces the run up to the foe, and **`"dodge"`**, `func(d, away)`, the
+  dodge. See `_vanish_in` and `_vanish_dodge` (the kensei).
 - **`"close_only": true`** is for someone with nothing to throw, who always closes in.
 
 That is all the wiring a melee character needs. `exchange()` picks `far` or `close` by distance,
@@ -288,6 +295,8 @@ or make it go away by setting `"fade"`:
 ```gdscript
 var door := _custom(_draw_exit, Vector2(x, GROUND), {"open": 0.0})
 ```
+
+`_custom_back()` does the same behind the fighters: a wall, a moon, water under their feet.
 
 An effect that others will use too goes in `effects.gd`.
 

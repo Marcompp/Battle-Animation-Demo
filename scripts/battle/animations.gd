@@ -81,6 +81,10 @@ func _close_in(a: Fighter, d: Fighter) -> void:
 		a.set_pose("ready")
 		await wait(6)
 	var target_x := d.position.x - a.facing * _reach(a, d)
+	if CRITS.get(a.cls, {}).has("close_in"):
+		await Callable(self, CRITS[a.cls]["close_in"]).call(a, target_x)
+		a.stance = "neutral"
+		return
 	if a.jiangshi:
 		await _jiang_hop(a, target_x)
 		a.stance = "neutral"
@@ -18828,6 +18832,9 @@ func _away(a: Fighter, d: Fighter) -> int:
 
 func _dodge(d: Fighter, away: int) -> void:
 	sfx("miss")
+	if CRITS.get(d.cls, {}).has("dodge"):
+		await Callable(self, CRITS[d.cls]["dodge"]).call(d, away)
+		return
 	if d.phantom and active != null and active != d:
 		var a: Fighter = active
 		var room := 34.0 + (16.0 if a.mounted or a.bear or a.wolf or a.dragon or a.werewolf else 0.0)
