@@ -40,8 +40,11 @@ var hefty := false  ## too big to be thrown around (see _hefty() in animations.g
 ## that fighter.gd draws (mount_body()), only the near leg showing (seat()). "centaur": a
 ## horse's body in place of the legs. Either way the roster still sets mounted = true (and
 ## winged for a pegasus, which also lifts it off the ground); pose keys "gallop" and "rear"
-## work as for the older riders.
+## work as for the older riders. The older beasts can be ridden too: "tiger", "reindeer",
+## "drake" and "fish" draw fighter.gd's own (a fish swims in the air, f.hover up).
 var mount := ""
+## Where a rider's hip sits on a mount other than the centaur's (the horse's saddle by default).
+var saddle := Vector2(-1, -25)
 
 
 ## Changes to the shared poses, by pose name: {"idle": {"arm": 20}}. "arm2" (degrees)
@@ -71,9 +74,13 @@ func draw(pose: Dictionary, c0: Color, flat: bool) -> void:
 		leg(bk, bf, true)
 		leg(fk, ff, false)
 	else:
+		var pv: Vector2 = f._pivot
+		var ey: Vector2 = f._eye
 		mount_body()
+		f._pivot = pv  # the beasts move these for themselves
+		f._eye = ey
 		arm(sh - fwd * (chest - 1.6), back, true)
-		if mount == "horse":
+		if mount != "centaur":
 			seat()
 	torso()
 	face()
@@ -87,7 +94,7 @@ func draw(pose: Dictionary, c0: Color, flat: bool) -> void:
 func _mount_frame() -> void:
 	f._pivot = Vector2(-9, -2)
 	f._rot += deg_to_rad(float(p.get("rear", 0.0)))
-	if f.winged:
+	if f.winged or mount == "fish":
 		f._base.y -= f.hover + sin(f.t * 3.0) * 1.2 + (4.0 if p.get("gallop", false) else 0.0)
 
 
@@ -100,10 +107,10 @@ func _skeleton() -> void:
 	up = Vector2(0, -1).rotated(lean)
 	fwd = Vector2(1, 0).rotated(lean)
 	hip = Vector2(0, -11 + crouch)
-	if mount == "horse":
-		hip = Vector2(-1, -25 + crouch * 0.3)
-	elif mount == "centaur":
+	if mount == "centaur":
 		hip = Vector2(8, -24 + crouch * 0.3)  # the waist rises out of the horse's chest
+	elif mount != "":
+		hip = saddle + Vector2(0, crouch * 0.3)
 	sh = hip + up * (10.0 if mount == "centaur" else 8.0)
 	head = sh + up * 4.2 + fwd * 0.4
 	ff = Vector2(st, 0)
@@ -247,10 +254,19 @@ func behind() -> void:
 ## all, for a winged one) or centaur body. Override it to dress the horse or to draw
 ## something else; f._base can shift it.
 func mount_body() -> void:
-	if mount == "centaur":
-		f._centaur_body(p, col, mono)
-	else:
-		f._horse(p, col, mono)
+	match mount:
+		"centaur":
+			f._centaur_body(p, col, mono)
+		"tiger":
+			f._tiger(p, col, mono)
+		"reindeer":
+			f._reindeer(p, col, mono)
+		"drake":
+			f._drake(p, col, mono)
+		"fish":
+			f._fish(p, col, mono)
+		_:
+			f._horse(p, col, mono)
 
 
 ## A rider's near leg: thigh forward along the saddle, shin down the flank.

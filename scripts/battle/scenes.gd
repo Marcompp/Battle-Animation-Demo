@@ -2066,13 +2066,17 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 		await anim_deathknight_silencer(a, d)
 	elif mods.has("silencer") and a.necromancer:
 		await anim_necromancer_silencer(a, d)
+	elif mods.has("silencer") and CRITS.get(a.cls, {}).has("silencer"):
+		await Callable(self, CRITS[a.cls]["silencer"]).call(a, d)
 	elif mods.has("silencer"):
 		await anim_silencer(a, d)
 	elif a.weapon_type in ["tome", "magitek"]:
 		# magic works at any range: cast from where you stand
 		if outcome == "crit" and not (a.magigirl or a.bard or a.deepcaller or a.occultist or a.gazer or a.exorcist):
 			await _crit_charge(a)
-		if outcome == "crit" and a.scribe:
+		if CRITS.get(a.cls, {}).has("ranged"):
+			await Callable(self, CRITS[a.cls]["ranged"]).call(a, d, outcome)  # its criticals too
+		elif outcome == "crit" and a.scribe:
 			if absf(d.position.x - a.position.x) <= maxf(_reach(a, d), REACH) + RUN_SLACK:
 				await anim_formal_complaint(a, d)
 			else:

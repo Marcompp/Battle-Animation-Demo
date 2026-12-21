@@ -160,7 +160,7 @@ Nereid - water nymph, has water for hair, fights with water magic
 Pyriad - fire nymph, has fire for hair, fights with fire magic
 Nymph - has auburn hair, leafy clothing, antenae. 
 
-Demons:
+Demons: have horns, tails and wings
 The Fiend - big demon (ogre-like) fights with claws
 The Ifrit - wears a turban, fights with fire magic
 The Behemoth - very big demon, fights with horns
@@ -338,9 +338,9 @@ Batches idea:
 2	Blades and duelists	| Kensei, Hook Swords, Nuxia, Persian Rogue, Kopesh, Gentleman, Keyblader, Kyoshi Warrior, Goblin Rogue, Goblin Duelist	| 10 | DONE
 3	Polearms, shields and armor	| Akusō, Halberdier, Swiss Guard, Templar, Secutor, Retiarius, Pharaonic Guard, Demigod, Amazon, Toy Soldier | 10 | DONE
 4	Elves and ice	| Cave Elf Sentinel, Low Elf Thief, Dark Elf Rogue, Sea Elf Witch, Snow Elf Maiden, Snow Elf Knight, Fire Elf, Star Elf Shaman, Green Elf, Yuki-Onna | 10 | DONE
-5	Horse bodies | Fang Tian Hua Ji, Tiefutu, Sling Horseman, Flail Horseman, Chariotter, Centaur Knight, Unicorn Maiden, Pegasus caster, Harrier	| 9
-6	Beast riders and tritons | Tiger Rider, Elk Rider, Sled Rider, Lizardman drake rider, Demon Rider, Triton Fish Rider, Triton | 7
-7	Guns and ranged | Chu-ko-nu, Cangaceiro, Bandeirante, Hitman, Don, Detective, Astronaut, Alien, Magitek Drone, Boomerang, Satyr | 11
+5	Horse bodies | Fang Tian Hua Ji, Tiefutu, Sling Horseman, Flail Horseman, Chariotter, Centaur Knight, Unicorn Maiden, Pegasus caster, Harrier	| 9 | DONE
+6	Beast riders and tritons | Tiger Rider, Elk Rider, Sled Rider, Lizardman drake rider, Demon Rider, Triton Fish Rider, Triton | 7 | 
+7	Guns and ranged | Chu-ko-nu, Cangaceiro, Bandeirante, Hitman, Don, Detective, Astronaut, Alien, Magitek Drone, Boomerang, Satyr | 11 |
 8	Music, stage and whips | Komuso, Maestro, Conch, Harpy Harpist, Demon Guitarist, Belly Dancer, Illusionist, Dominatrix, Gaucho | 9
 9	Casters and elementals | Philosopher, Scholar General, Enlightened, Saci-Pererê, Shaman, Orc Shaman, Medium, Ifrit, Nereid, Pyriad, Nymph |	11
 10	Ghosts, ghouls and haunts | Ghost, Poltergeist, Genie, Ghoul, Giant Ghoul, Ghoul Poderio, Ghoul Lorde, Lich, Scarecrow | 9

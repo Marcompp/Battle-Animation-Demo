@@ -125,7 +125,14 @@ horse). Override `mount_body()` to dress the horse: call `super()`, then draw ov
 `tiefutu.gd` (barding) and `unicorn.gd` (a horn) do. Pose keys `gallop` and `rear` work as for
 the older riders. `chariot.gd` draws its horse itself, offset with `f._base`.
 
-Four-legged beasts have not been tried this way yet. They need `draw()` itself replaced, or the
+A rider can also sit on one of the older beasts: `mount = "tiger"`, `"reindeer"`, `"drake"` or
+`"fish"` draws `fighter.gd`'s own, and `saddle` (in `_init()`) says where the hip sits on it.
+`tigerrider.gd`, `elkrider.gd` and `lizdrake.gd` show how; `sledrider.gd` draws a sleigh behind the
+reindeer, and `tritonrider.gd` replaces `mount_body()` with a piranha of its own. A rider whose beast
+does the fighting (`reindeer = true` in the roster, as for the elk) keeps a steady seat by
+overriding `animate()`, and a fish floats `hover` px up.
+
+Riderless four-legged beasts have not been tried this way yet. They need `draw()` itself replaced, or the
 old way: a flag in `fighter.gd` and an early return at the top of `_figure()`, as `_tiger` does,
 plus `wolf = true` (or `bear`) in the roster for the beast's moves.
 
@@ -283,8 +290,17 @@ and `run_scene()` shows the titles. Don't add to `_cls()`, the chain in `exchang
 melee weapons, or the far critical may start from too close. Spears, daggers, rapiers, katanas,
 sabres and holy staves get this anyway.
 
-`CRITS` does **not** cover the criticals of two weapon types. Both of these play `_crit_charge()`
-for you, so leave it out of your animation:
+- **`"silencer"`**, `func(a, d)`, is a Silencer kill of their own (see `anim_hitman_silencer`).
+
+**Shooters (`bow` or `magitek`) with a `"ranged"` attack** get their criticals through `CRITS`
+too: `exchange()` plays `_crit_charge()`, then calls the `"ranged"` function with outcome
+`"crit"`, and it hands over with `await _ranged_crit(a, d)`, which picks `far` or `close`. Leave
+`_crit_charge()` out of these criticals. The batch 7 shooters (`hitman`, `astronaut` and the
+rest) work this way, and `_plain_shot`, `_gunfire`, `_glow_bolt` and `_bolt7` in `crits.gd` are
+their shared shots; `scripts/characters/gunner.gd` draws long guns, pistols and hats.
+
+Without a `"ranged"` entry, `CRITS` does **not** cover the criticals of these two weapon types.
+Both play `_crit_charge()` for you, so leave it out of your animation:
 
 - **`bow`:** in `_shoot()` in `animations.gd`. Copy the `a.skelpirate` block if normal shots are
   custom too, or the `a.skelarcher` one if only the criticals are. A character drawn in its own

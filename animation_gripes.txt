@@ -21,6 +21,8 @@ The Sap skill could gain an animation (I'm thinking like a smoke cloud similar t
 
 Most close crits should probably get a bit more range than regular attacks
 
+Several of the newer spear characters wrongly keep their spears when throwing for the ranged attack, making it look like the spear is cloned
+
 -Specific critiques:
 The Balrog's roar in the close crit comes from its whip
 The outline of the Centurion's shield is inconsistent af
