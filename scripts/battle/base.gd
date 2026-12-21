@@ -59,9 +59,13 @@ const SKILL_COLORS := {
 	"shock": Color(0.6, 0.8, 0.3), "assay": Color(0.95, 0.85, 0.45),
 	"rattle": Color(0.95, 0.65, 0.3), "awe": Color(0.8, 0.65, 1.0),
 	"pendulum": Color(0.55, 0.85, 0.8), "zen": Color(0.65, 0.95, 0.75),
+	"alert": Color(1.0, 0.95, 0.4), "predator": Color(0.95, 0.5, 0.3),
+	"dominate": Color(0.8, 0.3, 0.7), "revive": Color(1.0, 0.6, 0.25),
+	"seal": Color(0.6, 0.6, 0.75), "surge": Color(0.4, 0.95, 1.0),
+	"deathmatch": Color(1.0, 0.25, 0.25),
 }
 
-const SCENES := ["chain", "dodge", "crit", "counter", "ranged", "random", "aftercut", "again", "skills", "skills2", "skills3", "skills4", "skills5", "skills6", "skills7", "skills8", "skills9", "skills10", "skills11", "skills12", "skills13", "skills14", "skills15", "skills16", "skills17", "skills18", "skills19", "skills20", "skills21", "skills22", "skills23", "skills24", "skills25", "skills26", "skills27"]
+const SCENES := ["chain", "dodge", "crit", "counter", "ranged", "random", "aftercut", "again", "skills", "skills2", "skills3", "skills4", "skills5", "skills6", "skills7", "skills8", "skills9", "skills10", "skills11", "skills12", "skills13", "skills14", "skills15", "skills16", "skills17", "skills18", "skills19", "skills20", "skills21", "skills22", "skills23", "skills24", "skills25", "skills26", "skills27", "skills28", "skills29", "skills30", "skills31"]
 const TITLES := {
 	"chain": "1 HIT CHAIN",
 	"dodge": "2 DODGE AND RUN-UP",
@@ -98,6 +102,10 @@ const TITLES := {
 	"skills25": "9 SKILLS - SHOCK ASSAY RATTLE AWE",
 	"skills26": "9 SKILLS - PENDULUM CRUSH FINISHER",
 	"skills27": "9 SKILLS - ZEN",
+	"skills28": "9 SKILLS - ALERT",
+	"skills29": "9 SKILLS - PREDATOR DOMINATE",
+	"skills30": "9 SKILLS - REVIVE SEAL",
+	"skills31": "9 SKILLS - SURGE DEATHMATCH",
 }
 
 ## Random-only mode: loop random battles forever and skip the scripted demos.
@@ -144,6 +152,13 @@ const CLASSES := ["hero", "sword", "axe", "axeman", "spear", "footman", "bow", "
 ## lists must match it word for word (Godot needs them written out); battle.gd
 ## checks that at startup in debug builds.
 static var CLASS_MODES: Array = CLASSES + ["mix"]  # a var only because GDScript cannot add const arrays
+## Melee criticals of newer characters, by class id, checked before the older
+## chains in exchange() and run_scene(). Each entry:
+##   "lancer": {"far": "anim_long_charge", "close": "anim_pin_down",
+##       "far_title": "3 FAR LANCER CRITICAL - LONG CHARGE",
+##       "close_title": "4 CLOSE LANCER CRITICAL - PIN DOWN",
+##       "open_far": false},  # true: scene 3 opens with the far critical
+const CRITS := {}
 ## The name each class goes by on screen ("VORN THE SWORDSMAN WINS!").
 ## Font glyphs only: A-Z, 0-9, space and - : / ! .
 const CLASS_TITLES := {

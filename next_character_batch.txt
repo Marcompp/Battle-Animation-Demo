@@ -77,6 +77,7 @@ The Dominatrix - fights with a whip, has Grace, Cancel and Dread(?)
 Unicorn Maiden - a woman in a white gown that rides an unicorn and fights with magic; has Grace, Poise and Miracle
 The Illusionist - magician in a masquerade mask and a top hat
 The Astronaut - wields a magitek gun. Has Meteor, Poise, and something else
+The Detective
 
 Beasts:
 Animals:
@@ -200,18 +201,18 @@ The Slime Shifter - a light purple slime, has Regen and Absorb to make up for lo
 
 Skill ideas:
 Mimic - at the start of battle, user shapeshifts to match the target's shape, animations, and stats (minus HP and skills). Fails if the foe also has Mimic?
-Ready/Fit/Apt/Set/Alert(?) - like Grace, but when the foe has full HP
-Predator - like Grace, but when the foe has <50% HP
-Dominate - like Zen, but when the foe has <50% HP
-Seal - after hit proc like Sap and Hex, greys out every one of the foe's skills for the rest of the battle, rendering them inert/unusable
+X Alert - like Grace, but when the foe has full HP
+X Predator - like Grace, but when the foe has <=50% HP
+X Dominate - like Zen, but when the foe has <=50% HP
+X Seal - after hit proc like Sap and Hex, greys out every one of the foe's skills for the rest of the battle, rendering them inert/unusable
 Phase - equivalent to Ward for physical attacks, used by spiritual entities like the Banshee, Genie, ghosts, etc (might be too overpowered as written)
 Encore - proc skill that's like Echo, but deals 100% damage
-Revive - a skill meant for Phoenixes, maybe also necromancers. A few possible designs:
+X Revive - a skill meant for Phoenixes, maybe also necromancers. A few possible designs:
   - A straight upgrade over Miracle -> a proc chance to survive, then heal to 25%HP
   - A guaranteed version of the above, that triggers the first time the user would die, then gets grayed out for the rest of the battle (would trigger after Miracle and Endure, so it doesn't get wasted)
   - Just a guaranteed version of endure -> leaves the user at 1 hp once with no strings attached, but gets grayed out for the rest of the battle
-??? - a meta skill like Bravado and Favor. Probably a proc buff that triples proc chances for the rest of the battle?
-Deathmatch/Abandon(?) - post survive proc buff skill -> doubles the displayed damage of both user and foe for the rest of the battle - probably cancels out Disarm, but doesn't stack with Spite
+X Surge - a meta skill like Bravado and Favor. Probably a proc buff that triples proc chances for the rest of the battle?
+X Deathmatch - post survive proc buff skill -> doubles the displayed damage of both user and foe for the rest of the battle - probably cancels out Disarm, but doesn't stack with Spite
 Hurrah (?) - User can make one last attack at 0 HP: 
   - not sure if killing during this would force a draw or count as a victory
   - Could make for a very fun meme build for a gnome or goblin or imp with Hurrah, Wrath, and Desperado (plus maybe a proc skill)

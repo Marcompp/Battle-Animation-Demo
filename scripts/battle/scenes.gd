@@ -88,6 +88,7 @@ func reset() -> void:
 		f.gritted = false
 		f.dreaded = false
 		f.zenned = false
+		f.dominating = false
 		f.miracled = false
 		f.endured = false
 		f.hits_landed = 0
@@ -96,6 +97,8 @@ func reset() -> void:
 		f.spited = false
 		f.focused = false
 		f.hyped = false
+		f.surged = false
+		f.skill_row = []
 		f.frozen = false
 		f.disarm_t = 0.0
 		f.hex_t = 0.0
@@ -434,6 +437,42 @@ func run_scene(sc: String) -> void:
 			plan = [[enemy, player, "melee", "hit"],
 				[player, enemy, "melee", "hit"],
 				[enemy, player, "melee", "hit"]]
+		"skills28":
+			# Corin carries Alert: he dodges the foe's opener while they are at
+			# full HP, but once he has hurt them their next blow lands
+			player.skills = {"alert": 0}
+			enemy.skills = {}
+			plan = [[enemy, player, "melee", "hit", {"alert": true}],
+				[player, enemy, "melee", "hit"],
+				[enemy, player, "melee", "hit", {"alert": true}]]
+		"skills29":
+			# The foe starts at half HP and Corin carries Predator + Dominate:
+			# he dodges their first blow, and the second does half damage
+			player.skills = {"predator": 0, "dominate": 0}
+			enemy.skills = {}
+			enemy.hp = enemy.max_hp / 2
+			enemy.shown_hp = enemy.hp
+			plan = [[enemy, player, "melee", "hit", {"predator": true}],
+				[enemy, player, "melee", "hit"],
+				[player, enemy, "melee", "hit"]]
+		"skills30":
+			# Corin starts at 5 HP with Revive + Seal: the foe's blow fells
+			# him, he comes back at a quarter of his HP (Revive grays out),
+			# and his next hit grays out all of the foe's skills
+			player.skills = {"revive": 0, "seal": 20}
+			player.hp = mini(5, player.max_hp)
+			player.shown_hp = player.hp
+			plan = [[enemy, player, "melee", "hit"],
+				[player, enemy, "melee", "hit", {"seal": true}],
+				[enemy, player, "melee", "miss"],
+				[player, enemy, "melee", "hit"]]
+		"skills31":
+			# Corin carries Surge + Deathmatch: he survives a blow and both
+			# proc, so his Luna lights up and both fighters' DMG doubles
+			player.skills = {"surge": 30, "deathmatch": 30, "luna": 15}
+			enemy.skills = {}
+			plan = [[enemy, player, "melee", "hit", {"surge": true, "deathmatch": true}],
+				[player, enemy, "melee", "hit", {"skill": "luna"}]]
 		"random":
 			# trade blows until someone falls (the loop below stops on a death)
 			var first := _vantage_first()
@@ -451,286 +490,289 @@ func run_scene(sc: String) -> void:
 		doer = enemy
 	if sc in ["crit", "counter"] and _cls(doer) != "sword":
 		if not random_only:
-			caption = {
-				"axe": {"crit": "3 FAR AXE CRITICAL - LEAP SLAM", "counter": "4 CLOSE AXE CRITICAL - WHIRLWIND"},
-				"axeman": {"crit": "3 FAR AXE CRITICAL - LEAP SLAM", "counter": "4 CLOSE AXE CRITICAL - WHIRLWIND"},
-				"spear": {"crit": "3 FAR SPEAR CRITICAL - CHARGE", "counter": "4 CLOSE SPEAR CRITICAL - FLURRY"},
-				"footman": {"crit": "3 FAR SPEAR CRITICAL - CHARGE", "counter": "4 CLOSE SPEAR CRITICAL - FLURRY"},
-				"bow": {"crit": "3 ARCHER CRITICAL - CHARGED SHOT", "counter": "4 ARCHER CRITICAL - CHARGED SHOT"},
-				"bowman": {"crit": "3 ARCHER CRITICAL - CHARGED SHOT", "counter": "4 ARCHER CRITICAL - CHARGED SHOT"},
-				"staff": {"crit": "3 FAR STAFF CRITICAL - POLE VAULT", "counter": "4 CLOSE STAFF CRITICAL - SPIN FLURRY"},
-				"bostaff": {"crit": "3 FAR STAFF CRITICAL - POLE VAULT", "counter": "4 CLOSE STAFF CRITICAL - SPIN FLURRY"},
-				"tome": {"crit": "3 MAGE CRITICAL - EMPOWERED SPELL", "counter": "4 MAGE CRITICAL - EMPOWERED SPELL"},
-				"holystaff": {"crit": "3 FAR PRIEST CRITICAL - BLESSED RUSH", "counter": "4 CLOSE PRIEST CRITICAL - PENANCE"},
-				"dancer": {"crit": "3 FAR DANCER CRITICAL - SWORD DANCE", "counter": "4 CLOSE DANCER CRITICAL - BLADE WALTZ"},
-				"witch": {"crit": "3 WITCH CRITICAL - EMPOWERED SPELL", "counter": "4 WITCH CRITICAL - EMPOWERED SPELL"},
-				"horse": {"crit": "3 FAR CAVALRY CRITICAL - CHARGE", "counter": "4 CLOSE CAVALRY CRITICAL - REARING STOMP"},
-				"horsesword": {"crit": "3 FAR CAVALIER CRITICAL - RIDING CROSS CUT", "counter": "4 CLOSE CAVALIER CRITICAL - SADDLE SLASH"},
-				"horseaxe": {"crit": "3 FAR AXE RIDER CRITICAL - TRAMPLING CLEAVE", "counter": "4 CLOSE AXE RIDER CRITICAL - REARING CLEAVE"},
-				"horsebow": {"crit": "3 HORSE ARCHER CRITICAL - RIDING VOLLEY", "counter": "4 HORSE ARCHER CRITICAL - RIDING VOLLEY"},
-				"drake": {"crit": "3 FAR DRAKE CRITICAL - POUNCING CLEAVE", "counter": "4 CLOSE DRAKE CRITICAL - SCORCHING MAW"},
-				"camel": {"crit": "3 FAR CAMEL CRITICAL - SANDSTORM CHARGE", "counter": "4 CLOSE CAMEL CRITICAL - DUNE CYCLONE"},
-				"horsestaff": {"crit": "3 FAR STAFF RIDER CRITICAL - GALLOP SWEEP", "counter": "4 CLOSE STAFF RIDER CRITICAL - HOOF AND STAFF"},
-				"pegasus": {"crit": "3 FAR PEGASUS CRITICAL - SKY DIVE", "counter": "4 CLOSE PEGASUS CRITICAL - TRIPLE STRIKE"},
-				"elephant": {"crit": "3 FAR ELEPHANT CRITICAL - STAMPEDE", "counter": "4 CLOSE ELEPHANT CRITICAL - EARTHQUAKE STOMP"},
-				"phantom": {"crit": "3 FAR PHANTOM THIEF CRITICAL - SLEIGHT OF HAND", "counter": "4 CLOSE PHANTOM THIEF CRITICAL - STOLEN MOMENT"},
-				"assassin": {"crit": "3 FAR ASSASSIN CRITICAL - THOUSAND CUTS", "counter": "4 CLOSE ASSASSIN CRITICAL - DEATH MARK"},
-				"gryphon": {"crit": "3 FAR GRYPHON CRITICAL - TALON STOOP", "counter": "4 CLOSE GRYPHON CRITICAL - TEMPEST WINGS"},
-				"brigand": {"crit": "3 FAR BRIGAND CRITICAL - HURL AND HACK", "counter": "4 CLOSE BRIGAND CRITICAL - PILLAGE"},
-				"corsair": {"crit": "3 FAR CORSAIR CRITICAL - BROADSIDE", "counter": "4 CLOSE CORSAIR CRITICAL - CUTLASS FLOURISH"},
-				"viking": {"crit": "3 FAR VIKING CRITICAL - SHIELD RUSH", "counter": "4 CLOSE VIKING CRITICAL - BERSERKER FURY"},
-				"werewolf": {"crit": "3 FAR WEREWOLF CRITICAL - MOONLIT POUNCE", "counter": "4 CLOSE WEREWOLF CRITICAL - RENDING FRENZY"},
-				"horsemage": {"crit": "3 FAR MAGE KNIGHT CRITICAL - ARCANE CAVALCADE", "counter": "4 CLOSE MAGE KNIGHT CRITICAL - STARFALL RING"},
-				"wolfrider": {"crit": "3 FAR WOLF RIDER CRITICAL - HOWLING HUNT", "counter": "4 CLOSE WOLF RIDER CRITICAL - FANG AND ARROW"},
-				"merchant": {"crit": "3 FAR MERCHANT CRITICAL - GOLD RUSH", "counter": "4 CLOSE MERCHANT CRITICAL - HARD BARGAIN"},
-				"miko": {"crit": "3 MIKO CRITICAL - SACRED ARROW", "counter": "4 MIKO CRITICAL - PURIFICATION"},
-				"elder": {"crit": "3 FAR ELDER CRITICAL - SPRY AFTER ALL", "counter": "4 CLOSE ELDER CRITICAL - ONE TAP"},
-				"gnome": {"crit": "3 FAR GNOME CRITICAL - TOADSTOOL BOUNCE", "counter": "4 CLOSE GNOME CRITICAL - LAWN ORNAMENT"},
-				"birdarcher": {"crit": "3 BIRD ARCHER CRITICAL - SKYFALL VOLLEY", "counter": "4 BIRD ARCHER CRITICAL - FEATHER VEIL"},
-				"plaguedoc": {"crit": "3 FAR PLAGUE DOCTOR CRITICAL - MIASMA", "counter": "4 CLOSE PLAGUE DOCTOR CRITICAL - HOUSE CALL"},
-				"witchhunter": {"crit": "3 WITCH HUNTER CRITICAL - SILVER BOLT", "counter": "4 WITCH HUNTER CRITICAL - HOLY WATER"},
-				"ringmaster": {"crit": "3 FAR RINGMASTER CRITICAL - MAIN EVENT", "counter": "4 CLOSE RINGMASTER CRITICAL - SHOWSTOPPER"},
-				"yeti": {"crit": "3 FAR YETI CRITICAL - AVALANCHE", "counter": "4 CLOSE YETI CRITICAL - ABOMINABLE SLAM"},
-				"occultist": {"crit": "3 FAR OCCULTIST CRITICAL - THE SUMMONING", "counter": "4 CLOSE OCCULTIST CRITICAL - FORBIDDEN PAGE"},
-				"monk": {"crit": "3 FAR MONK CRITICAL - HOLY SPIRITS", "counter": "4 CLOSE MONK CRITICAL - SEVEN PENANCES"},
-				"gazer": {"crit": "3 FAR GAZER CRITICAL - WITHERING GAZE", "counter": "4 CLOSE GAZER CRITICAL - STARE DOWN"},
-				"landsknecht": {"crit": "3 FAR LANDSKNECHT CRITICAL - DOUBLE PAY", "counter": "4 CLOSE LANDSKNECHT CRITICAL - MORDHAU"},
-				"cowboy": {"crit": "3 COWBOY CRITICAL - ROPE AND RIDE", "counter": "4 COWBOY CRITICAL - RICOCHET"},
-				"adventurer": {"crit": "3 FAR ADVENTURER CRITICAL - SWING ACROSS", "counter": "4 CLOSE ADVENTURER CRITICAL - SPIN THE TOP"},
-				"kobold": {"crit": "3 FAR KOBOLD CRITICAL - KOBOLD SWARM", "counter": "4 CLOSE KOBOLD CRITICAL - DIRTY TRICK"},
-				"lord": {"crit": "3 FAR LORD CRITICAL - SOVEREIGN LANCE", "counter": "4 CLOSE LORD CRITICAL - ROYAL DECREE"},
-				"pharaoh": {"crit": "3 FAR PHARAOH CRITICAL - PLAGUE OF LOCUSTS", "counter": "4 CLOSE PHARAOH CRITICAL - ETERNAL REST"},
-				"exorcist": {"crit": "3 FAR EXORCIST CRITICAL - RITE OF BANISHMENT", "counter": "4 CLOSE EXORCIST CRITICAL - HOLY WATER"},
-				"horsesamurai": {"crit": "3 FAR MOUNTED SAMURAI CRITICAL - RIDING DRAW", "counter": "4 CLOSE MOUNTED SAMURAI CRITICAL - HOOF AND BLADE"},
-				"druid": {"crit": "3 FAR DRUID CRITICAL - GRASPING ROOTS", "counter": "4 CLOSE DRUID CRITICAL - BEAR FORM"},
-				"immortal": {"crit": "3 FAR IMMORTAL CRITICAL - TEN THOUSAND", "counter": "4 CLOSE IMMORTAL CRITICAL - COUNTERWEIGHT"},
-				"deathknight": {"crit": "3 FAR DEATH KNIGHT CRITICAL - GRASP OF THE GRAVE", "counter": "4 CLOSE DEATH KNIGHT CRITICAL - THE HARVEST"},
-				"blacksmith": {"crit": "3 FAR BLACKSMITH CRITICAL - STRIKE WHILE HOT", "counter": "4 CLOSE BLACKSMITH CRITICAL - THE TEMPERING"},
-				"farmer": {"crit": "3 FAR FARMER CRITICAL - MAKE HAY", "counter": "4 CLOSE FARMER CRITICAL - PITCH OVER"},
-				"tiger": {"crit": "3 FAR TIGER CRITICAL - STALK AND POUNCE", "counter": "4 CLOSE TIGER CRITICAL - RAKING CLAWS"},
-				"wtiger": {"crit": "3 FAR TIGER CRITICAL - STALK AND POUNCE", "counter": "4 CLOSE TIGER CRITICAL - RAKING CLAWS"},
-				"judge": {"crit": "3 FAR JUDGE CRITICAL - ORDER IN THE COURT", "counter": "4 CLOSE JUDGE CRITICAL - THE VERDICT"},
-				"slime": {"crit": "3 FAR SLIME CRITICAL - BIG BOUNCE", "counter": "4 CLOSE SLIME CRITICAL - ENGULF"},
-				"demon": {"crit": "3 FAR DEMON CRITICAL - INFERNAL DIVE", "counter": "4 CLOSE DEMON CRITICAL - HELLFIRE EDGE"},
-				"imp": {"crit": "3 FAR IMP CRITICAL - NOW YOU SEE ME", "counter": "4 CLOSE IMP CRITICAL - PESTER"},
-				"succubus": {"crit": "3 FAR SUCCUBUS CRITICAL - FATAL ATTRACTION", "counter": "4 CLOSE SUCCUBUS CRITICAL - HELL HATH NO FURY"},
-				"banshee": {"crit": "3 FAR BANSHEE CRITICAL - THE KEENING", "counter": "4 CLOSE BANSHEE CRITICAL - GRAVE CHILL"},
-				"acrobat": {"crit": "3 FAR ACROBAT CRITICAL - POLE VAULT", "counter": "4 CLOSE ACROBAT CRITICAL - CARTWHEEL CRASH"},
-				"clown": {"crit": "3 FAR CLOWN CRITICAL - BANG!", "counter": "4 CLOSE CLOWN CRITICAL - PIE IN THE FACE"},
-				"slimegirl": {"crit": "3 FAR SLIME GIRL CRITICAL - OOZE RAIN", "counter": "4 CLOSE SLIME GIRL CRITICAL - BUBBLE TRAP"},
-				"harpy": {"crit": "3 FAR HARPY CRITICAL - FEATHERSTORM", "counter": "4 CLOSE HARPY CRITICAL - TALON SNATCH"},
-				"angel": {"crit": "3 FAR ANGEL CRITICAL - JUDGMENT FROM ON HIGH", "counter": "4 CLOSE ANGEL CRITICAL - WINGS OF GRACE"},
-				"fury": {"crit": "3 FAR FURY CRITICAL - THE HUNT", "counter": "4 CLOSE FURY CRITICAL - SCOURGE"},
-				"valkyrie": {"crit": "3 FAR VALKYRIE CRITICAL - SKYBREAKER", "counter": "4 CLOSE VALKYRIE CRITICAL - CHOOSER OF THE SLAIN"},
-				"necromancer": {"crit": "3 FAR NECROMANCER CRITICAL - RAISE THE DEAD", "counter": "4 CLOSE NECROMANCER CRITICAL - SOUL REND"},
-				"merman": {"crit": "3 FAR MERMAN CRITICAL - TIDAL CHARGE", "counter": "4 CLOSE MERMAN CRITICAL - WHIRLPOOL"},
-				"lamia": {"crit": "3 FAR LAMIA CRITICAL - STRIKING COBRA", "counter": "4 CLOSE LAMIA CRITICAL - CONSTRICT"},
-				"balrog": {"crit": "3 FAR BALROG CRITICAL - WHIP OF FLAME", "counter": "4 CLOSE BALROG CRITICAL - INFERNO"},
-				"centaur": {"crit": "3 FAR CENTAUR CRITICAL - STAMPEDE", "counter": "4 CLOSE CENTAUR CRITICAL - HOOF AND HEW"},
-				"caveman": {"crit": "3 FAR CAVEMAN CRITICAL - BIG ROCK", "counter": "4 CLOSE CAVEMAN CRITICAL - BONK BONK BONK"},
-				"oni": {"crit": "3 FAR ONI CRITICAL - THUNDER DROP", "counter": "4 CLOSE ONI CRITICAL - MOUNTAIN BREAKER"},
-				"dullahan": {"crit": "3 FAR DULLAHAN CRITICAL - PHANTOM STRIDE", "counter": "4 CLOSE DULLAHAN CRITICAL - SOULFIRE BLADE"},
-				"basilisk": {"crit": "3 FAR BASILISK CRITICAL - BURROWING STRIKE", "counter": "4 CLOSE BASILISK CRITICAL - VENOM FANGS"},
-				"cockatrice": {"crit": "3 FAR COCKATRICE CRITICAL - CROWING DIVE", "counter": "4 CLOSE COCKATRICE CRITICAL - PECKING FRENZY"},
-				"kitsune": {"crit": "3 FAR KITSUNE CRITICAL - FOXFIRE VOLLEY", "counter": "4 CLOSE KITSUNE CRITICAL - FOX ILLUSIONS"},
-				"gorgon": {"crit": "3 FAR GORGON CRITICAL - GORGON'S GLARE", "counter": "4 CLOSE GORGON CRITICAL - SNAKE NEST"},
-				"siren": {"crit": "3 FAR SIREN CRITICAL - SIREN'S LURE", "counter": "4 CLOSE SIREN CRITICAL - TIDAL SHRIEK"},
-				"mermaid": {"crit": "3 FAR MERMAID CRITICAL - RIPTIDE", "counter": "4 CLOSE MERMAID CRITICAL - TIDAL CROSS"},
-				"snailknight": {"crit": "3 FAR SNAIL KNIGHT CRITICAL - SLOW AND STEADY", "counter": "4 CLOSE SNAIL KNIGHT CRITICAL - SLIME AND STEEL"},
-				"lizwitch": {"crit": "3 FAR LIZARDMAN WITCH CRITICAL - SWAMP CURSE", "counter": "4 CLOSE LIZARDMAN WITCH CRITICAL - VENOM DRAIN"},
-				"lizbandit": {"crit": "3 FAR LIZARDMAN BANDIT CRITICAL - AXE STORM", "counter": "4 CLOSE LIZARDMAN BANDIT CRITICAL - HIGHWAY ROBBERY"},
-				"golem": {"crit": "3 FAR GOLEM CRITICAL - LANDSLIDE", "counter": "4 CLOSE GOLEM CRITICAL - MONOLITH"},
-				"skeleton": {"crit": "3 FAR SKELETON CRITICAL - RATTLE AND REFORM", "counter": "4 CLOSE SKELETON CRITICAL - DANSE MACABRE"},
-				"skelarcher": {"crit": "3 SKELETON ARCHER CRITICAL - MARROW ARROW", "counter": "4 SKELETON ARCHER CRITICAL - HANDS FROM BELOW"},
-				"skelrider": {"crit": "3 FAR SKELETON RIDER CRITICAL - PALE CHARGE", "counter": "4 CLOSE SKELETON RIDER CRITICAL - TRAMPLE AND REAP"},
-				"matador": {"crit": "3 FAR MATADOR CRITICAL - OLE", "counter": "4 CLOSE MATADOR CRITICAL - MOMENT OF TRUTH"},
-				"poledancer": {"crit": "3 FAR POLE DANCER CRITICAL - CENTER STAGE", "counter": "4 CLOSE POLE DANCER CRITICAL - HEEL DROP"},
-				"prisoner": {"crit": "3 FAR PRISONER CRITICAL - HAMMER THROW", "counter": "4 CLOSE PRISONER CRITICAL - HARD TIME"},
-				"blowdart": {"crit": "3 BLOWDART HUNTER CRITICAL - SILENT DEATH", "counter": "4 BLOWDART HUNTER CRITICAL - THORN VOLLEY"},
-				"mamluk": {"crit": "3 FAR MAMLUK CRITICAL - FURUSIYYA", "counter": "4 CLOSE MAMLUK CRITICAL - STEEL WHIRLWIND"},
-				"muaythai": {"crit": "3 FAR MUAY THAI CRITICAL - FLYING KNEE", "counter": "4 CLOSE MUAY THAI CRITICAL - THE CLINCH"},
-				"rajput": {"crit": "3 FAR RAJPUT CRITICAL - SAFFRON CHARGE", "counter": "4 CLOSE RAJPUT CRITICAL - KHANDA AND DHAL"},
-				"hashashin": {"crit": "3 FAR HASHASHIN CRITICAL - VEIL OF SMOKE", "counter": "4 CLOSE HASHASHIN CRITICAL - WHISPERED DEATH"},
-				"vamphunter": {"crit": "3 FAR VAMPIRE HUNTER CRITICAL - SILVER LASH", "counter": "4 CLOSE VAMPIRE HUNTER CRITICAL - DAYBREAK"},
-				"lionman": {"crit": "3 FAR LIONMAN CRITICAL - KING OF BEASTS", "counter": "4 CLOSE LIONMAN CRITICAL - SAVAGE MAUL"},
-				"treant": {"crit": "3 FAR TREANT CRITICAL - ROOT SNARE", "counter": "4 CLOSE TREANT CRITICAL - TIMBER"},
-				"hydra": {"crit": "3 FAR HYDRA CRITICAL - MANY-HEADED STRIKE", "counter": "4 CLOSE HYDRA CRITICAL - VENOM TORRENT"},
-				"zombie": {"crit": "3 FAR ZOMBIE CRITICAL - THE HUNGRY DEAD", "counter": "4 CLOSE ZOMBIE CRITICAL - BRAINS"},
-				"wyvern": {"crit": "3 FAR WYVERN CRITICAL - STINGER DIVE", "counter": "4 CLOSE WYVERN CRITICAL - VENOM LASH"},
-				"gobtower": {"crit": "3 FAR GOBLIN TOWER CRITICAL - TOWER TOPPLE", "counter": "4 CLOSE GOBLIN TOWER CRITICAL - DOUBLE TROUBLE"},
-				"urumi": {"crit": "3 FAR URUMI WARRIOR CRITICAL - STEEL RIBBONS", "counter": "4 CLOSE URUMI WARRIOR CRITICAL - SERPENT COIL"},
-				"mummy": {"crit": "3 FAR MUMMY CRITICAL - CURSE OF THE TOMB", "counter": "4 CLOSE MUMMY CRITICAL - SEALED IN LINEN"},
-				"onmyoji": {"crit": "3 FAR ONMYOJI CRITICAL - FIVE POINT SEAL", "counter": "4 CLOSE ONMYOJI CRITICAL - SHIKIGAMI"},
-				"koboldshaman": {"crit": "3 FAR KOBOLD SHAMAN CRITICAL - CAVE IN", "counter": "4 CLOSE KOBOLD SHAMAN CRITICAL - CANDLE FLARE"},
-				"faceless": {"crit": "3 FAR FACELESS CRITICAL - STATIC", "counter": "4 CLOSE FACELESS CRITICAL - NO FACE"},
-				"vandal": {"crit": "3 VANDAL CRITICAL - MARBLE BUST", "counter": "4 VANDAL CRITICAL - THE WHOLE SACK"},
-				"telekinetic": {"crit": "3 FAR TELEKINETIC CRITICAL - UPHEAVAL", "counter": "4 CLOSE TELEKINETIC CRITICAL - RAGDOLL"},
-				"mimic": {"crit": "3 FAR MIMIC CRITICAL - FOOL'S GOLD", "counter": "4 CLOSE MIMIC CRITICAL - DEVOUR"},
-				"slimey": {"crit": "3 FAR SLIMEY CRITICAL - BOING BOING", "counter": "4 CLOSE SLIMEY CRITICAL - SUPER SIZE"},
-				"outlaw": {"crit": "3 OUTLAW CRITICAL - TRICK SHOT", "counter": "4 OUTLAW CRITICAL - STAND AND DELIVER"},
-				"spy": {"crit": "3 FAR SPY CRITICAL - BEHIND YOU", "counter": "4 CLOSE SPY CRITICAL - CLOAK AND DAGGER"},
-				"gobslinger": {"crit": "3 GOBLIN SLINGER CRITICAL - BIG ROCK", "counter": "4 GOBLIN SLINGER CRITICAL - POCKET SAND"},
-				"highlander": {"crit": "3 FAR HIGHLANDER CRITICAL - CABER TOSS", "counter": "4 CLOSE HIGHLANDER CRITICAL - HIGHLAND FLING"},
-				"berserker": {"crit": "3 FAR BERSERKER CRITICAL - BEAR SHIRT", "counter": "4 CLOSE BERSERKER CRITICAL - RED MIST"},
-				"magitek": {"crit": "3 FAR MAGITEK ENGINEER CRITICAL - OVERCHARGE", "counter": "4 CLOSE MAGITEK ENGINEER CRITICAL - SHORT CIRCUIT"},
-				"mgolem": {"crit": "3 FAR MAGITEK GOLEM CRITICAL - ROCKET FIST", "counter": "4 CLOSE MAGITEK GOLEM CRITICAL - PISTON BARRAGE"},
-				"khan": {"crit": "3 KHAN CRITICAL - FEIGNED RETREAT", "counter": "4 KHAN CRITICAL - WHISTLING ARROW"},
-				"centurion": {"crit": "3 FAR CENTURION CRITICAL - PILUM CHARGE", "counter": "4 CLOSE CENTURION CRITICAL - SHIELD AND GLADIUS"},
-				"jitte": {"crit": "3 FAR JITTE OFFICER CRITICAL - TORINAWA", "counter": "4 CLOSE JITTE OFFICER CRITICAL - BLADE CATCH"},
-				"dryad": {"crit": "3 FAR DRYAD CRITICAL - BRIAR SNARE", "counter": "4 CLOSE DRYAD CRITICAL - THORN WALTZ"},
-				"cossack": {"crit": "3 FAR COSSACK CRITICAL - HOPAK", "counter": "4 CLOSE COSSACK CRITICAL - FLANKIROVKA"},
-				"magister": {"crit": "3 FAR HIGH ELF MAGISTER CRITICAL - CELESTIAL ARCHIVE", "counter": "4 CLOSE HIGH ELF MAGISTER CRITICAL - BINDING SIGIL"},
-				"spider": {"crit": "3 FAR GIANT SPIDER CRITICAL - WEB SNARE", "counter": "4 CLOSE GIANT SPIDER CRITICAL - COCOON"},
-				"ox": {"crit": "3 FAR OX CRITICAL - PLOUGH THE FIELD", "counter": "4 CLOSE OX CRITICAL - STUBBORN AS AN OX"},
-				"gnomeng": {"crit": "3 FAR GNOME ENGINEER CRITICAL - SENTRY GUN", "counter": "4 CLOSE GNOME ENGINEER CRITICAL - MAINTENANCE"},
-				"sasquatch": {"crit": "3 FAR SASQUATCH CRITICAL - BLURRY FOOTAGE", "counter": "4 CLOSE SASQUATCH CRITICAL - TREE HUGGER"},
-				"xiaolin": {"crit": "3 FAR XIAOLIN CRITICAL - GOLDEN PALM", "counter": "4 CLOSE XIAOLIN CRITICAL - FIVE ANIMALS"},
-				"drider": {"crit": "3 FAR DRIDER CRITICAL - MARIONETTE", "counter": "4 CLOSE DRIDER CRITICAL - EIGHT STILETTOS"},
-				"spiderrider": {"crit": "3 FAR SPIDER RIDER CRITICAL - WEB SWING", "counter": "4 CLOSE SPIDER RIDER CRITICAL - HOP AND STAB"},
-				"skelpirate": {"crit": "3 SKELETON PIRATE CRITICAL - GHOST BROADSIDE", "counter": "4 SKELETON PIRATE CRITICAL - USE YOUR HEAD"},
-				"chirurgion": {"crit": "3 FAR CHIRURGION CRITICAL - SUTURES", "counter": "4 CLOSE CHIRURGION CRITICAL - OPEN SURGERY"},
-				"sphinx": {"crit": "3 FAR SPHINX CRITICAL - WRONG ANSWER", "counter": "4 CLOSE SPHINX CRITICAL - THE THREE AGES"},
-				"woodelf": {"crit": "3 WOOD ELF CRITICAL - FROM THE CANOPY", "counter": "4 WOOD ELF CRITICAL - HART'S LEAP"},
-				"seaelf": {"crit": "3 FAR SEA ELF CRITICAL - SERPENT OF THE DEEP", "counter": "4 CLOSE SEA ELF CRITICAL - EBB AND FLOW"},
-				"lowelf": {"crit": "3 FAR LOW-ELF CRITICAL - PRISM CAGE", "counter": "4 CLOSE LOW-ELF CRITICAL - CONTACT SHOT"},
-				"darkelf": {"crit": "3 FAR DARK ELF CRITICAL - YOUR OWN SHADOW", "counter": "4 CLOSE DARK ELF CRITICAL - BLACK MOON"},
-				"zebrarider": {"crit": "3 FAR ZEBRA RIDER CRITICAL - A DAZZLE OF ZEBRAS", "counter": "4 CLOSE ZEBRA RIDER CRITICAL - HINDSIGHT"},
-				"fairyknight": {"crit": "3 FAR FAIRY KNIGHT CRITICAL - FAIRY RING", "counter": "4 CLOSE FAIRY KNIGHT CRITICAL - LOCKING HORNS"},
-				"abomination": {"crit": "3 FAR ABOMINATION CRITICAL - PIECE BY PIECE", "counter": "4 CLOSE ABOMINATION CRITICAL - ARMED AND DANGEROUS"},
-				"henshin": {"crit": "3 FAR HENSHIN HERO CRITICAL - FINAL FORM", "counter": "4 CLOSE HENSHIN HERO CRITICAL - FULL CHARGE"},
-				"henshinpink": {"crit": "3 FAR HENSHIN HERO CRITICAL - FINAL FORM", "counter": "4 CLOSE HENSHIN HERO CRITICAL - FULL CHARGE"},
-				"mime": {"crit": "3 FAR MIME CRITICAL - GRAND FINALE", "counter": "4 CLOSE MIME CRITICAL - THINK INSIDE THE BOX"},
-				"frankenstein": {"crit": "3 FAR FRANKENSTEIN CRITICAL - IT'S ALIVE", "counter": "4 CLOSE FRANKENSTEIN CRITICAL - MONSTER MASH"},
-				"knuckleduster": {"crit": "3 FAR KNUCKLEDUSTER CRITICAL - BEFORE THE PENNY DROPS", "counter": "4 CLOSE KNUCKLEDUSTER CRITICAL - LASTING IMPRESSION"},
-				"hussite": {"crit": "3 FAR HUSSITE CRITICAL - WAR WAGON", "counter": "4 CLOSE HUSSITE CRITICAL - THRESHING TIME"},
-				"cataphract": {"crit": "3 FAR CATAPHRACT CRITICAL - CARRIED AWAY", "counter": "4 CLOSE CATAPHRACT CRITICAL - STAND IN THE STIRRUPS"},
-				"inuit": {"crit": "3 FAR INUIT CRITICAL - DOG TEAM", "counter": "4 CLOSE INUIT CRITICAL - BREATHING HOLE"},
-				"lumberjack": {"crit": "3 FAR LUMBERJACK CRITICAL - LOG DRIVE", "counter": "4 CLOSE LUMBERJACK CRITICAL - THE FELLING CUT"},
-				"sheriff": {"crit": "3 SHERIFF CRITICAL - UNDER ARREST", "counter": "4 SHERIFF CRITICAL - FRONTIER JUSTICE"},
-				"orcarcher": {"crit": "3 ORC ARCHER CRITICAL - BOTH FEET", "counter": "4 ORC ARCHER CRITICAL - WASTE NOT"},
-				"wyrm": {"crit": "3 FAR WYRM CRITICAL - CHASING THE PEARL", "counter": "4 CLOSE WYRM CRITICAL - HEAVENLY COILS"},
-				"crab": {"crit": "3 FAR GIANT ENEMY CRAB CRITICAL - HIGH TIDE", "counter": "4 CLOSE GIANT ENEMY CRAB CRITICAL - CRAB CLAMP"},
-				"triceratops": {"crit": "3 FAR TRICERATOPS CRITICAL - RED FRILL", "counter": "4 CLOSE TRICERATOPS CRITICAL - HORN OVER"},
-				"cerberus": {"crit": "3 FAR CERBERUS CRITICAL - HOWL OF HADES", "counter": "4 CLOSE CERBERUS CRITICAL - NO WAY OUT"},
-				"frosttroll": {"crit": "3 FAR FROST TROLL CRITICAL - BLACK ICE", "counter": "4 CLOSE FROST TROLL CRITICAL - FROZEN SOLID"},
-				"troll": {"crit": "3 FAR TROLL CRITICAL - TUSK AND FURROW", "counter": "4 CLOSE TROLL CRITICAL - CAUGHT BY THE SUN"},
-				"caveelf": {"crit": "3 FAR CAVE ELF CRITICAL - PITCH BLACK", "counter": "4 CLOSE CAVE ELF CRITICAL - STALACTITE"},
-				"holidayelf": {"crit": "3 HOLIDAY ELF CRITICAL - LUMP OF COAL", "counter": "4 HOLIDAY ELF CRITICAL - SNOWED UNDER"},
-				"fairylady": {"crit": "3 FAR FAIRY LADY CRITICAL - BUTTERFLY EFFECT", "counter": "4 CLOSE FAIRY LADY CRITICAL - ALL EYES ON YOU"},
-				"orc": {"crit": "3 FAR ORC CRITICAL - BURY THE HATCHET", "counter": "4 CLOSE ORC CRITICAL - DRIVE IT HOME"},
-				"jiangshi": {"crit": "3 FAR JIANGSHI CRITICAL - THE SEAL IS BROKEN", "counter": "4 CLOSE JIANGSHI CRITICAL - LAST BREATH"},
-				"gnomemech": {"crit": "3 FAR GNOME MECHANIST CRITICAL - TUNNEL VISION", "counter": "4 CLOSE GNOME MECHANIST CRITICAL - HIGH RISE"},
-				"fairy": {"crit": "3 FAR FAIRY CRITICAL - TIED WITH A BOW", "counter": "4 CLOSE FAIRY CRITICAL - MAKE A WISH"},
-				"cyclops": {"crit": "3 FAR CYCLOPS CRITICAL - BATTER UP", "counter": "4 CLOSE CYCLOPS CRITICAL - PILLAR AND POUND"},
-				"ogre": {"crit": "3 FAR OGRE CRITICAL - FEE FI FO FUM", "counter": "4 CLOSE OGRE CRITICAL - THE TENDERIZER"},
-				"hobgoblin": {"crit": "3 FAR HOBGOBLIN CRITICAL - IRON JAWS", "counter": "4 CLOSE HOBGOBLIN CRITICAL - BARRACKS BRAWL"},
-				"capoeirista": {"crit": "3 FAR CAPOEIRISTA CRITICAL - RODA", "counter": "4 CLOSE CAPOEIRISTA CRITICAL - RASTEIRA"},
-				"scribe": {"crit": "3 FAR SCRIBE CRITICAL - BULL OF HEAVEN", "counter": "4 CLOSE SCRIBE CRITICAL - FORMAL COMPLAINT"},
-				"varangian": {"crit": "3 FAR VARANGIAN CRITICAL - GREEK FIRE", "counter": "4 CLOSE VARANGIAN CRITICAL - HALFDAN WAS HERE"},
-				"tlingit": {"crit": "3 FAR TLINGIT CRITICAL - BOX OF DAYLIGHT", "counter": "4 CLOSE TLINGIT CRITICAL - THE OTHER END"},
-				"praetorian": {"crit": "3 FAR PRAETORIAN CRITICAL - LANCEA AND SHIELD", "counter": "4 CLOSE PRAETORIAN CRITICAL - GUARD DRILL"},
-				"luchador": {"crit": "3 FAR LUCHADOR CRITICAL - FROM THE TOP ROPE", "counter": "4 CLOSE LUCHADOR CRITICAL - COMET SUPLEX"},
-				"sharktooth": {"crit": "3 FAR SHARK-TOOTH CRITICAL - IN THE WATER", "counter": "4 CLOSE SHARK-TOOTH CRITICAL - DO NOT TOUCH"},
-				"falxman": {"crit": "3 FAR FALXMAN CRITICAL - HOWL OF THE DRACO", "counter": "4 CLOSE FALXMAN CRITICAL - CARVED IN STONE"},
-				"hwarang": {"crit": "3 FAR HWARANG CRITICAL - SPLIT ROCK MOUNTAIN", "counter": "4 CLOSE HWARANG CRITICAL - THE MASK DANCE"},
-				"nihang": {"crit": "3 FAR NIHANG CRITICAL - RING OF STEEL", "counter": "4 CLOSE NIHANG CRITICAL - GATKA"},
-				"agojie": {"crit": "3 FAR AGOJIE CRITICAL - WALL OF THORNS", "counter": "4 CLOSE AGOJIE CRITICAL - THE GREAT RAZOR"},
-				"shotelai": {"crit": "3 FAR SHOTELAI CRITICAL - HOOK AND HAUL", "counter": "4 CLOSE SHOTELAI CRITICAL - AROUND THE GUARD"},
-				"chasqui": {"crit": "3 FAR CHASQUI CRITICAL - THE ROYAL ROAD", "counter": "4 CLOSE CHASQUI CRITICAL - SPECIAL DELIVERY"},
-				"maasai": {"crit": "3 FAR MAASAI WARRIOR CRITICAL - ADUMU", "counter": "4 CLOSE MAASAI WARRIOR CRITICAL - LION HUNT"},
-				"taseti": {"crit": "3 TA-SETI CRITICAL - LAND OF THE BOW", "counter": "4 TA-SETI CRITICAL - PUPIL SMITER"},
-				"diver": {"crit": "3 FAR DIVER CRITICAL - FULL FATHOM FIVE", "counter": "4 CLOSE DIVER CRITICAL - OPEN PORTHOLE"},
-				"katar": {"crit": "3 FAR KATAR CRITICAL - TALL GRASS", "counter": "4 CLOSE KATAR CRITICAL - THREE BLADES"},
-				"opera": {"crit": "3 FAR OPERA SINGER CRITICAL - HIGH C", "counter": "4 CLOSE OPERA SINGER CRITICAL - FINAL CURTAIN"},
-				"flower": {"crit": "3 FAR FLOWER MONSTER CRITICAL - STOP AND SMELL", "counter": "4 CLOSE FLOWER MONSTER CRITICAL - LOVES ME NOT"},
-				"paladin": {"crit": "3 FAR PALADIN CRITICAL - FIRST LIGHT", "counter": "4 CLOSE PALADIN CRITICAL - LAYING ON OF HANDS"},
-				"trooper": {"crit": "3 FAR MAGITEK TROOPER CRITICAL - SEEKER SWARM", "counter": "4 CLOSE MAGITEK TROOPER CRITICAL - JUMP JETS"},
-				"draugr": {"crit": "3 FAR DRAUGR CRITICAL - DEAD MAN'S STARE", "counter": "4 CLOSE DRAUGR CRITICAL - GRAVE PULL"},
-				"trex": {"crit": "3 FAR T-REX CRITICAL - TREMORS", "counter": "4 CLOSE T-REX CRITICAL - SHORT ARMS"},
-				"wuxia": {"crit": "3 FAR WUXIA CRITICAL - TEN THOUSAND SWORDS", "counter": "4 CLOSE WUXIA CRITICAL - BAMBOO DANCE"},
-				"meteorhammer": {"crit": "3 FAR METEOR HAMMER CRITICAL - FALLING STAR", "counter": "4 CLOSE METEOR HAMMER CRITICAL - COILING DRAGON"},
-				"nun": {"crit": "3 FAR NUN CRITICAL - ROSE WINDOW", "counter": "4 CLOSE NUN CRITICAL - VESPERS"},
-				"plainsrider": {"crit": "3 FAR PLAINS RIDER CRITICAL - OVER THE FLANK", "counter": "4 CLOSE PLAINS RIDER CRITICAL - RIDE THE CIRCLE"},
-				"elfmage": {"crit": "3 FAR HIGH ELF CRITICAL - LIGHT LANCE", "counter": "4 CLOSE HIGH ELF CRITICAL - PHASE CUT"},
-				"yamabushi": {"crit": "3 FAR YAMABUSHI CRITICAL - KUJI-KIRI", "counter": "4 CLOSE YAMABUSHI CRITICAL - CONCH BLAST"},
-				"jaguar": {"crit": "3 FAR JAGUAR WARRIOR CRITICAL - POUNCE", "counter": "4 CLOSE JAGUAR WARRIOR CRITICAL - OBSIDIAN FANGS"},
-				"dogsoldier": {"crit": "3 FAR DOG SOLDIER CRITICAL - COUNTING COUP", "counter": "4 CLOSE DOG SOLDIER CRITICAL - DOG ROPE"},
-				"abyssal": {"crit": "3 FAR ABYSSAL CRITICAL - THE DROWNING DEEP", "counter": "4 CLOSE ABYSSAL CRITICAL - INK CLOUD"},
-				"kraken": {"crit": "3 FAR KRAKEN CRITICAL - FROM THE DEPTHS", "counter": "4 CLOSE KRAKEN CRITICAL - CRUSHING GRIP"},
-				"maid": {"crit": "3 FAR MAID CRITICAL - SILVER SERVICE", "counter": "4 CLOSE MAID CRITICAL - TIDY UP"},
-				"archmage": {"crit": "3 FAR ARCHMAGE CRITICAL - METEOR STORM", "counter": "4 CLOSE ARCHMAGE CRITICAL - ARCANE NOVA"},
-				"buccaneer": {"crit": "3 BUCCANEER CRITICAL - BRACE OF PISTOLS", "counter": "4 BUCCANEER CRITICAL - SAY GOODNIGHT"},
-				"skald": {"crit": "3 FAR SKALD CRITICAL - THUNDER SAGA", "counter": "4 CLOSE SKALD CRITICAL - WAR CHANT"},
-				"minoknight": {"crit": "3 FAR MINOTAUR KNIGHT CRITICAL - BULL RUSH", "counter": "4 CLOSE MINOTAUR KNIGHT CRITICAL - HAMMERFALL"},
-				"horseknight": {"crit": "3 FAR HORSE KNIGHT CRITICAL - WILD GALLOP", "counter": "4 CLOSE HORSE KNIGHT CRITICAL - IRON BRONCO"},
-				"demonlord": {"crit": "3 FAR DEMON LORD CRITICAL - HELLGATE", "counter": "4 CLOSE DEMON LORD CRITICAL - DOOM CLEAVE"},
-				"saboteur": {"crit": "3 FAR SABOTEUR CRITICAL - DEMOLITION", "counter": "4 CLOSE SABOTEUR CRITICAL - PARTING GIFT"},
-				"maori": {"crit": "3 FAR MAORI WARRIOR CRITICAL - THE CHALLENGE", "counter": "4 CLOSE MAORI WARRIOR CRITICAL - TAIAHA WHIRL"},
-				"miner": {"crit": "3 FAR MINER CRITICAL - CAVE-IN", "counter": "4 CLOSE MINER CRITICAL - MOTHER LODE"},
-				"fallen": {"crit": "3 FAR FALLEN ANGEL CRITICAL - FALL FROM GRACE", "counter": "4 CLOSE FALLEN ANGEL CRITICAL - DARK EMBRACE"},
-				"eaglewarrior": {"crit": "3 FAR EAGLE WARRIOR CRITICAL - SKY HUNTER", "counter": "4 CLOSE EAGLE WARRIOR CRITICAL - OBSIDIAN EDGE"},
-				"vampire": {"crit": "3 FAR VAMPIRE CRITICAL - NIGHT FLIGHT", "counter": "4 CLOSE VAMPIRE CRITICAL - CRIMSON WALTZ"},
-				"tengu": {"crit": "3 FAR TENGU CRITICAL - TENGU GALE", "counter": "4 CLOSE TENGU CRITICAL - FEATHER STORM"},
-				"alchemist": {"crit": "3 FAR ALCHEMIST CRITICAL - VOLATILE FLASK", "counter": "4 CLOSE ALCHEMIST CRITICAL - TRANSMUTATION"},
-				"gravedigger": {"crit": "3 FAR GRAVEDIGGER CRITICAL - SIX FEET UNDER", "counter": "4 CLOSE GRAVEDIGGER CRITICAL - LAST RITES"},
-				"horseman": {"crit": "3 FAR HEADLESS HORSEMAN CRITICAL - JACK-O'-LANTERN", "counter": "4 CLOSE HEADLESS HORSEMAN CRITICAL - REAPING WHEEL"},
-				"executioner": {"crit": "3 FAR EXECUTIONER CRITICAL - THE LONG WALK", "counter": "4 CLOSE EXECUTIONER CRITICAL - THE SENTENCE"},
-				"slinger": {"crit": "3 SLINGER CRITICAL - WHIRLWIND SLING", "counter": "4 SLINGER CRITICAL - STONE RAIN"},
-				"amazon": {"crit": "3 FAR AMAZON CRITICAL - JAVELIN GALLOP", "counter": "4 CLOSE AMAZON CRITICAL - HIGH LEAP"},
-				"centauress": {"crit": "3 FAR CENTAURESS CRITICAL - BUCKLER RUSH", "counter": "4 CLOSE CENTAURESS CRITICAL - DANCE OF HOOVES"},
-				"hussar": {"crit": "3 FAR HUSSAR CRITICAL - WINGED CHARGE", "counter": "4 CLOSE HUSSAR CRITICAL - PENNANT WHIRL"},
-				"hoplite": {"crit": "3 FAR HOPLITE CRITICAL - PHALANX", "counter": "4 CLOSE HOPLITE CRITICAL - SHIELD AND SPEAR"},
-				"deepcaller": {"crit": "3 FAR DEEP CALLER CRITICAL - CALL OF THE DEEP", "counter": "4 CLOSE DEEP CALLER CRITICAL - THE LURE"},
-				"kunoichi": {"crit": "3 FAR KUNOICHI CRITICAL - WHIRLWIND SNARE", "counter": "4 CLOSE KUNOICHI CRITICAL - SHADOW SICKLE"},
-				"sohei": {"crit": "3 FAR SOHEI CRITICAL - BELL OF THE MOUNTAIN", "counter": "4 CLOSE SOHEI CRITICAL - WATERWHEEL"},
-				"mistress": {"crit": "3 FAR MISTRESS CRITICAL - MAKE THEM DANCE", "counter": "4 CLOSE MISTRESS CRITICAL - KNEEL"},
-				"zulu": {"crit": "3 FAR ZULU CRITICAL - HORNS OF THE BUFFALO", "counter": "4 CLOSE ZULU CRITICAL - SHIELD HOOK"},
-				"artificer": {"crit": "3 ARTIFICER CRITICAL - CLOCKWORK BARRAGE", "counter": "4 ARTIFICER CRITICAL - LIGHTNING TETHER"},
-				"inquisitor": {"crit": "3 FAR INQUISITOR CRITICAL - BRAND OF JUDGEMENT", "counter": "4 CLOSE INQUISITOR CRITICAL - VERDICT"},
-				"bard": {"crit": "3 FAR BARD CRITICAL - CRESCENDO", "counter": "4 CLOSE BARD CRITICAL - DISCORD"},
-				"magigirl": {"crit": "3 FAR MAGICAL GIRL CRITICAL - STARFALL TRANSFORMATION", "counter": "4 CLOSE MAGICAL GIRL CRITICAL - HEART BURST"},
-				"dmagigirl": {"crit": "3 FAR MAGICAL GIRL CRITICAL - STARFALL TRANSFORMATION", "counter": "4 CLOSE MAGICAL GIRL CRITICAL - HEART BREAK"},
-				"birdrider": {"crit": "3 FAR BIRD RIDER CRITICAL - GALE STRIDE", "counter": "4 CLOSE BIRD RIDER CRITICAL - BEAK AND BLADE"},
-				"gunslinger": {"crit": "3 GUNSLINGER CRITICAL - FAN THE HAMMER", "counter": "4 GUNSLINGER CRITICAL - HIGH NOON"},
-				"martial": {"crit": "3 FAR MARTIAL ARTIST CRITICAL - SOARING KICK", "counter": "4 CLOSE MARTIAL ARTIST CRITICAL - RISING STORM"},
-				"crossbow": {"crit": "3 CROSSBOW CRITICAL - AEGIS SHOT", "counter": "4 CROSSBOW CRITICAL - FIRE QUARREL"},
-				"bayonet": {"crit": "3 FAR FUSILIER CRITICAL - FIRE AND CHARGE", "counter": "4 CLOSE FUSILIER CRITICAL - BUTT AND BAYONET"},
-				"lizard": {"crit": "3 FAR LIZARDFOLK CRITICAL - SWAMP RUSH", "counter": "4 CLOSE LIZARDFOLK CRITICAL - VENOM FANG"},
-				"goblin": {"crit": "3 FAR GOBLIN CRITICAL - BOMB AND BASH", "counter": "4 CLOSE GOBLIN CRITICAL - HEAD HACKER"},
-				"bearrider": {"crit": "3 FAR BEAR RIDER CRITICAL - URSINE CHARGE", "counter": "4 CLOSE BEAR RIDER CRITICAL - MAUL AND SPEAR"},
-				"nightlady": {"crit": "3 FAR NIGHT LADY CRITICAL - MOONLIT LASH", "counter": "4 CLOSE NIGHT LADY CRITICAL - MIDNIGHT WALTZ"},
-				"musketeer": {"crit": "3 FAR MUSKETEER CRITICAL - VOLLEY AND ADVANCE", "counter": "4 CLOSE MUSKETEER CRITICAL - CAPE AND RIPOSTE"},
-				"janissary": {"crit": "3 FAR JANISSARY CRITICAL - THUNDER VOLLEY", "counter": "4 CLOSE JANISSARY CRITICAL - POINT BLANK"},
-				"einherjar": {"crit": "3 FAR EINHERJAR CRITICAL - STORMWING DIVE", "counter": "4 CLOSE EINHERJAR CRITICAL - WINGED JUDGMENT"},
-				"camelsword": {"crit": "3 FAR CAMEL WARRIOR CRITICAL - DESERT MIRAGE", "counter": "4 CLOSE CAMEL WARRIOR CRITICAL - CRESCENT MOON"},
-				"dragoon": {"crit": "3 FAR DRAGOON CRITICAL - SKYFALL LANCE", "counter": "4 CLOSE DRAGOON CRITICAL - WYRMFIRE LANCE"},
-				"pirate": {"crit": "3 FAR PIRATE CRITICAL - BOARDING SWING", "counter": "4 CLOSE PIRATE CRITICAL - PARROT AMBUSH"},
-				"jester": {"crit": "3 FAR JESTER CRITICAL - KNIFE CASCADE", "counter": "4 CLOSE JESTER CRITICAL - GRAND FINALE"},
-				"harlequin": {"crit": "3 FAR JESTER CRITICAL - KNIFE CASCADE", "counter": "4 CLOSE JESTER CRITICAL - GRAND FINALE"},
-				"minotaur": {"crit": "3 FAR MINOTAUR CRITICAL - LABYRINTH CHARGE", "counter": "4 CLOSE MINOTAUR CRITICAL - HORN TOSS"},
-				"ninja": {"crit": "3 FAR NINJA CRITICAL - SHADOW STRIKE", "counter": "4 CLOSE NINJA CRITICAL - SHADOW CLONES"},
-				"fishrider": {"crit": "3 FAR FISH RIDER CRITICAL - TIDAL HARPOON", "counter": "4 CLOSE FISH RIDER CRITICAL - MAELSTROM"},
-				"flail": {"crit": "3 FAR FLAIL KNIGHT CRITICAL - IRON COMET", "counter": "4 CLOSE FLAIL KNIGHT CRITICAL - CHAIN STORM"},
-				"reindeer": {"crit": "3 FAR REINDEER CRITICAL - AURORA CHARGE", "counter": "4 CLOSE REINDEER CRITICAL - ANTLER FURY"},
-				"gladiator": {"crit": "3 FAR GLADIATOR CRITICAL - LION'S LEAP", "counter": "4 CLOSE GLADIATOR CRITICAL - CROWD PLEASER"},
-				"psychic": {"crit": "3 FAR PSYCHIC CRITICAL - MIND HURL", "counter": "4 CLOSE PSYCHIC CRITICAL - PSYCHIC CRUSH"},
-				"reaper": {"crit": "3 FAR REAPER CRITICAL - REAPING CRESCENT", "counter": "4 CLOSE REAPER CRITICAL - GRIM HARVEST"},
-				"dragon": {"crit": "3 FAR DRAGON CRITICAL - SKYFALL FANGS", "counter": "4 CLOSE DRAGON CRITICAL - INFERNO MAW"},
-				"wolf": {"crit": "3 FAR WOLF CRITICAL - HUNTING LEAP", "counter": "4 CLOSE WOLF CRITICAL - PACK FRENZY"},
-				"direwolf": {"crit": "3 FAR WOLF CRITICAL - HUNTING LEAP", "counter": "4 CLOSE WOLF CRITICAL - PACK FRENZY"},
-				"bear": {"crit": "3 FAR BEAR CRITICAL - MAULING CHARGE", "counter": "4 CLOSE BEAR CRITICAL - SAVAGE MAUL"},
-				"polarbear": {"crit": "3 FAR BEAR CRITICAL - MAULING CHARGE", "counter": "4 CLOSE BEAR CRITICAL - SAVAGE MAUL"},
-				"armormage": {"crit": "3 ARMOR MAGE CRITICAL - RAMPART PILLARS", "counter": "4 ARMOR MAGE CRITICAL - RAMPART PILLARS"},
-				"armorstaff": {"crit": "3 FAR ARMOR STAFF CRITICAL - IRON TEMPEST", "counter": "4 CLOSE ARMOR STAFF CRITICAL - POLE QUAKE"},
-				"armorsword": {"crit": "3 FAR ARMOR SWORD CRITICAL - IRONCLAD RUSH", "counter": "4 CLOSE ARMOR SWORD CRITICAL - BASTION STRIKE"},
-				"armorbow": {"crit": "3 ARMOR ARCHER CRITICAL - SIEGE SHOT", "counter": "4 ARMOR ARCHER CRITICAL - SIEGE SHOT"},
-				"armoraxe": {"crit": "3 FAR ARMOR AXE CRITICAL - FORTRESS CLEAVE", "counter": "4 CLOSE ARMOR AXE CRITICAL - EARTHSPLITTER"},
-				"armor": {"crit": "3 FAR ARMOR CRITICAL - FORTRESS CHARGE", "counter": "4 CLOSE ARMOR CRITICAL - IRON CRUSH"},
-				"dagger": {"crit": "3 FAR ROGUE CRITICAL - VANISH STEP", "counter": "4 CLOSE ROGUE CRITICAL - DAGGER FLURRY"},
-				"rapier": {"crit": "3 FAR FENCER CRITICAL - FLECHE", "counter": "4 CLOSE FENCER CRITICAL - FLOURISH PIERCE"},
-				"katana": {"crit": "3 FAR SAMURAI CRITICAL - QUICKDRAW", "counter": "4 CLOSE SAMURAI CRITICAL - SWALLOW RETURN"},
-			}[_cls(doer)][sc]
-		if sc == "crit" and (doer.weapon_type in ["spear", "dagger", "rapier", "katana", "sabre", "holystaff"] or doer.henshin or doer.mime or doer.frankenstein or doer.knuckleduster or doer.hussite or doer.lumberjack or doer.abomination or doer.troll or doer.fairylady or doer.orc or doer.jiangshi or doer.fairy or doer.cyclops or doer.ogre or doer.hobgoblin or doer.seaelf or doer.lowelf or doer.capoeirista or doer.varangian or doer.luchador or doer.sharktooth or doer.falxman or doer.hwarang or doer.nihang or doer.agojie or doer.shotelai or doer.chasqui or doer.opera or doer.trooper or doer.paladin or doer.bear or doer.wolf or doer.dragon or doer.werewolf or doer.pirate or doer.janissary or doer.nightlady or doer.lizard or doer.goblin or doer.martial or doer.magigirl or doer.bard or doer.inquisitor or doer.merchant or doer.elder or doer.gnome or doer.zulu or doer.mistress or doer.kunoichi or doer.plaguedoc or doer.ringmaster or doer.yeti or doer.monk or doer.landsknecht or doer.adventurer or doer.pharaoh or doer.druid or doer.deathknight or doer.blacksmith or doer.judge or doer.demon or doer.succubus or doer.acrobat or doer.necromancer or doer.merman or doer.lamia or doer.balrog or doer.hoplite or doer.executioner or doer.oni or doer.caveman or doer.angel or doer.fury or (doer.harpy and doer.valkyrie) or doer.banshee or doer.slimegirl or doer.gorgon or doer.siren or doer.alchemist or doer.gravedigger or doer.miner or doer.minoknight or doer.horseknight or doer.demonlord or doer.saboteur or doer.maori or doer.archmage or doer.skald or doer.abyssal or doer.kooka or doer.onmyoji or doer.koboldshaman or doer.faceless or doer.lizbandit or doer.golem or (doer.skeleton and not doer.skelarcher and not doer.skelpirate) or doer.wuxia or doer.matador or doer.poledancer or doer.prisoner or doer.muaythai or doer.rajput or doer.vamphunter or doer.lionman or doer.zombie or doer.mummy or doer.urumi or doer.snailknight or doer.eaglewarrior or doer.fallen or doer.dryad or doer.cossack or doer.gnomeng or doer.sasquatch or doer.xiaolin or doer.drider or doer.meteorhammer or doer.draugr or doer.katar or ((doer.armored or doer.mounted) and not doer.weapon_type in ["bow", "magitek"])):
+			if CRITS.has(doer.cls):
+				caption = CRITS[doer.cls]["far_title" if sc == "crit" else "close_title"]
+			else:
+				caption = {
+					"axe": {"crit": "3 FAR AXE CRITICAL - LEAP SLAM", "counter": "4 CLOSE AXE CRITICAL - WHIRLWIND"},
+					"axeman": {"crit": "3 FAR AXE CRITICAL - LEAP SLAM", "counter": "4 CLOSE AXE CRITICAL - WHIRLWIND"},
+					"spear": {"crit": "3 FAR SPEAR CRITICAL - CHARGE", "counter": "4 CLOSE SPEAR CRITICAL - FLURRY"},
+					"footman": {"crit": "3 FAR SPEAR CRITICAL - CHARGE", "counter": "4 CLOSE SPEAR CRITICAL - FLURRY"},
+					"bow": {"crit": "3 ARCHER CRITICAL - CHARGED SHOT", "counter": "4 ARCHER CRITICAL - CHARGED SHOT"},
+					"bowman": {"crit": "3 ARCHER CRITICAL - CHARGED SHOT", "counter": "4 ARCHER CRITICAL - CHARGED SHOT"},
+					"staff": {"crit": "3 FAR STAFF CRITICAL - POLE VAULT", "counter": "4 CLOSE STAFF CRITICAL - SPIN FLURRY"},
+					"bostaff": {"crit": "3 FAR STAFF CRITICAL - POLE VAULT", "counter": "4 CLOSE STAFF CRITICAL - SPIN FLURRY"},
+					"tome": {"crit": "3 MAGE CRITICAL - EMPOWERED SPELL", "counter": "4 MAGE CRITICAL - EMPOWERED SPELL"},
+					"holystaff": {"crit": "3 FAR PRIEST CRITICAL - BLESSED RUSH", "counter": "4 CLOSE PRIEST CRITICAL - PENANCE"},
+					"dancer": {"crit": "3 FAR DANCER CRITICAL - SWORD DANCE", "counter": "4 CLOSE DANCER CRITICAL - BLADE WALTZ"},
+					"witch": {"crit": "3 WITCH CRITICAL - EMPOWERED SPELL", "counter": "4 WITCH CRITICAL - EMPOWERED SPELL"},
+					"horse": {"crit": "3 FAR CAVALRY CRITICAL - CHARGE", "counter": "4 CLOSE CAVALRY CRITICAL - REARING STOMP"},
+					"horsesword": {"crit": "3 FAR CAVALIER CRITICAL - RIDING CROSS CUT", "counter": "4 CLOSE CAVALIER CRITICAL - SADDLE SLASH"},
+					"horseaxe": {"crit": "3 FAR AXE RIDER CRITICAL - TRAMPLING CLEAVE", "counter": "4 CLOSE AXE RIDER CRITICAL - REARING CLEAVE"},
+					"horsebow": {"crit": "3 HORSE ARCHER CRITICAL - RIDING VOLLEY", "counter": "4 HORSE ARCHER CRITICAL - RIDING VOLLEY"},
+					"drake": {"crit": "3 FAR DRAKE CRITICAL - POUNCING CLEAVE", "counter": "4 CLOSE DRAKE CRITICAL - SCORCHING MAW"},
+					"camel": {"crit": "3 FAR CAMEL CRITICAL - SANDSTORM CHARGE", "counter": "4 CLOSE CAMEL CRITICAL - DUNE CYCLONE"},
+					"horsestaff": {"crit": "3 FAR STAFF RIDER CRITICAL - GALLOP SWEEP", "counter": "4 CLOSE STAFF RIDER CRITICAL - HOOF AND STAFF"},
+					"pegasus": {"crit": "3 FAR PEGASUS CRITICAL - SKY DIVE", "counter": "4 CLOSE PEGASUS CRITICAL - TRIPLE STRIKE"},
+					"elephant": {"crit": "3 FAR ELEPHANT CRITICAL - STAMPEDE", "counter": "4 CLOSE ELEPHANT CRITICAL - EARTHQUAKE STOMP"},
+					"phantom": {"crit": "3 FAR PHANTOM THIEF CRITICAL - SLEIGHT OF HAND", "counter": "4 CLOSE PHANTOM THIEF CRITICAL - STOLEN MOMENT"},
+					"assassin": {"crit": "3 FAR ASSASSIN CRITICAL - THOUSAND CUTS", "counter": "4 CLOSE ASSASSIN CRITICAL - DEATH MARK"},
+					"gryphon": {"crit": "3 FAR GRYPHON CRITICAL - TALON STOOP", "counter": "4 CLOSE GRYPHON CRITICAL - TEMPEST WINGS"},
+					"brigand": {"crit": "3 FAR BRIGAND CRITICAL - HURL AND HACK", "counter": "4 CLOSE BRIGAND CRITICAL - PILLAGE"},
+					"corsair": {"crit": "3 FAR CORSAIR CRITICAL - BROADSIDE", "counter": "4 CLOSE CORSAIR CRITICAL - CUTLASS FLOURISH"},
+					"viking": {"crit": "3 FAR VIKING CRITICAL - SHIELD RUSH", "counter": "4 CLOSE VIKING CRITICAL - BERSERKER FURY"},
+					"werewolf": {"crit": "3 FAR WEREWOLF CRITICAL - MOONLIT POUNCE", "counter": "4 CLOSE WEREWOLF CRITICAL - RENDING FRENZY"},
+					"horsemage": {"crit": "3 FAR MAGE KNIGHT CRITICAL - ARCANE CAVALCADE", "counter": "4 CLOSE MAGE KNIGHT CRITICAL - STARFALL RING"},
+					"wolfrider": {"crit": "3 FAR WOLF RIDER CRITICAL - HOWLING HUNT", "counter": "4 CLOSE WOLF RIDER CRITICAL - FANG AND ARROW"},
+					"merchant": {"crit": "3 FAR MERCHANT CRITICAL - GOLD RUSH", "counter": "4 CLOSE MERCHANT CRITICAL - HARD BARGAIN"},
+					"miko": {"crit": "3 MIKO CRITICAL - SACRED ARROW", "counter": "4 MIKO CRITICAL - PURIFICATION"},
+					"elder": {"crit": "3 FAR ELDER CRITICAL - SPRY AFTER ALL", "counter": "4 CLOSE ELDER CRITICAL - ONE TAP"},
+					"gnome": {"crit": "3 FAR GNOME CRITICAL - TOADSTOOL BOUNCE", "counter": "4 CLOSE GNOME CRITICAL - LAWN ORNAMENT"},
+					"birdarcher": {"crit": "3 BIRD ARCHER CRITICAL - SKYFALL VOLLEY", "counter": "4 BIRD ARCHER CRITICAL - FEATHER VEIL"},
+					"plaguedoc": {"crit": "3 FAR PLAGUE DOCTOR CRITICAL - MIASMA", "counter": "4 CLOSE PLAGUE DOCTOR CRITICAL - HOUSE CALL"},
+					"witchhunter": {"crit": "3 WITCH HUNTER CRITICAL - SILVER BOLT", "counter": "4 WITCH HUNTER CRITICAL - HOLY WATER"},
+					"ringmaster": {"crit": "3 FAR RINGMASTER CRITICAL - MAIN EVENT", "counter": "4 CLOSE RINGMASTER CRITICAL - SHOWSTOPPER"},
+					"yeti": {"crit": "3 FAR YETI CRITICAL - AVALANCHE", "counter": "4 CLOSE YETI CRITICAL - ABOMINABLE SLAM"},
+					"occultist": {"crit": "3 FAR OCCULTIST CRITICAL - THE SUMMONING", "counter": "4 CLOSE OCCULTIST CRITICAL - FORBIDDEN PAGE"},
+					"monk": {"crit": "3 FAR MONK CRITICAL - HOLY SPIRITS", "counter": "4 CLOSE MONK CRITICAL - SEVEN PENANCES"},
+					"gazer": {"crit": "3 FAR GAZER CRITICAL - WITHERING GAZE", "counter": "4 CLOSE GAZER CRITICAL - STARE DOWN"},
+					"landsknecht": {"crit": "3 FAR LANDSKNECHT CRITICAL - DOUBLE PAY", "counter": "4 CLOSE LANDSKNECHT CRITICAL - MORDHAU"},
+					"cowboy": {"crit": "3 COWBOY CRITICAL - ROPE AND RIDE", "counter": "4 COWBOY CRITICAL - RICOCHET"},
+					"adventurer": {"crit": "3 FAR ADVENTURER CRITICAL - SWING ACROSS", "counter": "4 CLOSE ADVENTURER CRITICAL - SPIN THE TOP"},
+					"kobold": {"crit": "3 FAR KOBOLD CRITICAL - KOBOLD SWARM", "counter": "4 CLOSE KOBOLD CRITICAL - DIRTY TRICK"},
+					"lord": {"crit": "3 FAR LORD CRITICAL - SOVEREIGN LANCE", "counter": "4 CLOSE LORD CRITICAL - ROYAL DECREE"},
+					"pharaoh": {"crit": "3 FAR PHARAOH CRITICAL - PLAGUE OF LOCUSTS", "counter": "4 CLOSE PHARAOH CRITICAL - ETERNAL REST"},
+					"exorcist": {"crit": "3 FAR EXORCIST CRITICAL - RITE OF BANISHMENT", "counter": "4 CLOSE EXORCIST CRITICAL - HOLY WATER"},
+					"horsesamurai": {"crit": "3 FAR MOUNTED SAMURAI CRITICAL - RIDING DRAW", "counter": "4 CLOSE MOUNTED SAMURAI CRITICAL - HOOF AND BLADE"},
+					"druid": {"crit": "3 FAR DRUID CRITICAL - GRASPING ROOTS", "counter": "4 CLOSE DRUID CRITICAL - BEAR FORM"},
+					"immortal": {"crit": "3 FAR IMMORTAL CRITICAL - TEN THOUSAND", "counter": "4 CLOSE IMMORTAL CRITICAL - COUNTERWEIGHT"},
+					"deathknight": {"crit": "3 FAR DEATH KNIGHT CRITICAL - GRASP OF THE GRAVE", "counter": "4 CLOSE DEATH KNIGHT CRITICAL - THE HARVEST"},
+					"blacksmith": {"crit": "3 FAR BLACKSMITH CRITICAL - STRIKE WHILE HOT", "counter": "4 CLOSE BLACKSMITH CRITICAL - THE TEMPERING"},
+					"farmer": {"crit": "3 FAR FARMER CRITICAL - MAKE HAY", "counter": "4 CLOSE FARMER CRITICAL - PITCH OVER"},
+					"tiger": {"crit": "3 FAR TIGER CRITICAL - STALK AND POUNCE", "counter": "4 CLOSE TIGER CRITICAL - RAKING CLAWS"},
+					"wtiger": {"crit": "3 FAR TIGER CRITICAL - STALK AND POUNCE", "counter": "4 CLOSE TIGER CRITICAL - RAKING CLAWS"},
+					"judge": {"crit": "3 FAR JUDGE CRITICAL - ORDER IN THE COURT", "counter": "4 CLOSE JUDGE CRITICAL - THE VERDICT"},
+					"slime": {"crit": "3 FAR SLIME CRITICAL - BIG BOUNCE", "counter": "4 CLOSE SLIME CRITICAL - ENGULF"},
+					"demon": {"crit": "3 FAR DEMON CRITICAL - INFERNAL DIVE", "counter": "4 CLOSE DEMON CRITICAL - HELLFIRE EDGE"},
+					"imp": {"crit": "3 FAR IMP CRITICAL - NOW YOU SEE ME", "counter": "4 CLOSE IMP CRITICAL - PESTER"},
+					"succubus": {"crit": "3 FAR SUCCUBUS CRITICAL - FATAL ATTRACTION", "counter": "4 CLOSE SUCCUBUS CRITICAL - HELL HATH NO FURY"},
+					"banshee": {"crit": "3 FAR BANSHEE CRITICAL - THE KEENING", "counter": "4 CLOSE BANSHEE CRITICAL - GRAVE CHILL"},
+					"acrobat": {"crit": "3 FAR ACROBAT CRITICAL - POLE VAULT", "counter": "4 CLOSE ACROBAT CRITICAL - CARTWHEEL CRASH"},
+					"clown": {"crit": "3 FAR CLOWN CRITICAL - BANG!", "counter": "4 CLOSE CLOWN CRITICAL - PIE IN THE FACE"},
+					"slimegirl": {"crit": "3 FAR SLIME GIRL CRITICAL - OOZE RAIN", "counter": "4 CLOSE SLIME GIRL CRITICAL - BUBBLE TRAP"},
+					"harpy": {"crit": "3 FAR HARPY CRITICAL - FEATHERSTORM", "counter": "4 CLOSE HARPY CRITICAL - TALON SNATCH"},
+					"angel": {"crit": "3 FAR ANGEL CRITICAL - JUDGMENT FROM ON HIGH", "counter": "4 CLOSE ANGEL CRITICAL - WINGS OF GRACE"},
+					"fury": {"crit": "3 FAR FURY CRITICAL - THE HUNT", "counter": "4 CLOSE FURY CRITICAL - SCOURGE"},
+					"valkyrie": {"crit": "3 FAR VALKYRIE CRITICAL - SKYBREAKER", "counter": "4 CLOSE VALKYRIE CRITICAL - CHOOSER OF THE SLAIN"},
+					"necromancer": {"crit": "3 FAR NECROMANCER CRITICAL - RAISE THE DEAD", "counter": "4 CLOSE NECROMANCER CRITICAL - SOUL REND"},
+					"merman": {"crit": "3 FAR MERMAN CRITICAL - TIDAL CHARGE", "counter": "4 CLOSE MERMAN CRITICAL - WHIRLPOOL"},
+					"lamia": {"crit": "3 FAR LAMIA CRITICAL - STRIKING COBRA", "counter": "4 CLOSE LAMIA CRITICAL - CONSTRICT"},
+					"balrog": {"crit": "3 FAR BALROG CRITICAL - WHIP OF FLAME", "counter": "4 CLOSE BALROG CRITICAL - INFERNO"},
+					"centaur": {"crit": "3 FAR CENTAUR CRITICAL - STAMPEDE", "counter": "4 CLOSE CENTAUR CRITICAL - HOOF AND HEW"},
+					"caveman": {"crit": "3 FAR CAVEMAN CRITICAL - BIG ROCK", "counter": "4 CLOSE CAVEMAN CRITICAL - BONK BONK BONK"},
+					"oni": {"crit": "3 FAR ONI CRITICAL - THUNDER DROP", "counter": "4 CLOSE ONI CRITICAL - MOUNTAIN BREAKER"},
+					"dullahan": {"crit": "3 FAR DULLAHAN CRITICAL - PHANTOM STRIDE", "counter": "4 CLOSE DULLAHAN CRITICAL - SOULFIRE BLADE"},
+					"basilisk": {"crit": "3 FAR BASILISK CRITICAL - BURROWING STRIKE", "counter": "4 CLOSE BASILISK CRITICAL - VENOM FANGS"},
+					"cockatrice": {"crit": "3 FAR COCKATRICE CRITICAL - CROWING DIVE", "counter": "4 CLOSE COCKATRICE CRITICAL - PECKING FRENZY"},
+					"kitsune": {"crit": "3 FAR KITSUNE CRITICAL - FOXFIRE VOLLEY", "counter": "4 CLOSE KITSUNE CRITICAL - FOX ILLUSIONS"},
+					"gorgon": {"crit": "3 FAR GORGON CRITICAL - GORGON'S GLARE", "counter": "4 CLOSE GORGON CRITICAL - SNAKE NEST"},
+					"siren": {"crit": "3 FAR SIREN CRITICAL - SIREN'S LURE", "counter": "4 CLOSE SIREN CRITICAL - TIDAL SHRIEK"},
+					"mermaid": {"crit": "3 FAR MERMAID CRITICAL - RIPTIDE", "counter": "4 CLOSE MERMAID CRITICAL - TIDAL CROSS"},
+					"snailknight": {"crit": "3 FAR SNAIL KNIGHT CRITICAL - SLOW AND STEADY", "counter": "4 CLOSE SNAIL KNIGHT CRITICAL - SLIME AND STEEL"},
+					"lizwitch": {"crit": "3 FAR LIZARDMAN WITCH CRITICAL - SWAMP CURSE", "counter": "4 CLOSE LIZARDMAN WITCH CRITICAL - VENOM DRAIN"},
+					"lizbandit": {"crit": "3 FAR LIZARDMAN BANDIT CRITICAL - AXE STORM", "counter": "4 CLOSE LIZARDMAN BANDIT CRITICAL - HIGHWAY ROBBERY"},
+					"golem": {"crit": "3 FAR GOLEM CRITICAL - LANDSLIDE", "counter": "4 CLOSE GOLEM CRITICAL - MONOLITH"},
+					"skeleton": {"crit": "3 FAR SKELETON CRITICAL - RATTLE AND REFORM", "counter": "4 CLOSE SKELETON CRITICAL - DANSE MACABRE"},
+					"skelarcher": {"crit": "3 SKELETON ARCHER CRITICAL - MARROW ARROW", "counter": "4 SKELETON ARCHER CRITICAL - HANDS FROM BELOW"},
+					"skelrider": {"crit": "3 FAR SKELETON RIDER CRITICAL - PALE CHARGE", "counter": "4 CLOSE SKELETON RIDER CRITICAL - TRAMPLE AND REAP"},
+					"matador": {"crit": "3 FAR MATADOR CRITICAL - OLE", "counter": "4 CLOSE MATADOR CRITICAL - MOMENT OF TRUTH"},
+					"poledancer": {"crit": "3 FAR POLE DANCER CRITICAL - CENTER STAGE", "counter": "4 CLOSE POLE DANCER CRITICAL - HEEL DROP"},
+					"prisoner": {"crit": "3 FAR PRISONER CRITICAL - HAMMER THROW", "counter": "4 CLOSE PRISONER CRITICAL - HARD TIME"},
+					"blowdart": {"crit": "3 BLOWDART HUNTER CRITICAL - SILENT DEATH", "counter": "4 BLOWDART HUNTER CRITICAL - THORN VOLLEY"},
+					"mamluk": {"crit": "3 FAR MAMLUK CRITICAL - FURUSIYYA", "counter": "4 CLOSE MAMLUK CRITICAL - STEEL WHIRLWIND"},
+					"muaythai": {"crit": "3 FAR MUAY THAI CRITICAL - FLYING KNEE", "counter": "4 CLOSE MUAY THAI CRITICAL - THE CLINCH"},
+					"rajput": {"crit": "3 FAR RAJPUT CRITICAL - SAFFRON CHARGE", "counter": "4 CLOSE RAJPUT CRITICAL - KHANDA AND DHAL"},
+					"hashashin": {"crit": "3 FAR HASHASHIN CRITICAL - VEIL OF SMOKE", "counter": "4 CLOSE HASHASHIN CRITICAL - WHISPERED DEATH"},
+					"vamphunter": {"crit": "3 FAR VAMPIRE HUNTER CRITICAL - SILVER LASH", "counter": "4 CLOSE VAMPIRE HUNTER CRITICAL - DAYBREAK"},
+					"lionman": {"crit": "3 FAR LIONMAN CRITICAL - KING OF BEASTS", "counter": "4 CLOSE LIONMAN CRITICAL - SAVAGE MAUL"},
+					"treant": {"crit": "3 FAR TREANT CRITICAL - ROOT SNARE", "counter": "4 CLOSE TREANT CRITICAL - TIMBER"},
+					"hydra": {"crit": "3 FAR HYDRA CRITICAL - MANY-HEADED STRIKE", "counter": "4 CLOSE HYDRA CRITICAL - VENOM TORRENT"},
+					"zombie": {"crit": "3 FAR ZOMBIE CRITICAL - THE HUNGRY DEAD", "counter": "4 CLOSE ZOMBIE CRITICAL - BRAINS"},
+					"wyvern": {"crit": "3 FAR WYVERN CRITICAL - STINGER DIVE", "counter": "4 CLOSE WYVERN CRITICAL - VENOM LASH"},
+					"gobtower": {"crit": "3 FAR GOBLIN TOWER CRITICAL - TOWER TOPPLE", "counter": "4 CLOSE GOBLIN TOWER CRITICAL - DOUBLE TROUBLE"},
+					"urumi": {"crit": "3 FAR URUMI WARRIOR CRITICAL - STEEL RIBBONS", "counter": "4 CLOSE URUMI WARRIOR CRITICAL - SERPENT COIL"},
+					"mummy": {"crit": "3 FAR MUMMY CRITICAL - CURSE OF THE TOMB", "counter": "4 CLOSE MUMMY CRITICAL - SEALED IN LINEN"},
+					"onmyoji": {"crit": "3 FAR ONMYOJI CRITICAL - FIVE POINT SEAL", "counter": "4 CLOSE ONMYOJI CRITICAL - SHIKIGAMI"},
+					"koboldshaman": {"crit": "3 FAR KOBOLD SHAMAN CRITICAL - CAVE IN", "counter": "4 CLOSE KOBOLD SHAMAN CRITICAL - CANDLE FLARE"},
+					"faceless": {"crit": "3 FAR FACELESS CRITICAL - STATIC", "counter": "4 CLOSE FACELESS CRITICAL - NO FACE"},
+					"vandal": {"crit": "3 VANDAL CRITICAL - MARBLE BUST", "counter": "4 VANDAL CRITICAL - THE WHOLE SACK"},
+					"telekinetic": {"crit": "3 FAR TELEKINETIC CRITICAL - UPHEAVAL", "counter": "4 CLOSE TELEKINETIC CRITICAL - RAGDOLL"},
+					"mimic": {"crit": "3 FAR MIMIC CRITICAL - FOOL'S GOLD", "counter": "4 CLOSE MIMIC CRITICAL - DEVOUR"},
+					"slimey": {"crit": "3 FAR SLIMEY CRITICAL - BOING BOING", "counter": "4 CLOSE SLIMEY CRITICAL - SUPER SIZE"},
+					"outlaw": {"crit": "3 OUTLAW CRITICAL - TRICK SHOT", "counter": "4 OUTLAW CRITICAL - STAND AND DELIVER"},
+					"spy": {"crit": "3 FAR SPY CRITICAL - BEHIND YOU", "counter": "4 CLOSE SPY CRITICAL - CLOAK AND DAGGER"},
+					"gobslinger": {"crit": "3 GOBLIN SLINGER CRITICAL - BIG ROCK", "counter": "4 GOBLIN SLINGER CRITICAL - POCKET SAND"},
+					"highlander": {"crit": "3 FAR HIGHLANDER CRITICAL - CABER TOSS", "counter": "4 CLOSE HIGHLANDER CRITICAL - HIGHLAND FLING"},
+					"berserker": {"crit": "3 FAR BERSERKER CRITICAL - BEAR SHIRT", "counter": "4 CLOSE BERSERKER CRITICAL - RED MIST"},
+					"magitek": {"crit": "3 FAR MAGITEK ENGINEER CRITICAL - OVERCHARGE", "counter": "4 CLOSE MAGITEK ENGINEER CRITICAL - SHORT CIRCUIT"},
+					"mgolem": {"crit": "3 FAR MAGITEK GOLEM CRITICAL - ROCKET FIST", "counter": "4 CLOSE MAGITEK GOLEM CRITICAL - PISTON BARRAGE"},
+					"khan": {"crit": "3 KHAN CRITICAL - FEIGNED RETREAT", "counter": "4 KHAN CRITICAL - WHISTLING ARROW"},
+					"centurion": {"crit": "3 FAR CENTURION CRITICAL - PILUM CHARGE", "counter": "4 CLOSE CENTURION CRITICAL - SHIELD AND GLADIUS"},
+					"jitte": {"crit": "3 FAR JITTE OFFICER CRITICAL - TORINAWA", "counter": "4 CLOSE JITTE OFFICER CRITICAL - BLADE CATCH"},
+					"dryad": {"crit": "3 FAR DRYAD CRITICAL - BRIAR SNARE", "counter": "4 CLOSE DRYAD CRITICAL - THORN WALTZ"},
+					"cossack": {"crit": "3 FAR COSSACK CRITICAL - HOPAK", "counter": "4 CLOSE COSSACK CRITICAL - FLANKIROVKA"},
+					"magister": {"crit": "3 FAR HIGH ELF MAGISTER CRITICAL - CELESTIAL ARCHIVE", "counter": "4 CLOSE HIGH ELF MAGISTER CRITICAL - BINDING SIGIL"},
+					"spider": {"crit": "3 FAR GIANT SPIDER CRITICAL - WEB SNARE", "counter": "4 CLOSE GIANT SPIDER CRITICAL - COCOON"},
+					"ox": {"crit": "3 FAR OX CRITICAL - PLOUGH THE FIELD", "counter": "4 CLOSE OX CRITICAL - STUBBORN AS AN OX"},
+					"gnomeng": {"crit": "3 FAR GNOME ENGINEER CRITICAL - SENTRY GUN", "counter": "4 CLOSE GNOME ENGINEER CRITICAL - MAINTENANCE"},
+					"sasquatch": {"crit": "3 FAR SASQUATCH CRITICAL - BLURRY FOOTAGE", "counter": "4 CLOSE SASQUATCH CRITICAL - TREE HUGGER"},
+					"xiaolin": {"crit": "3 FAR XIAOLIN CRITICAL - GOLDEN PALM", "counter": "4 CLOSE XIAOLIN CRITICAL - FIVE ANIMALS"},
+					"drider": {"crit": "3 FAR DRIDER CRITICAL - MARIONETTE", "counter": "4 CLOSE DRIDER CRITICAL - EIGHT STILETTOS"},
+					"spiderrider": {"crit": "3 FAR SPIDER RIDER CRITICAL - WEB SWING", "counter": "4 CLOSE SPIDER RIDER CRITICAL - HOP AND STAB"},
+					"skelpirate": {"crit": "3 SKELETON PIRATE CRITICAL - GHOST BROADSIDE", "counter": "4 SKELETON PIRATE CRITICAL - USE YOUR HEAD"},
+					"chirurgion": {"crit": "3 FAR CHIRURGION CRITICAL - SUTURES", "counter": "4 CLOSE CHIRURGION CRITICAL - OPEN SURGERY"},
+					"sphinx": {"crit": "3 FAR SPHINX CRITICAL - WRONG ANSWER", "counter": "4 CLOSE SPHINX CRITICAL - THE THREE AGES"},
+					"woodelf": {"crit": "3 WOOD ELF CRITICAL - FROM THE CANOPY", "counter": "4 WOOD ELF CRITICAL - HART'S LEAP"},
+					"seaelf": {"crit": "3 FAR SEA ELF CRITICAL - SERPENT OF THE DEEP", "counter": "4 CLOSE SEA ELF CRITICAL - EBB AND FLOW"},
+					"lowelf": {"crit": "3 FAR LOW-ELF CRITICAL - PRISM CAGE", "counter": "4 CLOSE LOW-ELF CRITICAL - CONTACT SHOT"},
+					"darkelf": {"crit": "3 FAR DARK ELF CRITICAL - YOUR OWN SHADOW", "counter": "4 CLOSE DARK ELF CRITICAL - BLACK MOON"},
+					"zebrarider": {"crit": "3 FAR ZEBRA RIDER CRITICAL - A DAZZLE OF ZEBRAS", "counter": "4 CLOSE ZEBRA RIDER CRITICAL - HINDSIGHT"},
+					"fairyknight": {"crit": "3 FAR FAIRY KNIGHT CRITICAL - FAIRY RING", "counter": "4 CLOSE FAIRY KNIGHT CRITICAL - LOCKING HORNS"},
+					"abomination": {"crit": "3 FAR ABOMINATION CRITICAL - PIECE BY PIECE", "counter": "4 CLOSE ABOMINATION CRITICAL - ARMED AND DANGEROUS"},
+					"henshin": {"crit": "3 FAR HENSHIN HERO CRITICAL - FINAL FORM", "counter": "4 CLOSE HENSHIN HERO CRITICAL - FULL CHARGE"},
+					"henshinpink": {"crit": "3 FAR HENSHIN HERO CRITICAL - FINAL FORM", "counter": "4 CLOSE HENSHIN HERO CRITICAL - FULL CHARGE"},
+					"mime": {"crit": "3 FAR MIME CRITICAL - GRAND FINALE", "counter": "4 CLOSE MIME CRITICAL - THINK INSIDE THE BOX"},
+					"frankenstein": {"crit": "3 FAR FRANKENSTEIN CRITICAL - IT'S ALIVE", "counter": "4 CLOSE FRANKENSTEIN CRITICAL - MONSTER MASH"},
+					"knuckleduster": {"crit": "3 FAR KNUCKLEDUSTER CRITICAL - BEFORE THE PENNY DROPS", "counter": "4 CLOSE KNUCKLEDUSTER CRITICAL - LASTING IMPRESSION"},
+					"hussite": {"crit": "3 FAR HUSSITE CRITICAL - WAR WAGON", "counter": "4 CLOSE HUSSITE CRITICAL - THRESHING TIME"},
+					"cataphract": {"crit": "3 FAR CATAPHRACT CRITICAL - CARRIED AWAY", "counter": "4 CLOSE CATAPHRACT CRITICAL - STAND IN THE STIRRUPS"},
+					"inuit": {"crit": "3 FAR INUIT CRITICAL - DOG TEAM", "counter": "4 CLOSE INUIT CRITICAL - BREATHING HOLE"},
+					"lumberjack": {"crit": "3 FAR LUMBERJACK CRITICAL - LOG DRIVE", "counter": "4 CLOSE LUMBERJACK CRITICAL - THE FELLING CUT"},
+					"sheriff": {"crit": "3 SHERIFF CRITICAL - UNDER ARREST", "counter": "4 SHERIFF CRITICAL - FRONTIER JUSTICE"},
+					"orcarcher": {"crit": "3 ORC ARCHER CRITICAL - BOTH FEET", "counter": "4 ORC ARCHER CRITICAL - WASTE NOT"},
+					"wyrm": {"crit": "3 FAR WYRM CRITICAL - CHASING THE PEARL", "counter": "4 CLOSE WYRM CRITICAL - HEAVENLY COILS"},
+					"crab": {"crit": "3 FAR GIANT ENEMY CRAB CRITICAL - HIGH TIDE", "counter": "4 CLOSE GIANT ENEMY CRAB CRITICAL - CRAB CLAMP"},
+					"triceratops": {"crit": "3 FAR TRICERATOPS CRITICAL - RED FRILL", "counter": "4 CLOSE TRICERATOPS CRITICAL - HORN OVER"},
+					"cerberus": {"crit": "3 FAR CERBERUS CRITICAL - HOWL OF HADES", "counter": "4 CLOSE CERBERUS CRITICAL - NO WAY OUT"},
+					"frosttroll": {"crit": "3 FAR FROST TROLL CRITICAL - BLACK ICE", "counter": "4 CLOSE FROST TROLL CRITICAL - FROZEN SOLID"},
+					"troll": {"crit": "3 FAR TROLL CRITICAL - TUSK AND FURROW", "counter": "4 CLOSE TROLL CRITICAL - CAUGHT BY THE SUN"},
+					"caveelf": {"crit": "3 FAR CAVE ELF CRITICAL - PITCH BLACK", "counter": "4 CLOSE CAVE ELF CRITICAL - STALACTITE"},
+					"holidayelf": {"crit": "3 HOLIDAY ELF CRITICAL - LUMP OF COAL", "counter": "4 HOLIDAY ELF CRITICAL - SNOWED UNDER"},
+					"fairylady": {"crit": "3 FAR FAIRY LADY CRITICAL - BUTTERFLY EFFECT", "counter": "4 CLOSE FAIRY LADY CRITICAL - ALL EYES ON YOU"},
+					"orc": {"crit": "3 FAR ORC CRITICAL - BURY THE HATCHET", "counter": "4 CLOSE ORC CRITICAL - DRIVE IT HOME"},
+					"jiangshi": {"crit": "3 FAR JIANGSHI CRITICAL - THE SEAL IS BROKEN", "counter": "4 CLOSE JIANGSHI CRITICAL - LAST BREATH"},
+					"gnomemech": {"crit": "3 FAR GNOME MECHANIST CRITICAL - TUNNEL VISION", "counter": "4 CLOSE GNOME MECHANIST CRITICAL - HIGH RISE"},
+					"fairy": {"crit": "3 FAR FAIRY CRITICAL - TIED WITH A BOW", "counter": "4 CLOSE FAIRY CRITICAL - MAKE A WISH"},
+					"cyclops": {"crit": "3 FAR CYCLOPS CRITICAL - BATTER UP", "counter": "4 CLOSE CYCLOPS CRITICAL - PILLAR AND POUND"},
+					"ogre": {"crit": "3 FAR OGRE CRITICAL - FEE FI FO FUM", "counter": "4 CLOSE OGRE CRITICAL - THE TENDERIZER"},
+					"hobgoblin": {"crit": "3 FAR HOBGOBLIN CRITICAL - IRON JAWS", "counter": "4 CLOSE HOBGOBLIN CRITICAL - BARRACKS BRAWL"},
+					"capoeirista": {"crit": "3 FAR CAPOEIRISTA CRITICAL - RODA", "counter": "4 CLOSE CAPOEIRISTA CRITICAL - RASTEIRA"},
+					"scribe": {"crit": "3 FAR SCRIBE CRITICAL - BULL OF HEAVEN", "counter": "4 CLOSE SCRIBE CRITICAL - FORMAL COMPLAINT"},
+					"varangian": {"crit": "3 FAR VARANGIAN CRITICAL - GREEK FIRE", "counter": "4 CLOSE VARANGIAN CRITICAL - HALFDAN WAS HERE"},
+					"tlingit": {"crit": "3 FAR TLINGIT CRITICAL - BOX OF DAYLIGHT", "counter": "4 CLOSE TLINGIT CRITICAL - THE OTHER END"},
+					"praetorian": {"crit": "3 FAR PRAETORIAN CRITICAL - LANCEA AND SHIELD", "counter": "4 CLOSE PRAETORIAN CRITICAL - GUARD DRILL"},
+					"luchador": {"crit": "3 FAR LUCHADOR CRITICAL - FROM THE TOP ROPE", "counter": "4 CLOSE LUCHADOR CRITICAL - COMET SUPLEX"},
+					"sharktooth": {"crit": "3 FAR SHARK-TOOTH CRITICAL - IN THE WATER", "counter": "4 CLOSE SHARK-TOOTH CRITICAL - DO NOT TOUCH"},
+					"falxman": {"crit": "3 FAR FALXMAN CRITICAL - HOWL OF THE DRACO", "counter": "4 CLOSE FALXMAN CRITICAL - CARVED IN STONE"},
+					"hwarang": {"crit": "3 FAR HWARANG CRITICAL - SPLIT ROCK MOUNTAIN", "counter": "4 CLOSE HWARANG CRITICAL - THE MASK DANCE"},
+					"nihang": {"crit": "3 FAR NIHANG CRITICAL - RING OF STEEL", "counter": "4 CLOSE NIHANG CRITICAL - GATKA"},
+					"agojie": {"crit": "3 FAR AGOJIE CRITICAL - WALL OF THORNS", "counter": "4 CLOSE AGOJIE CRITICAL - THE GREAT RAZOR"},
+					"shotelai": {"crit": "3 FAR SHOTELAI CRITICAL - HOOK AND HAUL", "counter": "4 CLOSE SHOTELAI CRITICAL - AROUND THE GUARD"},
+					"chasqui": {"crit": "3 FAR CHASQUI CRITICAL - THE ROYAL ROAD", "counter": "4 CLOSE CHASQUI CRITICAL - SPECIAL DELIVERY"},
+					"maasai": {"crit": "3 FAR MAASAI WARRIOR CRITICAL - ADUMU", "counter": "4 CLOSE MAASAI WARRIOR CRITICAL - LION HUNT"},
+					"taseti": {"crit": "3 TA-SETI CRITICAL - LAND OF THE BOW", "counter": "4 TA-SETI CRITICAL - PUPIL SMITER"},
+					"diver": {"crit": "3 FAR DIVER CRITICAL - FULL FATHOM FIVE", "counter": "4 CLOSE DIVER CRITICAL - OPEN PORTHOLE"},
+					"katar": {"crit": "3 FAR KATAR CRITICAL - TALL GRASS", "counter": "4 CLOSE KATAR CRITICAL - THREE BLADES"},
+					"opera": {"crit": "3 FAR OPERA SINGER CRITICAL - HIGH C", "counter": "4 CLOSE OPERA SINGER CRITICAL - FINAL CURTAIN"},
+					"flower": {"crit": "3 FAR FLOWER MONSTER CRITICAL - STOP AND SMELL", "counter": "4 CLOSE FLOWER MONSTER CRITICAL - LOVES ME NOT"},
+					"paladin": {"crit": "3 FAR PALADIN CRITICAL - FIRST LIGHT", "counter": "4 CLOSE PALADIN CRITICAL - LAYING ON OF HANDS"},
+					"trooper": {"crit": "3 FAR MAGITEK TROOPER CRITICAL - SEEKER SWARM", "counter": "4 CLOSE MAGITEK TROOPER CRITICAL - JUMP JETS"},
+					"draugr": {"crit": "3 FAR DRAUGR CRITICAL - DEAD MAN'S STARE", "counter": "4 CLOSE DRAUGR CRITICAL - GRAVE PULL"},
+					"trex": {"crit": "3 FAR T-REX CRITICAL - TREMORS", "counter": "4 CLOSE T-REX CRITICAL - SHORT ARMS"},
+					"wuxia": {"crit": "3 FAR WUXIA CRITICAL - TEN THOUSAND SWORDS", "counter": "4 CLOSE WUXIA CRITICAL - BAMBOO DANCE"},
+					"meteorhammer": {"crit": "3 FAR METEOR HAMMER CRITICAL - FALLING STAR", "counter": "4 CLOSE METEOR HAMMER CRITICAL - COILING DRAGON"},
+					"nun": {"crit": "3 FAR NUN CRITICAL - ROSE WINDOW", "counter": "4 CLOSE NUN CRITICAL - VESPERS"},
+					"plainsrider": {"crit": "3 FAR PLAINS RIDER CRITICAL - OVER THE FLANK", "counter": "4 CLOSE PLAINS RIDER CRITICAL - RIDE THE CIRCLE"},
+					"elfmage": {"crit": "3 FAR HIGH ELF CRITICAL - LIGHT LANCE", "counter": "4 CLOSE HIGH ELF CRITICAL - PHASE CUT"},
+					"yamabushi": {"crit": "3 FAR YAMABUSHI CRITICAL - KUJI-KIRI", "counter": "4 CLOSE YAMABUSHI CRITICAL - CONCH BLAST"},
+					"jaguar": {"crit": "3 FAR JAGUAR WARRIOR CRITICAL - POUNCE", "counter": "4 CLOSE JAGUAR WARRIOR CRITICAL - OBSIDIAN FANGS"},
+					"dogsoldier": {"crit": "3 FAR DOG SOLDIER CRITICAL - COUNTING COUP", "counter": "4 CLOSE DOG SOLDIER CRITICAL - DOG ROPE"},
+					"abyssal": {"crit": "3 FAR ABYSSAL CRITICAL - THE DROWNING DEEP", "counter": "4 CLOSE ABYSSAL CRITICAL - INK CLOUD"},
+					"kraken": {"crit": "3 FAR KRAKEN CRITICAL - FROM THE DEPTHS", "counter": "4 CLOSE KRAKEN CRITICAL - CRUSHING GRIP"},
+					"maid": {"crit": "3 FAR MAID CRITICAL - SILVER SERVICE", "counter": "4 CLOSE MAID CRITICAL - TIDY UP"},
+					"archmage": {"crit": "3 FAR ARCHMAGE CRITICAL - METEOR STORM", "counter": "4 CLOSE ARCHMAGE CRITICAL - ARCANE NOVA"},
+					"buccaneer": {"crit": "3 BUCCANEER CRITICAL - BRACE OF PISTOLS", "counter": "4 BUCCANEER CRITICAL - SAY GOODNIGHT"},
+					"skald": {"crit": "3 FAR SKALD CRITICAL - THUNDER SAGA", "counter": "4 CLOSE SKALD CRITICAL - WAR CHANT"},
+					"minoknight": {"crit": "3 FAR MINOTAUR KNIGHT CRITICAL - BULL RUSH", "counter": "4 CLOSE MINOTAUR KNIGHT CRITICAL - HAMMERFALL"},
+					"horseknight": {"crit": "3 FAR HORSE KNIGHT CRITICAL - WILD GALLOP", "counter": "4 CLOSE HORSE KNIGHT CRITICAL - IRON BRONCO"},
+					"demonlord": {"crit": "3 FAR DEMON LORD CRITICAL - HELLGATE", "counter": "4 CLOSE DEMON LORD CRITICAL - DOOM CLEAVE"},
+					"saboteur": {"crit": "3 FAR SABOTEUR CRITICAL - DEMOLITION", "counter": "4 CLOSE SABOTEUR CRITICAL - PARTING GIFT"},
+					"maori": {"crit": "3 FAR MAORI WARRIOR CRITICAL - THE CHALLENGE", "counter": "4 CLOSE MAORI WARRIOR CRITICAL - TAIAHA WHIRL"},
+					"miner": {"crit": "3 FAR MINER CRITICAL - CAVE-IN", "counter": "4 CLOSE MINER CRITICAL - MOTHER LODE"},
+					"fallen": {"crit": "3 FAR FALLEN ANGEL CRITICAL - FALL FROM GRACE", "counter": "4 CLOSE FALLEN ANGEL CRITICAL - DARK EMBRACE"},
+					"eaglewarrior": {"crit": "3 FAR EAGLE WARRIOR CRITICAL - SKY HUNTER", "counter": "4 CLOSE EAGLE WARRIOR CRITICAL - OBSIDIAN EDGE"},
+					"vampire": {"crit": "3 FAR VAMPIRE CRITICAL - NIGHT FLIGHT", "counter": "4 CLOSE VAMPIRE CRITICAL - CRIMSON WALTZ"},
+					"tengu": {"crit": "3 FAR TENGU CRITICAL - TENGU GALE", "counter": "4 CLOSE TENGU CRITICAL - FEATHER STORM"},
+					"alchemist": {"crit": "3 FAR ALCHEMIST CRITICAL - VOLATILE FLASK", "counter": "4 CLOSE ALCHEMIST CRITICAL - TRANSMUTATION"},
+					"gravedigger": {"crit": "3 FAR GRAVEDIGGER CRITICAL - SIX FEET UNDER", "counter": "4 CLOSE GRAVEDIGGER CRITICAL - LAST RITES"},
+					"horseman": {"crit": "3 FAR HEADLESS HORSEMAN CRITICAL - JACK-O'-LANTERN", "counter": "4 CLOSE HEADLESS HORSEMAN CRITICAL - REAPING WHEEL"},
+					"executioner": {"crit": "3 FAR EXECUTIONER CRITICAL - THE LONG WALK", "counter": "4 CLOSE EXECUTIONER CRITICAL - THE SENTENCE"},
+					"slinger": {"crit": "3 SLINGER CRITICAL - WHIRLWIND SLING", "counter": "4 SLINGER CRITICAL - STONE RAIN"},
+					"amazon": {"crit": "3 FAR AMAZON CRITICAL - JAVELIN GALLOP", "counter": "4 CLOSE AMAZON CRITICAL - HIGH LEAP"},
+					"centauress": {"crit": "3 FAR CENTAURESS CRITICAL - BUCKLER RUSH", "counter": "4 CLOSE CENTAURESS CRITICAL - DANCE OF HOOVES"},
+					"hussar": {"crit": "3 FAR HUSSAR CRITICAL - WINGED CHARGE", "counter": "4 CLOSE HUSSAR CRITICAL - PENNANT WHIRL"},
+					"hoplite": {"crit": "3 FAR HOPLITE CRITICAL - PHALANX", "counter": "4 CLOSE HOPLITE CRITICAL - SHIELD AND SPEAR"},
+					"deepcaller": {"crit": "3 FAR DEEP CALLER CRITICAL - CALL OF THE DEEP", "counter": "4 CLOSE DEEP CALLER CRITICAL - THE LURE"},
+					"kunoichi": {"crit": "3 FAR KUNOICHI CRITICAL - WHIRLWIND SNARE", "counter": "4 CLOSE KUNOICHI CRITICAL - SHADOW SICKLE"},
+					"sohei": {"crit": "3 FAR SOHEI CRITICAL - BELL OF THE MOUNTAIN", "counter": "4 CLOSE SOHEI CRITICAL - WATERWHEEL"},
+					"mistress": {"crit": "3 FAR MISTRESS CRITICAL - MAKE THEM DANCE", "counter": "4 CLOSE MISTRESS CRITICAL - KNEEL"},
+					"zulu": {"crit": "3 FAR ZULU CRITICAL - HORNS OF THE BUFFALO", "counter": "4 CLOSE ZULU CRITICAL - SHIELD HOOK"},
+					"artificer": {"crit": "3 ARTIFICER CRITICAL - CLOCKWORK BARRAGE", "counter": "4 ARTIFICER CRITICAL - LIGHTNING TETHER"},
+					"inquisitor": {"crit": "3 FAR INQUISITOR CRITICAL - BRAND OF JUDGEMENT", "counter": "4 CLOSE INQUISITOR CRITICAL - VERDICT"},
+					"bard": {"crit": "3 FAR BARD CRITICAL - CRESCENDO", "counter": "4 CLOSE BARD CRITICAL - DISCORD"},
+					"magigirl": {"crit": "3 FAR MAGICAL GIRL CRITICAL - STARFALL TRANSFORMATION", "counter": "4 CLOSE MAGICAL GIRL CRITICAL - HEART BURST"},
+					"dmagigirl": {"crit": "3 FAR MAGICAL GIRL CRITICAL - STARFALL TRANSFORMATION", "counter": "4 CLOSE MAGICAL GIRL CRITICAL - HEART BREAK"},
+					"birdrider": {"crit": "3 FAR BIRD RIDER CRITICAL - GALE STRIDE", "counter": "4 CLOSE BIRD RIDER CRITICAL - BEAK AND BLADE"},
+					"gunslinger": {"crit": "3 GUNSLINGER CRITICAL - FAN THE HAMMER", "counter": "4 GUNSLINGER CRITICAL - HIGH NOON"},
+					"martial": {"crit": "3 FAR MARTIAL ARTIST CRITICAL - SOARING KICK", "counter": "4 CLOSE MARTIAL ARTIST CRITICAL - RISING STORM"},
+					"crossbow": {"crit": "3 CROSSBOW CRITICAL - AEGIS SHOT", "counter": "4 CROSSBOW CRITICAL - FIRE QUARREL"},
+					"bayonet": {"crit": "3 FAR FUSILIER CRITICAL - FIRE AND CHARGE", "counter": "4 CLOSE FUSILIER CRITICAL - BUTT AND BAYONET"},
+					"lizard": {"crit": "3 FAR LIZARDFOLK CRITICAL - SWAMP RUSH", "counter": "4 CLOSE LIZARDFOLK CRITICAL - VENOM FANG"},
+					"goblin": {"crit": "3 FAR GOBLIN CRITICAL - BOMB AND BASH", "counter": "4 CLOSE GOBLIN CRITICAL - HEAD HACKER"},
+					"bearrider": {"crit": "3 FAR BEAR RIDER CRITICAL - URSINE CHARGE", "counter": "4 CLOSE BEAR RIDER CRITICAL - MAUL AND SPEAR"},
+					"nightlady": {"crit": "3 FAR NIGHT LADY CRITICAL - MOONLIT LASH", "counter": "4 CLOSE NIGHT LADY CRITICAL - MIDNIGHT WALTZ"},
+					"musketeer": {"crit": "3 FAR MUSKETEER CRITICAL - VOLLEY AND ADVANCE", "counter": "4 CLOSE MUSKETEER CRITICAL - CAPE AND RIPOSTE"},
+					"janissary": {"crit": "3 FAR JANISSARY CRITICAL - THUNDER VOLLEY", "counter": "4 CLOSE JANISSARY CRITICAL - POINT BLANK"},
+					"einherjar": {"crit": "3 FAR EINHERJAR CRITICAL - STORMWING DIVE", "counter": "4 CLOSE EINHERJAR CRITICAL - WINGED JUDGMENT"},
+					"camelsword": {"crit": "3 FAR CAMEL WARRIOR CRITICAL - DESERT MIRAGE", "counter": "4 CLOSE CAMEL WARRIOR CRITICAL - CRESCENT MOON"},
+					"dragoon": {"crit": "3 FAR DRAGOON CRITICAL - SKYFALL LANCE", "counter": "4 CLOSE DRAGOON CRITICAL - WYRMFIRE LANCE"},
+					"pirate": {"crit": "3 FAR PIRATE CRITICAL - BOARDING SWING", "counter": "4 CLOSE PIRATE CRITICAL - PARROT AMBUSH"},
+					"jester": {"crit": "3 FAR JESTER CRITICAL - KNIFE CASCADE", "counter": "4 CLOSE JESTER CRITICAL - GRAND FINALE"},
+					"harlequin": {"crit": "3 FAR JESTER CRITICAL - KNIFE CASCADE", "counter": "4 CLOSE JESTER CRITICAL - GRAND FINALE"},
+					"minotaur": {"crit": "3 FAR MINOTAUR CRITICAL - LABYRINTH CHARGE", "counter": "4 CLOSE MINOTAUR CRITICAL - HORN TOSS"},
+					"ninja": {"crit": "3 FAR NINJA CRITICAL - SHADOW STRIKE", "counter": "4 CLOSE NINJA CRITICAL - SHADOW CLONES"},
+					"fishrider": {"crit": "3 FAR FISH RIDER CRITICAL - TIDAL HARPOON", "counter": "4 CLOSE FISH RIDER CRITICAL - MAELSTROM"},
+					"flail": {"crit": "3 FAR FLAIL KNIGHT CRITICAL - IRON COMET", "counter": "4 CLOSE FLAIL KNIGHT CRITICAL - CHAIN STORM"},
+					"reindeer": {"crit": "3 FAR REINDEER CRITICAL - AURORA CHARGE", "counter": "4 CLOSE REINDEER CRITICAL - ANTLER FURY"},
+					"gladiator": {"crit": "3 FAR GLADIATOR CRITICAL - LION'S LEAP", "counter": "4 CLOSE GLADIATOR CRITICAL - CROWD PLEASER"},
+					"psychic": {"crit": "3 FAR PSYCHIC CRITICAL - MIND HURL", "counter": "4 CLOSE PSYCHIC CRITICAL - PSYCHIC CRUSH"},
+					"reaper": {"crit": "3 FAR REAPER CRITICAL - REAPING CRESCENT", "counter": "4 CLOSE REAPER CRITICAL - GRIM HARVEST"},
+					"dragon": {"crit": "3 FAR DRAGON CRITICAL - SKYFALL FANGS", "counter": "4 CLOSE DRAGON CRITICAL - INFERNO MAW"},
+					"wolf": {"crit": "3 FAR WOLF CRITICAL - HUNTING LEAP", "counter": "4 CLOSE WOLF CRITICAL - PACK FRENZY"},
+					"direwolf": {"crit": "3 FAR WOLF CRITICAL - HUNTING LEAP", "counter": "4 CLOSE WOLF CRITICAL - PACK FRENZY"},
+					"bear": {"crit": "3 FAR BEAR CRITICAL - MAULING CHARGE", "counter": "4 CLOSE BEAR CRITICAL - SAVAGE MAUL"},
+					"polarbear": {"crit": "3 FAR BEAR CRITICAL - MAULING CHARGE", "counter": "4 CLOSE BEAR CRITICAL - SAVAGE MAUL"},
+					"armormage": {"crit": "3 ARMOR MAGE CRITICAL - RAMPART PILLARS", "counter": "4 ARMOR MAGE CRITICAL - RAMPART PILLARS"},
+					"armorstaff": {"crit": "3 FAR ARMOR STAFF CRITICAL - IRON TEMPEST", "counter": "4 CLOSE ARMOR STAFF CRITICAL - POLE QUAKE"},
+					"armorsword": {"crit": "3 FAR ARMOR SWORD CRITICAL - IRONCLAD RUSH", "counter": "4 CLOSE ARMOR SWORD CRITICAL - BASTION STRIKE"},
+					"armorbow": {"crit": "3 ARMOR ARCHER CRITICAL - SIEGE SHOT", "counter": "4 ARMOR ARCHER CRITICAL - SIEGE SHOT"},
+					"armoraxe": {"crit": "3 FAR ARMOR AXE CRITICAL - FORTRESS CLEAVE", "counter": "4 CLOSE ARMOR AXE CRITICAL - EARTHSPLITTER"},
+					"armor": {"crit": "3 FAR ARMOR CRITICAL - FORTRESS CHARGE", "counter": "4 CLOSE ARMOR CRITICAL - IRON CRUSH"},
+					"dagger": {"crit": "3 FAR ROGUE CRITICAL - VANISH STEP", "counter": "4 CLOSE ROGUE CRITICAL - DAGGER FLURRY"},
+					"rapier": {"crit": "3 FAR FENCER CRITICAL - FLECHE", "counter": "4 CLOSE FENCER CRITICAL - FLOURISH PIERCE"},
+					"katana": {"crit": "3 FAR SAMURAI CRITICAL - QUICKDRAW", "counter": "4 CLOSE SAMURAI CRITICAL - SWALLOW RETURN"},
+				}[_cls(doer)][sc]
+		if sc == "crit" and (CRITS.get(doer.cls, {}).get("open_far", false) or doer.weapon_type in ["spear", "dagger", "rapier", "katana", "sabre", "holystaff"] or doer.henshin or doer.mime or doer.frankenstein or doer.knuckleduster or doer.hussite or doer.lumberjack or doer.abomination or doer.troll or doer.fairylady or doer.orc or doer.jiangshi or doer.fairy or doer.cyclops or doer.ogre or doer.hobgoblin or doer.seaelf or doer.lowelf or doer.capoeirista or doer.varangian or doer.luchador or doer.sharktooth or doer.falxman or doer.hwarang or doer.nihang or doer.agojie or doer.shotelai or doer.chasqui or doer.opera or doer.trooper or doer.paladin or doer.bear or doer.wolf or doer.dragon or doer.werewolf or doer.pirate or doer.janissary or doer.nightlady or doer.lizard or doer.goblin or doer.martial or doer.magigirl or doer.bard or doer.inquisitor or doer.merchant or doer.elder or doer.gnome or doer.zulu or doer.mistress or doer.kunoichi or doer.plaguedoc or doer.ringmaster or doer.yeti or doer.monk or doer.landsknecht or doer.adventurer or doer.pharaoh or doer.druid or doer.deathknight or doer.blacksmith or doer.judge or doer.demon or doer.succubus or doer.acrobat or doer.necromancer or doer.merman or doer.lamia or doer.balrog or doer.hoplite or doer.executioner or doer.oni or doer.caveman or doer.angel or doer.fury or (doer.harpy and doer.valkyrie) or doer.banshee or doer.slimegirl or doer.gorgon or doer.siren or doer.alchemist or doer.gravedigger or doer.miner or doer.minoknight or doer.horseknight or doer.demonlord or doer.saboteur or doer.maori or doer.archmage or doer.skald or doer.abyssal or doer.kooka or doer.onmyoji or doer.koboldshaman or doer.faceless or doer.lizbandit or doer.golem or (doer.skeleton and not doer.skelarcher and not doer.skelpirate) or doer.wuxia or doer.matador or doer.poledancer or doer.prisoner or doer.muaythai or doer.rajput or doer.vamphunter or doer.lionman or doer.zombie or doer.mummy or doer.urumi or doer.snailknight or doer.eaglewarrior or doer.fallen or doer.dryad or doer.cossack or doer.gnomeng or doer.sasquatch or doer.xiaolin or doer.drider or doer.meteorhammer or doer.draugr or doer.katar or ((doer.armored or doer.mounted) and not doer.weapon_type in ["bow", "magitek"])):
 			# after a dodge the units are still (nearly) "close" for these, so
 			# the far crit would barely travel: open with it straight
 			# from the starting positions instead
@@ -763,7 +805,7 @@ func run_scene(sc: String) -> void:
 ##    FAVOR: at half HP or less, every %-chance skill rolls at double chance.
 ##    BRAVADO: the same, at full HP. FINISHER: the same, while the foe is at
 ##    half HP or less. AWE: the same, while the foe is at full HP. These four
-##    do not stack: double is the most a chance gets.
+##    do not stack: double is the most a chance gets (SURGE below: triple).
 ##    PURSUIT adds +30 HIT against a foe at half HP or less, ASSAY against a
 ##    foe at full HP. HIT bonuses stack: Lock-In + Pursuit is +60 HIT.
 ##    HEADSHOT rolls before all that, on any attack: the blow is a sure
@@ -782,7 +824,7 @@ func run_scene(sc: String) -> void:
 ##             normal blow would do as much, or would kill.
 ##      ECLIPSE: like Luna, and adds the defender's DEF on top.
 ##      Luna and Eclipse also cancel the defender's passive damage reduction
-##      (Ward, Grit, Dread, Zen, not Aegis or Parry); Aether's Luna strike too.
+##      (Ward, Grit, Dread, Zen, Dominate, not Aegis or Parry); Aether's Luna strike too.
 ##      SEVER: the blow takes half the defender's max HP, so it finishes a
 ##             foe at half HP or less. It never procs when a normal blow
 ##             would do as much.
@@ -821,10 +863,11 @@ func run_scene(sc: String) -> void:
 ##    (after Aegis and Ward, before Parry; Silencer, Luna and Eclipse ignore it).
 ##    DREAD: the same, while the defender is at full HP as the blow begins.
 ##    ZEN: the same, while the attacker is at full HP as the blow begins.
+##    DOMINATE: the same, while the attacker is at half HP or less.
 ##    POISE, passive: its owner is hurt by nothing but attacks. Echo, Counter,
 ##    Thorn, Reflect and Riposte do no damage to them (a Reflected blow is still
 ##    stopped, a Riposted one still halved), Sap does nothing, Equality does
-##    not lower them, and Cancel, Disarm, Hex and Freeze do not stick.
+##    not lower them, and Cancel, Disarm, Hex, Freeze and Seal do not stick.
 ##    Petrify still works.
 ##    AEGIS belongs to the defender: it can nullify any connecting blow
 ##    (rolled per strike, so also inside Astra and Again).
@@ -837,9 +880,18 @@ func run_scene(sc: String) -> void:
 ##    caught goes back to the attacker if the defender survives (it can kill).
 ##    MIRACLE, the defender's last resort: a blow that would kill leaves
 ##    them on 1 HP instead (only if they have more than 1 HP left).
+##    REVIVE, passive, once a battle: a fighter who drops to 0 HP comes back at a
+##    quarter of their max HP (at least 1), and the skill grays out. It comes after
+##    Endure and Miracle, so it is not wasted, and works on any death: also Echo,
+##    Counter, Thorn, Reflect and Riposte, but not Silencer or Petrify. The turn
+##    goes on, and a revived defender counts as having survived the blow.
+##    Grayed-out skills (see SEAL too) do nothing for the rest of the battle.
 ##    RESOLVE, the defender's too: at half HP or less, half the blows that
 ##    would connect are dodged instead (rolled per strike).
 ##    GRACE: the same, but only while the defender is at full HP.
+##    ALERT: the same, but only while the attacker is at full HP.
+##    PREDATOR: the same, but only while the attacker is at half HP or less.
+##    A unit with several of these rolls each one that applies.
 ##    SIDESTEP: a %-chance dodge at any HP.
 ##    LUCK: four small rolls at its own %-chance (Favor and the like double each).
 ##    Attacking: a missed blow connects (after Deadeye), and a plain hit
@@ -847,7 +899,7 @@ func run_scene(sc: String) -> void:
 ##    would connect is dodged (after Sidestep; Deadeye cancels it), and a
 ##    critical that would land, sure ones included, is a plain hit. Not
 ##    against Headshot, which is sure.
-##    DEADEYE also rolls against a Resolve/Grace/Sidestep dodge and cancels it.
+##    DEADEYE also rolls against a Resolve/Grace/Alert/Predator/Sidestep dodge and cancels it.
 ##    Sol, Leech, Rally, Thorn, Echo and Counter go by the whole blow, not the HP
 ##    actually lost: a kill or an Endure/Miracle save does not shrink them (the
 ##    damage pop-up shows it too).
@@ -871,8 +923,14 @@ func run_scene(sc: String) -> void:
 ##    has neither. Each rolls only while its owner lacks it. Focus does not proc
 ##    at a shown HIT of 100, Hype at a shown CRT of 100, Hex at a shown HIT of 0,
 ##    Disarm at a shown DMG of 1 or less.
+##    SURGE: their %-chance skills roll at triple chance for the rest of the
+##    battle, in place of Favor and the like's double. It does not roll if they
+##    have no other %-chance skill, or have already Surged.
+##    DEATHMATCH: gives Spite to both fighters (one who is Disarmed just loses the
+##    Disarm; one with Spite already gains nothing). It does not roll if both
+##    have Spite. The foe's Poise does not stop it.
 ##    FROZEN units (see Freeze) skip their turns and cannot dodge: no Resolve,
-##    Grace or Sidestep, and no evasion in the hit roll. Every blow that
+##    Grace, Alert, Predator or Sidestep, and no evasion in the hit roll. Every blow that
 ##    lands on them (not a miss), after all the procs above, thaws them
 ##    half the time. A unit that dies frozen shatters first.
 ## 2. Afterwards AGAIN may grant one immediate extra attack (no re-proc).
@@ -884,7 +942,9 @@ func run_scene(sc: String) -> void:
 ##    still add their +30 on top). Each sticks once and never rolls again.
 ##    Then FREEZE may freeze the defender (not one already frozen), and SAP
 ##    may take a quarter of the HP they have left (never below 4 HP, so it
-##    never kills).
+##    never kills). Last, SEAL may gray out every skill the defender has left;
+##    it does not roll if there are none. What those skills already did (Spite,
+##    Focus, Hype, Surge, a pending Cancel, Disarm...) stays.
 ## VANTAGE (passive) is not part of a turn: in a random battle its owner
 ## opens, unless the foe has Vantage too (then the player does, as usual).
 ## Random battles roll procs for real; scripted scenes only proc when the plan
@@ -893,7 +953,8 @@ func run_scene(sc: String) -> void:
 ##   {"skill": "triforce", "triforce": [outcomes...]}, {"again": "hit"},
 ##   {"skill": "wrath"} (still needs the HP condition), {"aegis": true},
 ##   {"parry": true}, {"miracle": true} (still needs a lethal blow),
-##   {"resolve": true} / {"grace": true} / {"lock-in": true} (still need the HP
+##   {"resolve": true} / {"grace": true} / {"alert": true} /
+##   {"predator": true} / {"lock-in": true} (still need the HP
 ##   condition), {"deadeye": true} (on a "miss"), {"counter": true}, {"cancel": true},
 ##   {"perfection": true} (on a "miss"), {"all-out": true} (on a "hit"),
 ##   {"veteran": true} (on a "crit"), {"sidestep": true}, {"favor": true}
@@ -906,6 +967,7 @@ func run_scene(sc: String) -> void:
 ##   {"momentum": true}, {"rally": true}, {"absorb": true}, {"reflect": true},
 ##   {"disarm": true}, {"hex": true}, {"thorn": true}, {"riposte": true},
 ##   {"equality": true}, {"spite": true}, {"focus": true}, {"hype": true},
+##   {"surge": true}, {"deathmatch": true}, {"seal": true},
 ##   {"freeze": true}, {"sap": true}, {"thaw": true} (a frozen defender thaws)
 func _turn(s: Array) -> bool:
 	var a: Fighter = s[0]
@@ -1026,7 +1088,7 @@ func _turn(s: Array) -> bool:
 		died = await _aether(a, d, kind, outcome, opts.get("aether", []))
 	else:
 		var mods := {skill: true} if skill != "" else {}
-		for k in ["aegis", "absorb", "reflect", "parry", "miracle", "resolve", "grace", "sidestep", "deadeye", "counter", "echo", "regen", "momentum", "rally", "thorn", "riposte", "equality", "spite", "focus", "hype", "thaw"]:
+		for k in ["aegis", "absorb", "reflect", "parry", "miracle", "resolve", "grace", "alert", "predator", "sidestep", "deadeye", "counter", "echo", "regen", "momentum", "rally", "thorn", "riposte", "equality", "spite", "focus", "hype", "surge", "deathmatch", "thaw"]:
 			if opts.get(k, false):
 				mods[k] = true
 		died = await exchange(a, d, kind, outcome, mods)
@@ -1068,6 +1130,11 @@ func _turn(s: Array) -> bool:
 			or _proc(a, "sap")):
 		if not await _poised(a, d, "sap"):
 			await _sap(a, d, d.hp / 4)
+	# Seal: grays out all the skills the foe still has
+	if landed and a.skills.has("seal") and not d.skills.is_empty() and (opts.get("seal", false)
+			or _proc(a, "seal")):
+		if not await _poised(a, d, "seal"):
+			await _seal(a, d)
 	return false
 
 
@@ -1079,7 +1146,7 @@ func _poise(f: Fighter) -> void:
 	await wait(22)
 
 
-## True if the defender's Poise stops the Cancel / Disarm / Hex / Freeze / Sap that just
+## True if the defender's Poise stops the Cancel / Disarm / Hex / Freeze / Sap / Seal that just
 ## procced: the attacker's label pops, then Poise answers it.
 func _poised(a: Fighter, d: Fighter, k: String) -> bool:
 	if not d.skills.has("poise"):
@@ -1106,9 +1173,10 @@ func _debuff(a: Fighter, d: Fighter, k: String) -> void:
 	await wait(30)
 
 
-## Spite / Focus / Hype procs: a ring rises off the survivor and their HUD
+## Spite / Focus / Hype / Surge procs: a ring rises off the survivor and their HUD
 ## number (DMG / HIT / CRT) flashes as it goes up, then stays green (unless the
 ## buff only cancelled a Disarm or Hex: then the number is plain again).
+## Surge has no number: the names of the skills it boosts turn green.
 func _buff(f: Fighter, k: String) -> void:
 	_proc_label(f, k)
 	f.glint = 1.0
@@ -1118,7 +1186,7 @@ func _buff(f: Fighter, k: String) -> void:
 	for i in 14:
 		fx.append({"type": "spark", "p": f.position + Vector2(rng.randf_range(-9, 9), rng.randf_range(-4, 0)),
 			"v": Vector2(rng.randf_range(-10, 10), -rng.randf_range(50, 100)), "col": col, "life": 1.0, "age": 0.0})
-	var label: String = {"spite": "DMG UP", "focus": "HIT UP", "hype": "CRT UP"}[k]
+	var label: String = {"spite": "DMG UP", "focus": "HIT UP", "hype": "CRT UP", "surge": "SKILLS UP"}[k]
 	_text_pop(label, f.position + Vector2(-label.length() * 2, -68), Color(0.45, 1.0, 0.5))
 	match k:
 		"spite":
@@ -1224,6 +1292,56 @@ func _sap(a: Fighter, d: Fighter, amount: int) -> void:
 	shake = 1.0
 	await _drain(d)
 	await wait(8)
+
+
+## Grays a fighter's skills out for the rest of the battle: they stop working and
+## the HUD dims them, each in its old place.
+func _gray_out(f: Fighter, ks: Array) -> void:
+	if f.skill_row.is_empty():
+		f.skill_row = f.skills.keys()
+	for k in ks:
+		f.skills.erase(k)
+
+
+## Seal: two rings close on the defender and every skill they have left grays out.
+func _seal(a: Fighter, d: Fighter) -> void:
+	_proc_label(a, "seal")
+	a.glint = 1.0
+	var col: Color = SKILL_COLORS["seal"]
+	fx.append({"type": "circle", "p": d.position, "col": col, "life": 1.0, "age": 0.0})
+	await wait(10)
+	sfx("ward", 0.7)
+	fx.append({"type": "circle", "p": d.position, "col": col, "life": 1.0, "age": 0.0})
+	_text_pop("SKILLS SEALED", d.position + Vector2(-26, -58), Color(1.0, 0.35, 0.3))
+	d.flash = 0.6
+	_gray_out(d, d.skills.keys())
+	await wait(30)
+
+
+## Revive: a fighter who has just dropped to 0 HP falls, then rises in a column of
+## embers at a quarter of their max HP, and Revive grays out. Does nothing (false)
+## if they are not dead or have no Revive left.
+func _revive(f: Fighter) -> bool:
+	if f.hp > 0 or not f.skills.has("revive"):
+		return false
+	if not f.frozen:
+		f.set_pose("fallen")
+	await wait(22)
+	_proc_label(f, "revive")
+	_gray_out(f, ["revive"])
+	sfx("miracle")
+	flash = 0.5
+	var col: Color = SKILL_COLORS["revive"]
+	fx.append({"type": "circle", "p": f.position, "col": col, "life": 1.0, "age": 0.0})
+	for i in 36:
+		fx.append({"type": "spark", "p": f.position + Vector2(rng.randf_range(-11, 11), rng.randf_range(-20, 0)),
+			"v": Vector2(rng.randf_range(-12, 12), -rng.randf_range(50, 130)), "col": col if i % 3 else Color(1, 0.95, 0.6),
+			"life": 1.0, "age": 0.0})
+	f.set_pose("idle")
+	await _heal(f, maxi(1, f.max_hp / 4), col)
+	f.set_pose("ready")
+	await wait(10)
+	return true
 
 
 ## Vantage: who opens a random battle. The player does, unless only the
@@ -1478,7 +1596,7 @@ func _awing(f: Fighter) -> bool:
 ## scenes force their procs). Favor (half HP or less), Bravado (full HP),
 ## Finisher (foe at half HP or less) and Awe (foe at full HP) double the
 ## chance (once, however many apply), and pop up when only the doubling made
-## it trigger.
+## it trigger. After a Surge the chance is tripled instead, whatever the others say.
 func _proc(f: Fighter, k: String) -> bool:
 	if current != "random" or not f.skills.has(k):
 		return false
@@ -1486,6 +1604,11 @@ func _proc(f: Fighter, k: String) -> bool:
 	var r := rng.randi_range(0, 99)
 	if r < p:
 		return true
+	if f.surged:
+		if r < p * 3:
+			_boost_pop(f, "surge")
+			return true
+		return false
 	if r < p * 2:
 		if _favored(f):
 			_boost_pop(f, "favor")
@@ -1522,7 +1645,7 @@ func _wasted(a: Fighter, d: Fighter, k: String, plain: int) -> bool:
 		"topple":
 			return _topple_bonus(a, d) <= 0
 		"luna":
-			# magic already ignores DEF, but Luna still lifts Ward, Grit, Dread and Zen
+			# magic already ignores DEF, but Luna still lifts Ward, Grit, Dread, Zen and Dominate
 			return (d.def <= 0 or a.weapon_type in ["tome", "magic", "magitek"]) and not _has_reduction(a, d)
 		"eclipse":
 			return d.def <= 0 and not _has_reduction(a, d)
@@ -1533,13 +1656,14 @@ func _wasted(a: Fighter, d: Fighter, k: String, plain: int) -> bool:
 	return false
 
 
-## True when the defender's passive damage reduction (Ward, Grit, Dread or Zen)
+## True when the defender's passive damage reduction (Ward, Grit, Dread, Zen or Dominate)
 ## would apply to a blow from `a` as it begins: what Luna and Eclipse cancel.
 func _has_reduction(a: Fighter, d: Fighter) -> bool:
 	return (d.skills.has("ward") and a.weapon_type in ["tome", "magic", "magitek"]) \
 			or (d.skills.has("grit") and d.hp * 2 <= d.max_hp) \
 			or (d.skills.has("dread") and d.hp >= d.max_hp) \
-			or (d.skills.has("zen") and a.hp >= a.max_hp)
+			or (d.skills.has("zen") and a.hp >= a.max_hp) \
+			or (d.skills.has("dominate") and a.hp * 2 <= a.max_hp)
 
 
 ## Topple: the gap between the two max HPs, whichever side is bigger.
@@ -1598,8 +1722,8 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 		outcome = "crit"
 		mods = mods.duplicate()
 		mods["headshot"] = true
-	# Resolve (half HP or less) / Grace (full HP): the defender dodges half
-	# the blows that land, unless the attacker's Deadeye answers it
+	# Resolve (half HP or less) / Grace (full HP) / Alert (foe at full HP) /
+	# Predator (foe at half HP or less): the defender dodges half the blows that land, unless the attacker's Deadeye answers it
 	# (Sidestep: a %-chance dodge at any HP)
 	var full := d.hp >= d.max_hp  # for Grace and Endure: full HP as the blow begins
 	var evade := ""
@@ -1610,6 +1734,12 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 		elif d.skills.has("grace") and full and (mods.has("grace")
 				or (current == "random" and rng.randi_range(0, 99) < 50)):
 			evade = "grace"
+		elif d.skills.has("alert") and a.hp >= a.max_hp and (mods.has("alert")
+				or (current == "random" and rng.randi_range(0, 99) < 50)):
+			evade = "alert"
+		elif d.skills.has("predator") and a.hp * 2 <= a.max_hp and (mods.has("predator")
+				or (current == "random" and rng.randi_range(0, 99) < 50)):
+			evade = "predator"
 		elif d.skills.has("sidestep") and (mods.has("sidestep") or _proc(d, "sidestep")):
 			evade = "sidestep"
 		elif _proc(d, "luck"):
@@ -1697,7 +1827,7 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 		d.shielded = true
 	if mods.has("silencer") and amount > 0:
 		amount = d.hp  # no Parry, no Miracle: the blow is fatal
-	# Luna and Eclipse cancel the passive reductions (Ward, Grit, Dread, Zen), not Aegis or Parry
+	# Luna and Eclipse cancel the passive reductions (Ward, Grit, Dread, Zen, Dominate), not Aegis or Parry
 	var lifts := mods.has("silencer") or mods.has("luna") or mods.has("eclipse")
 	if amount > 0 and not lifts and d.skills.has("ward") and a.weapon_type in ["tome", "magic", "magitek"]:
 		amount = maxi(1, amount / 2)  # Ward: magic only ever does half
@@ -1711,6 +1841,9 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 	if amount > 0 and not lifts and d.skills.has("zen") and a.hp >= a.max_hp:
 		amount = maxi(1, amount / 2)  # Zen: half damage while the foe is at full HP
 		d.zenned = true
+	if amount > 0 and not lifts and d.skills.has("dominate") and a.hp * 2 <= a.max_hp:
+		amount = maxi(1, amount / 2)  # Dominate: half damage while the foe is at half HP or less
+		d.dominating = true
 	if amount > 0 and not mods.has("silencer") and d.skills.has("parry") and (mods.has("parry") or _proc(d, "parry")):
 		amount = maxi(1, amount / 2)
 		d.parried = true
@@ -1924,7 +2057,9 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 		# the crit is chosen by distance (and weapon)
 		# a dagger's lunge is short: anything within sword range counts as close
 		var close := absf(d.position.x - a.position.x) <= maxf(_reach(a, d), REACH) + RUN_SLACK
-		if a.crab:
+		if CRITS.has(a.cls):
+			await Callable(self, CRITS[a.cls]["close" if close else "far"]).call(a, d)
+		elif a.crab:
 			if close:
 				await anim_crab_clamp(a, d)
 			else:
@@ -2949,10 +3084,13 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 	d.gritted = false
 	d.dreaded = false
 	d.zenned = false
+	d.dominating = false
 	if d.miracled:
 		d.miracled = false
 		await _miracle_glow(d, SKILL_COLORS["endure"] if d.endured else Color(1, 0.95, 0.6))
 		d.endured = false
+	if not mods.has("silencer"):
+		await _revive(d)  # a Silencer is final, as it is for Miracle
 	if shield == "absorb" and d.hp < d.max_hp:
 		await _heal(d, blocked, SKILL_COLORS["absorb"])
 	elif shield == "reflect":
@@ -3000,7 +3138,7 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 
 
 ## A survivor's procs after the blow that hurt them: Equality (when they have
-## less HP than the attacker), then the Spite / Focus / Hype buffs.
+## less HP than the attacker), then the Spite / Focus / Hype / Surge / Deathmatch buffs.
 func _survive_procs(d: Fighter, a: Fighter, mods: Dictionary) -> void:
 	if d.hp < a.hp and d.skills.has("equality") and (mods.has("equality") or _proc(d, "equality")):
 		await _equality(d, a)
@@ -3015,6 +3153,39 @@ func _survive_procs(d: Fighter, a: Fighter, mods: Dictionary) -> void:
 	if not d.hyped and _crt(d) < 100 and d.skills.has("hype") and (mods.has("hype") or _proc(d, "hype")):
 		d.hyped = true
 		await _buff(d, "hype")
+	if not d.surged and _has_chances(d) and d.skills.has("surge") and (mods.has("surge") or _proc(d, "surge")):
+		d.surged = true
+		await _buff(d, "surge")
+	if not (d.spited and a.spited) and d.skills.has("deathmatch") and (mods.has("deathmatch") or _proc(d, "deathmatch")):
+		await _deathmatch(d, a)
+
+
+## True if a fighter has a %-chance skill for Surge to work on, besides Surge itself.
+func _has_chances(f: Fighter) -> bool:
+	for k in f.skills:
+		if k != "surge" and int(f.skills[k]) > 0:
+			return true
+	return false
+
+
+## Deathmatch: both fighters get Spite's double damage (or lose their Disarm
+## instead), each with a red ring and a flashing DMG on the HUD.
+func _deathmatch(o: Fighter, f: Fighter) -> void:
+	_proc_label(o, "deathmatch")
+	o.glint = 1.0
+	flash = 0.3
+	for x: Fighter in [o, f]:
+		fx.append({"type": "circle", "p": x.position, "col": SKILL_COLORS["deathmatch"], "life": 1.0, "age": 0.0})
+		if x.spited:
+			continue  # already doubled: nothing more to gain
+		x.spited = not x.disarmed  # as with Spite, a Disarm and this cancel out
+		x.disarmed = false
+		x.disarm_t = 1.0
+		x.flash = 0.5
+		# side by side, not on top of each other, when they stand close
+		var side := _away(f if x == o else o, x)
+		_text_pop("DMG UP", x.position + Vector2(-12 + side * 16, -68), Color(0.45, 1.0, 0.5))
+	await wait(30)
 
 
 ## Echo: a pale ring and a second, smaller impact on the defender.
@@ -3037,6 +3208,7 @@ func _echo(a: Fighter, d: Fighter, amount: int) -> void:
 	flash = 0.2
 	shake = 1.5
 	await _drain(d)
+	await _revive(d)
 	await wait(6)
 
 
@@ -3067,7 +3239,7 @@ func _counter(d: Fighter, a: Fighter, amount: int, skill := "counter") -> bool:
 	shake = 2.0
 	a.set_pose("hurt")
 	await _drain(a)
-	if a.hp <= 0:
+	if a.hp <= 0 and not await _revive(a):
 		await die(a)
 		return true
 	await wait(10)

@@ -47,6 +47,11 @@ func _check_lists() -> void:
 	var titled := CLASS_TITLES.keys()
 	titled.sort()
 	assert(titled == want, "CLASS_TITLES must name exactly the classes in CLASSES")
+	for id: String in CRITS:
+		assert(id in CLASSES, "CRITS names an unknown class: " + id)
+		for range_key in ["far", "close"]:
+			assert(has_method(CRITS[id][range_key]), "CRITS names a missing animation: " + CRITS[id][range_key])
+		assert(CRITS[id].has("far_title") and CRITS[id].has("close_title"), "CRITS needs both titles for " + id)
 	var names := STAGE_NAMES.keys()
 	var stages := STAGE_MODES.duplicate()
 	names.sort()

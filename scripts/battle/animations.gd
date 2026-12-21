@@ -1425,6 +1425,8 @@ func _javelin(a: Fighter, d: Fighter, outcome: String) -> void:
 
 
 func _cls(f: Fighter) -> String:
+	if CRITS.has(f.cls):
+		return f.cls
 	for id in ["crab", "triceratops", "cerberus", "frosttroll", "henshin", "henshinpink", "mime", "frankenstein", "knuckleduster", "hussite", "cataphract", "inuit", "lumberjack", "sheriff", "zebrarider", "fairyknight", "abomination", "orcarcher", "wyrm", "troll", "caveelf", "holidayelf", "fairylady", "orc", "jiangshi", "gnomemech", "fairy", "cyclops", "ogre", "hobgoblin", "woodelf", "seaelf", "lowelf", "darkelf", "capoeirista", "scribe", "varangian", "tlingit", "praetorian", "luchador", "sharktooth", "falxman", "hwarang", "nihang", "agojie", "shotelai", "chasqui", "maasai", "taseti", "opera", "flower", "paladin", "trooper", "draugr", "diver", "katar", "trex", "matador", "poledancer", "prisoner", "blowdart", "mamluk", "muaythai", "rajput", "hashashin", "vamphunter", "lionman", "treant", "hydra", "zombie", "wyvern", "gobtower", "urumi", "mummy", "onmyoji", "koboldshaman", "faceless", "vandal", "telekinetic", "mimic", "slimey", "outlaw", "spy", "gobslinger", "highlander", "berserker", "magitek", "mgolem", "khan", "centurion", "jitte", "elfmage", "yamabushi", "jaguar", "dogsoldier", "dryad", "cossack", "magister", "spider", "ox", "gnomeng", "sasquatch", "xiaolin", "drider", "meteorhammer", "nun", "plainsrider", "spiderrider", "skelpirate", "chirurgion", "wuxia", "sphinx"]:
 		if f.get(id):
 			return id
@@ -18672,6 +18674,10 @@ func impact(a: Fighter, d: Fighter, heavy: bool) -> void:
 	if d.zenned:
 		d.zenned = false
 		_proc_label(d, "zen", zen_row)
+		d.glint = 1.0
+	if d.dominating:
+		d.dominating = false
+		_proc_label(d, "dominate", zen_row)  # never with Zen: the foe is at full HP or at half
 		d.glint = 1.0
 	if d.warded:
 		# Ward: a seal of runes flares up in front and the spell breaks on it;

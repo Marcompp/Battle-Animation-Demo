@@ -41,6 +41,8 @@ godot --headless --path . --quit-after 600
 
 - `CLASSES` and `STAGE_MODES` in `base.gd` are the master lists. The `@export_enum` lines,
   `CLASS_TITLES`, `STAGE_NAMES` and the roster must match them; `_check_lists()` stops debug runs if not.
+- Hook a new character's melee criticals up with a `CRITS` entry in `base.gd`, not new branches in
+  `_cls()`, `exchange()` or `run_scene()`.
 - Time animations with `await wait(frames)` (60 per second), so slow motion and pause work.
 - Either side can attack: use `a.facing` for direction, never a fixed left or right.
 - On-screen text can only use A-Z, 0-9, space and `- : / ! . '`.

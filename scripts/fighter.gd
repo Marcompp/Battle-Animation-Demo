@@ -62,6 +62,7 @@ var dmg := 8
 var hit := 80
 var crt := 10
 var skills: Dictionary = {}  # skill name -> proc chance %
+var skill_row: Array = []  # the HUD's skill order once some are grayed out: those are gone from `skills` (see _gray_out)
 var base_skills: Dictionary = {}  # restored on every reset (demo scenes may add skills)
 var shielded := false  # Aegis (or Absorb / Reflect) is blocking the current blow
 var shield_skill := ""  # ...which one: "aegis", "absorb" or "reflect"
@@ -69,6 +70,7 @@ var warded := false    # Ward is halving the current (magic) blow
 var gritted := false   # Grit is halving the current blow
 var dreaded := false   # Dread is halving the current blow
 var zenned := false    # Zen is halving the current blow
+var dominating := false  # Dominate is halving the current blow
 var parried := false   # Parry is halving the current blow
 var riposted := false  # ...and that Parry was a Riposte, which sends the other half back
 var miracled := false  # Miracle is holding on at 1 HP through the current blow
@@ -79,6 +81,7 @@ var hexed := false     # Hex: this fighter's hit chance is halved for the rest o
 var spited := false    # Spite: this fighter's blows do double damage (cancels Disarm, and Disarm cancels it)
 var focused := false   # Focus: this fighter's hit chance is doubled (cancels Hex, and Hex cancels it)
 var hyped := false     # Hype: this fighter's CRT is 100 for the rest of the battle
+var surged := false    # Surge: this fighter's %-chance skills roll at triple chance for the rest of the battle
 var frozen := false    # Freeze: this fighter skips its turns until a blow thaws it
 var disarm_t := 0.0    # >0 while the HUD's DMG number pulses after a Disarm or Spite
 var hex_t := 0.0       # >0 while the HUD's HIT number pulses after a Hex or Focus
@@ -532,6 +535,7 @@ var _tip := Vector2.ZERO
 var _core := Vector2.ZERO  # where the gnome's machine has its core, drawn like _tip
 var _wing_eyes: Array = []  # where the Fairy Lady's four eye-spots were last drawn, like _tip
 var _eye := Vector2.ZERO  # where the eyes (a siren: the mouth) were last drawn, like _tip
+var cls := ""  # the CLASSES id this fighter was built as (set by _roster())
 
 
 func _ready() -> void:

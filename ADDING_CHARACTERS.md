@@ -10,8 +10,8 @@ move with every batch.
 - [ ] `base.gd`: id in `CLASSES`, in **both** class `@export_enum` lines, and in `CLASS_TITLES`
 - [ ] `fighter.gd`: a flag, and the drawing
 - [ ] `roster.gd`: the `_make` block, and the entry in `var r`
-- [ ] `animations.gd`: the id in `_cls()`, and the two criticals
-- [ ] `scenes.gd`: the crit branch in `exchange()`, and the two titles in `run_scene()`
+- [ ] `animations.gd`: the two criticals
+- [ ] `base.gd`: the `CRITS` entry that hooks them up (`bow` and `tome` differ, see section 5)
 - [ ] `effects.gd`: only if a critical needs a new effect type
 - [ ] Run it (see [Testing](#testing))
 
@@ -154,12 +154,12 @@ Where the current 269 characters sit:
 Most characters have 2 or 3 skills. The number is the chance to trigger, in percent. Passive
 skills use `0`:
 
-- **Passive (`0`):** all-out, shock, assay, awe, bloodthirst, bravado, crush, desperado, dread, echo,
+- **Passive (`0`):** alert, all-out, shock, assay, awe, bloodthirst, bravado, crush, desperado, dominate, dread, echo,
   endure, favor, finisher, grace, grit, impact, leech, lock-in, momentum, pendulum, perfection, poise,
-  pursuit, rally, rattle, resolve, thorn, vantage, veteran, ward, wrath, zen
-- **Chance, usually 10-25:** absorb, again, aether, astra, cancel, counter, deadeye, disarm,
-  eclipse, equality, focus, freeze, headshot, hex, hype, ignis, karma, luna, meteor, miracle, nox, parry, aegis, reflect, regen, reversal, riposte, sap, spite,
-  sever, sidestep, sol, terra, topple, triforce, grudge
+  predator, pursuit, rally, rattle, resolve, revive, thorn, vantage, veteran, ward, wrath, zen
+- **Chance, usually 10-25:** absorb, again, aether, astra, cancel, counter, deadeye, deathmatch, disarm,
+  eclipse, equality, focus, freeze, headshot, hex, hype, ignis, karma, luna, meteor, miracle, nox, parry, aegis, reflect, regen, reversal, riposte, sap, seal, spite,
+  sever, sidestep, sol, surge, terra, topple, triforce, grudge
 - **Chance, kept low:** silencer (3-15), bane (5-15), petrify (3-7), luck (3-8)
 
 What each one does is written above `_turn()` in `scenes.gd`. Luna never triggers for a `tome`
@@ -167,10 +167,7 @@ user, whose magic already ignores DEF, and Ignis needs DEF above 0.
 
 ## 4. Criticals (`animations.gd`)
 
-Add `"lancer"` to the list at the top of `_cls()`. That works when the flag and the id are the
-same word; otherwise add an `if f.flag: return "id"` **above** any broader match.
-
-Then write the two criticals at the end of the file, each with a comment telling what happens:
+Write the two criticals at the end of the file, each with a comment telling what happens:
 
 ```gdscript
 ## Lancer far critical: a shout, then a long run straight onto the pike's point.
@@ -239,37 +236,36 @@ Useful helpers: `_spring_to` (leap), `_fig_pt` (screen point to figure space), `
 - **No return home slides unless there's a very good reason** Animations are meant to chain together, so there should **not** be a beat after the attack where the attacker or target just awkwardly return to the start position without a reason (such as if the attacker isn't on the ground, or is overlapping the target, etc)
 - **Hold the stance after animations** If there's no specific reason for it, having characters return to a neutral stance after the animation is unnecessary/slightly discouraged, since not doing so makes the battle more fluid 
 
-## 5. Hook the criticals up (`scenes.gd`)
+## 5. Hook the criticals up (`base.gd`)
 
-In `exchange()`, find `# the crit is chosen by distance` and put your branch at the **top** of
-the chain. The first match wins, and the generic `armored`, `mounted` and weapon branches are
-further down.
+Add one entry to `CRITS`, keyed by the class id:
 
 ```gdscript
-if a.lancer:
-	if close:
-		await anim_pin_down(a, d)
-	else:
-		await anim_long_charge(a, d)
-elif a.drider:      # (was the first "if")
+const CRITS := {
+	"lancer": {"far": "anim_long_charge", "close": "anim_pin_down",
+		"far_title": "3 FAR LANCER CRITICAL - LONG CHARGE",
+		"close_title": "4 CLOSE LANCER CRITICAL - PIN DOWN",
+		"open_far": true},
+}
 ```
 
-Two weapon types are hooked up elsewhere, and both play `_crit_charge()` for you, so leave it
-out of your animation:
+That is all the wiring a melee character needs. `exchange()` picks `far` or `close` by distance,
+and `run_scene()` shows the titles. Don't add to `_cls()`, the chain in `exchange()` or the
+`caption` dictionary: those are how older characters are hooked up, and `CRITS` is checked first.
+
+`open_far` makes scene 3 open with the far critical from the starting positions. Set it for
+melee weapons, or the far critical may start from too close. Spears, daggers, rapiers, katanas,
+sabres and holy staves get this anyway.
+
+`CRITS` does **not** cover the criticals of two weapon types. Both of these play `_crit_charge()`
+for you, so leave it out of your animation:
 
 - **`bow`:** in `_shoot()` in `animations.gd`. Copy the `a.skelpirate` block if normal shots are
   custom too, or the `a.skelarcher` one if only the criticals are.
 - **`tome`:** in the `a.weapon_type in ["tome", "magitek"]` part of `exchange()`. Copy the `a.necromancer` block.
 
-In `run_scene()`, add the titles to the big `caption` dictionary:
-
-```gdscript
-"lancer": {"crit": "3 FAR LANCER CRITICAL - LONG CHARGE", "counter": "4 CLOSE LANCER CRITICAL - PIN DOWN"},
-```
-
-Just below it, `if sc == "crit" and (...)` lists who opens scene 3 with the critical. Spears,
-daggers, rapiers, katanas and non-bow riders or armour are already covered. For other melee
-weapons add `or doer.yourflag`, or the far critical may start from too close.
+For these two, also add the id to the list at the top of `_cls()` and the titles to the `caption`
+dictionary in `run_scene()`, and leave them out of `CRITS`.
 
 ## 6. New effects (`effects.gd`), if needed
 
@@ -302,8 +298,9 @@ Then run `main.tscn` and look:
 | `_roster() must build exactly the fighters in CLASSES` | Missing from `CLASSES` or `var r` |
 | `CLASS_TITLES must name exactly the classes in CLASSES` | No title in `CLASS_TITLES` |
 | `@export_enum must list CLASS_MODES...` | One of the two enum lines is missing the id, or in a different order |
-| `Invalid access to property or key 'lancer'` in `run_scene` | No entry in the `caption` titles |
-| The wrong critical plays | A broader branch matched first: move yours up |
+| `CRITS names ...` or `CRITS needs both titles` | A typo in the `CRITS` entry |
+| `Invalid access to property or key 'lancer'` in `run_scene` | No `CRITS` entry (`bow`/`tome`: no `caption` titles) |
+| The wrong or a generic critical plays | No `CRITS` entry (`bow`/`tome`: a broader branch matched first) |
 | The battle freezes after a critical | `impact()` never ran, or `d.reacting` was left on |
 | Outline or flash looks patchy | A colour was drawn without `_c()` or `if not mono:` |
 

@@ -100,12 +100,13 @@ func _status_col(down: bool, up: bool, pulse: float, plain: Color) -> Color:
 
 
 # Skill list, right-aligned. Up to 3 skills go on the name row; the 4th and
-# later go on the weapon row below. A top-row skill also moves down if the
+# later go on the weapon row below. Grayed-out skills keep their place, dimmed;
+# %-chance skills turn green after a Surge. A top-row skill also moves down if the
 # row would run into the name. Each label flashes while its skill procs.
 const SKILLS_TOP_ROW := 3
 
 func _draw_skills(L: CanvasItem, f: Fighter, r: Rect2, x: float, y: float) -> void:
-	var keys: Array = f.skills.keys()
+	var keys: Array = f.skills.keys() if f.skill_row.is_empty() else f.skill_row
 	var top: Array = keys.slice(0, SKILLS_TOP_ROW)
 	var bottom: Array = keys.slice(SKILLS_TOP_ROW)
 	# wrap: the top row must leave a 4px gap after the name
@@ -130,6 +131,10 @@ func _draw_skill_row(L: CanvasItem, f: Fighter, keys: Array, right: float, y: fl
 		var label := k.to_upper()
 		sx -= label.length() * 4
 		var sc := Color(0.75, 0.8, 0.95)
+		if not f.skills.has(k):
+			sc = Color(0.4, 0.4, 0.45)  # grayed out: Sealed, or a spent Revive
+		elif f.surged and int(f.skills[k]) > 0:
+			sc = BUFF_COL
 		if f.proc_t > 0.0 and f.proc_name == k:
 			sc = SKILL_COLORS[k] if fmod(f.proc_t, 0.2) > 0.07 else Color.WHITE
 		_text(L, label, Vector2(sx, y), 1, sc)

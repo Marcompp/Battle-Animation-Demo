@@ -1257,7 +1257,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	sayo.long_hair = true
 	sayo.cape = false
 	sayo.bulk = 0.8
-	sayo.skills = {"ward": 0, "miracle": 25, "grace": 0}
+	sayo.skills = {"ward": 0, "miracle": 25, "seal": 15, "grace": 0}
 	sayo.def = 3
 	sayo.eva = 6
 	var tobias := _make("TOBIAS", "GNARLED STAFF", 30, 16, 90, 15, x, fc, Color(0.85, 0.9, 1.0), {
@@ -1969,7 +1969,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	brynja.skills = {"parry": 15, "triforce": 10, "favor": 0}
 	brynja.def = 7
 	brynja.eva = 8
-	var mordecai := _make("MORDECAI", "BONE STAFF", 28, 16, 84, 8, x, fc, Color(0.5, 1.0, 0.55), {
+	var mordecai := _make("MORDECAI", "BONE STAFF", 27, 16, 79, 8, x, fc, Color(0.5, 1.0, 0.55), {
 		"hair": Color("#141418"), "skin": Color("#a8aca0"), "arm": Color("#1e1e24"), "arm2": Color("#141418"),
 		"tunic": Color("#1e1e24"), "tunic2": Color("#141418"), "coat": Color("#1e1e24"), "pants": Color("#141418"),
 		"boots": Color("#0e0e10"), "belt": Color("#3a4a30"), "blade": Color("#e0e0e8"), "blade_hi": Color("#ffffff"),
@@ -1982,9 +1982,9 @@ func _roster(x: float, fc: int) -> Dictionary:
 	mordecai.cape = true
 	mordecai.bulk = 0.8
 	mordecai.spells = ["soul"]
-	mordecai.skills = {"silencer": 8, "leech": 0, "nox": 10}
+	mordecai.skills = {"silencer": 8, "leech": 0, "nox": 10, "revive": 0}
 	mordecai.def = 2
-	mordecai.eva = 6
+	mordecai.eva = 5
 	var nerios := _make("NERIOS", "TRIDENT", 36, 17, 82, 10, x, fc, Color(0.4, 0.85, 1.0), {
 		"hair": Color("#2a8a78"), "skin": Color("#8ac4c0"), "arm": Color("#8ac4c0"), "arm2": Color("#6aa4a0"),
 		"tunic": Color("#8ac4c0"), "tunic2": Color("#6aa4a0"), "coat": Color("#2a6a8a"), "pants": Color("#2a6a8a"),
@@ -3004,7 +3004,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	haruaki.cape = false
 	haruaki.bulk = 0.8
 	haruaki.spells = ["wind", "starlight"]
-	haruaki.skills = {"ward": 0, "terra": 12, "cancel":14}
+	haruaki.skills = {"ward": 0, "terra": 12, "cancel":14, "seal": 25}
 	haruaki.def = 3
 	haruaki.eva = 8
 	var yipzik := _make("YIPZIK", "CRYSTAL STAFF", 28, 16, 90, 10, x, fc, Color(1.0, 0.7, 0.3), {
@@ -4423,6 +4423,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 		"mage": serin, "horse": brenn, "pegasus": skye, "horsesword": kael, "horseaxe": rusk, "horsebow": nessa, "horsestaff": tamsin, "camel": adeya, "drake": torvik, "gryphon": galen, "armor": thorne, "rogue": vex, "fencer": luce, "samurai": kaito, "balrog": skorgath, "centaur": thessor, "hussar": stanislaw, "hoplite": adamon, "executioner": voss, "slinger": isko, "amazon": kalliste, "centauress": ilyra, "caveman": thag, "oni": akagane, "dullahan": averil, "horseman": absalom, "kitsune": kohaku, "gorgon": euryale, "siren": ligeia, "mermaid": coralie, "basilisk": ophirax, "cockatrice": gallix}
 	for k in r:
 		r[k].class_title = CLASS_TITLES.get(k, k.to_upper())
+		r[k].cls = k
 	for f in r.values():
 		f.base_skills = f.skills.duplicate()
 		f.visible = false
