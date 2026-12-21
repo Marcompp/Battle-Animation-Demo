@@ -4684,3 +4684,427 @@ func anim_jack_in_the_box(a: Fighter, d: Fighter) -> void:
 	box["fade"] = 2.4
 	await _stay_hurt(d, 10, {"lean": -20, "crouch": 6})
 	await _crit_end(a, d)
+
+
+# ---- the goblin berserker ----
+
+## His axe, off on its own, turned by "rot" ("dir": which way he faces). With "stuck" it is
+## head down in the ground at p instead, "shaft" the angle its handle stands at.
+func _draw_bigaxe(L: CanvasItem, e: Dictionary) -> void:
+	var a: float = e["life"]
+	var ink := Color(0.07, 0.04, 0.1, a)
+	var wood := Color(0.48, 0.3, 0.16, a)
+	if e.get("stuck", false):
+		var p: Vector2 = e["p"]
+		var v := Vector2.from_angle(float(e["shaft"])) * 21.0
+		L.draw_line(p, p + v * 1.05, ink, 4.6)
+		L.draw_line(p, p + v, wood, 2.2)
+		var side := Vector2(float(e["dir"]), 0)
+		L.draw_colored_polygon(PackedVector2Array([p + Vector2(0, -7), p + side * 13.0 + Vector2(0, -8), p + side * 14.0 + Vector2(0, 2), p + Vector2(0, 2)]), ink)
+		L.draw_colored_polygon(PackedVector2Array([p + side + Vector2(0, -6), p + side * 11.6 + Vector2(0, -6.6), p + side * 12.6 + Vector2(0, 2), p + side + Vector2(0, 2)]), Color(0.66, 0.68, 0.72, a))
+		for i in 6:
+			L.draw_circle(p + side * (i * 4.0 - 5.0) + Vector2(0, 2.0), 3.4 if i % 2 == 0 else 2.6, Color(0.42, 0.28, 0.16, a))
+		return
+	L.draw_set_transform(e["p"], e["rot"], Vector2(1.0, e["dir"]))
+	var head := PackedVector2Array([Vector2(3, 0), Vector2(-1, 8), Vector2(5, 9), Vector2(11, 9.5), Vector2(15, 5), Vector2(9, 0)])
+	L.draw_line(Vector2(-14, 0), Vector2(11, 0), ink, 4.6)
+	for i in head.size():
+		L.draw_line(head[i], head[(i + 1) % head.size()], ink, 2.8)
+	L.draw_line(Vector2(-13, 0), Vector2(10, 0), wood, 2.2)
+	L.draw_colored_polygon(head, Color(0.66, 0.68, 0.72, a))
+	L.draw_polyline(head.slice(1, 5), Color(1, 1, 1, a), 1.2)
+	L.draw_set_transform(Vector2.ZERO)
+
+
+## A clod of earth ("r" big) thrown up; it falls under its own weight.
+func _draw_clod(L: CanvasItem, e: Dictionary) -> void:
+	var p: Vector2 = e["p"] + Vector2(0, 330.0 * e["age"] * e["age"])
+	p.y = minf(p.y, GROUND)
+	var r: float = e["r"]
+	L.draw_circle(p, r + 1.0, Color(0.07, 0.04, 0.1, e["life"]))
+	L.draw_circle(p, r, Color(0.46, 0.31, 0.18, e["life"]))
+	L.draw_circle(p + Vector2(0, -r * 0.5), r * 0.55, Color(0.62, 0.45, 0.26, e["life"]))
+
+
+## Goblin berserker at range: the whole axe, end over end, there and back.
+func _bigaxe_toss(a: Fighter, d: Fighter, outcome: String) -> void:
+	await _there_and_back(a, d, outcome, _draw_bigaxe, {"noweapon": true, "arm2": 150}, 10.0)
+
+
+## Goblin berserker far critical: round and round with the axe until it is the axe that is
+## doing the pulling. It leaves, and he goes with it, flat out behind like a flag.
+func anim_axe_first(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	var hot := Color(1.0, 0.55, 0.25)
+	var turn := 0
+	for w: int in [6, 5, 5, 4, 4, 3, 3, 2, 2, 2]:
+		a.facing = dir if turn % 2 == 0 else -dir
+		a.set_pose("slash", {"lean": -14, "crouch": 4, "stance": 7, "arm": 4, "sword": -4, "nod": 0, "hair": 5})
+		sfx("swing", 0.7 + turn * 0.08, 1.0)
+		_arc(a, -30, 30, 28, hot)
+		if turn % 2 == 0:
+			_dust(a.position)
+		await wait(w)
+		turn += 1
+	# lift off
+	a.facing = dir
+	a.trail = true
+	var fly := {"lean": 78, "crouch": 0, "arm": -4, "sword": 0, "fly": 1.0, "nod": -62, "hair": 7}
+	_callout("WUGGAAA!", a.position + Vector2(0, -58), hot)
+	sfx("whoosh", 0.9, 6.0)
+	_dust(a.position)
+	var x0 := a.position.x
+	var x1 := d.position.x - dir * (_reach(a, d) - 6.0)
+	var n := maxi(12, int(absf(x1 - x0) / 4.0))
+	for i in n:
+		var f := (i + 1.0) / n
+		a.position = Vector2(lerpf(x0, x1, f), GROUND - sin(minf(1.0, f * 3.0) * PI * 0.5) * (8.0 + _tall(d) * 0.6) - sin(f * PI * 4.0) * 3.0)
+		a.set_pose("thrust", fly)
+		await wait(1)
+	impact(a, d, true)
+	sfx("boom", 0.9, 3.0)
+	shake = 12.0
+	_streak_fx(_mid(d), 70.0)
+	_burst(_mid(d), 22, hot, Color.WHITE, 190.0)
+	_skid(d, dir * (12.0 if _hefty(d) else 34.0), 16, {"lean": -34})
+	await wait(3)
+	# the axe has stopped; he has not, quite
+	var s := a.position
+	for i in 11:
+		var f := (i + 1) / 11.0
+		a.position = Vector2(s.x, lerpf(s.y, GROUND, f) - sin(f * PI) * 16.0)
+		a.set_pose("jump", {"rot": 360.0 * f})
+		await wait(1)
+	a.position.y = GROUND
+	a.trail = false
+	_dust(a.position)
+	sfx("thud", 1.2, 2.0)
+	a.set_pose("ready", {"crouch": 8, "stance": 13})
+	await wait(14)
+	await _crit_end(a, d)
+
+
+## Goblin berserker close critical: the first chop goes through the foe and into the ground,
+## and stays there. He has a head, so he uses that; and when the axe does come out, the
+## ground comes with it.
+func anim_stuck_fast(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	var gap := _reach(a, d) - 4.0
+	var big := _hefty(d)
+	await _crit_charge(a)
+	await _run_to(a, d.position.x - dir * gap, 9.0)
+	a.set_pose("windup")
+	await wait(5)
+	var grip := {"noweapon": true, "lean": 30, "crouch": 7, "stance": 12, "arm": 62, "arm2": 40}
+	a.set_pose("slash", grip)
+	_arc(a, -120, 80, 26, Color(1.0, 0.7, 0.4))
+	d.reacting = true
+	_light_hit(a, d)
+	sfx("thud", 0.8, 4.0)
+	d.set_pose("hurt", {"lean": -16})
+	var at := Vector2(a.position.x + dir * 15.0, GROUND)
+	_earth_burst(at.x, 10)
+	var stuck := _custom(_draw_bigaxe, at, {"stuck": true, "shaft": -PI / 2.0 - dir * 0.62, "dir": dir})
+	await wait(8)
+	# the head, twice
+	var x0 := a.position.x
+	var x1 := d.position.x - dir * (15.0 + d.front_pad)
+	for k in 2:
+		a.set_pose("ready", {"noweapon": true, "lean": -22, "arm": 130, "arm2": 170, "nod": -20})
+		await wait(4)
+		for i in 5:
+			var f := (i + 1) / 5.0
+			a.position = Vector2(lerpf(a.position.x, x1, f), GROUND - sin(f * PI * 0.5) * 9.0)
+			a.set_pose("jump", {"noweapon": true, "lean": 52, "arm": 160, "arm2": 180, "nod": 24, "kick": 0.0})
+			await wait(1)
+		_light_hit(a, d)
+		sfx("thud", 1.3 + k * 0.2, 4.0)
+		_burst(d.position + Vector2(-dir * 7.0, -27.0), 7, Color(1.0, 0.9, 0.5), Color.WHITE, 100.0)
+		d.set_pose("hurt", {"lean": -22 - k * 8})
+		await wait(3)
+		for i in 4:
+			a.position = Vector2(lerpf(a.position.x, x0, (i + 1) / 4.0), move_toward(a.position.y, GROUND, 3.0))
+			await wait(1)
+		a.position = Vector2(x0, GROUND)
+	# heave
+	for i in 12:
+		grip["lean"] = 26 - i * 2
+		a.set_pose("slash", grip)
+		stuck["shaft"] = -PI / 2.0 - dir * (0.62 + i * 0.02 + (i % 2) * 0.08)
+		if i % 3 == 0:
+			_earth_burst(at.x, 4)
+			sfx("click", 0.6, 3.0)
+		await wait(1)
+	stuck["life"] = 0.0
+	stuck["fade"] = 60.0
+	a.set_pose("slash_up", {"slab": true})
+	_light_hit(a, d)
+	sfx("boom", 1.3, 1.0)
+	_earth_burst(at.x, 14)
+	d.set_pose("hurt", {"lean": -34})
+	await wait(5)
+	# and up it goes
+	a.set_pose("windup", {"slab": true, "lean": -6, "crouch": 1, "arm": -92, "sword": -92, "stance": 10})
+	a.glint = 1.0
+	for i in 17:
+		if i % 5 == 0:
+			_custom(_draw_clod, a.position + Vector2(rng.randf_range(-10, 10), -46), {"r": 1.4, "v": Vector2.ZERO, "fade": 2.0})
+		await wait(1)
+	a.set_pose("windup", {"slab": true, "lean": 14, "arm": -50, "sword": -40})
+	await wait(2)
+	a.set_pose("slash", {"lean": 42, "crouch": 7, "stance": 15})
+	_arc(a, -120, 80, 32, Color(1.0, 0.7, 0.4))
+	impact(a, d, true)
+	sfx("boom", 0.7, 4.0)
+	shake = 14.0
+	for i in 11:
+		_custom(_draw_clod, _mid(d) + Vector2(rng.randf_range(-9, 9), rng.randf_range(-12, 4)), {"r": rng.randf_range(1.8, 5.0), "v": Vector2(rng.randf_range(-100, 100), -rng.randf_range(30, 140)), "fade": 1.3})
+	_earth_burst(d.position.x, 16)
+	_dust(d.position)
+	a.trail = false
+	await _stay_hurt(d, 20, {"lean": 30, "crouch": 4 if big else 9})
+	await wait(6)
+	await _crit_end(a, d)
+
+
+# ---- the gambler ----
+
+## One of his cards in the air, turning over and over ("rot": the way it flies).
+func _draw_dealt(L: CanvasItem, e: Dictionary) -> void:
+	var a: float = e["life"]
+	var w := maxf(0.25, absf(cos(float(e["age"]) * 20.0)))
+	L.draw_set_transform(e["p"], e["rot"], Vector2(1.0, w))
+	L.draw_rect(Rect2(-6, -4.5, 12, 9), Color(0.07, 0.04, 0.1, a))
+	L.draw_rect(Rect2(-5, -3.5, 10, 7), Color(0.98, 0.97, 0.92, a))
+	L.draw_circle(Vector2.ZERO, 1.7, Color(0.85, 0.12, 0.2, a) if e["red"] else Color(0.12, 0.1, 0.2, a))
+	L.draw_set_transform(Vector2.ZERO)
+
+
+## Gambler at range: three cards dealt flat across the table, one after another.
+func _deal(a: Fighter, d: Fighter, outcome: String) -> void:
+	var dir := a.facing
+	a.set_pose("ready", {"arm": 170, "sword": 180, "lean": -4})
+	a.glint = 0.6
+	await wait(9)
+	var cards: Array = []
+	var p0 := a.position + Vector2(dir * 12, -24)
+	var p1 := _mid(d) + Vector2(dir * (90.0 if outcome == "miss" else -4.0), 0)
+	var n := maxi(8, int(absf(p1.x - p0.x) / 7.0))
+	for i in n + 8:
+		if i % 4 == 0 and cards.size() < 3:
+			a.set_pose("slash", {"arm": 4 + cards.size() * 8, "sword": 0, "one": cards.size() < 2, "noweapon": cards.size() == 2})
+			sfx("knife", 1.2 + cards.size() * 0.1)
+			cards.append(_custom(_draw_dealt, p0, {"rot": 0.0, "red": cards.size() % 2 == 0, "from": i, "to": p1 + Vector2(0, (cards.size() - 1) * 5.0)}))
+		for c: Dictionary in cards:
+			var f := clampf((i + 1.0 - c["from"]) / n, 0.0, 1.0)
+			c["p"] = p0.lerp(c["to"], f)
+			if f >= 1.0 and not c.has("fade"):
+				c["fade"] = 6.0
+				if outcome != "miss":
+					c["v"] = Vector2(-dir * 50.0, -90.0)
+					if is_same(c, cards.back()):
+						impact(a, d, outcome == "crit")
+					else:
+						_light_hit(a, d)
+		if outcome == "miss" and i == int(n * 0.2):
+			_dodge(d, _away(a, d))
+		await wait(1)
+	await wait(10)
+	a.set_pose("ready")
+	a.stance = "neutral"
+	await wait(4)
+
+
+## A casino die, "r" half its width, turned by "rot", with "n" pips showing.
+func _draw_die(L: CanvasItem, e: Dictionary) -> void:
+	var a: float = e["life"]
+	var r: float = e["r"]
+	var ink := Color(0.07, 0.04, 0.1, a)
+	L.draw_set_transform(e["p"], e["rot"], Vector2.ONE)
+	L.draw_rect(Rect2(-r - 1.0, -r - 1.0, r * 2.0 + 2.0, r * 2.0 + 2.0), ink)
+	L.draw_rect(Rect2(-r, -r, r * 2.0, r * 2.0), Color(0.62, 0.05, 0.14, a))
+	L.draw_rect(Rect2(-r, -r, r * 1.84, r * 1.84), Color(0.88, 0.14, 0.2, a))
+	L.draw_line(Vector2(-r * 0.9, -r * 0.88), Vector2(r * 0.7, -r * 0.88), Color(1.0, 0.6, 0.58, a), maxf(1.0, r * 0.1))
+	var n: int = e["n"]
+	var g := r * 0.52
+	var pips: Array = []
+	if n % 2 == 1:
+		pips.append(Vector2.ZERO)
+	if n >= 2:
+		pips.append_array([Vector2(-g, -g), Vector2(g, g)])
+	if n >= 4:
+		pips.append_array([Vector2(g, -g), Vector2(-g, g)])
+	if n == 6:
+		pips.append_array([Vector2(-g, 0), Vector2(g, 0)])
+	for v: Vector2 in pips:
+		L.draw_circle(v, maxf(0.8, r * 0.19), Color(1, 1, 1, a))
+	L.draw_set_transform(Vector2.ZERO)
+
+
+## Gambler far critical: a shake of the fist and two dice, which grow as they go. The first
+## bowls into the foe, the second comes down on top of them, and it is a pair of sixes.
+func anim_boxcars(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	var big := _hefty(d)
+	await _crit_charge(a)
+	for i in 16:
+		a.set_pose("crit_ready", {"noweapon": true, "arm": -30 + (10 if (i / 2) % 2 == 0 else -14), "lean": -8})
+		if i % 3 == 0:
+			sfx("click", 1.3 + (i % 2) * 0.3, 3.0)
+		await wait(1)
+	a.set_pose("slash", {"noweapon": true, "lean": 32, "arm": 20, "stance": 14})
+	sfx("throw", 0.8)
+	var r1 := 13.0
+	var from := a.position + Vector2(dir * 13, -20)
+	var hits := [Vector2(d.position.x - dir * (d.front_pad + 20.0), GROUND - r1), Vector2(d.position.x - dir * 2.0, GROUND - 36.0 - r1 - _tall(d))]
+	var dice: Array = []
+	for k in 2:
+		dice.append(_custom(_draw_die, from, {"r": 2.5, "rot": 0.0, "n": 3 + k}))
+	var late := 13  # the second is this far behind the first
+	var n := 26
+	d.reacting = true
+	for i in n + late:
+		for k in 2:
+			var f := (i + 1.0 - k * late) / n
+			if f <= 0.0 or f > 1.0:
+				continue
+			var e: Dictionary = dice[k]
+			e["r"] = lerpf(2.5, r1, minf(1.0, f * 1.5))
+			var at := from.lerp(hits[k], f)
+			if k == 0:
+				# two bounces along the ground
+				at.y = GROUND - e["r"] - absf(cos(f * PI * 1.5)) * lerpf(26.0, 12.0, f)
+				if i in [8, 25]:
+					_dust(Vector2(at.x, GROUND))
+					sfx("thud", 1.2, 2.0)
+			else:
+				at.y -= sin(f * PI) * 40.0
+			e["p"] = at
+			e["rot"] += dir * 0.3
+			e["n"] = 1 + (i / 3 + k * 2) % 6
+		if i == n - 1:
+			_light_hit(a, d)
+			sfx("thud", 0.9, 4.0)
+			shake = 5.0
+			d.set_pose("hurt", {"lean": 20 if big else 30})
+		await wait(1)
+	impact(a, d, true)
+	sfx("boom", 1.0, 3.0)
+	shake = 12.0
+	_ring_fx(hits[1], 8.0)
+	_burst(hits[1] + Vector2(0, r1), 20, Color(1.0, 0.85, 0.35), Color(1.0, 0.4, 0.4), 180.0)
+	_dust(d.position)
+	await wait(2)
+	# they come to rest one on top of the other, where the foe was standing
+	_skid(d, dir * (12.0 if big else 32.0), 14, {"lean": -34})
+	var rest_x := clampf(hits[0].x, a.position.x + 28.0 if dir > 0 else 16.0, W - 16.0 if dir > 0 else a.position.x - 28.0)
+	var s0: Vector2 = dice[0]["p"]
+	var s1: Vector2 = dice[1]["p"]
+	var turn: Array = [dice[0]["rot"], dice[1]["rot"]]
+	for i in 13:
+		var f := (i + 1) / 13.0
+		dice[0]["p"] = s0.lerp(Vector2(rest_x, GROUND - r1), f)
+		dice[1]["p"] = s1.lerp(Vector2(rest_x + dir * 2.0, GROUND - r1 * 3.0 - 1.0), f) + Vector2(0, -sin(f * PI) * 16.0)
+		for k in 2:
+			dice[k]["rot"] = lerpf(turn[k], snappedf(turn[k], PI / 2.0) + dir * PI * 0.5 * k, f)
+			dice[k]["n"] = 6 if f > 0.5 else 1 + i % 6
+		await wait(1)
+	for k in 2:
+		dice[k]["rot"] = 0.0
+	sfx("click", 0.7, 6.0)
+	_callout("BOXCARS!", Vector2(rest_x, GROUND - 78.0), Color(1.0, 0.85, 0.35))
+	var said: Dictionary = fx.back()
+	said["hold"] = true
+	_coin_burst(Vector2(rest_x, GROUND - r1 * 4.0), 12)
+	sfx("coin")
+	a.set_pose("idle", {"chip": false})
+	await wait(26)
+	said["hold"] = false
+	for k in 2:
+		dice[k]["fade"] = 5.0
+	await _crit_end(a, d)
+
+
+## A playing card as big as a shield, "s" its size (0 to 1), turned by "rot", of spades.
+## "k" says which one it is, and "gold" (0 to 1) lights it up.
+func _draw_bigcard(L: CanvasItem, e: Dictionary) -> void:
+	var s: float = e["s"]
+	if s <= 0.0:
+		return
+	var a: float = e["life"]
+	var g: float = e["gold"]
+	var ink := Color(0.1, 0.06, 0.16, a)
+	L.draw_set_transform(e["p"], e["rot"], Vector2(s, s))
+	L.draw_rect(Rect2(-11, -16, 22, 32), Color(1.0, 0.8, 0.25, a).lerp(ink, 1.0 - g))
+	L.draw_rect(Rect2(-10, -15, 20, 30), Color(0.98, 0.97, 0.93, a).lerp(Color(1.0, 0.93, 0.6, a), g))
+	_text(L, e["k"], Vector2(-8, -13), 2, ink)
+	var m := Vector2(2, 5)
+	L.draw_colored_polygon(PackedVector2Array([m + Vector2(0, -7), m + Vector2(5.5, 0.5), m + Vector2(-5.5, 0.5)]), ink)
+	for x: float in [-2.8, 2.8]:
+		L.draw_circle(m + Vector2(x, 1.0), 2.9, ink)
+	L.draw_colored_polygon(PackedVector2Array([m + Vector2(0, 1), m + Vector2(2.4, 7), m + Vector2(-2.4, 7)]), ink)
+	L.draw_set_transform(Vector2.ZERO)
+
+
+## Gambler close critical: he lays his hand down on the foe a card at a time. Ten, jack,
+## queen, king, a cut for each; and then the one from up his sleeve.
+func anim_royal_flush(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	await _run_to(a, d.position.x - dir * (_reach(a, d) - 3.0), 8.0)
+	d.reacting = true
+	a.trail = true
+	var foot := Vector2(clampf(d.position.x, 54.0, W - 54.0), GROUND - 20.0 - _tall(d))
+	var held: Array = []
+	for i in 5:
+		var ang := deg_to_rad(-52.0 + i * 26.0)
+		held.append(_custom_back(_draw_bigcard, _mid(d), {"k": ["10", "J", "Q", "K", "A"][i], "s": 0.0, "rot": ang, "gold": 0.0,
+			"to": foot + Vector2.from_angle(ang - PI / 2.0) * 42.0}))
+	for k in 4:
+		var low := k % 2 == 1
+		a.set_pose("lowwind" if low else "windup")
+		await wait(3)
+		a.set_pose("slash_up" if low else "slash", {"echo": 1})
+		_arc(a, 80 if low else -110, -90 if low else 70, 18, Color(1.0, 0.95, 0.8))
+		_light_hit(a, d)
+		sfx("click", 0.9 + k * 0.15, 4.0)
+		d.set_pose("hurt", {"lean": -10 - k * 4})
+		for i in 6:
+			_lay_card(held[k], _mid(d), (i + 1) / 6.0)
+			await wait(1)
+	# he only had four
+	a.trail = false
+	a.set_pose("crit_ready", {"one": true, "arm": -62, "sword": -80, "lean": -10})
+	a.glint = 1.0
+	sfx("shine", 1.2)
+	await wait(13)
+	a.set_pose("thrust", {"one": true, "lean": 32, "echo": 2})
+	_streak_fx(_mid(d), 70.0)
+	impact(a, d, true)
+	sfx("boom", 1.2, 2.0)
+	shake = 10.0
+	_burst(_mid(d), 22, Color(1.0, 0.85, 0.35), Color.WHITE, 180.0)
+	for i in 28:
+		d.reacting = true
+		d.set_pose("hurt", {"lean": -34})
+		if i < 6:
+			_lay_card(held[4], _mid(d), (i + 1) / 6.0)
+		else:
+			for j in 5:
+				held[j]["gold"] = clampf((i - 6 - j * 2) / 4.0, 0.0, 1.0)
+		if i == 8:
+			sfx("coin")
+		await wait(1)
+	_cards_burst(foot + Vector2(0, -34), 14)
+	for c: Dictionary in held:
+		c["fade"] = 5.0
+	a.set_pose("ready")
+	await wait(6)
+	await _crit_end(a, d)
+
+
+## A card of the royal flush on its way from "from" to its place in the hand (f: 0 to 1).
+func _lay_card(c: Dictionary, from: Vector2, f: float) -> void:
+	c["p"] = from.lerp(c["to"], 1.0 - (1.0 - f) * (1.0 - f))
+	c["s"] = f

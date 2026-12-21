@@ -3,8 +3,8 @@ from multiprocessing import Pool
 from collections import Counter
 import rules_key
 
-ORDER = ["petrify", "silencer", "astra", "aether", "triforce", "bane", "eclipse", "sever", "meteor", "topple", "luna", "ignis", "nox", "reversal", "karma", "grudge", "terra", "sol"]
-KNOWN = set(ORDER) | {"ward", "leech", "wrath", "again", "aegis", "parry", "miracle", "resolve", "cancel",
+ORDER = ["petrify", "silencer", "astra", "aether", "triforce", "roulette", "bane", "eclipse", "sever", "meteor", "topple", "luna", "ignis", "nox", "reversal", "karma", "grudge", "terra", "sol"]
+KNOWN = set(ORDER) | {"ward", "phase", "leech", "wrath", "again", "aegis", "parry", "miracle", "resolve", "cancel",
                       "grace", "deadeye", "lock-in", "counter",
                       "perfection", "all-out", "veteran", "favor", "bravado", "sidestep", "endure", "echo", "regen",
                       "headshot", "pursuit", "bloodthirst", "grit", "desperado",
@@ -12,7 +12,7 @@ KNOWN = set(ORDER) | {"ward", "leech", "wrath", "again", "aegis", "parry", "mira
                       "dread", "impact", "poise", "freeze", "thorn", "sap", "riposte", "spite", "focus",
                       "hype", "equality", "luck",
                       "crush", "finisher", "shock", "assay", "rattle", "awe", "pendulum", "zen",
-                      "alert", "predator", "dominate", "revive", "seal", "surge", "deathmatch"}
+                      "alert", "predator", "dominate", "revive", "seal", "surge", "deathmatch", "encore", "hurrah"}
 
 IGNIS = lambda a, d, base: base + a.df
 # Momentum: + this much damage per hit it has landed so far this fight (never resets)
@@ -37,10 +37,10 @@ def load(paths):
     return {k: F[v] for k, v in cls.items()}
 
 class U:
-    def __init__(s, d): s.__dict__.update(d); s.max = d["hp"]; s.hits = 0; s.disarmed = s.hexed = False; s.spited = s.focused = s.hyped = s.frozen = s.surged = False
+    def __init__(s, d): s.__dict__.update(d); s.max = d["hp"]; s.hits = 0; s.disarmed = s.hexed = False; s.spited = s.focused = s.hyped = s.frozen = s.surged = s.last = False; s.spin = 0
 
 class Fight:
-    def __init__(s, p, e, R, procs): s.p, s.e = U(p), U(e); s.cancelled = set(); s.landed = False; s.R = R; s.procs = procs
+    def __init__(s, p, e, R, procs): s.p, s.e = U(p), U(e); s.cancelled = set(); s.landed = False; s.R = R; s.procs = procs; s.drawn = False
     # same rolls as R.randint(0, 99), without its slow argument checks
     def ri(s):
         g = s.R.getrandbits; r = g(7)
@@ -65,6 +65,14 @@ class Fight:
     def revive(s, f):
         s.proc(f, "revive"); f.hp = max(1, f.max // 4); f.skills = {k: v for k, v in f.skills.items() if k != "revive"}
         return True
+    # Hurrah: f, at 0 HP, attacks k once more, once a fight. True if the fight is over: f was
+    # not saved by Sol or Leech, or k fell (both down: a draw)
+    def hurrah(s, f, k):
+        if k.hp > 0 and not f.frozen and f not in s.cancelled:
+            s.proc(f, "hurrah"); f.skills = {k2: v for k2, v in f.skills.items() if k2 != "hurrah"}; f.last = True
+            landed = s.landed; s.turn(f, k); s.landed = landed
+            if f.hp <= 0 and k.hp <= 0: s.drawn = True
+        return f.hp <= 0 or k.hp <= 0
     def foe(s, f): return s.e if f is s.p else s.p
     def shown_hit(s, a, d):  # the HIT shown for a against d (Hex / Focus applied)
         ch = max(0, min(100, a.hit - (0 if d.frozen else d.eva)))
@@ -127,6 +135,7 @@ class Fight:
             if "reversal" in mods: base += d.dmg
         amt = base * 2 if out == "crit" else base
         if "meteor" in mods: amt = amt * 3 // 2
+        if "roulette" in mods and a.spin == 2: amt *= 2
         if "desperado" in a.skills and a.hp * 2 <= a.max: amt = amt * 3 // 2; s.proc(a, "desperado")
         if "impact" in a.skills and a.hp >= a.max: amt = amt * 3 // 2; s.proc(a, "impact")
         # Crush (foe at half HP or less) / Rattle (foe at full HP) / Pendulum (every second blow landed): 1.5x too
@@ -140,6 +149,7 @@ class Fight:
         # Disarm: the whole blow at half (at least 1), before Aegis/Parry and the like
         if amt > 0 and a.disarmed: amt = max(1, amt // 2)
         elif a.spited: amt *= 2  # Spite: double
+        if "roulette" in mods and a.spin in (1, 7) and amt > 0: amt = 77 if a.spin == 7 else 1
         a.hits += 1
         # Aegis / Absorb (heals what it would have done) / Reflect (throws it back): block outright
         shield = ""
@@ -149,6 +159,8 @@ class Fight:
         blocked, amt = (amt, 0) if shield else (0, amt)
         if "silencer" in mods and amt > 0: amt = d.hp
         if amt > 0 and "silencer" not in mods and "luna" not in mods and "eclipse" not in mods and "ward" in d.skills and a.wt in ["tome", "magic", "magitek"]: amt = max(1, amt // 2); s.proc(d, "ward")
+        # Phase: physical blows, but not criticals or blows from another Phase user
+        if amt > 0 and "silencer" not in mods and "luna" not in mods and "eclipse" not in mods and "phase" in d.skills and out != "crit" and not ("phase" in a.skills) and a.wt not in ["tome", "magic", "magitek"]: amt = max(1, amt // 2); s.proc(d, "phase")
         if amt > 0 and "silencer" not in mods and "luna" not in mods and "eclipse" not in mods and "grit" in d.skills and d.hp * 2 <= d.max: amt = max(1, amt // 2); s.proc(d, "grit")
         if amt > 0 and "silencer" not in mods and "luna" not in mods and "eclipse" not in mods and "dread" in d.skills and full: amt = max(1, amt // 2); s.proc(d, "dread")
         if amt > 0 and "silencer" not in mods and "luna" not in mods and "eclipse" not in mods and "zen" in d.skills and a.hp >= a.max: amt = max(1, amt // 2); s.proc(d, "zen")
@@ -158,6 +170,8 @@ class Fight:
         # Riposte: a Parry that sends the half it caught back
         elif amt > 1 and "riposte" in d.skills and "silencer" not in mods and s.ch(d, "riposte"):
             rip = amt - amt // 2; amt //= 2; s.proc(d, "riposte")
+        # Roulette 1 / 7: exactly that much, whatever Ward, Parry and the like did above
+        if "roulette" in mods and a.spin in (1, 7) and amt > 0: rip = 0; amt = 77 if a.spin == 7 else 1
         if "bane" in mods and amt > 0 and d.hp > 1: amt = max(amt, d.hp - 1)
         if "sever" in mods and amt > 0 and d.hp > 1: amt = max(amt, d.max // 2)
         shown = amt
@@ -170,13 +184,23 @@ class Fight:
         elif shield == "reflect" and "poise" in a.skills: s.proc(a, "poise")
         elif shield == "reflect":
             a.hp -= min(blocked, a.hp)
+            if "hurrah" in a.skills and a.hp <= 0 and "revive" not in a.skills and s.hurrah(a, d): return True
             if a.hp <= 0 and not ("revive" in a.skills and s.revive(a)): return True
         if rip and d.hp > 0:
             if "poise" in a.skills: s.proc(a, "poise")
             else:
                 a.hp -= min(rip, a.hp)
+                if "hurrah" in a.skills and a.hp <= 0 and "revive" not in a.skills and s.hurrah(a, d): return True
                 if a.hp <= 0 and not ("revive" in a.skills and s.revive(a)): return True
         if "sol" in mods and dealt > 0 and a.hp < a.max: a.hp = min(a.max, a.hp + blow)
+        # Roulette 8: heals to full. 0: half the blow hits the attacker too
+        if "roulette" in mods and a.spin == 8: a.hp = a.max
+        if "roulette" in mods and a.spin == 0 and dealt > 0 and d.hp > 0:
+            if "poise" in a.skills: s.proc(a, "poise")
+            else:
+                a.hp -= min(max(1, blow // 2), a.hp)
+                if "hurrah" in a.skills and a.hp <= 0 and "revive" not in a.skills and s.hurrah(a, d): return True
+                if a.hp <= 0 and not ("revive" in a.skills and s.revive(a)): return True
         if "leech" in a.skills and dealt > 0 and a.hp < a.max: a.hp = min(a.max, a.hp + max(1, blow // 4)); s.proc(a, "leech")
         # Rally: heal 1/4 of a hit you survive
         if "rally" in d.skills and dealt > 0 and d.hp > 0: d.hp = min(d.max, d.hp + max(1, blow // 4)); s.proc(d, "rally")
@@ -186,8 +210,16 @@ class Fight:
             if "poise" in a.skills: s.proc(a, "poise")
             else:
                 a.hp -= min(max(1, blow // 4), a.hp)
+                if "hurrah" in a.skills and a.hp <= 0 and "revive" not in a.skills and s.hurrah(a, d): return True
                 if a.hp <= 0 and not ("revive" in a.skills and s.revive(a)): return True
-        if "echo" in a.skills and dealt > 0 and d.hp > 0:
+        # Encore: the whole blow again, in place of the Echo
+        encored = False
+        if "encore" in a.skills and dealt > 0 and d.hp > 0 and s.ch(a, "encore"):
+            encored = True; s.proc(a, "encore")
+            if "poise" in d.skills: s.proc(d, "poise")
+            else: d.hp -= min(blow, d.hp)
+            if "revive" in d.skills and d.hp <= 0: s.revive(d)
+        if "echo" in a.skills and dealt > 0 and d.hp > 0 and not encored:
             s.proc(a, "echo")
             if "poise" in d.skills: s.proc(d, "poise")
             else: d.hp -= min(max(1, blow // 4), d.hp)
@@ -196,6 +228,7 @@ class Fight:
             s.proc(d, "counter")
             if "poise" in a.skills: s.proc(a, "poise")
             else: a.hp -= min(blow, a.hp)
+            if "hurrah" in a.skills and a.hp <= 0 and "revive" not in a.skills and s.hurrah(a, d): return True
             if a.hp <= 0 and not ("revive" in a.skills and s.revive(a)): return True
         if dealt > 0 and d.hp > 0 and d.hp < d.max and "regen" in d.skills and s.ch(d, "regen"): d.hp = d.max; s.proc(d, "regen")
         if dealt > 0 and d.hp > 0:
@@ -215,6 +248,7 @@ class Fight:
                 for u in (d, a): u.spited = u.spited or not u.disarmed; u.disarmed = False
         # Freeze: every blow that lands may thaw
         if d.frozen and d.hp > 0 and s.ri() < 50: d.frozen = False
+        if "hurrah" in d.skills and d.hp <= 0 and "silencer" not in mods: return s.hurrah(d, a)
         return d.hp <= 0
     def turn(s, a, d):
         if a.frozen: return False  # Freeze: the turn is lost (a pending Cancel waits)
@@ -238,16 +272,25 @@ class Fight:
             elif a.spited: plain *= 2
             for k in a.order:
                 if k == "bane" and plain >= d.hp - 1: continue
+                if k == "roulette" and plain >= d.hp - 1: continue
                 if k == "sever" and plain >= d.max // 2: continue
                 if k == "topple" and d.max == a.max: continue
                 if k == "nox" and a.crt <= 0 and not a.hyped: continue
                 if k in ("grudge", "karma", "sol") and a.hp >= a.max: continue
-                red = ("ward" in d.skills and a.wt in ["tome","magic","magitek"]) or ("grit" in d.skills and d.hp * 2 <= d.max) or ("dread" in d.skills and d.hp >= d.max) or ("zen" in d.skills and a.hp >= a.max) or ("dominate" in d.skills and a.hp * 2 <= a.max)
+                red = ("ward" in d.skills and a.wt in ["tome","magic","magitek"]) or ("phase" in d.skills and out not in ("crit", "headshot") and not ("phase" in a.skills) and a.wt not in ["tome","magic","magitek"]) or ("grit" in d.skills and d.hp * 2 <= d.max) or ("dread" in d.skills and d.hp >= d.max) or ("zen" in d.skills and a.hp >= a.max) or ("dominate" in d.skills and a.hp * 2 <= a.max)
                 if k == "luna" and (d.df <= 0 or a.wt in ["tome","magic","magitek"]) and not red: continue
                 if k == "eclipse" and d.df <= 0 and not red: continue
                 if k == "ignis" and a.df <= 0: continue
+                if a.last and k == "terra" and a.hp <= 0: continue
                 if s.ch(a, k): skill = k; break
         if skill: s.proc(a, skill)
+        if skill == "roulette":
+            a.spin = s.ri() % 10
+            if a.spin == 3: skill = "triforce"
+            elif a.spin == 4: skill = "sol"
+            elif a.spin == 5: skill = "astra"
+            elif a.spin == 6: skill = "luna"
+            elif a.spin == 9: skill = "bane"
         # Petrify: no blow at all; the foe turns to stone and the fight is won
         # (marked by zeroing their HP, which is what run() reads)
         if skill == "petrify": d.hp = 0; return True
@@ -264,6 +307,7 @@ class Fight:
         if "again" in a.skills and s.ch(a, "again"):
             s.proc(a, "again")
             if s.exchange(a, d, s.roll(a), set()): return True
+        if a.last and a.hp <= 0: return False  # a Hurrah that did not save them
         if s.landed and "cancel" in a.skills and d not in s.cancelled and s.ch(a, "cancel"):
             s.proc(a, "cancel")
             if "poise" in d.skills: s.proc(d, "poise")  # Poise: Cancel, Disarm and Hex do not stick
@@ -299,7 +343,9 @@ class Fight:
         elif "vantage" in p.skills and "vantage" not in e.skills: s.proc(p, "vantage")
         for i in range(100):
             a, d = (p, e) if i % 2 == 0 else (e, p)
-            if s.turn(a, d): return (0 if s.e.hp <= 0 else 1), i + 1
+            if s.turn(a, d):
+                if s.drawn: return s.ri() % 2, i + 1  # a draw is half a win: a coin toss says whose
+                return (0 if s.e.hp <= 0 else 1), i + 1
         return 2, 100
 
 # a fighter ready to fight: renamed, with its ORDER and blocking skills listed so turns skip the ones it lacks

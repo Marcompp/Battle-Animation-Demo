@@ -187,7 +187,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	rusk.skills = {"grudge": 20, "luna": 14, "impact": 0}
 	rusk.def = 6
 	rusk.eva = -7
-	var nessa := _make("NESSA", "SHORTBOW", 30, 16, 85, 10, x, fc, Color(0.8, 1.0, 0.6), {
+	var nessa := _make("NESSA", "SHORTBOW", 30, 15, 85, 10, x, fc, Color(0.8, 1.0, 0.6), {
 		"hair": Color("#1a1a22"), "skin": Color("#e0b088"), "tunic": Color("#8a3a5a"),
 		"tunic2": Color("#6a2a44"), "coat": Color("#c8a060"), "pants": Color("#4a3a2a"),
 		"boots": Color("#3a2a1a"), "belt": Color("#e0c060"), "blade": Color("#d8dde4"),
@@ -1243,7 +1243,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	gilbert.cape = false
 	gilbert.bulk = 1.3
 	gilbert.reach = 32.0
-	gilbert.skills = {"again": 12, "triforce": 12}
+	gilbert.skills = {"again": 12, "triforce": 12, "roulette": 20}
 	gilbert.def = 5
 	var sayo := _make("SAYO", "YUMI", 28, 15, 88, 12, x, fc, Color(1.0, 0.7, 0.7), {
 		"hair": Color("#14121a"), "skin": Color("#f4dcc8"), "tunic": Color("#f6f4f0"),
@@ -1836,7 +1836,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	velvette.cape = false
 	velvette.bulk = 0.75
 	velvette.reach = 50.0
-	velvette.skills = {"cancel": 12, "wrath": 0, "endure": 0}
+	velvette.skills = {"cancel": 12, "endure": 0, "dominate": 0}
 	velvette.def = 4
 	velvette.eva = 12
 	var moira := _make("MOIRA", "LAMENT", 26, 15, 85, 10, x, fc, Color(0.6, 1.0, 0.9), {
@@ -1853,8 +1853,8 @@ func _roster(x: float, fc: int) -> Dictionary:
 	moira.cape = false
 	moira.bulk = 0.7
 	moira.spells = ["song"]
-	moira.skills = {"echo": 0, "bane": 11, "nox": 12}
-	moira.def = 1
+	moira.skills = {"phase": 0, "echo": 0, "bane": 11, "nox": 12}
+	moira.def = 0
 	moira.eva = 14
 	var anya := _make("ANYA", "BALANCE POLE", 28, 14, 88, 12, x, fc, Color(1.0, 0.6, 0.8), {
 		"hair": Color("#9a3a1a"), "skin": Color("#f0c8a0"), "arm": Color("#f0c8a0"), "arm2": Color("#d4a880"),
@@ -1914,7 +1914,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	kestra.long_hair = false
 	kestra.cape = false
 	kestra.bulk = 0.7
-	kestra.skills = {"all-out": 0, "meteor": 10, "deadeye": 20, "spite": 30}
+	kestra.skills = {"predator": 0, "meteor": 10, "deadeye": 20, "spite": 30}
 	kestra.def = 2
 	kestra.eva = 18
 	var auriel := _make("AURIEL", "SERAPH BLADE", 32, 16, 90, 10, x, fc, Color(1.0, 0.95, 0.7), {
@@ -3203,7 +3203,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	zelka.cape = false
 	zelka.bulk = 0.6
 	zelka.spells = ["arcbolt"]
-	zelka.skills = {"ignis": 15, "cancel": 12}
+	zelka.skills = {"ignis": 15, "cancel": 12, "surge": 30}
 	zelka.def = 4
 	zelka.eva = 4
 	var mk9 := _make("MK-IX", "PISTON FISTS", 42, 17, 70, 4, x, fc, Color(0.5, 1.0, 0.85), {
@@ -3225,7 +3225,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	mk9.skills = {"lock-in": 0, "cancel": 15}
 	mk9.def = 8
 	mk9.eva = -8
-	var ulagai := _make("ULAGAI", "RECURVE BOW", 32, 17, 84, 12, x, fc, Color(1.0, 0.75, 0.4), {
+	var ulagai := _make("ULAGAI", "RECURVE BOW", 32, 16, 84, 12, x, fc, Color(1.0, 0.75, 0.4), {
 		"hair": Color("#1a1410"), "skin": Color("#d0a070"), "tunic": Color("#2a4a8a"), "tunic2": Color("#1e3668"),
 		"coat": Color("#2a4a8a"), "pants": Color("#3a2a1e"), "boots": Color("#4a2a18"), "belt": Color("#c8a040"),
 		"sash": Color("#c86a20"), "trim": Color("#e0b840"), "hat": Color("#9a2228"), "tassel": Color("#e04030"),
@@ -3952,7 +3952,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	quintus.skills = {"disarm": 20, "all-out": 0, "silencer": 3}
 	quintus.def = 5
 	quintus.eva = 3
-	var lothril := _make("LOTHRIL", "THORNWOOD BOW", 28, 16, 90, 18, x, fc, Color(0.75, 1.0, 0.45), {
+	var lothril := _make("LOTHRIL", "THORNWOOD BOW", 28, 15, 90, 18, x, fc, Color(0.75, 1.0, 0.45), {
 		"hair": Color("#e8a83c"), "hair2": Color("#ffd878"), "skin": Color("#f4d0a8"), "arm": Color("#3c8040"), "arm2": Color("#2c6234"), "tunic": Color("#4c9a48"), "tunic2": Color("#357436"), "coat": Color("#4c9a48"), "pants": Color("#8a6a42"),
 		"boots": Color("#6a4428"), "cuff": Color("#a87848"), "belt": Color("#6a4428"), "cloak": Color("#2c6a3c"), "leaf": Color("#7cc84c"), "leaf2": Color("#2f7438"), "bow": Color("#8a5c30"), "fletch": Color("#f4f0d8"), "grip": Color("#a87c48"),
 		"gold": Color("#f0d060"), "blade": Color("#dce4ec"), "blade_hi": Color("#ffffff"), "band": Color("#7cc84c"), "eye": Color("#1c5a2c")})
@@ -4433,7 +4433,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	raizan.skills = {"impact": 0, "grit": 0, "poise": 0}
 	raizan.def = 5
 	raizan.eva = -8
-	var platokles := _make("PLATOKLES", "PANKRATION", 36, 16, 82, 10, x, fc, Color(1.0, 0.95, 0.7), {
+	var platokles := _make("PLATOKLES", "PANKRATION", 36, 18, 82, 10, x, fc, Color(1.0, 0.95, 0.7), {
 		"hair": Color("#eeeae2"), "hair2": Color("#c2bcb4"), "skin": Color("#d09a70"), "tunic": Color("#f2ede0"), "tunic2": Color("#c4bca8"), "belt": Color("#d0a840"),
 		"gold": Color("#d8b048"), "band": Color("#3a68b8"), "leaf": Color("#5a9a3c"), "pants": Color("#f2ede0"), "boots": Color("#7a4a28"), "grip": Color("#d0a840"),
 		"blade": Color("#d0d8e0"), "wrap": Color("#d09a70"), "blade_hi": Color("#ffffff"), "eye": Color("#140c10"), "coat": Color("#f2ede0")})
@@ -4471,7 +4471,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	tsai.skills = {"sidestep": 15, "reversal": 15, "resolve": 0}
 	tsai.def = 3
 	tsai.eva = 8
-	var xiaolan := _make("XIAO LAN", "IRON PALMS", 30, 14, 92, 14, x, fc, Color(0.5, 1.0, 0.75), {
+	var xiaolan := _make("XIAO LAN", "IRON PALMS", 30, 15, 92, 14, x, fc, Color(0.5, 1.0, 0.75), {
 		"hair": Color("#221a26"), "hair2": Color("#4a3a54"), "skin": Color("#f0c8a4"), "tunic": Color("#1f9a78"), "tunic2": Color("#16705a"), "cuff": Color("#f4f2ea"),
 		"belt": Color("#c83040"), "gold": Color("#f0cc58"), "band": Color("#d8303c"), "pants": Color("#26222e"), "boots": Color("#18161c"), "grip": Color("#c83040"),
 		"blade": Color("#d0d8e0"), "wrap": Color("#f0c8a4"), "blade_hi": Color("#ffffff"), "eye": Color("#140c10"), "coat": Color("#1f9a78")})
@@ -4481,10 +4481,10 @@ func _roster(x: float, fc: int) -> Dictionary:
 	xiaolan.bulk = 0.0
 	xiaolan.size = 0.98
 	xiaolan.reach = 28.0
-	xiaolan.skills = {"parry": 15, "luna": 12, "perfection": 0}
+	xiaolan.skills = {"parry": 15, "astra": 12, "perfection": 0}
 	xiaolan.def = 3
 	xiaolan.eva = 12
-	var kenta := _make("KENTA", "NUNCHAKU", 28, 15, 86, 16, x, fc, Color(0.85, 0.6, 1.0), {
+	var kenta := _make("KENTA", "NUNCHAKU", 28, 16, 86, 16, x, fc, Color(0.85, 0.6, 1.0), {
 		"hair": Color("#f2d868"), "skin": Color("#d89a6c"), "tunic": Color("#6a3a9a"), "tunic2": Color("#4c2874"), "wrap": Color("#ece6da"), "belt": Color("#1e1a24"),
 		"gold": Color("#e0b848"), "band": Color("#d82c34"), "pants": Color("#6a3a9a"), "boots": Color("#2a2230"), "grip": Color("#8a4a22"), "blade": Color("#c8ccd4"),
 		"blade_hi": Color("#ffffff"), "eye": Color("#140c10"), "coat": Color("#6a3a9a")})
@@ -4494,7 +4494,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	kenta.bulk = 0.4
 	kenta.reach = 30.0
 	kenta.skills = {"again": 20, "pendulum": 0, "disarm": 10}
-	kenta.def = 2
+	kenta.def = 3
 	kenta.eva = 12
 	var sunhou := _make("SUN HOU", "WISHING STAFF", 34, 16, 86, 12, x, fc, Color(1.0, 0.8, 0.3), {
 		"hair": Color("#d8902c"), "fur": Color("#dc9630"), "skin": Color("#f2cfa0"), "face": Color("#e0644a"), "tunic": Color("#e8b838"), "tunic2": Color("#a87420"),
@@ -4520,7 +4520,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	sonny.bulk = 0.6
 	sonny.size = 1.04
 	sonny.reach = 27.0
-	sonny.skills = {"again": 15, "counter": 15, "endure": 0}
+	sonny.skills = {"again": 15, "counter": 15, "endure": 0, "sidestep": 15}
 	sonny.def = 3
 	sonny.eva = 8
 	var mrstone := _make("MR. STONE", "BARE HANDS", 36, 17, 82, 10, x, fc, Color(0.7, 0.8, 1.0), {
@@ -4546,7 +4546,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	valor.bulk = 0.9
 	valor.size = 1.08
 	valor.reach = 29.0
-	valor.skills = {"favor": 0, "miracle": 18, "rally": 0}
+	valor.skills = {"awe": 0, "aegis": 12, "meteor":15, "rally": 0}
 	valor.def = 5
 	valor.eva = 4
 	var tomoe := _make("TOMOE", "NAMELESS BLADE", 30, 16, 90, 16, x, fc, Color(0.85, 0.75, 1.0), {
@@ -4560,7 +4560,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	tomoe.reach = 36.0
 	tomoe.skills = {"astra": 15, "again": 12, "veteran": 0, "poise": 0}
 	tomoe.def = 3
-	tomoe.eva = 10
+	tomoe.eva = 17
 	var hujin := _make("HU JIN", "TIGER HOOKS", 33, 15, 86, 12, x, fc, Color(1.0, 0.7, 0.35), {
 		"hair": Color("#1c161c"), "skin": Color("#d49a6a"), "tunic": Color("#d8742a"), "tunic2": Color("#a04f18"), "band": Color("#c8283a"), "belt": Color("#c8283a"), "pants": Color("#2c3a5a"), "boots": Color("#20202a"),
 		"wrap": Color("#ece4d4"), "grip": Color("#8a2a2a"), "gold": Color("#f0c860"), "blade": Color("#d0d8e0"), "blade_hi": Color("#ffffff"), "eye": Color("#140c10"), "coat": Color("#d8742a")})
@@ -4568,7 +4568,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	hujin.cape = false
 	hujin.bulk = 0.8
 	hujin.reach = 36.0
-	hujin.skills = {"again": 15, "parry": 15, "disarm": 12}
+	hujin.skills = {"again": 20, "parry": 20, "disarm": 16}
 	hujin.def = 4
 	hujin.eva = 6
 	var lianyu := _make("LIAN YU", "JADE JIAN", 27, 15, 92, 14, x, fc, Color(1.0, 0.75, 0.8), {
@@ -4616,8 +4616,8 @@ func _roster(x: float, fc: int) -> Dictionary:
 	archibald.bulk = 0.3
 	archibald.size = 1.04
 	archibald.reach = 38.0
-	archibald.skills = {"poise": 0, "riposte": 18, "veteran": 0}
-	archibald.def = 3
+	archibald.skills = {"poise": 0, "riposte": 22, "veteran": 0}
+	archibald.def = 4
 	archibald.eva = 8
 	var elio := _make("ELIO", "DAWN KEY", 30, 15, 86, 14, x, fc, Color(0.6, 0.95, 1.0), {
 		"hair": Color("#1fa8a4"), "hair2": Color("#8af0e4"), "skin": Color("#f0c49c"), "tunic": Color("#f2f2f6"), "tunic2": Color("#c0c4d4"), "under": Color("#24222c"), "band": Color("#e04848"), "belt": Color("#8a4a24"),
@@ -4628,7 +4628,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	elio.bulk = 0.0
 	elio.size = 0.96
 	elio.reach = 37.0
-	elio.skills = {"miracle": 18, "sol": 15, "karma": 12}
+	elio.skills = {"miracle": 18, "sol": 15, "karma": 12, "favor": 0}
 	elio.def = 3
 	elio.eva = 10
 	var mizuki := _make("MIZUKI", "IRON FANS", 30, 14, 90, 12, x, fc, Color(0.55, 1.0, 0.65), {
@@ -4639,22 +4639,22 @@ func _roster(x: float, fc: int) -> Dictionary:
 	mizuki.cape = false
 	mizuki.bulk = 0.1
 	mizuki.reach = 31.0
-	mizuki.skills = {"parry": 15, "again": 15, "counter": 15}
-	mizuki.def = 4
+	mizuki.skills = {"parry": 30, "again": 15, "counter": 15}
+	mizuki.def = 5
 	mizuki.eva = 8
-	var skitch := _make("SKITCH", "STOLEN KNIVES", 18, 13, 86, 14, x, fc, Color(0.7, 1.0, 0.45), {
+	var tesh := _make("TESH", "STOLEN KNIVES", 18, 13, 89, 14, x, fc, Color(0.7, 1.0, 0.45), {
 		"hair": Color("#2a2830"), "hood": Color("#35313e"), "skin": Color("#74a83c"), "tunic": Color("#5a4a3a"), "tunic2": Color("#3e3228"), "belt": Color("#8a5a2c"), "purse": Color("#a8763a"), "band": Color("#35313e"),
 		"pants": Color("#3e3a34"), "boots": Color("#74a83c"), "glow": Color("#ffe04a"), "grip": Color("#6a3a1c"), "gold": Color("#e4b83c"), "blade": Color("#b4bcc0"), "blade_hi": Color("#ffffff"), "eye": Color("#140c10"),
 		"coat": Color("#5a4a3a"), "wrap": Color("#74a83c")})
-	skitch.weapon_type = "dagger"
-	skitch.long_hair = false
-	skitch.cape = false
-	skitch.bulk = 0.2
-	skitch.size = 0.78
-	skitch.reach = 26.0
-	skitch.skills = {"endure": 0, "bane": 10, "hype": 20, "nox": 12}
-	skitch.def = 1
-	skitch.eva = 28
+	tesh.weapon_type = "dagger"
+	tesh.long_hair = false
+	tesh.cape = false
+	tesh.bulk = 0.2
+	tesh.size = 0.78
+	tesh.reach = 26.0
+	tesh.skills = {"endure": 0, "bane": 10, "hype": 40, "nox": 20}
+	tesh.def = 1
+	tesh.eva = 28
 	var grizzo := _make("DON GRIZZO", "BENT RAPIER", 22, 12, 86, 14, x, fc, Color(1.0, 0.6, 0.5), {
 		"hair": Color("#1c1418"), "skin": Color("#86b444"), "tunic": Color("#c42c34"), "tunic2": Color("#8a1a24"), "cape": Color("#35245a"), "lace": Color("#fbf6ec"), "lace2": Color("#cfc6b8"), "plume": Color("#f8f0e0"),
 		"hat": Color("#35245a"), "belt": Color("#5a3018"), "band": Color("#c42c34"), "pants": Color("#35245a"), "boots": Color("#5a3018"), "glow": Color("#ffe04a"), "grip": Color("#3a2018"), "gold": Color("#f0c444"),
@@ -4703,7 +4703,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	reto.cape = false
 	reto.bulk = 0.4
 	reto.reach = 48.0
-	reto.skills = {"favor": 0, "counter": 12, "aegis": 12}
+	reto.skills = {"favor": 0, "miracle": 15, "counter": 12, "aegis": 12}
 	reto.def = 4
 	reto.eva = 5
 	var gerard := _make("GERARD", "ARMING SWORD", 35, 16, 82, 8, x, fc, Color(1.0, 0.75, 0.75), {
@@ -4740,7 +4740,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	kalendio.cape = false
 	kalendio.bulk = 0.4
 	kalendio.reach = 48.0
-	kalendio.skills = {"disarm": 15, "cancel": 15, "sidestep": 15}
+	kalendio.skills = {"disarm": 20, "cancel": 20, "sidestep": 15}
 	kalendio.def = 2
 	kalendio.eva = 14
 	var hapuseneb := _make("HAPUSENEB", "WAS SPEAR", 34, 15, 84, 10, x, fc, Color(1.0, 0.85, 0.4), {
@@ -4793,9 +4793,34 @@ func _roster(x: float, fc: int) -> Dictionary:
 	tobin.size = 0.96
 	tobin.reach = 43.0
 	tobin.skills = {"lock-in": 0, "pendulum": 0, "endure": 0}
-	tobin.def = 4
+	tobin.def = 6
 	tobin.eva = 4
-	var r := {"akuso": kurobo, "halberdier": werner, "swissguard": reto, "templar": gerard, "secutor": astyanax, "retiarius": kalendio, "pharaonguard": hapuseneb, "demigod": alkeides, "amazonwarrior": penthea, "toysoldier": tobin, "kensei": tomoe, "hookswords": hujin, "nuxia": lianyu, "persianrogue": dariush, "kopesh": nakht, "gentleman": archibald, "keyblader": elio, "kyoshi": mizuki, "goblinrogue": skitch, "goblinduelist": grizzo, "sumo": raizan, "platokles": platokles, "jeetkunedo": jintao, "drunkenfist": tsai, "kungfu": xiaolan, "nunchaku": kenta, "monkeyking": sunhou, "boxer": sonny, "bodyguard": mrstone, "superhero": valor, "crab": scuttle, "triceratops": trigg, "cerberus": brimstone, "frosttroll": hrimm, "henshin": ryusei, "henshinpink": momoko, "mime": pierrot, "frankenstein": frank, "knuckleduster": alfie, "hussite": prokop, "cataphract": niketas, "inuit": siku, "lumberjack": jacques, "sheriff": amos, "zebrarider": zola, "fairyknight": rowan, "abomination": motley, "orcarcher": skarga, "wyrm": shenlong, "troll": dovre, "caveelf": shale, "holidayelf": holly, "fairylady": mariposa, "orc": urgash, "jiangshi": bai, "gnomemech": toggle, "fairy": lumi, "cyclops": brontes, "ogre": grumgut, "hobgoblin": varg, "woodelf": lothril, "seaelf": merilen, "lowelf": nix, "darkelf": malveth, "capoeirista": janaina, "scribe": ninsun, "varangian": eyvind, "tlingit": keet, "praetorian": quintus, "luchador": cometa, "sharktooth": manu, "falxman": diegis, "hwarang": haerang, "nihang": fateh, "agojie": adono, "shotelai": tekle, "chasqui": kusi, "maasai": lemayian, "taseti": amani, "opera": gudrun, "flower": venus, "paladin": rollo, "trooper": keppler, "spiderrider": nibgrub, "skelpirate": saltbones, "chirurgion": theodoric, "wuxia": yunfeng, "sphinx": neferis, "trex": chompsky, "diver": fathom, "katar": ishani, "draugr": glamr, "drider": xylith, "meteorhammer": shenyue, "nun": agnes, "plainsrider": swiftelk, "spider": silkmaw, "ox": hornsby, "gnomeng": fizzwick, "sasquatch": mossback, "xiaolin": weilong, "dryad": xyris, "cossack": bohdan, "magister": isariel, "elfmage": saelir, "yamabushi": jogen, "jaguar": yaotl, "dogsoldier": ironhawk, "mgolem": mk9, "khan": ulagai, "centurion": varro, "jitte": heisuke, "magitek": zelka, "outlaw": rennick, "spy": nashwick, "gobslinger": skab, "highlander": duncan, "berserker": grimkel, "vandal": gunderic, "telekinetic": ezra, "mimic": lockjaw, "slimey": pudlet, "snailknight": limax, "lizwitch": kooka, "lizbandit": skarz, "golem": korrum, "skeleton": calaver, "skelarcher": ossia, "skelrider": mortis, "matador": esteban, "poledancer": roxy, "prisoner": dutch, "blowdart": raoni, "mamluk": baybars, "muaythai": sombat, "rajput": vikram, "hashashin": hassan, "vamphunter": gideon, "lionman": khamar, "treant": oakheart, "hydra": hyrrax, "zombie": barnaby, "wyvern": vespix, "gobtower": gribgrot, "urumi": nila, "mummy": amenkhet, "onmyoji": haruaki, "koboldshaman": yipzik, "faceless": nobody, "abyssal": scylla, "kraken": krakaur, "maid": maisie, "archmage": meridius, "buccaneer": silas, "skald": einar, "minoknight": damarion, "horseknight": bayard, "demonlord": zorgrath, "saboteur": vesk, "maori": tamati, "miner": durgan, "fallen": noctiel, "eaglewarrior": cuauhtli, "vampire": lucien, "tengu": tarobo, "alchemist": thaddeus, "gravedigger": ebenezer, "hero": corin, "werewolf": fenrik, "reaper": morvain, "psychic": nyssa, "gladiator": cassian, "reindeer": tuva, "flail": baldric, "fishrider": marel, "ninja": hayate, "minotaur": astera, "jester": jinx, "harlequin": colombina, "pirate": brannock, "horsemage": liora, "dragoon": draven, "einherjar": hilde, "janissary": kasim, "musketeer": gaspard, "nightlady": selene, "lizard": sserra, "goblin": snik, "bearrider": bjorn, "crossbow": ulric, "martial": lin, "gunslinger": della, "birdrider": wren, "magigirl": mira, "dmagigirl": rin, "wolfrider": talla, "bard": orla, "inquisitor": severin, "artificer": brixa, "merchant": gilbert, "miko": sayo, "elder": tobias, "gnome": pip, "birdarcher": iona, "zulu": themba, "mistress": cordelia, "kunoichi": ayame, "sohei": genkai, "deepcaller": nhala, "plaguedoc": corvus, "witchhunter": mathilde, "ringmaster": augustus, "yeti": kangri, "occultist": malachai, "monk": anselm, "gazer": vorloth, "landsknecht": jorg, "cowboy": dusty, "adventurer": vera, "kobold": rik, "lord": alaric, "pharaoh": sethepra, "exorcist": ambrose, "horsesamurai": munetaka, "druid": caerwyn, "immortal": kaveh, "deathknight": valdrak, "blacksmith": brom, "farmer": hobb, "tiger": sunstripe, "wtiger": byakko, "judge": aldous, "slime": gloop, "demon": azrath, "imp": fitch, "succubus": velvette, "banshee": moira, "acrobat": anya, "clown": boffo, "slimegirl": gella, "harpy": kestra, "angel": auriel, "fury": nemessa, "valkyrie": brynja, "necromancer": mordecai, "merman": nerios, "lamia": zahira, "bayonet": holt, "camelsword": tariq, "dragon": vaernyx, "brigand": hakon, "corsair": sable, "viking": sigrun, "wolf": ashfang, "direwolf": ulfr, "elephant": kesh, "phantom": roux, "assassin": shae, "bear": ursok, "polarbear": nanuk, "armormage": isolde, "armoraxe": gorm, "armorbow": bastia, "armorsword": odran, "armorstaff": marek, "witch": hesper, "dancer": amara, "priest": osric, "sword": vorn, "axe": brakk, "axeman": rodoy, "spear": halde, "footman": hroar, "bow": wynn, "bowman": quinn, "staff": pell, "bostaff": yra,
+	var wugga := _make("WUGGA", "TOO BIG AXE", 20, 13, 78, 10, x, fc, Color(1.0, 0.6, 0.3), {
+		"hair": Color("#f0681c"), "skin": Color("#5f9c3c"), "paint": Color("#d02c28"), "fur": Color("#7a5434"), "bone": Color("#f4ecd4"), "wrap": Color("#a88a60"), "rust": Color("#9a5a38"), "earth": Color("#75502e"),
+		"earth2": Color("#543820"), "grass": Color("#5cae3c"), "stone": Color("#a8a49c"), "tunic": Color("#5f9c3c"), "tunic2": Color("#45742c"), "coat": Color("#7a5434"), "pants": Color("#5f9c3c"), "boots": Color("#5f9c3c"),
+		"belt": Color("#4a2e1c"), "glow": Color("#ffe85a"), "grip": Color("#7a4c28"), "gold": Color("#e4b83c"), "blade": Color("#a8adb8"), "blade_hi": Color("#ffffff"), "band": Color("#d02c28"), "eye": Color("#1a0c10")})
+	wugga.weapon_type = "axe"
+	wugga.long_hair = false
+	wugga.cape = false
+	wugga.bulk = 0.4
+	wugga.size = 0.8
+	wugga.reach = 31.0
+	wugga.skills = {"hurrah": 0, "wrath": 0, "desperado": 0}
+	wugga.def = 1
+	wugga.eva = 18
+	var faro := _make("FARO", "RAZOR DECK", 29, 15, 80, 10, x, fc, Color(0.8, 0.6, 1.0), {
+		"hair": Color("#1c1622"), "skin": Color("#ecc09a"), "tunic": Color("#6a3a9a"), "tunic2": Color("#46246c"), "coat": Color("#6a3a9a"), "vest": Color("#c8963a"), "shirt": Color("#fbf6ec"), "visor": Color("#34b060"),
+		"pants": Color("#2c2838"), "boots": Color("#17131e"), "belt": Color("#17131e"), "grip": Color("#201828"), "gold": Color("#f4cc4c"), "blade": Color("#fbf8ee"), "blade_hi": Color("#ffffff"), "band": Color("#d42840"),
+		"eye": Color("#140c10")})
+	faro.weapon_type = "dagger"
+	faro.long_hair = false
+	faro.cape = false
+	faro.bulk = 0.2
+	faro.reach = 27.0
+	faro.skills = {"roulette": 50, "hype": 15, "bravado": 0, "luck": 7}
+	faro.def = 3
+	faro.eva = 8
+	var r := {"gambler": faro, "goblinberserker": wugga, "akuso": kurobo, "halberdier": werner, "swissguard": reto, "templar": gerard, "secutor": astyanax, "retiarius": kalendio, "pharaonguard": hapuseneb, "demigod": alkeides, "amazonwarrior": penthea, "toysoldier": tobin, "kensei": tomoe, "hookswords": hujin, "nuxia": lianyu, "persianrogue": dariush, "kopesh": nakht, "gentleman": archibald, "keyblader": elio, "kyoshi": mizuki, "goblinrogue": tesh, "goblinduelist": grizzo, "sumo": raizan, "platokles": platokles, "jeetkunedo": jintao, "drunkenfist": tsai, "kungfu": xiaolan, "nunchaku": kenta, "monkeyking": sunhou, "boxer": sonny, "bodyguard": mrstone, "superhero": valor, "crab": scuttle, "triceratops": trigg, "cerberus": brimstone, "frosttroll": hrimm, "henshin": ryusei, "henshinpink": momoko, "mime": pierrot, "frankenstein": frank, "knuckleduster": alfie, "hussite": prokop, "cataphract": niketas, "inuit": siku, "lumberjack": jacques, "sheriff": amos, "zebrarider": zola, "fairyknight": rowan, "abomination": motley, "orcarcher": skarga, "wyrm": shenlong, "troll": dovre, "caveelf": shale, "holidayelf": holly, "fairylady": mariposa, "orc": urgash, "jiangshi": bai, "gnomemech": toggle, "fairy": lumi, "cyclops": brontes, "ogre": grumgut, "hobgoblin": varg, "woodelf": lothril, "seaelf": merilen, "lowelf": nix, "darkelf": malveth, "capoeirista": janaina, "scribe": ninsun, "varangian": eyvind, "tlingit": keet, "praetorian": quintus, "luchador": cometa, "sharktooth": manu, "falxman": diegis, "hwarang": haerang, "nihang": fateh, "agojie": adono, "shotelai": tekle, "chasqui": kusi, "maasai": lemayian, "taseti": amani, "opera": gudrun, "flower": venus, "paladin": rollo, "trooper": keppler, "spiderrider": nibgrub, "skelpirate": saltbones, "chirurgion": theodoric, "wuxia": yunfeng, "sphinx": neferis, "trex": chompsky, "diver": fathom, "katar": ishani, "draugr": glamr, "drider": xylith, "meteorhammer": shenyue, "nun": agnes, "plainsrider": swiftelk, "spider": silkmaw, "ox": hornsby, "gnomeng": fizzwick, "sasquatch": mossback, "xiaolin": weilong, "dryad": xyris, "cossack": bohdan, "magister": isariel, "elfmage": saelir, "yamabushi": jogen, "jaguar": yaotl, "dogsoldier": ironhawk, "mgolem": mk9, "khan": ulagai, "centurion": varro, "jitte": heisuke, "magitek": zelka, "outlaw": rennick, "spy": nashwick, "gobslinger": skab, "highlander": duncan, "berserker": grimkel, "vandal": gunderic, "telekinetic": ezra, "mimic": lockjaw, "slimey": pudlet, "snailknight": limax, "lizwitch": kooka, "lizbandit": skarz, "golem": korrum, "skeleton": calaver, "skelarcher": ossia, "skelrider": mortis, "matador": esteban, "poledancer": roxy, "prisoner": dutch, "blowdart": raoni, "mamluk": baybars, "muaythai": sombat, "rajput": vikram, "hashashin": hassan, "vamphunter": gideon, "lionman": khamar, "treant": oakheart, "hydra": hyrrax, "zombie": barnaby, "wyvern": vespix, "gobtower": gribgrot, "urumi": nila, "mummy": amenkhet, "onmyoji": haruaki, "koboldshaman": yipzik, "faceless": nobody, "abyssal": scylla, "kraken": krakaur, "maid": maisie, "archmage": meridius, "buccaneer": silas, "skald": einar, "minoknight": damarion, "horseknight": bayard, "demonlord": zorgrath, "saboteur": vesk, "maori": tamati, "miner": durgan, "fallen": noctiel, "eaglewarrior": cuauhtli, "vampire": lucien, "tengu": tarobo, "alchemist": thaddeus, "gravedigger": ebenezer, "hero": corin, "werewolf": fenrik, "reaper": morvain, "psychic": nyssa, "gladiator": cassian, "reindeer": tuva, "flail": baldric, "fishrider": marel, "ninja": hayate, "minotaur": astera, "jester": jinx, "harlequin": colombina, "pirate": brannock, "horsemage": liora, "dragoon": draven, "einherjar": hilde, "janissary": kasim, "musketeer": gaspard, "nightlady": selene, "lizard": sserra, "goblin": snik, "bearrider": bjorn, "crossbow": ulric, "martial": lin, "gunslinger": della, "birdrider": wren, "magigirl": mira, "dmagigirl": rin, "wolfrider": talla, "bard": orla, "inquisitor": severin, "artificer": brixa, "merchant": gilbert, "miko": sayo, "elder": tobias, "gnome": pip, "birdarcher": iona, "zulu": themba, "mistress": cordelia, "kunoichi": ayame, "sohei": genkai, "deepcaller": nhala, "plaguedoc": corvus, "witchhunter": mathilde, "ringmaster": augustus, "yeti": kangri, "occultist": malachai, "monk": anselm, "gazer": vorloth, "landsknecht": jorg, "cowboy": dusty, "adventurer": vera, "kobold": rik, "lord": alaric, "pharaoh": sethepra, "exorcist": ambrose, "horsesamurai": munetaka, "druid": caerwyn, "immortal": kaveh, "deathknight": valdrak, "blacksmith": brom, "farmer": hobb, "tiger": sunstripe, "wtiger": byakko, "judge": aldous, "slime": gloop, "demon": azrath, "imp": fitch, "succubus": velvette, "banshee": moira, "acrobat": anya, "clown": boffo, "slimegirl": gella, "harpy": kestra, "angel": auriel, "fury": nemessa, "valkyrie": brynja, "necromancer": mordecai, "merman": nerios, "lamia": zahira, "bayonet": holt, "camelsword": tariq, "dragon": vaernyx, "brigand": hakon, "corsair": sable, "viking": sigrun, "wolf": ashfang, "direwolf": ulfr, "elephant": kesh, "phantom": roux, "assassin": shae, "bear": ursok, "polarbear": nanuk, "armormage": isolde, "armoraxe": gorm, "armorbow": bastia, "armorsword": odran, "armorstaff": marek, "witch": hesper, "dancer": amara, "priest": osric, "sword": vorn, "axe": brakk, "axeman": rodoy, "spear": halde, "footman": hroar, "bow": wynn, "bowman": quinn, "staff": pell, "bostaff": yra,
 		"mage": serin, "horse": brenn, "pegasus": skye, "horsesword": kael, "horseaxe": rusk, "horsebow": nessa, "horsestaff": tamsin, "camel": adeya, "drake": torvik, "gryphon": galen, "armor": thorne, "rogue": vex, "fencer": luce, "samurai": kaito, "balrog": skorgath, "centaur": thessor, "hussar": stanislaw, "hoplite": adamon, "executioner": voss, "slinger": isko, "amazon": kalliste, "centauress": ilyra, "caveman": thag, "oni": akagane, "dullahan": averil, "horseman": absalom, "kitsune": kohaku, "gorgon": euryale, "siren": ligeia, "mermaid": coralie, "basilisk": ophirax, "cockatrice": gallix}
 	for k in r:
 		r[k].class_title = CLASS_TITLES.get(k, k.to_upper())

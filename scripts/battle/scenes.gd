@@ -85,6 +85,7 @@ func reset() -> void:
 		f.shield_skill = ""
 		f.parried = false
 		f.warded = false
+		f.phased = false
 		f.gritted = false
 		f.dreaded = false
 		f.zenned = false
@@ -473,6 +474,37 @@ func run_scene(sc: String) -> void:
 			enemy.skills = {}
 			plan = [[enemy, player, "melee", "hit", {"surge": true, "deathmatch": true}],
 				[player, enemy, "melee", "hit", {"skill": "luna"}]]
+		"skills32":
+			# Corin starts at 5 HP with Encore + Hurrah + Wrath: his hit lands
+			# twice, the foe fells him, and his Hurrah takes them down too: a draw
+			player.skills = {"encore": 15, "hurrah": 0, "wrath": 0}
+			enemy.skills = {}
+			player.hp = mini(5, player.max_hp)
+			player.shown_hp = player.hp
+			enemy.hp = mini(2 * _hit_dmg(player, enemy) + 5, enemy.max_hp)
+			enemy.shown_hp = enemy.hp
+			plan = [[player, enemy, "melee", "hit", {"encore": true}],
+				[enemy, player, "melee", "hit"]]
+		"skills33":
+			# Corin starts at 5 HP with Hurrah + Leech: the foe fells him, but his
+			# last attack drinks enough HP to stay up, and the battle goes on
+			player.skills = {"hurrah": 0, "leech": 0}
+			enemy.skills = {}
+			player.hp = mini(5, player.max_hp)
+			player.shown_hp = player.hp
+			plan = [[enemy, player, "melee", "hit"],
+				[enemy, player, "melee", "miss"],
+				[player, enemy, "melee", "hit"]]
+		"skills34":
+			# Corin carries Roulette: it backfires on him, then heals him to
+			# full, and at last comes up 7
+			player.skills = {"roulette": 30}
+			enemy.skills = {}
+			plan = [[player, enemy, "melee", "hit", {"skill": "roulette", "roulette": 0}],
+				[enemy, player, "melee", "hit"],
+				[player, enemy, "melee", "hit", {"skill": "roulette", "roulette": 8}],
+				[enemy, player, "melee", "miss"],
+				[player, enemy, "melee", "hit", {"skill": "roulette", "roulette": 7}]]
 		"random":
 			# trade blows until someone falls (the loop below stops on a death)
 			var first := _vantage_first()
@@ -811,8 +843,8 @@ func run_scene(sc: String) -> void:
 ##    HEADSHOT rolls before all that, on any attack: the blow is a sure
 ##    critical that no dodge skill can avoid and Veteran cannot soften
 ##    (Aegis, Parry and Endure still apply). Not inside Astra/Triforce/Aether.
-## 1. Activation skills (Petrify > Silencer > Astra > Aether > Triforce > Bane >
-##    Eclipse > Sever > Meteor > Topple > Luna > Ignis > Nox > Reversal >
+## 1. Activation skills (Petrify > Silencer > Astra > Aether > Triforce > Roulette >
+##    Bane > Eclipse > Sever > Meteor > Topple > Luna > Ignis > Nox > Reversal >
 ##    Karma > Grudge > Terra > Sol, at most one) are
 ##    checked when an attack that will connect begins. A skill that would do
 ##    nothing here does not roll at all, so the next one in line gets the
@@ -820,11 +852,23 @@ func run_scene(sc: String) -> void:
 ##      ASTRA: five strikes in a row, each rolled to hit and chaining stances.
 ##      TRIFORCE: like Astra, but three strikes.
 ##      AETHER: two strikes, the first with Sol, the second with Luna.
+##      ROULETTE: a number from 0 to 9 decides the blow, each equally likely.
+##             Like Bane, it never procs when a normal blow would leave the
+##             defender on 1 HP or less.
+##             0: a normal blow, and if the defender survives it, half of it
+##                (at least 1) hits the attacker too. It can kill; Poise stops it.
+##             1: exactly 1 damage.   2: double damage.   3: Triforce.
+##             4: Sol.   5: Astra.   6: Luna.
+##             7: exactly 77 damage. Only Aegis, Absorb and Reflect block it;
+##                Endure and Miracle still save.
+##             8: a normal blow, and if it is not dodged the attacker heals to
+##                full HP, even if it is blocked.   9: Bane.
+##             4, 6 and 8 may do nothing extra (Sol at full HP, Luna with magic).
 ##      BANE:  the blow leaves the defender on 1 HP. It never procs when a
 ##             normal blow would do as much, or would kill.
 ##      ECLIPSE: like Luna, and adds the defender's DEF on top.
 ##      Luna and Eclipse also cancel the defender's passive damage reduction
-##      (Ward, Grit, Dread, Zen, Dominate, not Aegis or Parry); Aether's Luna strike too.
+##      (Ward, Phase, Grit, Dread, Zen, Dominate, not Aegis or Parry); Aether's Luna strike too.
 ##      SEVER: the blow takes half the defender's max HP, so it finishes a
 ##             foe at half HP or less. It never procs when a normal blow
 ##             would do as much.
@@ -848,6 +892,10 @@ func run_scene(sc: String) -> void:
 ##    ECHO is passive too: every blow that deals damage is followed by an
 ##    aftershock of a quarter of it (at least 1). Aegis, Parry and Miracle
 ##    do not stop it, and it can kill.
+##    ENCORE is Echo as a roll, and at full strength: after a blow that deals
+##    damage and leaves the defender standing, it may land a second time for the
+##    same damage. As with Echo, Aegis, Parry and Miracle do not stop it, Poise
+##    does, and it can kill. A blow with an Encore has no Echo.
 ##    WRATH is not a roll: at half HP or less every hit becomes a critical.
 ##    DESPERADO, not a roll either: at half HP or less every blow does 1.5x.
 ##    IMPACT: the same, at full HP. CRUSH: the same, against a foe at half HP
@@ -859,8 +907,12 @@ func run_scene(sc: String) -> void:
 ##    already landed this battle (never resets; dodged blows do not count).
 ##    RALLY, the defender's, passive: after a blow that hurts them (and they
 ##    survive), they heal a quarter of it (at least 1), before Echo.
+##    WARD, the defender's, no roll: magic does half damage (after Aegis;
+##    Silencer, Luna and Eclipse ignore it).
+##    PHASE: the same against physical blows (anything that is not magic), but
+##    criticals and attackers who have Phase too ignore it as well.
 ##    GRIT, the defender's, no roll: at half HP or less blows do half damage
-##    (after Aegis and Ward, before Parry; Silencer, Luna and Eclipse ignore it).
+##    (after Aegis, Ward and Phase, before Parry; Silencer, Luna and Eclipse ignore it).
 ##    DREAD: the same, while the defender is at full HP as the blow begins.
 ##    ZEN: the same, while the attacker is at full HP as the blow begins.
 ##    DOMINATE: the same, while the attacker is at half HP or less.
@@ -886,6 +938,17 @@ func run_scene(sc: String) -> void:
 ##    Counter, Thorn, Reflect and Riposte, but not Silencer or Petrify. The turn
 ##    goes on, and a revived defender counts as having survived the blow.
 ##    Grayed-out skills (see SEAL too) do nothing for the rest of the battle.
+##    HURRAH, passive, once a battle: a fighter who drops to 0 HP gets one last
+##    attack before they fall, and the skill grays out. It is a turn of its own,
+##    with all its rolls, Wrath, activation skills and Again (but not Cancel
+##    and the rest of step 3, unless they have healed). It works on any death
+##    but Silencer and Petrify, after Revive, unless they are frozen, have a
+##    Cancel pending or face a foe who is at 0 HP too. If Sol, Leech or Roulette lifts
+##    them above 0 HP, they stay up and the turn goes on. If not, they fall after it;
+##    a Counter, Thorn, Reflect or Riposte that hurts them ends it at once,
+##    and so does a Roulette 0.
+##    DRAW: a battle that ends with both fighters out (at 0 HP or petrified) has
+##    no winner. Only a Hurrah can do that.
 ##    RESOLVE, the defender's too: at half HP or less, half the blows that
 ##    would connect are dodged instead (rolled per strike).
 ##    GRACE: the same, but only while the defender is at full HP.
@@ -968,7 +1031,8 @@ func run_scene(sc: String) -> void:
 ##   {"disarm": true}, {"hex": true}, {"thorn": true}, {"riposte": true},
 ##   {"equality": true}, {"spite": true}, {"focus": true}, {"hype": true},
 ##   {"surge": true}, {"deathmatch": true}, {"seal": true},
-##   {"freeze": true}, {"sap": true}, {"thaw": true} (a frozen defender thaws)
+##   {"freeze": true}, {"sap": true}, {"thaw": true} (a frozen defender thaws),
+##   {"encore": true}, {"leech": true}, {"skill": "roulette", "roulette": number}. A scripted Hurrah needs no forcing, and is a plain hit (Wrath applies).
 func _turn(s: Array) -> bool:
 	var a: Fighter = s[0]
 	var d: Fighter = s[1]
@@ -1057,8 +1121,8 @@ func _turn(s: Array) -> bool:
 		# what this blow would do with no skill, to keep Bane / Sever from
 		# procing when they would do less, or turn a kill into a non-kill
 		var plain := _status_dmg(a, _hit_dmg(a, d) * (2 if outcome in ["crit", "headshot"] else 1))
-		for k in ["petrify", "silencer", "astra", "aether", "triforce", "bane", "eclipse", "sever", "meteor", "topple", "luna", "ignis", "nox", "reversal", "karma", "grudge", "terra", "sol"]:
-			if a.skills.has(k) and not _wasted(a, d, k, plain) and _proc(a, k):
+		for k in ["petrify", "silencer", "astra", "aether", "triforce", "roulette", "bane", "eclipse", "sever", "meteor", "topple", "luna", "ignis", "nox", "reversal", "karma", "grudge", "terra", "sol"]:
+			if a.skills.has(k) and not _wasted(a, d, k, plain, outcome in ["crit", "headshot"]) and _proc(a, k):
 				skill = k
 				break
 	if skill != "" and opts.get("favor", false) and _favored(a):
@@ -1071,6 +1135,12 @@ func _turn(s: Array) -> bool:
 		_boost_pop(a, "awe")
 	if skill != "":
 		await _skill_proc(a, skill)
+	var spin := -1  # the number Roulette stopped on
+	if skill == "roulette":
+		spin = opts.get("roulette", rng.randi_range(0, 9))
+		await _spin(a, spin)
+		# some numbers are simply another skill's blow
+		skill = {3: "triforce", 4: "sol", 5: "astra", 6: "luna", 9: "bane"}.get(spin, "roulette")
 	var died := false
 	if skill == "petrify":
 		# not a blow: the foe turns to stone where they stand (no dodge, no
@@ -1088,7 +1158,9 @@ func _turn(s: Array) -> bool:
 		died = await _aether(a, d, kind, outcome, opts.get("aether", []))
 	else:
 		var mods := {skill: true} if skill != "" else {}
-		for k in ["aegis", "absorb", "reflect", "parry", "miracle", "resolve", "grace", "alert", "predator", "sidestep", "deadeye", "counter", "echo", "regen", "momentum", "rally", "thorn", "riposte", "equality", "spite", "focus", "hype", "surge", "deathmatch", "thaw"]:
+		if skill == "roulette":
+			mods["roulette"] = spin
+		for k in ["aegis", "absorb", "reflect", "parry", "miracle", "resolve", "grace", "alert", "predator", "sidestep", "deadeye", "counter", "echo", "encore", "leech", "regen", "momentum", "rally", "thorn", "riposte", "equality", "spite", "focus", "hype", "surge", "deathmatch", "thaw"]:
 			if opts.get(k, false):
 				mods[k] = true
 		died = await exchange(a, d, kind, outcome, mods)
@@ -1104,6 +1176,8 @@ func _turn(s: Array) -> bool:
 			out = await _attack_roll(a, d)
 		if await exchange(a, d, kind, out):
 			return true
+	if a.hp <= 0:
+		return false  # a Hurrah that did not save them: they are about to fall
 	if landed and a.skills.has("cancel") and not cancelled.has(d) and (opts.get("cancel", false)
 			or _proc(a, "cancel")):
 		if not await _poised(a, d, "cancel"):
@@ -1342,6 +1416,77 @@ func _revive(f: Fighter) -> bool:
 	f.set_pose("ready")
 	await wait(10)
 	return true
+
+
+## A fighter at 0 HP goes down, unless a Hurrah comes first: one last attack on the
+## foe who felled them. Returns true if the battle is over, and false if the Hurrah
+## saved them (both are still up).
+func _fall(f: Fighter, by: Fighter) -> bool:
+	if f.skills.has("hurrah") and by.hp > 0 and not f.frozen and not cancelled.has(f):
+		await _hurrah(f)
+		# it plays inside the foe's own turn, which may go on afterwards
+		var was_landed := landed
+		var was_trail := by.trail
+		by.trail = false
+		if current == "random":
+			await _turn([f, by, "melee", "roll"])
+		else:
+			await _turn([f, by, "melee", "hit", {"skill": "wrath", "leech": true}])
+		landed = was_landed
+		by.trail = was_trail
+		active = by
+		if f.hp > 0 and by.hp > 0 and by.stone <= 0.0:
+			return false
+	if f.hp <= 0 and f.alpha > 0.0:
+		await die(f)
+	return true
+
+
+## Hurrah procs: the beaten fighter sags, then steadies in a burst of embers, and
+## the skill grays out. Their attack follows.
+func _hurrah(f: Fighter) -> void:
+	f.set_pose("hurt")
+	await wait(16)
+	_proc_label(f, "hurrah")
+	_gray_out(f, ["hurrah"])
+	var col: Color = SKILL_COLORS["hurrah"]
+	f.glint = 1.0
+	f.flash = 0.8
+	flash = 0.3
+	shake = 2.0
+	fx.append({"type": "circle", "p": f.position, "col": col, "life": 1.0, "age": 0.0})
+	for i in 24:
+		fx.append({"type": "spark", "p": f.position + Vector2(rng.randf_range(-10, 10), rng.randf_range(-24, 0)),
+			"v": Vector2(rng.randf_range(-20, 20), -rng.randf_range(50, 120)), "col": col, "life": 1.0, "age": 0.0})
+	f.set_pose("ready")
+	await wait(26)
+
+
+## Roulette: a number whirls over the attacker's head, slows down and stops, and
+## its result pops up.
+func _spin(a: Fighter, n: int) -> void:
+	var col: Color = SKILL_COLORS["roulette"]
+	var reel := {"type": "text", "s": "", "p": a.position + Vector2(-3, -72.0 if a.mounted else -48.0),
+		"col": Color.WHITE, "hold": true, "life": 1.0, "age": 0.0}
+	fx.append(reel)
+	for i in range(11, -1, -1):  # counts up to n
+		reel["s"] = str(posmod(n - i, 10))
+		sfx("click", 1.0 + (11 - i) * 0.04)
+		await wait(2 if i > 5 else (3 if i > 2 else 5))
+	var bad := n in [0, 1]
+	reel["col"] = Color(1.0, 0.35, 0.3) if bad else col
+	a.glint = 1.0
+	a.flash = 0.5
+	if n == 7:
+		sfx("coin")
+		flash = 0.4
+		_coin_burst(a.position + Vector2(0, -44), 14)
+	else:
+		sfx("skill", 0.7 if bad else 1.2)
+	_callout(["BACKFIRE", "1 DAMAGE", "DOUBLE", "TRIFORCE", "SOL", "ASTRA", "LUNA", "JACKPOT!", "FULL HEAL", "BANE"][n],
+		reel["p"] + Vector2(3, -14), reel["col"])
+	await wait(26)
+	reel["hold"] = false
 
 
 ## Vantage: who opens a random battle. The player does, unless only the
@@ -1634,9 +1779,10 @@ func _boost_pop(f: Fighter, k: String) -> void:
 ## not roll and the next skill in line gets the chance. `plain` is what the
 ## blow does with no skill. (A damage skill still rolls on a blow that would
 ## kill anyway: Parry and the like can still stand in the way.)
-func _wasted(a: Fighter, d: Fighter, k: String, plain: int) -> bool:
+## `crit` says whether it is a critical, which Phase does not reduce.
+func _wasted(a: Fighter, d: Fighter, k: String, plain: int, crit: bool) -> bool:
 	match k:
-		"bane":
+		"bane", "roulette":
 			return plain >= d.hp - 1  # would do no more, or turn a kill into 1 HP
 		"sever":
 			return plain >= d.max_hp / 2
@@ -1645,25 +1791,35 @@ func _wasted(a: Fighter, d: Fighter, k: String, plain: int) -> bool:
 		"topple":
 			return _topple_bonus(a, d) <= 0
 		"luna":
-			# magic already ignores DEF, but Luna still lifts Ward, Grit, Dread, Zen and Dominate
-			return (d.def <= 0 or a.weapon_type in ["tome", "magic", "magitek"]) and not _has_reduction(a, d)
+			# magic already ignores DEF, but Luna still lifts Ward, Phase, Grit, Dread, Zen and Dominate
+			return (d.def <= 0 or a.weapon_type in ["tome", "magic", "magitek"]) and not _has_reduction(a, d, crit)
 		"eclipse":
-			return d.def <= 0 and not _has_reduction(a, d)
+			return d.def <= 0 and not _has_reduction(a, d, crit)
 		"ignis":
 			return a.def <= 0
 		"nox":
 			return _crt(a) <= 0
+		"terra":
+			return a.hp <= 0  # a Hurrah: no HP to add
 	return false
 
 
-## True when the defender's passive damage reduction (Ward, Grit, Dread, Zen or Dominate)
-## would apply to a blow from `a` as it begins: what Luna and Eclipse cancel.
-func _has_reduction(a: Fighter, d: Fighter) -> bool:
+## True when the defender's passive damage reduction (Ward, Phase, Grit, Dread, Zen or
+## Dominate) would apply to a blow from `a` as it begins: what Luna and Eclipse cancel.
+func _has_reduction(a: Fighter, d: Fighter, crit: bool) -> bool:
 	return (d.skills.has("ward") and a.weapon_type in ["tome", "magic", "magitek"]) \
+			or _phases(a, d, crit) \
 			or (d.skills.has("grit") and d.hp * 2 <= d.max_hp) \
 			or (d.skills.has("dread") and d.hp >= d.max_hp) \
 			or (d.skills.has("zen") and a.hp >= a.max_hp) \
 			or (d.skills.has("dominate") and a.hp * 2 <= a.max_hp)
+
+
+## True when the defender's Phase would halve a blow from `a`: a physical one that is
+## not a critical, from someone without Phase.
+func _phases(a: Fighter, d: Fighter, crit: bool) -> bool:
+	return d.skills.has("phase") and not crit and not a.skills.has("phase") \
+			and not a.weapon_type in ["tome", "magic", "magitek"]
 
 
 ## Topple: the gap between the two max HPs, whichever side is bigger.
@@ -1761,6 +1917,7 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 	if outcome != "miss":
 		landed = true
 	var amount := 0
+	var wheel: int = mods.get("roulette", -1)  # the number Roulette stopped on
 	var boosts: Array = []  # passives that raise this blow: their labels stack upward
 	if outcome != "miss":
 		# DEF soaks the blow before a crit doubles it; Luna pierces it entirely
@@ -1778,6 +1935,8 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 		amount = base * 2 if outcome == "crit" else base
 		if mods.has("meteor"):
 			amount = amount * 3 / 2
+		if wheel == 2:
+			amount *= 2
 		if a.skills.has("desperado") and a.hp * 2 <= a.max_hp:
 			amount = amount * 3 / 2
 			boosts.append("desperado")
@@ -1793,6 +1952,7 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 		if a.skills.has("pendulum") and a.hits_landed % 2 == 1:
 			amount = amount * 3 / 2  # every second blow landed
 			boosts.append("pendulum")
+	var wheel_set := wheel in [1, 7] and amount > 0  # Roulette: the damage is the number itself
 	if mods.has("karma") and amount > 0:
 		amount += a.max_hp - a.hp
 	if mods.has("grudge") and amount > 0:
@@ -1804,11 +1964,15 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 	if amount > 0 and a.hits_landed > 0 and a.skills.has("momentum") and (current == "random" or mods.has("momentum")):
 		amount += 2 * a.hits_landed
 		boosts.append("momentum")
+	if wheel_set:
+		boosts.clear()  # they change nothing
 	for i in boosts.size():
 		_proc_label(a, boosts[i], i)
 	# Disarm (half) / Spite (double): the whole blow, before the defender's
 	# Aegis, Parry etc. (so Absorb heals, and Reflect throws back, that blow)
 	amount = _status_dmg(a, amount)
+	if wheel_set:
+		amount = 77 if wheel == 7 else 1
 	if outcome != "miss":
 		a.hits_landed += 1
 	# Aegis, Absorb and Reflect all stop the blow outright; Absorb then heals
@@ -1827,11 +1991,14 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 		d.shielded = true
 	if mods.has("silencer") and amount > 0:
 		amount = d.hp  # no Parry, no Miracle: the blow is fatal
-	# Luna and Eclipse cancel the passive reductions (Ward, Grit, Dread, Zen, Dominate), not Aegis or Parry
-	var lifts := mods.has("silencer") or mods.has("luna") or mods.has("eclipse")
+	# Luna and Eclipse cancel the passive reductions (Ward, Phase, Grit, Dread, Zen, Dominate), not Aegis or Parry
+	var lifts := mods.has("silencer") or mods.has("luna") or mods.has("eclipse") or wheel_set
 	if amount > 0 and not lifts and d.skills.has("ward") and a.weapon_type in ["tome", "magic", "magitek"]:
 		amount = maxi(1, amount / 2)  # Ward: magic only ever does half
 		d.warded = true
+	if amount > 0 and not lifts and _phases(a, d, outcome == "crit"):
+		amount = maxi(1, amount / 2)  # Phase: a physical blow does half, unless it is a critical
+		d.phased = true
 	if amount > 0 and not lifts and d.skills.has("grit") and d.hp * 2 <= d.max_hp:
 		amount = maxi(1, amount / 2)  # Grit: half damage at half HP or less
 		d.gritted = true
@@ -1844,10 +2011,10 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 	if amount > 0 and not lifts and d.skills.has("dominate") and a.hp * 2 <= a.max_hp:
 		amount = maxi(1, amount / 2)  # Dominate: half damage while the foe is at half HP or less
 		d.dominating = true
-	if amount > 0 and not mods.has("silencer") and d.skills.has("parry") and (mods.has("parry") or _proc(d, "parry")):
+	if amount > 0 and not mods.has("silencer") and not wheel_set and d.skills.has("parry") and (mods.has("parry") or _proc(d, "parry")):
 		amount = maxi(1, amount / 2)
 		d.parried = true
-	elif amount > 1 and not mods.has("silencer") and d.skills.has("riposte") and (mods.has("riposte") or _proc(d, "riposte")):
+	elif amount > 1 and not mods.has("silencer") and not wheel_set and d.skills.has("riposte") and (mods.has("riposte") or _proc(d, "riposte")):
 		# Riposte: a Parry that sends the half it caught back at the attacker
 		riposte = amount - amount / 2
 		amount = amount / 2
@@ -3083,6 +3250,7 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 	d.parried = false
 	d.riposted = false
 	d.warded = false
+	d.phased = false
 	d.gritted = false
 	d.dreaded = false
 	d.zenned = false
@@ -3103,6 +3271,11 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 			return true
 	if mods.has("sol") and dealt > 0 and a.hp < a.max_hp:
 		await _heal(a, blow)
+	if wheel == 8 and outcome != "miss" and a.hp < a.max_hp:
+		await _heal(a, a.max_hp - a.hp, SKILL_COLORS["roulette"])
+	elif wheel == 0 and dealt > 0 and d.hp > 0:
+		if await _counter(d, a, maxi(1, blow / 2), "roulette"):
+			return true
 	# Leech is passive: every blow that deals damage drinks a quarter of it back
 	# (scripted scenes only show it when the plan forces it)
 	if a.skills.has("leech") and dealt > 0 and a.hp < a.max_hp and (current == "random" or mods.has("leech")):
@@ -3117,7 +3290,10 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 		if await _counter(d, a, maxi(1, blow / 4), "thorn"):
 			return true
 	# Echo is passive: an aftershock of a quarter of the blow; it can kill
-	if a.skills.has("echo") and dealt > 0 and d.hp > 0 and (current == "random" or mods.has("echo")):
+	# Encore: the whole blow again, in place of the Echo
+	if dealt > 0 and d.hp > 0 and a.skills.has("encore") and (mods.has("encore") or _proc(a, "encore")):
+		await _echo(a, d, blow, "encore")
+	elif a.skills.has("echo") and dealt > 0 and d.hp > 0 and (current == "random" or mods.has("echo")):
 		await _echo(a, d, maxi(1, blow / 4))
 	if dealt > 0 and d.hp > 0 and d.skills.has("counter") and (mods.has("counter") or _proc(d, "counter")):
 		if await _counter(d, a, blow):
@@ -3133,8 +3309,11 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 			or (current == "random" and rng.randi_range(0, 99) < 50)):
 		await _thaw(d)
 	if d.hp <= 0:
-		await die(d)
-		return true
+		if mods.has("silencer"):
+			await die(d)  # final: no Hurrah either
+			return true
+		if await _fall(d, a):
+			return true
 	await wait(6)
 	return false
 
@@ -3190,14 +3369,20 @@ func _deathmatch(o: Fighter, f: Fighter) -> void:
 	await wait(30)
 
 
-## Echo: a pale ring and a second, smaller impact on the defender.
-func _echo(a: Fighter, d: Fighter, amount: int) -> void:
-	_proc_label(a, "echo")
-	await wait(8)
-	fx.append({"type": "circle", "p": d.position, "col": SKILL_COLORS["echo"], "life": 1.0, "age": 0.0})
-	for i in 10:
+## Echo: a pale ring and a second, smaller impact on the defender. Encore uses it
+## too, with a second ring and an impact as solid as the first.
+func _echo(a: Fighter, d: Fighter, amount: int, skill := "echo") -> void:
+	var col: Color = SKILL_COLORS[skill]
+	var full := skill == "encore"
+	_proc_label(a, skill)
+	if full:
+		a.glint = 1.0
+		fx.append({"type": "circle", "p": a.position, "col": col, "life": 1.0, "age": 0.0})
+	await wait(16 if full else 8)
+	fx.append({"type": "circle", "p": d.position, "col": col, "life": 1.0, "age": 0.0})
+	for i in 20 if full else 10:
 		fx.append({"type": "spark", "p": d.position + Vector2(rng.randf_range(-6, 6), rng.randf_range(-26, -6)),
-			"v": Vector2(rng.randf_range(-50, 50), rng.randf_range(-50, 20)), "col": SKILL_COLORS["echo"],
+			"v": Vector2(rng.randf_range(-50, 50), rng.randf_range(-50, 20)), "col": col,
 			"life": 1.0, "age": 0.0})
 	if d.skills.has("poise"):
 		await _poise(d)
@@ -3209,6 +3394,11 @@ func _echo(a: Fighter, d: Fighter, amount: int) -> void:
 	d.flash = 0.8
 	flash = 0.2
 	shake = 1.5
+	if full:
+		_hit_sound(a, d, false)
+		flash = 0.5
+		shake = 4.0
+		_knock(d, _away(a, d), 4.0)
 	await _drain(d)
 	await _revive(d)
 	await wait(6)
@@ -3216,7 +3406,8 @@ func _echo(a: Fighter, d: Fighter, amount: int) -> void:
 
 ## Counter: the defender throws the blow's damage straight back. Returns true
 ## if that kills the attacker. Reflect and Riposte use it too (their labels were
-## already shown on the block, so it only changes the color), and so does Thorn.
+## already shown on the block, so it only changes the color), and so do Thorn and
+## a Roulette that backfires.
 func _counter(d: Fighter, a: Fighter, amount: int, skill := "counter") -> bool:
 	if skill in ["counter", "thorn"]:
 		_proc_label(d, skill)
@@ -3241,8 +3432,7 @@ func _counter(d: Fighter, a: Fighter, amount: int, skill := "counter") -> bool:
 	shake = 2.0
 	a.set_pose("hurt")
 	await _drain(a)
-	if a.hp <= 0 and not await _revive(a):
-		await die(a)
+	if a.hp <= 0 and not await _revive(a) and await _fall(a, d):
 		return true
 	await wait(10)
 	a.set_pose("ready")

@@ -11860,9 +11860,7 @@ func anim_petrify(a: Fighter, d: Fighter) -> void:
 	await wait(26)
 	a.set_pose("ready")
 	await _tween_dim(0.0, 12)
-	banner = _win_banner(a)
-	banner_t = 2.2
-	await wait(40)
+	await _end_banner(a)
 
 
 ## Kitsune dodge: the blow falls on an illusion, which flickers and goes up
@@ -18671,7 +18669,7 @@ func _dust(p: Vector2) -> void:
 func impact(a: Fighter, d: Fighter, heavy: bool) -> void:
 	if a.weapon_type == "holystaff" and not d.shielded:
 		_holy_sparks(d.position + Vector2(0, -18), 12 if heavy else 6)
-	var zen_row := 1 if d.gritted or d.dreaded or d.warded else 0  # above another skill's label
+	var zen_row := 1 if d.gritted or d.dreaded or d.warded or d.phased else 0  # above another skill's label
 	if d.gritted:
 		d.gritted = false
 		_proc_label(d, "grit")
@@ -18700,6 +18698,18 @@ func impact(a: Fighter, d: Fighter, heavy: bool) -> void:
 		for i in 8:
 			fx.append({"type": "spark", "p": d.position + Vector2(-_away(a, d) * 9, -22), "v": Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(40, 100),
 				"col": SKILL_COLORS["ward"], "life": 1.0, "age": 0.0})
+	if d.phased:
+		# Phase: the body thins to mist around the blow, and only half of it finds
+		# anything to hit; pale wisps drift up from where it went through
+		d.phased = false
+		_proc_label(d, "phase")
+		sfx("ward", 1.4)
+		d.glint = 1.0
+		fx.append({"type": "circle", "p": d.position, "col": SKILL_COLORS["phase"], "life": 1.0, "age": 0.0})
+		for i in 10:
+			fx.append({"type": "spark", "p": d.position + Vector2(rng.randf_range(-9, 9), rng.randf_range(-34, -8)),
+				"v": Vector2(_away(a, d) * rng.randf_range(5, 45), -rng.randf_range(20, 70)),
+				"col": SKILL_COLORS["phase"], "life": 1.0, "age": 0.0})
 	if d.shielded:
 		# Aegis: a barrier takes the blow, nothing gets through (Absorb and
 		# Reflect are the same barrier in their own color: Absorb's sparks
@@ -18950,10 +18960,7 @@ func die(d: Fighter) -> void:
 			d.flash = 0.6
 			await wait(1)
 	d.alpha = 0.0
-	var w: Fighter = enemy if d == player else player
-	banner = _win_banner(w)
-	banner_t = 2.2
-	await wait(40)
+	await _end_banner(enemy if d == player else player)
 
 
 func _tween_dim(target: float, frames: int) -> void:
@@ -21200,6 +21207,16 @@ func anim_dog_rope(a: Fighter, d: Fighter) -> void:
 	a.set_pose("ready")
 	a.stance = "neutral"
 	await _tween_dim(0.0, 12)
+
+## Names the winner once their foe is out, or calls a draw if both are. Says nothing
+## while the would-be winner is only on their feet for a Hurrah: they fall next.
+func _end_banner(w: Fighter) -> void:
+	if w.hp <= 0 and w.alpha > 0.0:
+		return
+	banner = "DRAW!" if w.hp <= 0 or w.stone > 0.0 else _win_banner(w)
+	banner_t = 2.2
+	await wait(40)
+
 
 ## "NAME THE CLASS WINS!", word-wrapped so no line is wider than the screen
 ## at scale 2 (8px a glyph).

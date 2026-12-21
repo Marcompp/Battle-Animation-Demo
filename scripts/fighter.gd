@@ -67,6 +67,7 @@ var base_skills: Dictionary = {}  # restored on every reset (demo scenes may add
 var shielded := false  # Aegis (or Absorb / Reflect) is blocking the current blow
 var shield_skill := ""  # ...which one: "aegis", "absorb" or "reflect"
 var warded := false    # Ward is halving the current (magic) blow
+var phased := false    # Phase is halving the current (physical) blow
 var gritted := false   # Grit is halving the current blow
 var dreaded := false   # Dread is halving the current blow
 var zenned := false    # Zen is halving the current blow

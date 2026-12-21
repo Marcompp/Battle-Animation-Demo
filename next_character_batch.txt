@@ -207,8 +207,8 @@ X Predator - like Grace, but when the foe has <=50% HP
 X Dominate - like Zen, but when the foe has <=50% HP
 X Seal - after hit proc like Sap and Hex, greys out every one of the foe's skills for the rest of the battle, rendering them inert/unusable
 Phase - equivalent to Ward for physical attacks, used by spiritual entities like the Banshee, Genie, ghosts, etc (might be too overpowered as written)
-Encore - proc skill that's like Echo, but deals 100% damage
-Roulette - proc skill that has one of several random effects based on a roll:
+X Encore - proc skill that's like Echo, but deals 100% damage
+X Roulette - proc skill that has one of several random effects based on a roll:
  - Would only proc in situations where Bane would proc
  - 1: Attack deals 1 damage
  - 2: Attack deals 2x damage
@@ -226,7 +226,7 @@ X Revive - a skill meant for Phoenixes, maybe also necromancers. A few possible 
   - Just a guaranteed version of endure -> leaves the user at 1 hp once with no strings attached, but gets grayed out for the rest of the battle
 X Surge - a meta skill like Bravado and Favor. Probably a proc buff that triples proc chances for the rest of the battle?
 X Deathmatch - post survive proc buff skill -> doubles the displayed damage of both user and foe for the rest of the battle - probably cancels out Disarm, but doesn't stack with Spite
-Hurrah (?) - User can make one last attack at 0 HP: 
+X Hurrah - User can make one last attack at 0 HP: 
   - not sure if killing during this would force a draw or count as a victory
   - Could make for a very fun meme build for a gnome or goblin or imp with Hurrah, Wrath, and Desperado (plus maybe a proc skill)
   - might allow a character with Sol or Leech to save themselves
