@@ -26,12 +26,13 @@ godot --headless --path . --quit-after 600
 
 `main.tscn` is one node running `battle.gd`, the end of a single inheritance chain:
 
-`base -> looks -> stages -> effects -> animations -> scenes -> ui -> roster -> battle`
+`base -> looks -> stages -> effects -> animations -> crits -> scenes -> ui -> roster -> battle`
 
 - A file can only call functions from itself and the files before it in the chain. Put a shared
   helper in the earliest file that needs it.
 - All of these files share one set of members, so names must be unique across the chain.
-- `scripts/fighter.gd` is separate: one fighter's poses and drawing.
+- `scripts/fighter.gd` is separate: one fighter's poses and drawing. Newer characters are drawn by
+  `scripts/characters/<class id>.gd` instead, found by name; draw new ones there.
 - Changing scene, fighter or stage reloads the whole scene. Choices that must survive that are
   `static var`s in `base.gd`.
 - The battle rules (hit, crit, skill order) are in `scenes.gd`. The comment above `_turn()` is
@@ -41,7 +42,7 @@ godot --headless --path . --quit-after 600
 
 - `CLASSES` and `STAGE_MODES` in `base.gd` are the master lists. The `@export_enum` lines,
   `CLASS_TITLES`, `STAGE_NAMES` and the roster must match them; `_check_lists()` stops debug runs if not.
-- Hook a new character's melee criticals up with a `CRITS` entry in `base.gd`, not new branches in
+- Write a new character's criticals in `crits.gd`, not `animations.gd`, and hook them up with a `CRITS` entry in `base.gd`, not new branches in
   `_cls()`, `exchange()` or `run_scene()`.
 - Time animations with `await wait(frames)` (60 per second), so slow motion and pause work.
 - Either side can attack: use `a.facing` for direction, never a fixed left or right.
@@ -56,6 +57,8 @@ function names and read only the part you need.
 
 ## Tools
 
+- **Preview** (`tools/preview/`): pictures of poses and criticals, and a check of a character's
+  attacks against different foes. Commands are under Testing in `ADDING_CHARACTERS.md`.
 - **Balance** (`tools/balance/`): `analyze_out.txt` holds the last simulation's results. Use it
   as it is, and only re-run `sim.py` when asked: it is slow. `sim.py` reads stats from
   `roster.gd` as text but has its own copy of the battle rules, so a rule or skill changed in

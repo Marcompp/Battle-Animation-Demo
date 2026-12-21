@@ -1,7 +1,7 @@
 extends "res://scripts/battle/roster.gd"
 ## Entry point attached to main.tscn: setup, input and the frame loop.
 ## The code is layered, each file extending the one before:
-##   base -> looks -> stages -> effects -> animations -> scenes -> ui -> roster -> battle
+##   base -> looks -> stages -> effects -> animations -> crits -> scenes -> ui -> roster -> battle
 
 
 
@@ -49,8 +49,9 @@ func _check_lists() -> void:
 	assert(titled == want, "CLASS_TITLES must name exactly the classes in CLASSES")
 	for id: String in CRITS:
 		assert(id in CLASSES, "CRITS names an unknown class: " + id)
-		for range_key in ["far", "close"]:
-			assert(has_method(CRITS[id][range_key]), "CRITS names a missing animation: " + CRITS[id][range_key])
+		for key in ["far", "close", "melee", "ranged"]:
+			if CRITS[id].has(key) or key in ["far", "close"]:
+				assert(has_method(CRITS[id].get(key, "")), "CRITS names a missing " + key + " animation for " + id)
 		assert(CRITS[id].has("far_title") and CRITS[id].has("close_title"), "CRITS needs both titles for " + id)
 	var names := STAGE_NAMES.keys()
 	var stages := STAGE_MODES.duplicate()

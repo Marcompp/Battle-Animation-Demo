@@ -65,6 +65,12 @@ func _update_fx(delta: float) -> void:
 			sfx(FX_SOUNDS[e["type"]])
 		e["age"] += delta
 		match e["type"]:
+			"custom":
+				# drawn by its own function, e["draw"].call(canvas, e), so a critical can
+				# keep its effect next to it. "v" moves it; "fade" is how fast it goes, if at all
+				if e.has("v"):
+					e["p"] += e["v"] * delta
+				e["life"] -= delta * float(e.get("fade", 0.0))
 			"spark":
 				e["p"] += e["v"] * delta
 				e["v"] *= 0.9
@@ -402,6 +408,8 @@ func _draw_fx() -> void:
 	for e in fx:
 		var life: float = e["life"]
 		match e["type"]:
+			"custom":
+				e["draw"].call(L, e)
 			"arc":
 				var prog := clampf(e["age"] / 0.07, 0.0, 1.0)
 				var a1 := lerpf(e["from"], e["to"], prog)

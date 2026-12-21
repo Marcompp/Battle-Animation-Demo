@@ -30,7 +30,9 @@ func anim_melee(a: Fighter, d: Fighter, outcome: String) -> void:
 	if a.capoeirista:
 		await _capoeira_in(a, d)
 	await _close_in(a, d)
-	if a.weapon_type == "whip":
+	if CRITS.get(a.cls, {}).has("melee"):
+		await Callable(self, CRITS[a.cls]["melee"]).call(a, d, outcome)
+	elif a.weapon_type == "whip":
 		await _whip_lash(a, d, outcome)
 	elif a.lizard or a.lionman:
 		await _lizard_bite(a, d, outcome)
@@ -301,7 +303,7 @@ func _ki_blast(a: Fighter, d: Fighter, outcome: String) -> void:
 
 ## A foe too big to be spun or tossed around like a person.
 func _hefty(d: Fighter) -> bool:
-	return d.mounted or d.bear or d.wolf or d.dragon or d.elephant or d.armored
+	return d.mounted or d.bear or d.wolf or d.dragon or d.elephant or d.armored or (d.look != null and d.look.hefty)
 
 
 ## Green venom droplets spattering from a bite.
@@ -461,6 +463,9 @@ func _dash_streak(a: Fighter, end_x: float) -> void:
 
 ## Ranged: no run-up. Swing direction also follows the current stance.
 func anim_ranged(a: Fighter, d: Fighter, outcome: String) -> void:
+	if CRITS.get(a.cls, {}).has("ranged"):
+		await Callable(self, CRITS[a.cls]["ranged"]).call(a, d, outcome)
+		return
 	if a.henshin:
 		await _glove_shot(a, d, outcome)
 		return

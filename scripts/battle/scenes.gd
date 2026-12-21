@@ -1,4 +1,4 @@
-extends "res://scripts/battle/animations.gd"
+extends "res://scripts/battle/crits.gd"
 ## Scene scripts and the battle rules: turns, hit/crit rolls, skill procs.
 
 
@@ -1880,6 +1880,8 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 		kind = "ranged"  # nobody closes in on (or with) an archer or a gunner
 	if a.bear or a.wolf or a.dragon or a.werewolf or a.elephant or a.reindeer or a.minotaur or a.troll or a.lizard or a.monk or a.muaythai or a.luchador or a.capoeirista or a.lionman or a.zombie or a.mummy or a.faceless or a.jiangshi or a.abomination or a.frankenstein:
 		kind = "melee"  # a bear has nothing to throw: it always closes in
+	if CRITS.get(a.cls, {}).get("close_only", false):
+		kind = "melee"
 	if mods.has("silencer") and a.hashashin:
 		await anim_hashashin_silencer(a, d)
 	elif mods.has("silencer") and a.reaper:

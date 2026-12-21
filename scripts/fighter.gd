@@ -536,6 +536,7 @@ var _core := Vector2.ZERO  # where the gnome's machine has its core, drawn like 
 var _wing_eyes: Array = []  # where the Fairy Lady's four eye-spots were last drawn, like _tip
 var _eye := Vector2.ZERO  # where the eyes (a siren: the mouth) were last drawn, like _tip
 var cls := ""  # the CLASSES id this fighter was built as (set by _roster())
+var look = null  # the drawing of a newer character (scripts/characters/<cls>.gd), used in place of all the flags above
 
 
 func _ready() -> void:
@@ -891,6 +892,15 @@ const BATCH28_POSES := {
 }
 
 
+## Finds the drawing of a newer character, by class id. Older ones have none, and are
+## drawn by _figure() below.
+func load_look() -> void:
+	var path := "res://scripts/characters/%s.gd" % cls
+	if ResourceLoader.exists(path):
+		look = load(path).new()
+		look.f = self
+
+
 func set_pose(n: String, extra: Dictionary = {}) -> void:
 	if ice >= 1.0:
 		return  # frozen solid: the pose holds until the ice breaks
@@ -1017,6 +1027,8 @@ func set_pose(n: String, extra: Dictionary = {}) -> void:
 	if elder and n in ["idle", "ready"]:
 		pose["lean"] = float(pose["lean"]) + 12.0  # stooped over the staff
 		pose["crouch"] = float(pose["crouch"]) + 1.0
+	if look != null:
+		pose.merge(look.poses().get(n, {}), true)
 	pose.merge(extra, true)
 
 
@@ -1114,6 +1126,9 @@ func _figure(p: Dictionary, off: Vector2, fc: int, col: Color, mono: bool) -> vo
 	_rot = deg_to_rad(float(p.get("rot", 0.0)))
 	_base = Vector2(float(p.get("ox", 0.0)), float(p.get("oy", 0.0)))
 	_pivot = PIVOT
+	if look != null:
+		look.draw(p, col, mono)
+		return
 	if mounted:
 		# rearing tips horse and rider back around the hind hooves
 		_pivot = Vector2(-9, -2)

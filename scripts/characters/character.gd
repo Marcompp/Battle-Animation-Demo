@@ -1,0 +1,221 @@
+extends RefCounted
+## The drawing of one newer character. Each has a file here named after its class id
+## (sumo.gd draws "sumo"), which Fighter.load_look() finds by itself: no flags, and
+## nothing to add to fighter.gd. This base works out the skeleton and draws a plain
+## barehanded figure; a character overrides poses() and the layers it needs.
+##
+## Everything is in figure space: facing right, feet at y = 0, about 27 units tall.
+## Colours are palette keys ("skin") or Colors. The d- helpers (dln, dpoly, ddot) are
+## for small details, left out of the one-colour outline, flash and afterimages.
+
+var f  ## the Fighter being drawn
+var p: Dictionary  ## its pose
+var col: Color
+var mono: bool
+
+var hip: Vector2
+var sh: Vector2
+var head: Vector2
+var fwd: Vector2  ## along the lean: towards the chest
+var up: Vector2  ## along the lean: towards the head
+var hand: Vector2
+var back: Vector2  ## the rear hand
+var ff: Vector2  ## front foot, back foot, and their knees
+var bf: Vector2
+var fk: Vector2
+var bk: Vector2
+var sw: Vector2  ## the way the weapon points (pose key "sword")
+var hf: float  ## hair and cloth blown back by movement
+var nod := 0.0  ## the head's tilt, radians (pose key "nod", degrees)
+
+## Build, set in _init().
+var arm_w := 2.4
+var leg_w := 2.7
+var waist := 2.8  ## half widths of the trunk
+var chest := 3.2
+var arm_len := 6.0
+var hefty := false  ## too big to be thrown around (see _hefty() in animations.gd)
+
+
+## Changes to the shared poses, by pose name: {"idle": {"arm": 20}}. "arm2" (degrees)
+## aims the rear arm; without it the rear fist guards the chin. "ext" lengthens the
+## front one, for a punch at full stretch.
+func poses() -> Dictionary:
+	return {}
+
+
+## A last change to the pose before it is drawn, for idle motion. Return a copy.
+func animate(q: Dictionary) -> Dictionary:
+	return q
+
+
+func draw(pose: Dictionary, c0: Color, flat: bool) -> void:
+	p = animate(pose)
+	col = c0
+	mono = flat
+	_skeleton()
+	f._tip = f._tp(hand + sw * 2.0)
+	f._eye = f._tp(h(1.6, -0.2))
+	behind()
+	arm(sh - fwd * (chest - 1.6), back, true)
+	leg(bk, bf, true)
+	leg(fk, ff, false)
+	torso()
+	face()
+	weapon()
+	arm(sh + fwd * 0.5, hand, false)
+	front()
+
+
+func _skeleton() -> void:
+	var lean := deg_to_rad(float(p["lean"]))
+	var crouch := float(p["crouch"])
+	var st := float(p["stance"])
+	hf = float(p.get("hair", 0.0)) + sin(f.t * 7.0) * 0.6
+	nod = deg_to_rad(float(p.get("nod", 0.0)))
+	up = Vector2(0, -1).rotated(lean)
+	fwd = Vector2(1, 0).rotated(lean)
+	hip = Vector2(0, -11 + crouch)
+	sh = hip + up * 8.0
+	head = sh + up * 4.2 + fwd * 0.4
+	ff = Vector2(st, 0)
+	bf = Vector2(-st * 0.8, 0)
+	fk = (hip + ff) * 0.5 + Vector2(1.5 + crouch * 0.5, 0)
+	bk = (hip + bf) * 0.5 + Vector2(0.5 + crouch * 0.3, 0)
+	var kk := clampf(float(p.get("kick", 0.0)), 0.0, 1.0)
+	if kk > 0.0:
+		var kd := Vector2.from_angle(deg_to_rad(float(p.get("kang", 0.0))))
+		ff = ff.lerp(hip + kd * 12.5, kk)
+		fk = fk.lerp(hip.lerp(ff, 0.5) + Vector2(kd.y, -kd.x) * 1.2, kk)
+	var ad := Vector2.from_angle(deg_to_rad(float(p["arm"])))
+	hand = sh + fwd * 0.5 + ad * (arm_len + float(p.get("ext", 0.0)))
+	if p.has("arm2"):
+		back = sh - fwd * 0.5 + Vector2.from_angle(deg_to_rad(float(p["arm2"]))) * arm_len
+	else:
+		back = sh + fwd * 2.6 + up * 2.0 + ad * 0.6
+	sw = Vector2.from_angle(deg_to_rad(float(p["sword"])))
+
+
+# ---- points and drawing ----
+
+## A point on the trunk: x forward, y up from the hip (the shoulders are at 8).
+func b(x: float, y: float) -> Vector2:
+	return hip + fwd * x + up * y
+
+
+## A point on the head from its centre: x forward, y DOWN. The skull is about 3 in radius.
+func h(x: float, y: float) -> Vector2:
+	return head + Vector2(x, y).rotated(nod)
+
+
+func c(k: Variant) -> Color:
+	if k is String:
+		return f._c(k, col, mono)
+	if mono:
+		return col
+	var q: Color = k
+	q.a *= col.a
+	return q
+
+
+## A palette colour darkened by s (or lightened, if s is negative).
+func dk(k: String, s: float) -> Color:
+	var q: Color = f.pal[k]
+	return q.darkened(s) if s >= 0.0 else q.lightened(-s)
+
+
+func ln(u: Vector2, v: Vector2, k: Variant, w: float) -> void:
+	f._line(u, v, c(k), w)
+
+
+func dot(u: Vector2, r: float, k: Variant) -> void:
+	f._circ(u, r, c(k))
+
+
+func poly(pts: Array, k: Variant) -> void:
+	f._poly_safe(pts, c(k))
+
+
+func dln(u: Vector2, v: Vector2, k: Variant, w: float) -> void:
+	if not mono:
+		ln(u, v, k, w)
+
+
+func ddot(u: Vector2, r: float, k: Variant) -> void:
+	if not mono:
+		dot(u, r, k)
+
+
+func dpoly(pts: Array, k: Variant) -> void:
+	if not mono:
+		poly(pts, k)
+
+
+## A tapering tail of cloth or hair through pts, w0 wide at the start and w1 at the end.
+func ribbon(pts: Array, k: Variant, w0: float, w1: float) -> void:
+	for i in pts.size() - 1:
+		ln(pts[i], pts[i + 1], k, lerpf(w0, w1, float(i) / maxf(1.0, pts.size() - 2.0)))
+
+
+# ---- the layers, back to front ----
+
+func behind() -> void:
+	pass
+
+
+func leg(k: Vector2, ft: Vector2, rear: bool) -> void:
+	var q: Variant = dk("pants", 0.2) if rear else "pants"
+	ln(hip, k, q, leg_w + 0.2)
+	ln(k, ft + Vector2(0, -1), q, leg_w)
+	foot(k, ft, rear)
+
+
+## The shoe: flat on the ground, or square to the shin on a leg that is kicking.
+func foot(k: Vector2, ft: Vector2, rear: bool) -> void:
+	shoe(k, ft, rear, "boots")
+
+
+func shoe(k: Vector2, ft: Vector2, rear: bool, key: String) -> void:
+	var r := 0.0
+	if not rear and float(p.get("kick", 0.0)) > 0.3:
+		r = (ft - k).angle() - PI / 2.0
+	var pts: Array = []
+	for v: Vector2 in [Vector2(-1.6, -2.0), Vector2(1.2, -2.0), Vector2(3.1, -0.6), Vector2(3.1, 0.3), Vector2(-1.8, 0.3)]:
+		pts.append(ft + v.rotated(r))
+	poly(pts, dk(key, 0.2) if rear else key)
+
+
+## The trunk as one shape, in palette colour k.
+func trunk(k: Variant) -> void:
+	poly([b(-chest, 7.4), b(-chest + 1.0, 8.6), b(chest - 1.0, 8.6), b(chest, 7.2), b(waist, 0.0), b(waist - 0.6, -1.2), b(-waist + 0.6, -1.2), b(-waist, 0.0)], k)
+
+
+func torso() -> void:
+	trunk("tunic")
+
+
+func face() -> void:
+	skull()
+	eye()
+
+
+func skull() -> void:
+	ln(b(0.2, 8.0), head, "skin", 2.2)
+	dot(h(0, 0), 3.1, "skin")
+
+
+func eye() -> void:
+	dln(h(1.7, -0.7), h(1.7, 0.6), "eye", 0.9)
+
+
+func weapon() -> void:
+	pass
+
+
+func arm(from: Vector2, to: Vector2, rear: bool) -> void:
+	ln(from, to, "arm2" if rear else "arm", arm_w)
+	dot(to, 1.6, dk("skin", 0.15) if rear else "skin")
+
+
+func front() -> void:
+	pass

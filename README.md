@@ -13,18 +13,21 @@ TAB normal/slow/fast speed.
 main.tscn                  the Battle node (scripts/battle/battle.gd)
 scripts/
   fighter.gd               one procedurally drawn fighter: poses, gear, mounts
+  characters/              the newer characters' drawings, one file per class id
   battle/                  the battle director, split into layers;
                            each file extends the one above it
     base.gd                constants, exported options, shared state, wait(), pixel font
     looks.gd               other times of day and weather for the stages
     stages.gd              backdrops: _draw() and one _bg_* painter per stage
     effects.gd             particles, pops and slashes on fx_layer
-    animations.gd          shared melee/ranged/crit moves and every class special
+    animations.gd          shared melee/ranged/crit moves and the older specials
+    crits.gd               the newer characters' criticals and basic attacks
     scenes.gd              scene scripts and battle rules (turns, rolls, skills)
     ui.gd                  HUD windows, HP bars and skill rows on ui_layer
     roster.gd              the cast: stats, palettes and gear (_roster / _make)
     battle.gd              entry point: _ready, input, _process
 sfx/                       sound effects, made by tools/sfx_synth.py
+tools/preview/             pictures and checks of new characters' poses and criticals
 tools/balance/stats_page.py
                            opens a page of the cast's stats: spread, tiers, rankings
 tools/balance/report_page.py
@@ -48,8 +51,8 @@ Where to add things:
 - **A new look for a stage:** list it in `STAGE_LOOKS` in `looks.gd`; the
   notes at the top of that file say what the painter then has to do.
 - **A new class:** add the fighter in `roster.gd`, its drawing in
-  `fighter.gd`, its special in `animations.gd`, its scene titles in
-  `scenes.gd`, and the id in `CLASSES` and both class `@export_enum` lines
+  `characters/<id>.gd`, its criticals in `crits.gd`, its `CRITS` entry
+  (with the scene titles) in `base.gd`, and the id in `CLASSES` and both class `@export_enum` lines
   in `base.gd` (before `"mix"`).
 
 Godot needs the `@export_enum` dropdowns written out by hand. In debug runs,

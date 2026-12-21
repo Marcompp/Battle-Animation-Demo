@@ -7,3 +7,6 @@
 /tools/balance/sim_cache.pickle*
 /tools/balance/analysis.json
 /tools/balance/out/
+
+# Preview pictures
+/tools/preview/out/

@@ -1,25 +1,24 @@
 # Adding a character
 
-A new character touches `scripts/fighter.gd` and four files in `scripts/battle/`:
-`base.gd`, `roster.gd`, `animations.gd` and `scenes.gd` (sometimes `effects.gd` too). The
+A new character gets its own drawing file in `scripts/characters/`, and touches three files in
+`scripts/battle/`: `base.gd`, `roster.gd` and `crits.gd` (a `bow` or `tome` user, two more). The
 example below is **Aldric**, a lancer. Search for the function names, since line numbers
 move with every batch.
 
 ## Checklist
 
 - [ ] `base.gd`: id in `CLASSES`, in **both** class `@export_enum` lines, and in `CLASS_TITLES`
-- [ ] `fighter.gd`: a flag, and the drawing
+- [ ] `scripts/characters/<class id>.gd`: the drawing
 - [ ] `roster.gd`: the `_make` block, and the entry in `var r`
-- [ ] `animations.gd`: the two criticals
+- [ ] `crits.gd`: the two criticals
 - [ ] `base.gd`: the `CRITS` entry that hooks them up (`bow` and `tome` differ, see section 5)
-- [ ] `effects.gd`: only if a critical needs a new effect type
 - [ ] Run it (see [Testing](#testing))
 
 ## Decide first
 
 | What | Aldric | Notes |
 |---|---|---|
-| Class id | `lancer` | Lowercase. Use the same word for the flag in `fighter.gd`. |
+| Class id | `lancer` | Lowercase. It also names the drawing file. |
 | Class title | `LANCER` | Shown in "ALDRIC THE LANCER WINS!" |
 | Name and weapon | `ALDRIC`, `LONG PIKE` | Keep them short: skills share those two HUD rows. |
 | `weapon_type` | `spear` | Sets the poses and basic attacks (next table). |
@@ -51,66 +50,72 @@ above `enemy_class` and `player_class`. The order must match in all three. Then 
 "lancer": "LANCER",      # in CLASS_TITLES
 ```
 
-## 2. Draw them (`fighter.gd`)
+## 2. Draw them (`scripts/characters/lancer.gd`)
 
-Add a flag next to the others. The comment should say what they look like, and list any pose
-keys of their own:
+A new character is drawn by its own file, named after the class id. The fighter finds it by that
+name, so there is no flag to add and nothing to change in `fighter.gd`. (Characters without a file
+there are drawn by `_figure()` in `fighter.gd`, the old way.)
 
-```gdscript
-var lancer := false  # a lancer: steel cap, blue tabard; a long pike (the "spear")
-```
-
-Everything is drawn in `_figure()`, back to front. Hook in by testing your flag at the layer
-you need:
-
-1. Things behind the body (capes, scabbards)
-2. Back arm
-3. Torso
-4. Head: one long `if / elif` chain, first match wins
-5. Weapon: another `elif` chain. Put your branch **above** the generic one for that `weapon_type`.
-6. Front arm
-
-Recent characters keep their drawing in helpers at the end of the file. The
-`_batch18_back`, `_off`, `_torso`, `_head` and `_arm` set is a good one to copy.
+It extends `character.gd`, which works out the skeleton and draws a plain barehanded figure.
+Set the build, change the poses, and replace the layers you need:
 
 ```gdscript
-# in the weapon chain of _figure(), above the generic weapons
-elif weapon_type == "spear" and lancer:
-	_lancer_pike(hand, sw_d, perp, col, mono)
+extends "res://scripts/characters/character.gd"
+## A lancer: steel cap, blue tabard, a long pike.
 
-# at the end of the file
-func _lancer_pike(hand: Vector2, sw_d: Vector2, perp: Vector2, col: Color, mono: bool) -> void:
-	var head := hand + sw_d * 16.0
-	_line(hand - sw_d * 12.0, head, _c("grip", col, mono), 1.3)
-	_poly([head + perp * 1.6, head - perp * 1.6, head + sw_d * 6.0], _c("blade", col, mono))
-	if not mono:
-		_line(head, head + sw_d * 5.0, _c("blade_hi", col, mono), 0.6)
-	_tip = _tp(head + sw_d * 6.0)
+
+func _init() -> void:
+	arm_w = 2.6      # also leg_w, waist, chest, arm_len; hefty = true if too big to throw
+
+
+## Changes to the shared poses in fighter.gd, by name. Only list what differs.
+func poses() -> Dictionary:
+	return {"idle": {"lean": 4, "stance": 7, "arm": 20}}
+
+
+func face() -> void:
+	super()          # the skull and the eye
+	poly([h(-3.4, -0.6), h(-2.4, -3.4), h(2.2, -3.4), h(3.6, -0.6)], "blade")
+
+
+func weapon() -> void:
+	var n := Vector2(sw.y, -sw.x)
+	var tip := hand + sw * 16.0
+	ln(hand - sw * 12.0, tip, "grip", 1.3)
+	poly([tip + n * 1.6, tip - n * 1.6, tip + sw * 6.0], "blade")
+	dln(tip, tip + sw * 5.0, "blade_hi", 0.6)
+	f._tip = f._tp(tip + sw * 6.0)
 ```
+
+The layers, back to front: `behind()`, the rear `arm()`, the rear and front `leg()`, `torso()`,
+`face()`, `weapon()`, the front `arm()`, `front()`. `sumo.gd` (a heavy build), `kungfu.gd` (a long
+braid) and `monkeyking.gd` (a staff, a tail) are good ones to copy.
 
 Rules for drawing code:
 
-- **Get colours from `_c("key", col, mono)`.** The figure is also drawn in one flat colour for
-  its outline, hit flash and afterimages; that is what `mono` means. Wrap small details and any
-  colour that doesn't come from `_c` in `if not mono:`.
-- **Draw with `_line`, `_poly`, `_circ`**, or `_poly_safe` for shapes that bend. They follow
-  the pose's rotation. Raw `draw_*` calls need their points passed through `_tp()`.
+- **Draw with `ln`, `dot` and `poly`**, giving a palette key or a `Color`. The figure is also drawn
+  in one flat colour for its outline, hit flash and afterimages; these take care of it.
+- **Use `dln`, `ddot` and `dpoly` for small details** inside the shape. They are left out of the
+  flat version, so anything that sticks out of the silhouette needs the plain ones.
+- **Place things with `b(x, y)` on the trunk** (y goes up; the hip is 0, the shoulders 8) **and
+  `h(x, y)` on the head** (y goes down; the skull is about 3 in radius). They follow the lean.
 - **Draw facing right.** The left-facing copy is flipped for you.
-- **Build on `fwd` and `up`** from `hip`, `sh` and `head`, so parts follow the lean.
-- **A weapon must set `_tip`.** The glint appears there.
-- **Read optional pose keys with a default:** `p.get("jaw", 0.0)`.
-- **Animate idle motion with `t`:** `sin(t * 3.0) * 0.5`.
+- **A weapon must set `f._tip`.** The glint appears there.
+- **Shade with `dk("key", 0.2)`**, and use `ribbon()` for tails of hair or cloth.
+- **Move cloth and hair with `hf`** (how far movement blows it back), and idle parts with `f.t`:
+  `sin(f.t * 3.0) * 0.5`. To move the whole body, override `animate()`, as `drunkenfist.gd` does;
+  it must return a copy, and read optional keys with `q.get("arm2", 160.0)`.
 
-Special cases:
+Pose keys beyond the usual ones: `arm2` aims the rear arm (degrees), `ext` lengthens the front
+arm for a punch at full stretch, `kick` (0 to 1) and `kang` (degrees) raise the front leg, and `nod`
+tilts the head. You can add your own; read them with a default: `p.get("point", false)`.
 
-- **Own eyes or a covered face:** a default one-pixel eye is drawn unless the flag is in the
-  long `not mono and not armored and ...` condition near the end of the head code.
-- **Beasts:** draw the whole body in its own function and return early at the top of
-  `_figure()`, as `_tiger` and `_spider` do. Also set `wolf = true` (or `bear`) in the roster
-  to get the beast's moves.
-- **Variants of an existing character:** set that flag too, as the spider rider does with
-  `goblin`. Then make sure yours is tested first wherever both match.
-- **Different stances:** add a pose table and use it in `set_pose()`, as `SPIDERRIDE` does.
+At this size a fist in front of the chin hides the whole face. Aim guards low or reach further
+out, and look at every pose.
+
+Mounts and four-legged beasts have not been tried this way yet. They need `draw()` itself replaced, or the
+old way: a flag in `fighter.gd` and an early return at the top of `_figure()`, as `_tiger` does,
+plus `wolf = true` (or `bear`) in the roster for the beast's moves.
 
 ## 3. Stats and palette (`roster.gd`)
 
@@ -125,7 +130,6 @@ var aldric := _make("ALDRIC", "LONG PIKE", 32, 16, 84, 12, x, fc, Color(0.6, 0.9
 	"gold": Color("#c0a040"), "grip": Color("#8a6038"), "blade": Color("#d0d8e0"), "blade_hi": Color("#ffffff"),
 	"band": Color("#d04040"), "eye": Color("#100808")})
 aldric.weapon_type = "spear"
-aldric.lancer = true
 aldric.long_hair = false
 aldric.cape = false
 aldric.bulk = 0.4
@@ -135,8 +139,8 @@ aldric.def = 4
 aldric.eva = 3
 ```
 
-- Keep all the palette keys above, and add your own for new parts. `arm` and `arm2` default to
-  the tunic colours. A key that `_c()` asks for and the palette lacks is a runtime error.
+- Keep the palette keys above, and add your own for new parts. `arm` and `arm2` default to
+  the tunic colours. A key that the drawing asks for and the palette lacks is a runtime error.
 - `long_hair` and `cape` are **on** by default.
 - Optional: `size` (draw scale), `mounted`, `armored`, and `front_pad` (extra room attackers
   keep from a big body).
@@ -165,7 +169,7 @@ skills use `0`:
 What each one does is written above `_turn()` in `scenes.gd`. Luna never triggers for a `tome`
 user, whose magic already ignores DEF, and Ignis needs DEF above 0.
 
-## 4. Criticals (`animations.gd`)
+## 4. Criticals (`crits.gd`)
 
 Write the two criticals at the end of the file, each with a comment telling what happens:
 
@@ -226,10 +230,12 @@ A critical is a bigger blow in the same fight, not a break from it.
 - **One short caption at most, and none is fine.** A `_callout()` starts fading at once. To give
   people time to read it, set `"hold"` to `true` on it (it is `fx.back()` right after the call), then
   to `false` when it may fade.
+
 The exception is a critical where the words are the point, like the scribe's
 `anim_formal_complaint`. Even then only the attacker speaks, and every line goes with a blow.
 
-Useful helpers: `_spring_to` (leap), `_fig_pt` (screen point to figure space), `_whip_tip`
+Useful helpers: `_mid(d)` (the foe's middle, whatever their size), `_skid` (knock them back along the
+ground), `_crit_end` (like `_crit_done`, but the attacker holds their last pose), `_spring_to` (leap), `_fig_pt` (screen point to figure space), `_whip_tip`
 (where the weapon's tip is), `_embers`, `_sparks`, `_bite_fx`, `_tween_dim`, `sfx("name")`.
 
 
@@ -249,6 +255,12 @@ const CRITS := {
 }
 ```
 
+Three more keys are optional:
+
+- **`"melee"` and `"ranged"`** name your own basic attacks, `func(a, d, outcome)`, to use in place of
+  the weapon type's. `_gourd_toss`, `_staff_reach` and `_eye_beams` in `crits.gd` are examples.
+- **`"close_only": true`** is for someone with nothing to throw, who always closes in.
+
 That is all the wiring a melee character needs. `exchange()` picks `far` or `close` by distance,
 and `run_scene()` shows the titles. Don't add to `_cls()`, the chain in `exchange()` or the
 `caption` dictionary: those are how older characters are hooked up, and `CRITS` is checked first.
@@ -267,7 +279,17 @@ for you, so leave it out of your animation:
 For these two, also add the id to the list at the top of `_cls()` and the titles to the `caption`
 dictionary in `run_scene()`, and leave them out of `CRITS`.
 
-## 6. New effects (`effects.gd`), if needed
+## 6. New effects, if needed
+
+An effect that only one critical uses goes in `crits.gd` next to it: write a function that draws
+it, and spawn it with `_custom()`. The dictionary it returns is live, so the critical can move it,
+or make it go away by setting `"fade"`:
+
+```gdscript
+var door := _custom(_draw_exit, Vector2(x, GROUND), {"open": 0.0})
+```
+
+An effect that others will use too goes in `effects.gd`.
 
 Spawn one with `fx.append({"type": "mything", "p": pos, "life": 1.0, "age": 0.0})`, and draw it
 with a new case in the `match` in `_draw_fx()`. `_update_fx()` controls how it moves and fades.
@@ -282,6 +304,24 @@ godot --headless --path . --quit-after 600
 ```
 
 Read the output: look for `SCRIPT ERROR`. The exit code is 0 even when something fails.
+
+Three scripts in `tools/preview/` test new characters directly. The ids are separated by commas:
+
+```
+godot --path . --audio-driver Dummy -s tools/preview/poses.gd -- tools/preview/out/poses.png lancer,sumo
+godot --fixed-fps 60 --path . --audio-driver Dummy -s tools/preview/run.gd -- film tools/preview/out lancer
+godot --headless --fixed-fps 60 --path . --audio-driver Dummy -s tools/preview/run.gd -- check x lancer
+```
+
+- **Poses:** one zoomed picture, a row for each character and a column for each main pose.
+- **Film:** a sheet of frames for each critical, against a swordsman. The character must be in `CRITS`.
+- **Check:** every attack from both sides, against a swordsman, a horse, a T-rex and a gnome. It
+  prints when the hit lands and flags what went wrong: `HANG`, `HPSTUCK`, `LEFTOVER`, `FACING` and
+  so on. `FACING` is fine for a critical that ends with the attacker's back turned (`kungfu`).
+  Also look for `SCRIPT ERROR`, and for `DONE` at the end.
+
+The first two open a window for a moment. With several characters, run a process for each at the
+same time.
 
 Then run `main.tscn` and look:
 
@@ -300,9 +340,10 @@ Then run `main.tscn` and look:
 | `@export_enum must list CLASS_MODES...` | One of the two enum lines is missing the id, or in a different order |
 | `CRITS names ...` or `CRITS needs both titles` | A typo in the `CRITS` entry |
 | `Invalid access to property or key 'lancer'` in `run_scene` | No `CRITS` entry (`bow`/`tome`: no `caption` titles) |
+| A plain default fighter appears | The file in `scripts/characters/` is not named after the class id |
 | The wrong or a generic critical plays | No `CRITS` entry (`bow`/`tome`: a broader branch matched first) |
 | The battle freezes after a critical | `impact()` never ran, or `d.reacting` was left on |
-| Outline or flash looks patchy | A colour was drawn without `_c()` or `if not mono:` |
+| Outline or flash looks patchy | A detail was drawn with `ln`, `dot` or `poly` where `dln`, `ddot` or `dpoly` belongs, or the other way round |
 
 ## Balance
 
