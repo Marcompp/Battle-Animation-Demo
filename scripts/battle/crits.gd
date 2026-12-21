@@ -6841,3 +6841,741 @@ func anim_cold_kiss(a: Fighter, d: Fighter) -> void:
 	await _skid(d, dir * (6.0 if _hefty(d) else 22.0), 16, {"lean": -30})
 	await wait(12)
 	await _crit_end(a, d)
+
+
+# ---- batch 5: horse bodies ----
+
+## Gallops a rider to x at speed, in pose n with "gallop" on, plus extra; a thud of hooves
+## every few strides.
+func _gallop_to(a: Fighter, x: float, speed: float, n := "ready", extra: Dictionary = {}) -> void:
+	var k := 0
+	var q := extra.duplicate()
+	q["gallop"] = true
+	while absf(x - a.position.x) > 0.5:
+		a.position.x = move_toward(a.position.x, x, speed)
+		a.set_pose(n, q)
+		if k % 8 == 0:
+			sfx("thud", 0.8, -4.0)
+		k += 1
+		await wait(1)
+
+
+## Halberd warlord far critical: a gallop in with the halberd wheeling over his head, and at
+## the end of it one great flat sweep of the crescent at full stretch.
+func anim_unmatched_rider(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	a.trail = true
+	var stop := clampf(d.position.x - dir * (_reach(a, d) - 2.0), 20.0, W - 20.0)
+	var k := 0
+	while absf(stop - a.position.x) > 0.5:
+		a.position.x = move_toward(a.position.x, stop, 7.0)
+		a.set_pose("ready", {"gallop": true, "arm": -84, "sword": wrapf(k * 38.0, -180.0, 180.0), "echo": 1, "lean": -4})
+		if k % 7 == 0:
+			sfx("whoosh", 0.8 + (k % 3) * 0.1)
+		k += 1
+		await wait(1)
+	# drawn right back, the whole length of it behind him
+	a.set_pose("windup", {"arm": -150, "sword": 170, "lean": -10})
+	a.glint = 1.0
+	await wait(14)
+	sfx("whoosh", 0.6, 4.0)
+	for i in 4:
+		var f := (i + 1) / 4.0
+		a.set_pose("slash", {"arm": lerpf(-150.0, 10.0, f), "sword": lerpf(170.0, 6.0, f), "lean": 20.0 * f, "echo": 2})
+		await wait(1)
+	_arc(a, -170, 20, 44, Color(1.0, 0.6, 0.4))
+	impact(a, d, true)
+	sfx("boom", 0.9, 2.0)
+	shake = 12.0
+	_burst(_mid(d), 18, Color(1.0, 0.5, 0.3), Color(1.0, 0.9, 0.6), 190.0)
+	a.trail = false
+	await _skid(d, dir * (8.0 if _hefty(d) else 22.0), 16, {"lean": -30})
+	await wait(10)
+	await _crit_end(a, d)
+
+
+## Halberd warlord close critical: a jab, then the crescent hooks in behind the foe and drags
+## them onto the point.
+func anim_crescent_hook(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	await _gallop_to(a, clampf(d.position.x - dir * (_reach(a, d) - 4.0), 20.0, W - 20.0), 6.0)
+	a.set_pose("thrust_wind")
+	await wait(5)
+	a.set_pose("thrust", {"echo": 1})
+	_light_hit(a, d)
+	d.reacting = true
+	d.set_pose("hurt", {"lean": -18})
+	await wait(8)
+	# reach past them, and haul back with the crescent
+	a.set_pose("thrust", {"arm": -10, "sword": -8, "ext": 3})
+	await wait(5)
+	sfx("swing1", 0.7)
+	var x0 := d.position.x
+	var pull := 0.0 if _hefty(d) else 10.0
+	for i in 8:
+		var f := (i + 1) / 8.0
+		a.set_pose("thrust_wind", {"lean": -8.0 * f})
+		d.reacting = true
+		d.position.x = x0 - dir * pull * smoothstep(0.0, 1.0, f)
+		d.set_pose("hurt", {"lean": 24})
+		await wait(1)
+	a.glint = 1.0
+	await wait(10)
+	a.set_pose("thrust", {"echo": 2, "lean": 16})
+	_streak_fx(_mid(d) + Vector2(-dir * 10, 0), 44.0)
+	impact(a, d, true)
+	sfx("boom", 1.0, 2.0)
+	shake = 10.0
+	_burst(_mid(d), 14, Color(1.0, 0.45, 0.3), Color(1.0, 0.85, 0.5), 160.0)
+	await _stay_hurt(d, 18, {"lean": -32, "crouch": 6})
+	await wait(6)
+	await _crit_end(a, d)
+
+
+## Iron pagoda far critical: the slow iron horse comes on at a trot that shakes the ground,
+## the mace high all the way, and nothing about it hurries until the mace comes down.
+func anim_iron_tide(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	var stop := clampf(d.position.x - dir * (_reach(a, d) - 4.0), 20.0, W - 20.0)
+	var k := 0
+	while absf(stop - a.position.x) > 0.5:
+		a.position.x = move_toward(a.position.x, stop, 4.5)
+		a.set_pose("crit_ready", {"gallop": true, "lean": 8})
+		if k % 9 == 0:
+			sfx("thud", 0.6, 3.0)
+			sfx("armor", 0.7, -6.0)
+			shake = 3.0
+			_dust(a.position + Vector2(dir * 12, 0))
+		k += 1
+		await wait(1)
+	a.set_pose("crit_ready", {"lean": 4})
+	a.glint = 1.0
+	await wait(12)
+	a.set_pose("windup", {"lean": -8})
+	await wait(5)
+	a.set_pose("slash", {"lean": 20, "echo": 2})
+	_arc(a, -120, 70, 34, Color(0.82, 0.84, 0.95))
+	impact(a, d, true)
+	sfx("boom", 0.7, 3.0)
+	sfx("armor", 0.6, 2.0)
+	shake = 14.0
+	_burst(_mid(d), 14, Color(0.7, 0.72, 0.8), Color(1.0, 0.9, 0.6), 170.0)
+	_dust(d.position)
+	await _skid(d, dir * (6.0 if _hefty(d) else 26.0), 16, {"lean": -30})
+	await wait(8)
+	await _crit_end(a, d)
+
+
+## Iron pagoda close critical: a backhand with the mace to stagger, then the armoured horse
+## rears over the foe and comes down, hooves and mace together.
+func anim_pagoda_falls(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	await _gallop_to(a, clampf(d.position.x - dir * (_reach(a, d) - 8.0), 20.0, W - 20.0), 5.0)
+	a.set_pose("lowwind")
+	await wait(4)
+	a.set_pose("slash_up", {"echo": 1})
+	_arc(a, 80, -60, 30, Color(0.82, 0.84, 0.95))
+	_light_hit(a, d)
+	sfx("armor", 0.9)
+	d.reacting = true
+	d.set_pose("hurt", {"lean": -16})
+	await wait(5)
+	for i in 10:
+		var f := (i + 1) / 10.0
+		a.set_pose("crit_ready", {"rear": -32.0 * sin(f * PI * 0.5)})
+		d.reacting = true
+		await wait(1)
+	a.glint = 1.0
+	sfx("charge", 0.7)
+	await wait(14)
+	for i in 4:
+		var f := (i + 1) / 4.0
+		a.set_pose("slash", {"rear": -32.0 * (1.0 - f), "echo": 2})
+		await wait(1)
+	impact(a, d, true)
+	sfx("boom", 0.6, 4.0)
+	shake = 15.0
+	_dust(d.position)
+	_dust(a.position + Vector2(dir * 14, 0))
+	_burst(_mid(d) + Vector2(0, 8), 16, Color(0.7, 0.72, 0.8), Color(0.75, 0.62, 0.42), 150.0)
+	await _stay_hurt(d, 20, {"lean": 30, "crouch": 10})
+	await wait(4)
+	await _crit_end(a, d)
+
+
+## Flail rider far critical: he comes on at the gallop with the morning star whirling over his
+## head, faster at every stride, and lets the whole weight of it fall at the end.
+func anim_wrecking_ball(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	a.trail = true
+	var stop := clampf(d.position.x - dir * (_reach(a, d) - 2.0), 20.0, W - 20.0)
+	var ang := -90.0
+	var k := 0
+	while absf(stop - a.position.x) > 0.5:
+		a.position.x = move_toward(a.position.x, stop, 7.0)
+		ang += 34.0 + k * 0.8
+		a.set_pose("ready", {"gallop": true, "arm": -84, "sword": -90, "chain": ang, "echo": 1})
+		if k % 8 == 0:
+			sfx("whoosh", 0.9 + k * 0.01)
+		k += 1
+		await wait(1)
+	a.glint = 1.0
+	for i in 14:
+		ang += 48.0
+		a.set_pose("ready", {"arm": -88, "sword": -90, "chain": ang, "echo": 2, "lean": -6})
+		if i % 5 == 0:
+			sfx("whoosh", 1.2)
+		await wait(1)
+	var aim := _fig_pt(a, _mid(d) + Vector2(0, -6))
+	for i in 4:
+		var f := (i + 1) / 4.0
+		a.set_pose("slash", {"arm": lerpf(-88.0, 30.0, f), "sword": lerpf(-90.0, 24.0, f), "aim": aim, "reach": f, "echo": 2, "lean": 14.0 * f})
+		await wait(1)
+	impact(a, d, true)
+	sfx("boom", 0.8, 3.0)
+	shake = 13.0
+	_sparks(_mid(d), dir, 8)
+	_burst(_mid(d), 12, Color(0.7, 0.72, 0.8), Color(1.0, 0.85, 0.3), 170.0)
+	a.trail = false
+	await _stay_hurt(d, 18, {"lean": 32, "crouch": 8})
+	a.set_pose("slash", {"lean": 10})
+	await wait(6)
+	await _crit_end(a, d)
+
+
+## Flail rider close critical: a flick of the ball into the foe, then it goes up and right
+## round over his head in one big circle, and comes down on top of them.
+func anim_round_the_head(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	await _gallop_to(a, clampf(d.position.x - dir * (_reach(a, d) - 4.0), 20.0, W - 20.0), 6.0)
+	var aim := _fig_pt(a, _mid(d))
+	a.set_pose("slash", {"aim": aim, "reach": 1.0, "echo": 1})
+	_light_hit(a, d)
+	sfx("hit2", 1.1)
+	d.reacting = true
+	d.set_pose("hurt", {"lean": -16})
+	await wait(6)
+	a.trail = true
+	sfx("whoosh", 0.8, 3.0)
+	for i in 16:
+		var f := (i + 1) / 16.0
+		a.set_pose("ready", {"arm": -80, "sword": -90, "chain": lerpf(30.0, -330.0, f), "echo": 2, "lean": -6})
+		if i == 10:
+			a.glint = 1.0
+		await wait(1)
+	a.set_pose("windup", {"chain": -100.0, "lean": -8})
+	await wait(8)
+	var top := _fig_pt(a, d.position + Vector2(0, -36 - _tall(d)))
+	for i in 4:
+		var f := (i + 1) / 4.0
+		a.set_pose("slash", {"aim": top.lerp(aim, f), "reach": 1.0, "echo": 2, "lean": 16.0 * f})
+		await wait(1)
+	impact(a, d, true)
+	sfx("boom", 0.7, 3.0)
+	shake = 13.0
+	_burst(_mid(d) + Vector2(0, -10), 16, Color(0.7, 0.72, 0.8), Color(1.0, 0.85, 0.3), 160.0)
+	a.trail = false
+	await _stay_hurt(d, 20, {"lean": 20, "crouch": 10})
+	await wait(4)
+	await _crit_end(a, d)
+
+
+## Charioteer far critical: the horse flat out, the wheel blades a blur and the dust going up
+## behind, the spear up for the throw-down; the horse barges into the foe and the spear follows.
+func anim_scythe_run(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	a.trail = true
+	var stop := clampf(d.position.x - dir * (_reach(a, d) - 12.0), 20.0, W - 20.0)
+	var k := 0
+	while absf(stop - a.position.x) > 0.5:
+		a.position.x = move_toward(a.position.x, stop, 8.0)
+		a.set_pose("crit_ready", {"gallop": true, "arm": -100, "sword": 14, "lean": 6})
+		if k % 3 == 0:
+			_dust(a.position + Vector2(-dir * 8, 0))
+		if k % 6 == 0:
+			sfx("thud", 0.8, -2.0)
+		if k % 9 == 4:
+			sfx("whoosh", 1.3, -4.0)
+		k += 1
+		await wait(1)
+	_light_hit(a, d)
+	sfx("thud", 0.6, 4.0)
+	shake = 6.0
+	d.reacting = true
+	d.set_pose("hurt", {"lean": -24})
+	a.set_pose("crit_ready", {"gallop": true, "arm": -100, "sword": 14})
+	a.glint = 1.0
+	await wait(12)
+	a.set_pose("thrust", {"arm": 20, "sword": 22, "echo": 2, "lean": 12})
+	_streak_fx(_mid(d) + Vector2(-dir * 10, -4), 44.0)
+	impact(a, d, true)
+	sfx("boom", 0.9, 2.0)
+	shake = 11.0
+	_burst(_mid(d), 16, Color(1.0, 0.75, 0.35), Color(1.0, 0.95, 0.7), 170.0)
+	a.trail = false
+	await _skid(d, dir * (6.0 if _hefty(d) else 24.0), 16, {"lean": -32})
+	await wait(8)
+	await _crit_end(a, d)
+
+
+## Charioteer close critical: the horse rears in the traces and strikes out with its hooves,
+## and while the foe reels the spear comes down over its head.
+func anim_rearing_team(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	await _gallop_to(a, clampf(d.position.x - dir * (_reach(a, d) - 10.0), 20.0, W - 20.0), 6.0)
+	sfx("charge", 0.8)
+	for i in 10:
+		var f := (i + 1) / 10.0
+		a.set_pose("ready", {"rear": -34.0 * sin(f * PI * 0.5), "arm": -60, "sword": 10})
+		await wait(1)
+	for i in 2:
+		_light_hit(a, d)
+		sfx("thud", 1.0 + i * 0.1, 2.0)
+		d.reacting = true
+		d.set_pose("hurt", {"lean": -14.0 - i * 8.0})
+		for j in 5:
+			a.set_pose("ready", {"rear": -34.0 + (4.0 if j < 2 else 0.0), "arm": -80, "sword": 12})
+			await wait(1)
+	a.set_pose("crit_ready", {"rear": -20.0, "arm": -110, "sword": 20})
+	a.glint = 1.0
+	await wait(12)
+	a.set_pose("thrust", {"rear": 0.0, "arm": 24, "sword": 30, "echo": 2, "lean": 12})
+	_dust(a.position + Vector2(dir * 26, 0))
+	_streak_fx(_mid(d) + Vector2(-dir * 8, -6), 40.0)
+	impact(a, d, true)
+	sfx("boom", 0.9, 2.0)
+	shake = 11.0
+	_burst(_mid(d), 14, Color(1.0, 0.75, 0.35), Color(1.0, 0.95, 0.7), 160.0)
+	await _stay_hurt(d, 20, {"lean": -30, "crouch": 8})
+	await wait(4)
+	await _crit_end(a, d)
+
+
+## Centaur knight far critical: three great strides and a leap, the hammer up over his helm
+## at the top of it, and down with him on landing; the ground cracks round the foe.
+func anim_thunder_hooves(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	var x1 := clampf(d.position.x - dir * (_reach(a, d) - 6.0), 20.0, W - 20.0)
+	var xj := x1 - dir * 46.0
+	if (xj - a.position.x) * dir > 0.0:
+		await _gallop_to(a, xj, 7.0, "ready", {"lean": 8})
+	a.trail = true
+	sfx("whoosh", 0.7, 2.0)
+	var x0 := a.position.x
+	for i in 20:
+		var f := (i + 1) / 20.0
+		a.position = Vector2(lerpf(x0, x1, f), GROUND - sin(f * PI) * 34.0)
+		a.set_pose("crit_ready", {"gallop": f < 0.3, "rear": -14.0 * (1.0 - f), "lean": -6})
+		if i == 8:
+			a.glint = 1.0
+		await wait(1)
+	a.position.y = GROUND
+	a.set_pose("slash", {"echo": 2, "lean": 22})
+	_arc(a, -120, 70, 34, Color(0.8, 0.88, 1.0))
+	impact(a, d, true)
+	sfx("boom", 0.6, 4.0)
+	shake = 15.0
+	for i in 4:
+		fx.append({"type": "rockspike", "x": d.position.x + dir * (i * 9.0 - 10.0), "h": 22.0 - i * 4.0, "w": 8.0, "lean": dir * 8.0, "col": Color(0.6, 0.54, 0.46) if i % 2 == 0 else Color(0.5, 0.45, 0.38), "life": 1.0, "age": 0.0})
+	_dust(d.position)
+	_dust(a.position)
+	a.trail = false
+	await _stay_hurt(d, 20, {"lean": 32, "crouch": 10})
+	await wait(6)
+	await _crit_end(a, d)
+
+
+## Centaur knight close critical: a punch with the shield, then the hammer goes right round
+## behind him and comes up underneath the foe, off their feet if they are light enough.
+func anim_shield_and_hammer(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	await _gallop_to(a, clampf(d.position.x - dir * (_reach(a, d) - 8.0), 20.0, W - 20.0), 6.0)
+	a.set_pose("ready", {"arm2": 0, "lean": 18, "arm": 80, "sword": -150})
+	_light_hit(a, d)
+	sfx("armor", 0.8, 2.0)
+	d.reacting = true
+	d.set_pose("hurt", {"lean": -20})
+	await wait(8)
+	a.trail = true
+	sfx("whoosh", 0.7, 3.0)
+	for i in 12:
+		var f := (i + 1) / 12.0
+		a.set_pose("ready", {"arm": lerpf(80.0, 150.0, f), "sword": lerpf(-150.0, 170.0, f), "arm2": 40, "lean": lerpf(18.0, -6.0, f), "echo": 1})
+		await wait(1)
+	a.set_pose("lowwind", {"lean": -4})
+	a.glint = 1.0
+	await wait(10)
+	a.set_pose("slash_up", {"echo": 2, "lean": -10})
+	_arc(a, 110, -80, 36, Color(0.8, 0.88, 1.0))
+	impact(a, d, true)
+	sfx("boom", 0.8, 3.0)
+	shake = 12.0
+	_burst(_mid(d), 16, Color(0.8, 0.88, 1.0), Color(1.0, 0.9, 0.5), 170.0)
+	a.trail = false
+	var lift := 0.0 if _hefty(d) else 26.0
+	var x0 := d.position.x
+	for i in 20:
+		var f := (i + 1) / 20.0
+		d.reacting = true
+		d.position = Vector2(clampf(x0 + dir * 14.0 * f, 20.0, W - 20.0), GROUND - sin(f * PI) * lift)
+		d.set_pose("hurt", {"lean": -34})
+		await wait(1)
+	d.position.y = GROUND
+	_dust(d.position)
+	await wait(6)
+	await _crit_end(a, d)
+
+
+# ---- the sling rider ----
+
+## Sling rider's shot: the sling whirls over his head, the arm whips through, and the stone
+## goes from where the pouch is.
+func _horse_sling(a: Fighter, d: Fighter, outcome: String) -> void:
+	var dir := a.facing
+	a.set_pose("aim", {"whirl": 0.6})
+	await wait(8)
+	a.set_pose("aim", {"whirl": 1.0})
+	await wait(8)
+	a.set_pose("release")
+	var p1 := _head_pt(a, d)
+	if outcome == "miss":
+		_dodge(d, _away(a, d))
+		p1 = d.position + Vector2(dir * 26, -14)
+	sfx("throw")
+	await _stone_fly(_whip_tip(a), p1, 9.0, 6.0, false)
+	if outcome != "miss":
+		impact(a, d, false)
+	await wait(12)
+	a.set_pose("ready")
+	await wait(6)
+
+
+## Sling rider far critical: off at the gallop, the sling going round faster with every stride,
+## and the stone let go at full tilt, the whole speed of the horse behind it.
+## (exchange() plays the crit charge-up before a ranged critical and fades back after.)
+func anim_running_shot(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	var x1 := clampf(a.position.x + dir * 34.0, 20.0, W - 20.0)
+	if absf(d.position.x - x1) < _reach(a, d) + 20.0:
+		x1 = a.position.x
+	var x0 := a.position.x
+	for i in 26:
+		var f := (i + 1) / 26.0
+		a.position.x = lerpf(x0, x1, f)
+		a.set_pose("aim", {"gallop": true, "whirl": 0.4 + f * 1.8, "lean": -4.0})
+		if i % 6 == 0:
+			sfx("whoosh", 0.8 + f * 0.6)
+		if i % 4 == 0:
+			_dust(a.position + Vector2(-dir * 8, 0))
+		await wait(1)
+	a.glint = 1.0
+	a.set_pose("aim", {"gallop": true, "whirl": 2.4, "lean": -10})
+	await wait(8)
+	a.set_pose("release", {"gallop": true, "lean": 22})
+	flash = 0.3
+	sfx("throw", 0.8, 3.0)
+	await _stone_fly(_whip_tip(a), _head_pt(a, d), 16.0, 2.0, true, 2.0)
+	impact(a, d, true)
+	sfx("boom", 1.3, 2.0)
+	shake = 8.0
+	for i in 10:
+		fx.append({"type": "spark", "p": _head_pt(a, d), "v": Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(40, 120),
+			"col": Color(0.75, 0.72, 0.68), "life": 1.0, "age": 0.0})
+	await _skid(d, dir * (6.0 if _hefty(d) else 20.0), 14, {"lean": -34})
+	a.set_pose("ready")
+	await wait(10)
+	await _crit_end(a, d)
+
+
+## Sling rider close critical: he wheels away as if running for it, the sling already going,
+## then spins the horse round on its hind legs and lets fly from point blank.
+func anim_parting_shot(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	var x1 := clampf(a.position.x - dir * 30.0, 20.0, W - 20.0)
+	a.facing = -dir
+	await _gallop_to(a, x1, 6.0, "aim", {"whirl": 1.2})
+	sfx("charge", 1.1)
+	for i in 8:
+		var f := (i + 1) / 8.0
+		a.set_pose("aim", {"whirl": 1.6, "rear": -30.0 * sin(f * PI)})
+		if i == 4:
+			a.facing = dir
+		await wait(1)
+	a.glint = 1.0
+	a.set_pose("aim", {"whirl": 2.2, "lean": -8})
+	await wait(10)
+	a.set_pose("release", {"lean": 20})
+	sfx("throw", 0.9, 3.0)
+	await _stone_fly(_whip_tip(a), _head_pt(a, d), 14.0, 1.0, true, 2.0)
+	impact(a, d, true)
+	sfx("boom", 1.2, 2.0)
+	shake = 8.0
+	_burst(_head_pt(a, d), 10, Color(0.75, 0.72, 0.68), Color(1.0, 0.95, 0.75), 120.0)
+	await _stay_hurt(d, 18, {"lean": -34, "crouch": 6})
+	a.set_pose("ready")
+	await wait(6)
+	await _crit_end(a, d)
+
+
+# ---- the harrier ----
+
+## Harrier far critical: up she goes, high over the field, and from the top of the climb three
+## arrows straight down, the last one with the whole dive behind it.
+## (exchange() plays the crit charge-up before a ranged critical and fades back after.)
+func anim_stoop_volley(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	var x0 := a.position.x
+	for i in 16:
+		var f := (i + 1) / 16.0
+		a.position = Vector2(x0 - dir * 8.0 * f, GROUND - 56.0 * (1.0 - pow(1.0 - f, 2.0)))
+		a.set_pose("ready", {"gallop": true, "rot": -10.0 * f})
+		await wait(1)
+	for n in 3:
+		var last := n == 2
+		var from := _whip_tip(a)
+		var aim := rad_to_deg((_mid(d) - from).angle())
+		var local := aim if dir == 1 else 180.0 - aim
+		a.set_pose("aim", {"sword": wrapf(local, -180.0, 180.0), "draw": 1.0, "nock": true, "gallop": true})
+		if last:
+			a.glint = 1.0
+		await wait(14 if last else 6)
+		a.set_pose("aim", {"sword": wrapf(local, -180.0, 180.0), "draw": 0.0, "nock": false, "gallop": true})
+		sfx("arrow", 1.0 if last else 1.2, 2.0 if last else 0.0)
+		await _arrow_fly(a, _whip_tip(a), _mid(d) + Vector2(rng.randf_range(-4, 4), 0), 14.0 if last else 11.0, last)
+		if last:
+			impact(a, d, true)
+			sfx("boom", 1.1, 2.0)
+			shake = 9.0
+			_burst(_mid(d), 14, Color(0.9, 0.85, 0.7), Color(1.0, 1.0, 0.85), 150.0)
+		else:
+			_light_hit(a, d)
+			d.reacting = true
+			d.set_pose("hurt", {"lean": -12.0 - n * 8.0})
+	var top := a.position
+	var x1 := x0
+	for i in 16:
+		var f := (i + 1) / 16.0
+		a.position = Vector2(lerpf(top.x, x1, f), lerpf(top.y, GROUND, f * f))
+		a.set_pose("ready", {"gallop": true})
+		d.reacting = true
+		d.set_pose("hurt", {"lean": -30, "crouch": 6})
+		await wait(1)
+	a.position.y = GROUND
+	await _crit_end(a, d)
+
+
+## Harrier close critical: the pegasus rears and beats its wings once, hard, and the gust
+## throws the foe back a step; she has an arrow on the string before they have their feet.
+func anim_wingbeat(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	for i in 8:
+		var f := (i + 1) / 8.0
+		a.set_pose("ready", {"rear": -24.0 * f, "gallop": true})
+		await wait(1)
+	sfx("wind", 0.8, 4.0)
+	for i in 6:
+		var y := -10.0 - i * 9.0
+		_streak_fx(Vector2(lerpf(a.position.x, d.position.x, 0.55), GROUND + y), 40.0)
+	_light_hit(a, d)
+	await _skid(d, dir * (4.0 if _hefty(d) else 16.0), 10, {"lean": -26})
+	d.reacting = true
+	a.set_pose("aim", {"rear": 0.0, "draw": 1.0, "nock": true, "sword": 4})
+	a.glint = 1.0
+	for i in 14:
+		d.reacting = true
+		d.set_pose("hurt", {"lean": -20})
+		await wait(1)
+	a.set_pose("aim", {"draw": 0.0, "nock": false, "sword": 4})
+	sfx("arrow", 0.9, 3.0)
+	await _arrow_fly(a, _whip_tip(a), _mid(d), 16.0, true)
+	impact(a, d, true)
+	sfx("boom", 1.1, 2.0)
+	shake = 9.0
+	_burst(_mid(d), 14, Color(0.9, 0.85, 0.7), Color(1.0, 1.0, 0.85), 150.0)
+	await _stay_hurt(d, 18, {"lean": -32, "crouch": 6})
+	a.set_pose("ready")
+	await wait(4)
+	await _crit_end(a, d)
+
+
+# ---- the unicorn maiden ----
+
+## Where the unicorn's horn tip is on screen, with the horse reared by "rear".
+func _horn_pt(a: Fighter) -> Vector2:
+	var hp: Vector2 = load("res://scripts/characters/unicorn.gd").HORN
+	var pv := Vector2(-9, -2)
+	var q := pv + (hp - pv).rotated(deg_to_rad(float(a.pose.get("rear", 0.0))))
+	return a.position + Vector2(a.facing * q.x, q.y) * Fighter.S * a.size
+
+
+## Unicorn maiden far critical: the horn gathers moonlight until it is too bright to look at,
+## and lets it go in one white lance across the field.
+## (exchange() plays the crit charge-up before a ranged critical and fades back after.)
+func anim_moonlit_lance(a: Fighter, d: Fighter) -> void:
+	sfx("shine", 0.9)
+	for i in 18:
+		var f := (i + 1) / 18.0
+		a.set_pose("cast_up", {"shine": f, "rear": -10.0 * f})
+		var hp := _horn_pt(a)
+		var v := Vector2.from_angle(rng.randf() * TAU)
+		fx.append({"type": "spark", "p": hp + v * rng.randf_range(14, 30), "v": -v * 160.0, "col": Color(1.0, 0.95, 0.75) if i % 2 == 0 else Color(0.7, 0.85, 1.0), "life": 1.0, "age": 0.0})
+		await wait(1)
+	a.glint = 1.0
+	await wait(10)
+	a.set_pose("cast", {"shine": 1.0, "rear": 0.0})
+	var from := _horn_pt(a)
+	var to := _mid(d)
+	var beam := _custom(_draw_beamline, from, {"q": from, "col": Color(1.0, 0.95, 0.75), "w": 3.0})
+	sfx("purge", 1.0, 3.0)
+	for i in 5:
+		beam["q"] = from.lerp(to, (i + 1) / 5.0)
+		await wait(1)
+	impact(a, d, true)
+	sfx("boom", 1.1, 2.0)
+	flash = 0.6
+	shake = 10.0
+	for i in 3:
+		_ring_fx(to, 6.0 + i * 8.0)
+	_burst(to, 22, Color(1.0, 0.95, 0.75), Color(0.7, 0.85, 1.0), 200.0)
+	for i in 14:
+		beam["w"] = 3.0 * (1.0 - (i + 1) / 14.0) + 0.5
+		d.reacting = true
+		d.set_pose("hurt", {"lean": -30})
+		await wait(1)
+	beam["fade"] = 4.0
+	a.set_pose("cast", {"shine": 0.0})
+	await wait(8)
+	await _crit_end(a, d)
+
+
+## Unicorn maiden close critical: the unicorn tosses its head and the shining horn catches the
+## foe; she adds a little falling star of her own while they reel.
+func anim_horn_toss(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	for i in 10:
+		var f := (i + 1) / 10.0
+		a.set_pose("ready", {"shine": f, "rear": 8.0 * f})
+		await wait(1)
+	a.glint = 1.0
+	await wait(6)
+	sfx("swing1", 0.9)
+	for i in 4:
+		var f := (i + 1) / 4.0
+		a.set_pose("ready", {"shine": 1.0, "rear": lerpf(8.0, -22.0, f)})
+		await wait(1)
+	_light_hit(a, d)
+	_burst(_horn_pt(a), 10, Color(1.0, 0.95, 0.75), Color(0.7, 0.85, 1.0), 140.0)
+	d.reacting = true
+	d.set_pose("hurt", {"lean": -24})
+	a.set_pose("cast_up", {"shine": 0.6, "rear": -22.0})
+	await wait(12)
+	# the wand comes down, and a star with it
+	var top := d.position + Vector2(-dir * 6, -96)
+	var to := _mid(d)
+	a.set_pose("cast", {"shine": 0.3, "rear": 0.0})
+	sfx("shine", 1.3)
+	for i in 8:
+		var q := top.lerp(to, (i + 1) / 8.0)
+		_streak_fx(q, 10.0)
+		fx.append({"type": "spark", "p": q, "v": Vector2(rng.randf_range(-30, 30), -40), "col": Color(1.0, 0.95, 0.75), "life": 1.0, "age": 0.0})
+		await wait(1)
+	impact(a, d, true)
+	sfx("purge", 1.2, 2.0)
+	flash = 0.5
+	shake = 9.0
+	_ring_fx(to, 8.0)
+	_ring_fx(to, 18.0)
+	_burst(to, 20, Color(1.0, 0.95, 0.75), Color(0.7, 0.85, 1.0), 180.0)
+	await _stay_hurt(d, 18, {"lean": -30, "crouch": 6})
+	a.set_pose("ready", {"shine": 0.0})
+	await wait(4)
+	await _crit_end(a, d)
+
+
+# ---- the pegasus sage ----
+
+## Pegasus sage far critical: up into the sky with the staff raised, the light going, and three
+## bolts down on the foe, the last the biggest.
+## (exchange() plays the crit charge-up before a ranged critical and fades back after.)
+func anim_eye_of_the_storm(a: Fighter, d: Fighter) -> void:
+	var y0 := a.position.y
+	for i in 16:
+		var f := (i + 1) / 16.0
+		a.position.y = y0 - 30.0 * (1.0 - (1.0 - f) * (1.0 - f))
+		a.set_pose("cast_up", {"gallop": true})
+		dim = maxf(dim, 0.5 * f)
+		await wait(1)
+	a.glint = 1.0
+	sfx("wind", 0.7, 2.0)
+	await wait(8)
+	for n in 3:
+		var last := n == 2
+		_spell_thunder(d.position, last)
+		sfx("thunder", 1.1 - n * 0.1, 2.0 if last else 0.0)
+		if last:
+			impact(a, d, true)
+			shake = 12.0
+			_burst(_mid(d), 18, Color(1.0, 1.0, 0.55), Color(1, 1, 1), 190.0)
+		else:
+			_light_hit(a, d)
+			d.reacting = true
+			d.set_pose("hurt", {"lean": -12.0 - n * 10.0})
+		await wait(12 if not last else 4)
+	var top := a.position.y
+	for i in 14:
+		var f := (i + 1) / 14.0
+		a.position.y = lerpf(top, y0, f * f)
+		a.set_pose("cast", {"gallop": true})
+		d.reacting = true
+		d.set_pose("hurt", {"lean": -30, "crouch": 6})
+		await wait(1)
+	a.position.y = y0
+	await _crit_end(a, d)
+
+
+## Pegasus sage close critical: the pegasus beats its wings, and the gale carries a crackle of
+## lightning off the end of her staff straight into the foe.
+func anim_gale_wings(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	a.set_pose("cast", {"gallop": true, "rear": -16.0})
+	sfx("wind", 0.9, 3.0)
+	for i in 14:
+		if i % 2 == 0:
+			_streak_fx(Vector2(lerpf(a.position.x, d.position.x, 0.5), GROUND - 14.0 - rng.randf() * 50.0), 36.0)
+		if i == 6:
+			_light_hit(a, d)
+			d.reacting = true
+			d.set_pose("hurt", {"lean": -18})
+		await wait(1)
+	a.set_pose("cast_up", {"rear": 0.0})
+	a.glint = 1.0
+	await wait(12)
+	a.set_pose("cast", {"lean": 6})
+	var from := _whip_tip(a)
+	var to := _mid(d)
+	var pts := PackedVector2Array()
+	for i in 7:
+		var q := from.lerp(to, i / 6.0)
+		if i > 0 and i < 6:
+			q += Vector2(0, rng.randf_range(-7, 7))
+		pts.append(q)
+	fx.append({"type": "bolt", "pts": pts, "life": 1.0, "age": 0.0})
+	flash = 0.6
+	sfx("thunder", 1.0, 3.0)
+	impact(a, d, true)
+	shake = 10.0
+	_burst(to, 16, Color(1.0, 1.0, 0.55), Color(1, 1, 1), 170.0)
+	await _skid(d, dir * (6.0 if _hefty(d) else 22.0), 14, {"lean": -32})
+	a.set_pose("cast")
+	await wait(8)
+	await _crit_end(a, d)

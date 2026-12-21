@@ -36,6 +36,12 @@ var chest := 3.2
 var arm_len := 6.0
 var arm2_rest: Variant = null  ## where the rear arm hangs (degrees) in a pose with no "arm2"
 var hefty := false  ## too big to be thrown around (see _hefty() in animations.gd)
+## What the figure rides or stands on. "": its own two legs. "horse": seated on the horse
+## that fighter.gd draws (mount_body()), only the near leg showing (seat()). "centaur": a
+## horse's body in place of the legs. Either way the roster still sets mounted = true (and
+## winged for a pegasus, which also lifts it off the ground); pose keys "gallop" and "rear"
+## work as for the older riders.
+var mount := ""
 
 
 ## Changes to the shared poses, by pose name: {"idle": {"arm": 20}}. "arm2" (degrees)
@@ -54,13 +60,21 @@ func draw(pose: Dictionary, c0: Color, flat: bool) -> void:
 	p = animate(pose)
 	col = c0
 	mono = flat
+	if mount != "":
+		_mount_frame()
 	_skeleton()
 	f._tip = f._tp(hand + sw * 2.0)
 	f._eye = f._tp(h(1.6, -0.2))
 	behind()
-	arm(sh - fwd * (chest - 1.6), back, true)
-	leg(bk, bf, true)
-	leg(fk, ff, false)
+	if mount == "":
+		arm(sh - fwd * (chest - 1.6), back, true)
+		leg(bk, bf, true)
+		leg(fk, ff, false)
+	else:
+		mount_body()
+		arm(sh - fwd * (chest - 1.6), back, true)
+		if mount == "horse":
+			seat()
 	torso()
 	face()
 	weapon()
@@ -68,8 +82,17 @@ func draw(pose: Dictionary, c0: Color, flat: bool) -> void:
 	front()
 
 
+## Rearing tips horse and rider back around the hind hooves, as in fighter.gd's _figure();
+## a winged mount floats.
+func _mount_frame() -> void:
+	f._pivot = Vector2(-9, -2)
+	f._rot += deg_to_rad(float(p.get("rear", 0.0)))
+	if f.winged:
+		f._base.y -= f.hover + sin(f.t * 3.0) * 1.2 + (4.0 if p.get("gallop", false) else 0.0)
+
+
 func _skeleton() -> void:
-	var lean := deg_to_rad(float(p["lean"]))
+	var lean := deg_to_rad(float(p["lean"])) * (0.6 if mount == "centaur" else 1.0)
 	var crouch := float(p["crouch"])
 	var st := float(p["stance"])
 	hf = float(p.get("hair", 0.0)) + sin(f.t * 7.0) * 0.6
@@ -77,7 +100,11 @@ func _skeleton() -> void:
 	up = Vector2(0, -1).rotated(lean)
 	fwd = Vector2(1, 0).rotated(lean)
 	hip = Vector2(0, -11 + crouch)
-	sh = hip + up * 8.0
+	if mount == "horse":
+		hip = Vector2(-1, -25 + crouch * 0.3)
+	elif mount == "centaur":
+		hip = Vector2(8, -24 + crouch * 0.3)  # the waist rises out of the horse's chest
+	sh = hip + up * (10.0 if mount == "centaur" else 8.0)
 	head = sh + up * 4.2 + fwd * 0.4
 	ff = Vector2(st, 0)
 	bf = Vector2(-st * 0.8, 0)
@@ -214,6 +241,25 @@ func skirt(k: Variant, hem := 1.5) -> void:
 
 func behind() -> void:
 	pass
+
+
+## The mount, drawn after behind() and before the rear arm: fighter.gd's horse (wings and
+## all, for a winged one) or centaur body. Override it to dress the horse or to draw
+## something else; f._base can shift it.
+func mount_body() -> void:
+	if mount == "centaur":
+		f._centaur_body(p, col, mono)
+	else:
+		f._horse(p, col, mono)
+
+
+## A rider's near leg: thigh forward along the saddle, shin down the flank.
+func seat() -> void:
+	var knee := hip + Vector2(4.5, 1.5)
+	var ft := hip + Vector2(3.5, 7.5)
+	ln(hip, knee, "pants", leg_w - 0.1)
+	ln(knee, ft, "pants", leg_w - 0.3)
+	shoe(knee, ft + Vector2(0, 1), false, "boots")
 
 
 func leg(k: Vector2, ft: Vector2, rear: bool) -> void:

@@ -118,7 +118,14 @@ in `_init()` to the angle the rear arm hangs at. `blade()` draws a sword blade, 
 At this size a fist in front of the chin hides the whole face. Aim guards low or reach further
 out, and look at every pose.
 
-Mounts and four-legged beasts have not been tried this way yet. They need `draw()` itself replaced, or the
+**Riders and centaurs:** set `mount = "horse"` (seated on `fighter.gd`'s horse, only the near leg
+showing, drawn by `seat()`) or `mount = "centaur"` (a horse body for legs) in `_init()`, and
+`mounted = true` in the roster (`winged = true` too for a pegasus, `caparison = true` to drape the
+horse). Override `mount_body()` to dress the horse: call `super()`, then draw over it, as
+`tiefutu.gd` (barding) and `unicorn.gd` (a horn) do. Pose keys `gallop` and `rear` work as for
+the older riders. `chariot.gd` draws its horse itself, offset with `f._base`.
+
+Four-legged beasts have not been tried this way yet. They need `draw()` itself replaced, or the
 old way: a flag in `fighter.gd` and an early return at the top of `_figure()`, as `_tiger` does,
 plus `wolf = true` (or `bear`) in the roster for the beast's moves.
 

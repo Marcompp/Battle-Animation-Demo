@@ -1035,6 +1035,21 @@ func _shoot(a: Fighter, d: Fighter, outcome: String) -> void:
 		else:
 			await anim_land_of_the_bow(a, d)
 		return
+	if a.cls == "slinghorse":
+		if outcome == "crit":
+			if current == "counter" or (current != "crit" and rng.randi_range(0, 1) == 1):
+				await Callable(self, "anim_parting_shot").call(a, d)
+			else:
+				await Callable(self, "anim_running_shot").call(a, d)
+		else:
+			await Callable(self, "_horse_sling").call(a, d, outcome)
+		return
+	if a.cls == "harrier" and outcome == "crit":
+		if current == "counter" or (current != "crit" and rng.randi_range(0, 1) == 1):
+			await Callable(self, "anim_wingbeat").call(a, d)
+		else:
+			await Callable(self, "anim_stoop_volley").call(a, d)
+		return
 	if a.cls == "greenelf" and outcome == "crit":
 		if current == "counter" or (current != "crit" and rng.randi_range(0, 1) == 1):
 			await Callable(self, "anim_flytrap").call(a, d)
@@ -1177,7 +1192,7 @@ func _shoot(a: Fighter, d: Fighter, outcome: String) -> void:
 		a.glint = 1.0
 	await wait(40 if siege else (22 if crit else 10))
 	a.set_pose("aim", {"draw": 0.0, "nock": false})
-	var w := {"type": "arrow", "p": a.position + Vector2(a.facing * 18, -54.0 if a.birdmount else (-40.0 if a.wolfmount else -19.0)), "v": Vector2(a.facing * (600.0 if siege else (520.0 if crit else 420.0)), 0),
+	var w := {"type": "arrow", "p": a.position + Vector2(a.facing * 18, -54.0 if a.birdmount else (-50.0 if a.cls == "harrier" else (-40.0 if a.wolfmount else -19.0))), "v": Vector2(a.facing * (600.0 if siege else (520.0 if crit else 420.0)), 0),
 		"facing": float(a.facing), "power": crit, "siege": siege, "pal": a.pal, "life": 1.0, "age": 0.0}
 	if a.orcarcher:
 		w["k"] = 1.5  # her arrows are half a spear
@@ -1509,7 +1524,7 @@ func _javelin(a: Fighter, d: Fighter, outcome: String) -> void:
 func _cls(f: Fighter) -> String:
 	if CRITS.has(f.cls):
 		return f.cls
-	for id in ["seaelfwitch", "snowelf", "starelf", "greenelf", "yukionna", "crab", "triceratops", "cerberus", "frosttroll", "henshin", "henshinpink", "mime", "frankenstein", "knuckleduster", "hussite", "cataphract", "inuit", "lumberjack", "sheriff", "zebrarider", "fairyknight", "abomination", "orcarcher", "wyrm", "troll", "caveelf", "holidayelf", "fairylady", "orc", "jiangshi", "gnomemech", "fairy", "cyclops", "ogre", "hobgoblin", "woodelf", "seaelf", "lowelf", "darkelf", "capoeirista", "scribe", "varangian", "tlingit", "praetorian", "luchador", "sharktooth", "falxman", "hwarang", "nihang", "agojie", "shotelai", "chasqui", "maasai", "taseti", "opera", "flower", "paladin", "trooper", "draugr", "diver", "katar", "trex", "matador", "poledancer", "prisoner", "blowdart", "mamluk", "muaythai", "rajput", "hashashin", "vamphunter", "lionman", "treant", "hydra", "zombie", "wyvern", "gobtower", "urumi", "mummy", "onmyoji", "koboldshaman", "faceless", "vandal", "telekinetic", "mimic", "slimey", "outlaw", "spy", "gobslinger", "highlander", "berserker", "magitek", "mgolem", "khan", "centurion", "jitte", "elfmage", "yamabushi", "jaguar", "dogsoldier", "dryad", "cossack", "magister", "spider", "ox", "gnomeng", "sasquatch", "xiaolin", "drider", "meteorhammer", "nun", "plainsrider", "spiderrider", "skelpirate", "chirurgion", "wuxia", "sphinx"]:
+	for id in ["slinghorse", "harrier", "unicorn", "pegasusmage", "seaelfwitch", "snowelf", "starelf", "greenelf", "yukionna", "crab", "triceratops", "cerberus", "frosttroll", "henshin", "henshinpink", "mime", "frankenstein", "knuckleduster", "hussite", "cataphract", "inuit", "lumberjack", "sheriff", "zebrarider", "fairyknight", "abomination", "orcarcher", "wyrm", "troll", "caveelf", "holidayelf", "fairylady", "orc", "jiangshi", "gnomemech", "fairy", "cyclops", "ogre", "hobgoblin", "woodelf", "seaelf", "lowelf", "darkelf", "capoeirista", "scribe", "varangian", "tlingit", "praetorian", "luchador", "sharktooth", "falxman", "hwarang", "nihang", "agojie", "shotelai", "chasqui", "maasai", "taseti", "opera", "flower", "paladin", "trooper", "draugr", "diver", "katar", "trex", "matador", "poledancer", "prisoner", "blowdart", "mamluk", "muaythai", "rajput", "hashashin", "vamphunter", "lionman", "treant", "hydra", "zombie", "wyvern", "gobtower", "urumi", "mummy", "onmyoji", "koboldshaman", "faceless", "vandal", "telekinetic", "mimic", "slimey", "outlaw", "spy", "gobslinger", "highlander", "berserker", "magitek", "mgolem", "khan", "centurion", "jitte", "elfmage", "yamabushi", "jaguar", "dogsoldier", "dryad", "cossack", "magister", "spider", "ox", "gnomeng", "sasquatch", "xiaolin", "drider", "meteorhammer", "nun", "plainsrider", "spiderrider", "skelpirate", "chirurgion", "wuxia", "sphinx"]:
 		if f.get(id) or f.cls == id:
 			return id
 	if f.skelarcher:

@@ -1,7 +1,7 @@
 extends "res://scripts/characters/character.gd"
 ## A sea elf witch: pale blue skin, teal hair that moves as if she were still under water, a
-## witch's hat grown out of a spiral shell, a gown whose hem is all tentacles, and a staff
-## of red coral with a pearl in the fork of it.
+## witch's hat grown out of a spiral shell, a gown with a frilled hem like a sea slug's, bare
+## feet with a little fin at each ankle, and a staff of red coral with a pearl in the fork of it.
 
 
 func _init() -> void:
@@ -34,22 +34,27 @@ func behind() -> void:
 		ribbon([h(-1.8, -1.4 + i * 0.8), h(-5.6 - hf * 0.5, i * 2.6 + s), h(-8.0 - hf * 1.0, 1.4 + i * 4.0 - s), h(-9.6 - hf * 1.4 + i, 4.8 + i * 4.0 + s)], "hair" if i != 1 else dk("hair", 0.2), 3.2, 1.2)
 
 
-func leg(_k: Vector2, _ft: Vector2, _rear: bool) -> void:
-	pass
+## A slender bare leg: the gown hides all but the shin, the foot, and the fin at the ankle.
+func leg(k: Vector2, ft: Vector2, rear: bool) -> void:
+	var q: Variant = dk("skin", 0.2) if rear else "skin"
+	ln(hip, k, q, leg_w)
+	ln(k, ft + Vector2(0, -1), q, leg_w - 0.5)
+	shoe(k, ft, rear, "skin")
+	var v := (ft - k).normalized()
+	var ank := ft + Vector2(0, -1.6)
+	poly([ank, ank - v * 2.6, ank - v * 1.2 + Vector2(-2.6, 0.4)], dk("fin", 0.2) if rear else "fin")
 
 
 func torso() -> void:
-	# the hem first: five arms of it, curling at the ends
-	var x0 := minf(bf.x, ff.x) - 1.0
-	var x1 := maxf(bf.x, ff.x) + 1.0
+	# the gown, to just above the ankles, and its hem frilled like a sea slug's
+	skirt("tunic", 4.2)
+	var x0 := minf(bf.x, ff.x) - 2.0 - hf * 0.5
+	var x1 := maxf(bf.x, minf(ff.x, 13.0)) + 2.0
 	for i in 5:
-		var q := i / 4.0
-		var x := lerpf(x0, x1, q)
-		var s := sin(f.t * 2.4 + i * 1.7)
-		var way := lerpf(-1.0, 1.0, q)
-		ribbon([Vector2(lerpf(hip.x - 2.0, hip.x + 2.0, q), hip.y + 4.0), Vector2(x, -4.4), Vector2(x + way * 2.4, -1.0), Vector2(x + way * 4.4 + s * 0.6, -0.8), Vector2(x + way * 4.8 + s, -2.8)], "tunic" if i % 2 == 0 else "tunic2", 3.8, 1.2)
-		ddot(Vector2(x + way * 1.4, -1.6), 0.7, "sash")
-	poly([b(-waist, 1.0), b(waist, 1.0), Vector2(hip.x + 4.4, hip.y * 0.45), Vector2(hip.x - 4.4, hip.y * 0.45)], "tunic")
+		var x := lerpf(x0, x1, i / 4.0)
+		var s := sin(f.t * 2.4 + i * 1.7) * 0.5
+		poly([Vector2(x - 1.6, -4.6), Vector2(x + 1.6, -4.6), Vector2(x + 0.4, -2.6 + s), Vector2(x - 0.6, -2.8 - s)], "tunic2" if i % 2 == 0 else "fin")
+	dln(Vector2(x0 + 0.6, -4.6), Vector2(x1 - 0.6, -4.6), "sash", 0.6)
 	trunk("tunic")
 	dpoly([b(0.8, 8.2), b(2.8, 7.0), b(1.4, 5.0)], "skin")
 	dln(b(1.2, 5.0), b(0.8, 1.6), "gold", 0.6)

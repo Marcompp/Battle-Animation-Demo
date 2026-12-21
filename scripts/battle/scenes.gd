@@ -804,6 +804,10 @@ func run_scene(sc: String) -> void:
 					"snowelf": {"crit": "3 FAR SNOW ELF MAIDEN CRITICAL - FIRST SNOW", "counter": "4 CLOSE SNOW ELF MAIDEN CRITICAL - WINTER ROSE"},
 					"starelf": {"crit": "3 FAR STAR ELF SHAMAN CRITICAL - THE GREAT BEAR", "counter": "4 CLOSE STAR ELF SHAMAN CRITICAL - LITTLE STAR"},
 					"greenelf": {"crit": "3 GREEN ELF CRITICAL - HORNETS NEST", "counter": "4 GREEN ELF CRITICAL - FLYTRAP"},
+					"slinghorse": {"crit": "3 SLING RIDER CRITICAL - RUNNING SHOT", "counter": "4 SLING RIDER CRITICAL - PARTING SHOT"},
+					"harrier": {"crit": "3 HARRIER CRITICAL - STOOP VOLLEY", "counter": "4 HARRIER CRITICAL - WINGBEAT"},
+					"unicorn": {"crit": "3 FAR UNICORN MAIDEN CRITICAL - MOONLIT LANCE", "counter": "4 CLOSE UNICORN MAIDEN CRITICAL - HORN TOSS"},
+					"pegasusmage": {"crit": "3 FAR PEGASUS SAGE CRITICAL - EYE OF THE STORM", "counter": "4 CLOSE PEGASUS SAGE CRITICAL - GALE WINGS"},
 					"yukionna": {"crit": "3 FAR YUKI-ONNA CRITICAL - WHITEOUT", "counter": "4 CLOSE YUKI-ONNA CRITICAL - COLD KISS"},
 					"dagger": {"crit": "3 FAR ROGUE CRITICAL - VANISH STEP", "counter": "4 CLOSE ROGUE CRITICAL - DAGGER FLURRY"},
 					"rapier": {"crit": "3 FAR FENCER CRITICAL - FLECHE", "counter": "4 CLOSE FENCER CRITICAL - FLOURISH PIERCE"},
@@ -2083,6 +2087,16 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 				await anim_winter_rose(a, d)
 			else:
 				await anim_first_snow(a, d)
+		elif outcome == "crit" and a.cls == "unicorn":
+			if absf(d.position.x - a.position.x) <= maxf(_reach(a, d), REACH) + RUN_SLACK:
+				await anim_horn_toss(a, d)
+			else:
+				await anim_moonlit_lance(a, d)
+		elif outcome == "crit" and a.cls == "pegasusmage":
+			if absf(d.position.x - a.position.x) <= maxf(_reach(a, d), REACH) + RUN_SLACK:
+				await anim_gale_wings(a, d)
+			else:
+				await anim_eye_of_the_storm(a, d)
 		elif outcome == "crit" and a.cls == "starelf":
 			if absf(d.position.x - a.position.x) <= maxf(_reach(a, d), REACH) + RUN_SLACK:
 				await anim_little_star(a, d)
