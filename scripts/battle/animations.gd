@@ -1425,7 +1425,7 @@ func _javelin(a: Fighter, d: Fighter, outcome: String) -> void:
 
 
 func _cls(f: Fighter) -> String:
-	for id in ["crab", "triceratops", "cerberus", "frosttroll", "henshin", "mime", "frankenstein", "knuckleduster", "hussite", "cataphract", "inuit", "lumberjack", "sheriff", "zebrarider", "fairyknight", "abomination", "orcarcher", "wyrm", "troll", "caveelf", "holidayelf", "fairylady", "orc", "jiangshi", "gnomemech", "fairy", "cyclops", "ogre", "hobgoblin", "woodelf", "seaelf", "lowelf", "darkelf", "capoeirista", "scribe", "varangian", "tlingit", "praetorian", "luchador", "sharktooth", "falxman", "hwarang", "nihang", "agojie", "shotelai", "chasqui", "maasai", "taseti", "opera", "flower", "paladin", "trooper", "draugr", "diver", "katar", "trex", "matador", "poledancer", "prisoner", "blowdart", "mamluk", "muaythai", "rajput", "hashashin", "vamphunter", "lionman", "treant", "hydra", "zombie", "wyvern", "gobtower", "urumi", "mummy", "onmyoji", "koboldshaman", "faceless", "vandal", "telekinetic", "mimic", "slimey", "outlaw", "spy", "gobslinger", "highlander", "berserker", "magitek", "mgolem", "khan", "centurion", "jitte", "elfmage", "yamabushi", "jaguar", "dogsoldier", "dryad", "cossack", "magister", "spider", "ox", "gnomeng", "sasquatch", "xiaolin", "drider", "meteorhammer", "nun", "plainsrider", "spiderrider", "skelpirate", "chirurgion", "wuxia", "sphinx"]:
+	for id in ["crab", "triceratops", "cerberus", "frosttroll", "henshin", "henshinpink", "mime", "frankenstein", "knuckleduster", "hussite", "cataphract", "inuit", "lumberjack", "sheriff", "zebrarider", "fairyknight", "abomination", "orcarcher", "wyrm", "troll", "caveelf", "holidayelf", "fairylady", "orc", "jiangshi", "gnomemech", "fairy", "cyclops", "ogre", "hobgoblin", "woodelf", "seaelf", "lowelf", "darkelf", "capoeirista", "scribe", "varangian", "tlingit", "praetorian", "luchador", "sharktooth", "falxman", "hwarang", "nihang", "agojie", "shotelai", "chasqui", "maasai", "taseti", "opera", "flower", "paladin", "trooper", "draugr", "diver", "katar", "trex", "matador", "poledancer", "prisoner", "blowdart", "mamluk", "muaythai", "rajput", "hashashin", "vamphunter", "lionman", "treant", "hydra", "zombie", "wyvern", "gobtower", "urumi", "mummy", "onmyoji", "koboldshaman", "faceless", "vandal", "telekinetic", "mimic", "slimey", "outlaw", "spy", "gobslinger", "highlander", "berserker", "magitek", "mgolem", "khan", "centurion", "jitte", "elfmage", "yamabushi", "jaguar", "dogsoldier", "dryad", "cossack", "magister", "spider", "ox", "gnomeng", "sasquatch", "xiaolin", "drider", "meteorhammer", "nun", "plainsrider", "spiderrider", "skelpirate", "chirurgion", "wuxia", "sphinx"]:
 		if f.get(id):
 			return id
 	if f.skelarcher:
@@ -6286,7 +6286,10 @@ func anim_starfall_transformation(a: Fighter, d: Fighter) -> void:
 	shake = 2.0
 	_twinkle(a.position + Vector2(0, -24), 18)
 	a.set_pose("cast", {"twirl": -20.0})
-	_text_pop("STARLIGHT!", a.position + Vector2(dir * 8 - 22, -50), Color(1.0, 0.7, 0.9))
+	if a.dmagigirl:
+		_text_pop("STARFALL!", a.position + Vector2(dir * 8 - 22, -50), Color(1.0, 0.7, 0.9))
+	else:
+		_text_pop("STARLIGHT!", a.position + Vector2(dir * 8 - 22, -50), Color(1.0, 0.7, 0.9))
 	await wait(20)
 	for i in 8:
 		rays["a"] = 1.0 - float(i + 1) / 8.0
@@ -6340,13 +6343,16 @@ func anim_heart_burst(a: Fighter, d: Fighter) -> void:
 		if i % 2 == 0:
 			_twinkle(hp + Vector2.from_angle(i * 0.9) * 7.0, 1)
 		await wait(1)
-	_text_pop("HEART...", a.position + Vector2(dir * 8 - 18, -50), Color(1.0, 0.7, 0.9))
+		_text_pop("HEART...", a.position + Vector2(dir * 8 - 18, -50), Color(1.0, 0.7, 0.9))
 	for i in 12:
 		heart["s"] = 7.0 + sin(i * 1.1) * 0.8
 		await wait(1)
 	# the burst
 	a.set_pose("cast_up", {"twirl": -60.0})
-	_text_pop("BURST!", a.position + Vector2(dir * 30 - 14, -68), Color(1.0, 0.55, 0.8))
+	if a.dmagigirl:
+		_text_pop("BREAKER!", a.position + Vector2(dir * 30 - 16, -68), Color(1.0, 0.55, 0.8))
+	else:
+		_text_pop("BURST!", a.position + Vector2(dir * 30 - 14, -68), Color(1.0, 0.55, 0.8))
 	var x1 := d.position.x + dir * 120.0
 	var beam := {"type": "mgbeam", "x0": hp.x, "x1": x1, "y": hp.y, "w": 2.0, "a": 1.0, "life": 1.0, "age": 0.0}
 	fx.append(beam)

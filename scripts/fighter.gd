@@ -476,6 +476,7 @@ var inquisitor := false  # an inquisitor: capotain hat, long black coat, a lante
 var wolfmount := false  # rides a wolf (the mount howls, bites, lunges: "howl", "maw", "lunge", "dip")
 var bard := false       # a bard: plays a lute (her "tome"), feathered beret; "strum" pose key
 var magigirl := false  # a magical girl: frilly dress, twin tails, a star wand ("twirl" pose key spins it)
+var dmagigirl := false  # a dark magical girl: frilly dress, twin tails, a star wand ("twirl" pose key spins it)
 var birdmount := false  # rides a giant running bird ("peck", "rake", "flare", "tuck" pose keys)
 var bearmount := false  # rides a bear (the mount roars and bites: "maw", "lunge" pose keys)
 var size := 1.0       # extra draw scale of the whole unit (a goblin is small)

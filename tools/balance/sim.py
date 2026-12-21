@@ -4,7 +4,7 @@ from collections import Counter
 import rules_key
 
 ORDER = ["petrify", "silencer", "astra", "aether", "triforce", "bane", "eclipse", "sever", "meteor", "topple", "luna", "ignis", "nox", "reversal", "karma", "grudge", "terra", "sol"]
-KNOWN = set(ORDER) | {"ward", "leech", "wrath", "adept", "aegis", "parry", "miracle", "resolve", "cancel",
+KNOWN = set(ORDER) | {"ward", "leech", "wrath", "again", "aegis", "parry", "miracle", "resolve", "cancel",
                       "grace", "deadeye", "lock-in", "counter",
                       "perfection", "all-out", "veteran", "favor", "bravado", "sidestep", "endure", "echo", "regen",
                       "headshot", "pursuit", "bloodthirst", "grit", "desperado",
@@ -68,7 +68,7 @@ class Fight:
         return max(1, v // 2) if a.disarmed and v > 0 else v * 2 if a.spited else v
     def hd(s, a, d): return a.dmg if a.wt in ("tome","magic","magitek") else max(1, a.dmg - d.df)
     # _attack_roll: Headshot (a sure crit past hit, dodges and Veteran) only on a turn's
-    # opening blow or Adept's, not on Astra/Triforce follow-ups
+    # opening blow or Again's, not on Astra/Triforce follow-ups
     def roll(s, a, hs=True):
         d = s.e if a is s.p else s.p
         if hs and "headshot" in a.skills and s.ch(a, "headshot"): s.proc(a, "headshot"); return "headshot"
@@ -245,8 +245,8 @@ class Fight:
             if s.exchange(a, d, out, {"sol"}): return True
             if s.exchange(a, d, s.roll(a, False), {"luna"}): return True
         elif s.exchange(a, d, out, {skill} if skill else set()): return True
-        if "adept" in a.skills and s.ch(a, "adept"):
-            s.proc(a, "adept")
+        if "again" in a.skills and s.ch(a, "again"):
+            s.proc(a, "again")
             if s.exchange(a, d, s.roll(a), set()): return True
         if s.landed and "cancel" in a.skills and d not in s.cancelled and s.ch(a, "cancel"):
             s.proc(a, "cancel")

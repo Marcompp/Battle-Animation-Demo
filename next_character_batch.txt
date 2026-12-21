@@ -2,7 +2,7 @@ Planned characters
 
 World Warriors:
 Japan:
-The Kensei - her basic walk-up involves a vanish step, as does her dodge, has Astra, Adept, Veteran and Poise
+The Kensei - her basic walk-up involves a vanish step, as does her dodge, has Astra, Again, Veteran and Poise
 The Akusō - benkei or FF-gilgamesh -like with a naginata, armor, cone hat, etc
 The Yuki-Onna - pale, frozen skin, fights with ice magic - Grace?, Freeze
 The Komuso - fights with flute? 
@@ -17,17 +17,16 @@ The Retiarius - Disarm, Cancel, Sidestep
 The Templar
 The Secutor - Aegis, Pursuit
 The Chariotter - has Impact and Momentum, and low Eva
-The Swiss Guard
-Halberdier
+The Swiss Guard 
 The Philosopher - fights with magic
+Halberdier
 Demigod - wears a lion pelt, has Bravado Favor Aether and Topple(?), at least one crit involves lighting from above
 Maestro - a caster who wields a baton
-The Swiss Guard
 
 Eastern:
 The Schollar General/Seneschal - fights using magic through fan, has Veteran, Poise, Perfection
 Fang Tian Hua Ji - warlord on a horse
-Hook Swords - Adept + Parry + Disarm?
+Hook Swords - Again + Parry + Disarm?
 The Tiger Rider - korean woman with a polearm
 Jeet Kune Do - close crit could be the one inch punch
 Drunken Fist - would have idle animation (similar to the capoerista), far crit could involve throwing a drink at foe to cover a jump kick. Would have Sidestep, Reversal and Resolve, I think
@@ -37,6 +36,7 @@ Chu-ko-nu
 Nunchaku
 Monkey King - Son Wukong expy, fights with staff, has Miracle Topple Grit and Sidestep
 Enlightened - Buddha like figure, sits crosslegged. Fights by casting (manifesting hands and figures of light like in the Shaolin's ranged crit) - I think has Awe, Zen, Poise, Miracle, and Dread 
+Kung Fu - a martial artist
 
 Africa/Middle East:
 Pharaonic Guard - uses spears; has Reflect and Hex
@@ -50,7 +50,7 @@ The Bodyguard - tall man in tuxedo and blackglasses, fights with fists
 Bandeirante 
 Gaucho - fights with a whip
 The Saci-Pererê - Fights with wind magic
-The Boxer - Adept, Counter, Endure
+The Boxer - Again, Counter, Endure
 The Hitman - wears a white fedora, uses a gun, has Silencer among other things
 The Don - itallian mob-boss type, wears a white fedora and black clothes, uses a gun
 
@@ -58,7 +58,7 @@ Oceania:
 Boomerang
 
 Fiction:
-Kyoshi Warrior - fights with a fan, has Parry, Adept and Counter
+Kyoshi Warrior - fights with a fan, has Parry, Again and Counter
 The Keyblader - has miracle, sol and Karma
 
 Pegasus riders:
@@ -173,6 +173,10 @@ Gnomes:
 The Leprechaun - would have Luck - probably a meme unit, with stats comparable to pip, plus Luck 25+ and Endure, maybe also Miracle
 The Gnome Witch - would have Hex, Grudge, Reflect, Endure and something else, probably
 
+Owlys: owl people, inspired by baby owls, (think Rowlet), small, mostly round, with short beaks, wings that retract into their round silhuettes, and talon feet
+The Owly - fights with talons, flies in for the approach, bobbing up and down.
+The Owly Samurai - wears a cone hat, stays on the ground, keeps his katana under one wing. Far crit - crouches, wing to his sword, eye flashes, and slices through the foe in a flash line, ending up on the other side, leaving only fluttering feathers in his wake. Close crit, an uppercut slash that has him flap his wings as he descends, bobbing up and down, gaining a bit of distance.
+
 Others:
 The Alien - fights with a laser gun (counts as magic)
 The Genie - fights with magic
@@ -186,6 +190,7 @@ Satyr - fights with sling?
 The Garuda - harpy with bird head, fights with spear
 The Toy Soldier
 The Apis - bee girl (shortish, with big bug eyes, antenae and wings, cream-colored hair, yellow and black stripped ectoskeleton, black skin), fights with her stinger. Would have Sap, plus other skills
+The God of Combat - tall, bearded, should combine visual cues of divinity from both eastern and western gods (laurel crown, hagoromo, asura-like arms, maybe), fights with a spear of lightining (counts as magic), plus summons other weapons during crits. Poise, Awe, Veteran, Again, Riposte (?).
 
 Shapeshifters: - users of the signature skill Mimic(?), which triggers at the start of battle, changing their shape and stats to mimic the opponent's, but leaving the Skills and HP the same (we get to see the stats update in the hud after the shapeshifting) Shapeshifting fails/does not happen when opponent is also a shapeshifter?
 The Boogieman - looks like a shadow: exactly like that one Dark Elf crit - has Mimic, Eclipse and Nox and decently high HP
@@ -194,21 +199,12 @@ The Slime Shifter - a light purple slime, has Regen and Absorb to make up for lo
 
 Skill ideas:
 Mimic - at the start of battle, user shapeshifts to match the target's shape, animations, and stats (minus HP and skills). Fails if the foe also has Mimic?
-X Luck - like having a version of Sidestep, Deadeye, Headshot, and Veteran rolled into one
-  - Let's say the character has Luck 5 -> it'd mean:
-    - They have a 5% chance to proc luck and hit with an attack that would have missed (like Deadeye)
-    - They have a 5% chance to dodge an attack that would have hit (like Sidestep)
-    - They have a 5% chance to crit instead of a regular hit (a little like Headshot)
-    - They have a 5% chance to not be crit when the enemy would have crit (kind of like Veteran)
+Ready/Fit/Apt/Set/Alert(?) - like Grace, but when the foe has full HP
+Predator - like Grace, but when the foe has <50% HP
+Dominate - like Zen, but when the foe has <50% HP
+Seal - after hit proc like Sap and Hex, greys out every one of the foe's skills for the rest of the battle, rendering them inert/unusable
 Phase - equivalent to Ward for physical attacks, used by spiritual entities like the Banshee, Genie, ghosts, etc (might be too overpowered as written)
-Crush - Desperado variant of bloodthirst and pursuit, user deals 1.5x damage while foe's HP is under 50%
-Finisher - Favor variant of bloodthirst and pursuit, user has double proc chance while foe's HP is under 50%
-??? - reverse of Bloodthirst - user is guaranteed to crit while foe's HP is full
-??? - reverse of Pursuit - user has enhanced chance to hit while foe's HP is full
-Awe - reverse of Finisher - user has double proc chance while foe's HP is full
-Zen - Def variant of Awe - user takes half damage while foe's HP is full
-Shock(?) - reverwse of Crush - user deals 1.5 damage while foe's HP is full
-Pendulum - passive that multiplies the damage of every other attack by 1.5 (probably the even numbered hits -> 2, 4, 6, etc)
+Encore - proc skill that's like Echo, but deals 100% damage
 Revive - a skill meant for Phoenixes, maybe also necromancers. A few possible designs:
   - A straight upgrade over Miracle -> a proc chance to survive, then heal to 25%HP
   - A guaranteed version of the above, that triggers the first time the user would die, then gets grayed out for the rest of the battle (would trigger after Miracle and Endure, so it doesn't get wasted)
@@ -228,6 +224,20 @@ Self-Destruct (needs shorter name) - attack proc skill used by some magitek char
 Levant - a post survive proc skill with the same stipulations to roll as Self-Destruct. Causes the user to flee the battle, forcing a draw. (Like silencer, this would would have a custom, per-user animation)
 
 
+X Luck - like having a version of Sidestep, Deadeye, Headshot, and Veteran rolled into one
+  - Let's say the character has Luck 5 -> it'd mean:
+    - They have a 5% chance to proc luck and hit with an attack that would have missed (like Deadeye)
+    - They have a 5% chance to dodge an attack that would have hit (like Sidestep)
+    - They have a 5% chance to crit instead of a regular hit (a little like Headshot)
+    - They have a 5% chance to not be crit when the enemy would have crit (kind of like Veteran)
+X Crush - Desperado variant of bloodthirst and pursuit, user deals 1.5x damage while foe's HP is under 50%
+X Finisher - Favor variant of bloodthirst and pursuit, user has double proc chance while foe's HP is under 50%
+X ??? - reverse of Bloodthirst - user is guaranteed to crit while foe's HP is full
+X ??? - reverse of Pursuit - user has enhanced chance to hit while foe's HP is full
+X Awe - reverse of Finisher - user has double proc chance while foe's HP is full
+X Zen - Def variant of Awe - user takes half damage while foe's HP is full
+X Shock(?) - reverwse of Crush - user deals 1.5 damage while foe's HP is full
+X Pendulum - passive that multiplies the damage of every other attack by 1.5 (probably the even numbered hits -> 2, 4, 6, etc)
 X Freeze - a proc to immobilize the foe (frozen foes look sort of like Petrified ones, except light blue) (blocked by Poise)
   - A frozen unit skips its turns.
   - Each hit it takes gives a 50% chance to thaw, rolled after the hit lands, just after its survive procs.

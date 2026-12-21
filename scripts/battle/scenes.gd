@@ -159,9 +159,9 @@ func run_scene(sc: String) -> void:
 			plan = [[enemy, player, "melee", "hit"], [player, enemy, "melee", "crit"],
 				[enemy, player, "melee", "hit"], [player, enemy, "melee", "miss"],
 				[enemy, player, "melee", "hit"], [player, enemy, "melee", "hit"]]
-		"adept":
-			plan = [[player, enemy, "melee", "hit", {"adept": "hit"}],
-				[enemy, player, "melee", "hit", {"adept": "hit"}],
+		"again":
+			plan = [[player, enemy, "melee", "hit", {"again": "hit"}],
+				[enemy, player, "melee", "hit", {"again": "hit"}],
 				[player, enemy, "melee", "hit"]]
 		"skills":
 			plan = [[enemy, player, "melee", "hit", {"skill": "luna"}],
@@ -453,9 +453,13 @@ func run_scene(sc: String) -> void:
 		if not random_only:
 			caption = {
 				"axe": {"crit": "3 FAR AXE CRITICAL - LEAP SLAM", "counter": "4 CLOSE AXE CRITICAL - WHIRLWIND"},
+				"axeman": {"crit": "3 FAR AXE CRITICAL - LEAP SLAM", "counter": "4 CLOSE AXE CRITICAL - WHIRLWIND"},
 				"spear": {"crit": "3 FAR SPEAR CRITICAL - CHARGE", "counter": "4 CLOSE SPEAR CRITICAL - FLURRY"},
+				"footman": {"crit": "3 FAR SPEAR CRITICAL - CHARGE", "counter": "4 CLOSE SPEAR CRITICAL - FLURRY"},
 				"bow": {"crit": "3 ARCHER CRITICAL - CHARGED SHOT", "counter": "4 ARCHER CRITICAL - CHARGED SHOT"},
+				"bowman": {"crit": "3 ARCHER CRITICAL - CHARGED SHOT", "counter": "4 ARCHER CRITICAL - CHARGED SHOT"},
 				"staff": {"crit": "3 FAR STAFF CRITICAL - POLE VAULT", "counter": "4 CLOSE STAFF CRITICAL - SPIN FLURRY"},
+				"bostaff": {"crit": "3 FAR STAFF CRITICAL - POLE VAULT", "counter": "4 CLOSE STAFF CRITICAL - SPIN FLURRY"},
 				"tome": {"crit": "3 MAGE CRITICAL - EMPOWERED SPELL", "counter": "4 MAGE CRITICAL - EMPOWERED SPELL"},
 				"holystaff": {"crit": "3 FAR PRIEST CRITICAL - BLESSED RUSH", "counter": "4 CLOSE PRIEST CRITICAL - PENANCE"},
 				"dancer": {"crit": "3 FAR DANCER CRITICAL - SWORD DANCE", "counter": "4 CLOSE DANCER CRITICAL - BLADE WALTZ"},
@@ -504,6 +508,7 @@ func run_scene(sc: String) -> void:
 				"blacksmith": {"crit": "3 FAR BLACKSMITH CRITICAL - STRIKE WHILE HOT", "counter": "4 CLOSE BLACKSMITH CRITICAL - THE TEMPERING"},
 				"farmer": {"crit": "3 FAR FARMER CRITICAL - MAKE HAY", "counter": "4 CLOSE FARMER CRITICAL - PITCH OVER"},
 				"tiger": {"crit": "3 FAR TIGER CRITICAL - STALK AND POUNCE", "counter": "4 CLOSE TIGER CRITICAL - RAKING CLAWS"},
+				"wtiger": {"crit": "3 FAR TIGER CRITICAL - STALK AND POUNCE", "counter": "4 CLOSE TIGER CRITICAL - RAKING CLAWS"},
 				"judge": {"crit": "3 FAR JUDGE CRITICAL - ORDER IN THE COURT", "counter": "4 CLOSE JUDGE CRITICAL - THE VERDICT"},
 				"slime": {"crit": "3 FAR SLIME CRITICAL - BIG BOUNCE", "counter": "4 CLOSE SLIME CRITICAL - ENGULF"},
 				"demon": {"crit": "3 FAR DEMON CRITICAL - INFERNAL DIVE", "counter": "4 CLOSE DEMON CRITICAL - HELLFIRE EDGE"},
@@ -593,6 +598,7 @@ func run_scene(sc: String) -> void:
 				"fairyknight": {"crit": "3 FAR FAIRY KNIGHT CRITICAL - FAIRY RING", "counter": "4 CLOSE FAIRY KNIGHT CRITICAL - LOCKING HORNS"},
 				"abomination": {"crit": "3 FAR ABOMINATION CRITICAL - PIECE BY PIECE", "counter": "4 CLOSE ABOMINATION CRITICAL - ARMED AND DANGEROUS"},
 				"henshin": {"crit": "3 FAR HENSHIN HERO CRITICAL - FINAL FORM", "counter": "4 CLOSE HENSHIN HERO CRITICAL - FULL CHARGE"},
+				"henshinpink": {"crit": "3 FAR HENSHIN HERO CRITICAL - FINAL FORM", "counter": "4 CLOSE HENSHIN HERO CRITICAL - FULL CHARGE"},
 				"mime": {"crit": "3 FAR MIME CRITICAL - GRAND FINALE", "counter": "4 CLOSE MIME CRITICAL - THINK INSIDE THE BOX"},
 				"frankenstein": {"crit": "3 FAR FRANKENSTEIN CRITICAL - IT'S ALIVE", "counter": "4 CLOSE FRANKENSTEIN CRITICAL - MONSTER MASH"},
 				"knuckleduster": {"crit": "3 FAR KNUCKLEDUSTER CRITICAL - BEFORE THE PENNY DROPS", "counter": "4 CLOSE KNUCKLEDUSTER CRITICAL - LASTING IMPRESSION"},
@@ -683,6 +689,7 @@ func run_scene(sc: String) -> void:
 				"inquisitor": {"crit": "3 FAR INQUISITOR CRITICAL - BRAND OF JUDGEMENT", "counter": "4 CLOSE INQUISITOR CRITICAL - VERDICT"},
 				"bard": {"crit": "3 FAR BARD CRITICAL - CRESCENDO", "counter": "4 CLOSE BARD CRITICAL - DISCORD"},
 				"magigirl": {"crit": "3 FAR MAGICAL GIRL CRITICAL - STARFALL TRANSFORMATION", "counter": "4 CLOSE MAGICAL GIRL CRITICAL - HEART BURST"},
+				"dmagigirl": {"crit": "3 FAR MAGICAL GIRL CRITICAL - STARFALL TRANSFORMATION", "counter": "4 CLOSE MAGICAL GIRL CRITICAL - HEART BREAK"},
 				"birdrider": {"crit": "3 FAR BIRD RIDER CRITICAL - GALE STRIDE", "counter": "4 CLOSE BIRD RIDER CRITICAL - BEAK AND BLADE"},
 				"gunslinger": {"crit": "3 GUNSLINGER CRITICAL - FAN THE HAMMER", "counter": "4 GUNSLINGER CRITICAL - HIGH NOON"},
 				"martial": {"crit": "3 FAR MARTIAL ARTIST CRITICAL - SOARING KICK", "counter": "4 CLOSE MARTIAL ARTIST CRITICAL - RISING STORM"},
@@ -699,6 +706,7 @@ func run_scene(sc: String) -> void:
 				"dragoon": {"crit": "3 FAR DRAGOON CRITICAL - SKYFALL LANCE", "counter": "4 CLOSE DRAGOON CRITICAL - WYRMFIRE LANCE"},
 				"pirate": {"crit": "3 FAR PIRATE CRITICAL - BOARDING SWING", "counter": "4 CLOSE PIRATE CRITICAL - PARROT AMBUSH"},
 				"jester": {"crit": "3 FAR JESTER CRITICAL - KNIFE CASCADE", "counter": "4 CLOSE JESTER CRITICAL - GRAND FINALE"},
+				"harlequin": {"crit": "3 FAR JESTER CRITICAL - KNIFE CASCADE", "counter": "4 CLOSE JESTER CRITICAL - GRAND FINALE"},
 				"minotaur": {"crit": "3 FAR MINOTAUR CRITICAL - LABYRINTH CHARGE", "counter": "4 CLOSE MINOTAUR CRITICAL - HORN TOSS"},
 				"ninja": {"crit": "3 FAR NINJA CRITICAL - SHADOW STRIKE", "counter": "4 CLOSE NINJA CRITICAL - SHADOW CLONES"},
 				"fishrider": {"crit": "3 FAR FISH RIDER CRITICAL - TIDAL HARPOON", "counter": "4 CLOSE FISH RIDER CRITICAL - MAELSTROM"},
@@ -709,7 +717,9 @@ func run_scene(sc: String) -> void:
 				"reaper": {"crit": "3 FAR REAPER CRITICAL - REAPING CRESCENT", "counter": "4 CLOSE REAPER CRITICAL - GRIM HARVEST"},
 				"dragon": {"crit": "3 FAR DRAGON CRITICAL - SKYFALL FANGS", "counter": "4 CLOSE DRAGON CRITICAL - INFERNO MAW"},
 				"wolf": {"crit": "3 FAR WOLF CRITICAL - HUNTING LEAP", "counter": "4 CLOSE WOLF CRITICAL - PACK FRENZY"},
+				"direwolf": {"crit": "3 FAR WOLF CRITICAL - HUNTING LEAP", "counter": "4 CLOSE WOLF CRITICAL - PACK FRENZY"},
 				"bear": {"crit": "3 FAR BEAR CRITICAL - MAULING CHARGE", "counter": "4 CLOSE BEAR CRITICAL - SAVAGE MAUL"},
+				"polarbear": {"crit": "3 FAR BEAR CRITICAL - MAULING CHARGE", "counter": "4 CLOSE BEAR CRITICAL - SAVAGE MAUL"},
 				"armormage": {"crit": "3 ARMOR MAGE CRITICAL - RAMPART PILLARS", "counter": "4 ARMOR MAGE CRITICAL - RAMPART PILLARS"},
 				"armorstaff": {"crit": "3 FAR ARMOR STAFF CRITICAL - IRON TEMPEST", "counter": "4 CLOSE ARMOR STAFF CRITICAL - POLE QUAKE"},
 				"armorsword": {"crit": "3 FAR ARMOR SWORD CRITICAL - IRONCLAD RUSH", "counter": "4 CLOSE ARMOR SWORD CRITICAL - BASTION STRIKE"},
@@ -747,7 +757,7 @@ func run_scene(sc: String) -> void:
 ##    WRATH: at half HP or less, a hit that did not crit becomes a critical.
 ##    ALL-OUT: the same, at full HP. BLOODTHIRST: the same, against a foe at
 ##    half HP or less. SHOCK: the same, against a foe at full HP.
-##    Only the turn's first blow; not Adept or follow-ups.
+##    Only the turn's first blow; not Again or follow-ups.
 ##    VETERAN halves these sure criticals too: half the time, a plain hit.
 ##    HYPE's CRT 100 (see below) is halved by Veteran the same way.
 ##    FAVOR: at half HP or less, every %-chance skill rolls at double chance.
@@ -792,7 +802,7 @@ func run_scene(sc: String) -> void:
 ##               the battle ends, won, with them still alive. No dodge,
 ##               Aegis or Miracle stops it, and it overrides Freeze.
 ##    LEECH is passive: every blow that deals damage heals the
-##    attacker by a quarter of it (at least 1), Astra and Adept strikes too.
+##    attacker by a quarter of it (at least 1), Astra and Again strikes too.
 ##    ECHO is passive too: every blow that deals damage is followed by an
 ##    aftershock of a quarter of it (at least 1). Aegis, Parry and Miracle
 ##    do not stop it, and it can kill.
@@ -817,7 +827,7 @@ func run_scene(sc: String) -> void:
 ##    not lower them, and Cancel, Disarm, Hex and Freeze do not stick.
 ##    Petrify still works.
 ##    AEGIS belongs to the defender: it can nullify any connecting blow
-##    (rolled per strike, so also inside Astra and Adept).
+##    (rolled per strike, so also inside Astra and Again).
 ##    ABSORB, the defender's: like Aegis (rolled after it), and they heal
 ##    the damage the blow would have done.
 ##    REFLECT, the defender's: like Aegis (rolled after Absorb), and the
@@ -865,7 +875,7 @@ func run_scene(sc: String) -> void:
 ##    Grace or Sidestep, and no evasion in the hit roll. Every blow that
 ##    lands on them (not a miss), after all the procs above, thaws them
 ##    half the time. A unit that dies frozen shatters first.
-## 2. Afterwards ADEPT may grant one immediate extra attack (no re-proc).
+## 2. Afterwards AGAIN may grant one immediate extra attack (no re-proc).
 ## 3. Finally, if any blow of the turn connected, CANCEL may seal the
 ##    defender's next attack: that turn is skipped. One pending Cancel at most.
 ##    Then DISARM may halve the defender's damage for the rest of the battle
@@ -880,7 +890,7 @@ func run_scene(sc: String) -> void:
 ## Random battles roll procs for real; scripted scenes only proc when the plan
 ## entry forces it through its options dictionary (5th element):
 ##   {"skill": "luna"}, {"skill": "astra", "astra": [outcomes...]},
-##   {"skill": "triforce", "triforce": [outcomes...]}, {"adept": "hit"},
+##   {"skill": "triforce", "triforce": [outcomes...]}, {"again": "hit"},
 ##   {"skill": "wrath"} (still needs the HP condition), {"aegis": true},
 ##   {"parry": true}, {"miracle": true} (still needs a lethal blow),
 ##   {"resolve": true} / {"grace": true} / {"lock-in": true} (still need the HP
@@ -1022,12 +1032,12 @@ func _turn(s: Array) -> bool:
 		died = await exchange(a, d, kind, outcome, mods)
 	if died:
 		return true
-	var adept: bool = opts.has("adept") or _proc(a, "adept")
-	if adept:
-		await _skill_proc(a, "adept")
+	var again: bool = opts.has("again") or _proc(a, "again")
+	if again:
+		await _skill_proc(a, "again")
 		var out: String
-		if opts.has("adept"):
-			out = opts["adept"]
+		if opts.has("again"):
+			out = opts["again"]
 		else:
 			out = await _attack_roll(a, d)
 		if await exchange(a, d, kind, out):

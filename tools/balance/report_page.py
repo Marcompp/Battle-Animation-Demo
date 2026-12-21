@@ -1,15 +1,17 @@
-"""Draw the last balance simulation as a web page: fighters, matchups, skills, stat value and Elo.
+"""Draw the last balance simulation as a web page: fighters, matchups, skills, skill matchups, stat value and Elo.
 
 usage: python tools/balance/report_page.py [--no-open]
 
 Writes out/balance_report.html and opens it in the browser. Everything comes from results.json (what
-sim.py last wrote); nothing is simulated here. analysis.json is rebuilt first if it is older.
+sim.py last wrote) and, for skill matchups, its cache; nothing is simulated here. analysis.json is
+rebuilt first if it is older.
 """
 import datetime, json, os, subprocess, sys, webbrowser
 from pathlib import Path
 
 sys.dont_write_bytecode = True  # __pycache__ is tracked by git here
 import numpy as np
+import skill_matchups
 import stats_page
 
 HERE = Path(__file__).resolve().parent
@@ -65,7 +67,7 @@ def build(A):
     holders = [{"name": s, "procs": round(sum(x["procs"] for x in A["skills"][s]) / len(A["skills"][s]), 2)} for s in skills]
     made = datetime.datetime.fromtimestamp((HERE / "results.json").stat().st_mtime).strftime("%Y-%m-%d %H:%M")
     return {"made": made, "turns": round(A["avg_turns"], 1), "perPair": A["n"] * 2, "perTest": A["n_abl"] * 2,
-            "fighters": fighters, "skills": holders, "bumps": bumps, "elo": cut_rows,
+            "fighters": fighters, "skills": holders, "skillGrid": skill_matchups.grid(A, skills), "bumps": bumps, "elo": cut_rows,
             "grid": [[None if x == y else pct(W[x][y]) for y in keys] for x in keys]}
 
 

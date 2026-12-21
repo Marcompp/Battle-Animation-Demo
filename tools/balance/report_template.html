@@ -11,7 +11,7 @@ main{max-width:1280px;margin:auto;padding:24px 20px 60px}
 h1{font-size:22px;margin:0}h2{font-size:17px;margin:0 0 2px}h3{font-size:13px;margin:14px 0 6px}
 .sub{color:var(--ink2);font-size:13px}
 button,input,select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--axis);border-radius:6px;padding:6px 10px}
-button{cursor:pointer}
+button{cursor:pointer}:disabled{opacity:.45}
 :focus-visible{outline:2px solid var(--bar);outline-offset:2px}
 [hidden]{display:none!important}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:16px 0}
@@ -49,6 +49,14 @@ dl{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0 0}dt{c
 #mcorner{position:sticky;top:0;left:0;z-index:3;background:var(--card)}
 #mtop{position:sticky;top:0;z-index:2;cursor:pointer}
 #mleft{position:sticky;left:0;z-index:2;cursor:pointer}
+#sg{width:max-content;border-spacing:1px}
+#sg th{font-size:11px;font-weight:400;border:0;cursor:pointer;white-space:nowrap}
+#sg thead th{writing-mode:vertical-rl;transform:rotate(180deg);padding:4px 0;height:84px;width:18px;vertical-align:middle}
+#sg thead th:first-child{left:0;z-index:3;cursor:default}
+#sg tbody th{left:0;text-align:right;padding:0 6px}
+#sg td{width:18px;min-width:18px;height:18px;padding:0;border:0;cursor:pointer}
+#sg td.none{background:var(--grid)}
+#sg .on{color:var(--pick);font-weight:600}
 .chart svg{display:block}
 .chart text{fill:var(--ink2);font-size:12px}
 .chart text.strong{fill:var(--ink)}
@@ -73,6 +81,8 @@ dl{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0 0}dt{c
  <label class="sub">Cell size <select id="zoom"><option>6</option><option>10</option><option selected>14</option><option>18</option></select></label>
  <div class="wrap" id="mx"><div class="mxg"><div id="mcorner"></div><canvas id="mtop"></canvas><canvas id="mleft"></canvas><canvas id="map"></canvas></div></div></section>
  <section class="card" data-tab="skills"><h2>Which skills matter</h2><div class="sub">Win points holders lose when the skill is removed, on average. Click a skill to list who has it.</div><div class="wrap short"><table id="skt"></table></div><h3 id="uh"></h3><div class="wrap short"><table id="ut"></table></div></section>
+ <section class="card" data-tab="versus"><h2>Skill against skill</h2><div class="sub" id="sgs"></div><div class="wrap short" id="sgw"><table id="sg"></table></div></section>
+ <section class="card" data-tab="versus" id="svc"><h2 id="svh"></h2><div class="sub" id="svs"></div><div id="svb"></div><div class="wrap short"><table id="sv"></table></div></section>
  <section class="card" data-tab="stats"><h2>What a stat point is worth</h2><div class="sub">Average win points gained from one bump, over the fighters shown.</div><div class="wrap"><table id="stt"></table></div><h3>Per fighter</h3><div class="sub">Sort a column to find who gains most from that bump.</div><div class="wrap short"><table id="bt"></table></div></section>
  <section class="card" data-tab="elo"><h2>Elo ladder</h2><div class="sub">Each dot is a fighter's rating; the line is its 95% margin, so fighters whose lines overlap heavily are close to level. The dashed line is the average, 1500. Point at a row for the record.</div><div class="chart" id="ec"></div></section>
  <section class="card" data-tab="elo"><h2>Biggest upsets</h2><div class="sub" id="es"></div><div class="wrap"><table id="up"></table></div></section>
@@ -86,8 +96,8 @@ const D=/*DATA*/null;
 const F=D.fighters,$=id=>document.getElementById(id);
 F.forEach((f,i)=>{f.i=i;f.rank=i+1});
 F.forEach(f=>{const o=F.filter(x=>x!=f).sort((a,b)=>D.grid[f.i][b.i]-D.grid[f.i][a.i]);f.best=o[0];f.worst=o[o.length-1]});
-const TABS=[["win","Win rate"],["fighters","Fighters"],["matchups","Matchups"],["skills","Skills"],["stats","Stat value"],["elo","Elo"],["method","Method"]];
-let tab="win",pick=null,skill=null;
+const TABS=[["win","Win rate"],["fighters","Fighters"],["matchups","Matchups"],["skills","Skills"],["versus","Skill matchups"],["stats","Stat value"],["elo","Elo"],["method","Method"]];
+let tab="win",pick=null,skill=null,duel=null;
 const sorts={};
 const f1=x=>x.toFixed(1),signed=x=>(x>0?"+":"")+f1(x);
 const mean=a=>a.reduce((s,x)=>s+x,0)/(a.length||1);
@@ -180,6 +190,33 @@ function skillTables(rows){const list=D.skills.map((s,i)=>{const have=rows.flatM
  const chosen=list.find(s=>s.i==skill),users=(chosen?[chosen]:list).flatMap(s=>s.have.map(h=>({...h,skill:s.name})));
  $("uh").textContent=chosen?`Who has ${chosen.name}`:"Every fighter's skills";
  table("ut",users,[["name","Fighter",u=>u.f.name],["skill","Skill",u=>u.skill],["rate","Trigger %",u=>u.rate,{num:1,show:v=>v||"-"}],["v","Win pts",u=>u.v,{num:1,show:signed,tint:0,full:15}],["win","Fighter's win %",u=>u.f.win,{num:1,show:f1}]],["v",-1],u=>choose(u.f),u=>u.f==pick)}
+// Skill matchups. A cell of D.skillGrid: [worth, difference from usual, its margin, holders' win %, pairings].
+const holds=D.skills.map((s,i)=>F.filter(f=>f.skills.some(x=>x[0]==i)).length);
+const worth=D.skills.map((s,i)=>mean(F.flatMap(f=>f.skills.filter(x=>x[0]==i).map(x=>x[2]))));
+const clear=c=>c[2]!=null&&Math.abs(c[1])>c[2];
+const duels=D.skillGrid?D.skillGrid.flatMap((r,a)=>r.flatMap((c,b)=>c?[{a,b,c,an:D.skills[a].name,bn:D.skills[b].name}]:[])):[];
+function setDuel(i){duel=duel==i?null:i;draw()}
+function versus(){$("sgw").hidden=$("svc").hidden=!D.skillGrid;
+ if(!D.skillGrid){$("sgs").textContent="Not available: the simulation's cache no longer matches its results, because sim.py or the cache changed since the last run. Run sim.py again, then remake this page.";return}
+ $("sgs").textContent="Is a skill (row) worth more or less than usual when the opponent has another skill (column)? Blue: worth more. Red: worth less, so the column's skill blunts it. Grey: no such pairing. Most valuable skills first. Point at a cell for numbers; click a skill to list its matchups. Always covers the whole cast, so the name and weapon filters are off here.";
+ const ord=D.skills.map((s,i)=>i).sort((a,b)=>worth[b]-worth[a]),head=el("thead"),top=el("tr"),body=el("tbody");
+ const name=i=>{const h=el("th",i==duel?"on":"",D.skills[i].name);h.dataset.s=i;return h};
+ top.append(el("th"),...ord.map(name));head.append(top);
+ ord.forEach(a=>{const tr=el("tr");tr.append(name(a));ord.forEach(b=>{const c=D.skillGrid[a][b],td=el("td",c?"":"none");if(c){td.style.background=tint(c[1],6);td.dataset.a=a;td.dataset.b=b}td.dataset.s=a;tr.append(td)});body.append(tr)});
+ $("sg").replaceChildren(head,body);
+ const n=duel==null?null:D.skills[duel].name,back=el("button","","Show all skills");back.onclick=()=>setDuel(duel);
+ $("svh").textContent=n?`${n} and the other skills`:"Clearest skill matchups";
+ $("svs").textContent=(n?`Every pairing with ${n} on either side.`:"Only differences larger than their margin, with at least 3 holders on each side. With this many pairs, some will still be luck.")+" Worth is the win points the skill's holders lose without it; difference compares that with what it is worth to them against everyone.";
+ $("svb").replaceChildren(...(n?[back]:[]));
+ const list=duels.filter(d=>n?d.a==duel||d.b==duel:clear(d.c)&&holds[d.a]>2&&holds[d.b]>2);
+ table("sv",list,[["a","Skill",d=>d.an],["b","Against",d=>d.bn],["diff","Difference",d=>d.c[1],{num:1,show:signed,tint:0,full:6}],["margin","Margin ±",d=>d.c[2]??999,{num:1,asc:1,show:v=>v==999?"unknown":f1(v)}],["clear","Beyond margin",d=>clear(d.c)?1:0,{show:v=>v?"yes":"no"}],
+  ["worth","Worth here",d=>d.c[0],{num:1,show:signed}],["win","Holders win %",d=>d.c[3],{num:1,show:f1}],["n","Pairings",d=>d.c[4],{num:1}]],["diff",-1])}
+$("sg").onclick=e=>{const c=e.target.closest("[data-s]");if(!c)return;setDuel(+c.dataset.s);$("svc").scrollIntoView({block:"nearest"})};
+$("sg").onpointermove=e=>{const t=e.target.closest("[data-s]");if(!t)return hideTip();const a=+t.dataset.s;
+ if(t.tagName=="TH")return tipAt(e,`${D.skills[a].name}\nWorth ${signed(worth[a])} win points on average\n${holds[a]} holder${holds[a]==1?"":"s"}`);
+ if(!t.dataset.b)return hideTip();const b=+t.dataset.b,c=D.skillGrid[a][b];
+ tipAt(e,`${D.skills[a].name} against ${D.skills[b].name}\nWorth ${signed(c[0])} win points here\n${signed(c[1])} compared with usual${c[2]==null?" (too few holders for a margin)":` (± ${f1(c[2])}${clear(c)?"":", could be luck"})`}\n${D.skills[a].name} holders win ${f1(c[3])}%\n${c[4]} pairing${c[4]==1?"":"s"}`)};
+$("sg").onpointerleave=hideTip;
 function statTables(rows){const list=D.bumps.map((b,i)=>{const s=[...rows].sort((a,c)=>c.bumps[i]-a.bumps[i]);return{name:b.toUpperCase(),v:mean(rows.map(f=>f.bumps[i])),most:s[0],least:s[s.length-1],i}}),top=Math.max(...list.map(s=>s.v),1);
  if(!rows.length)list.length=0;
  table("stt",list,[["name","Bump",s=>s.name],["v","Avg gain",s=>s.v,{num:1,show:signed}],["bar","",s=>s.v,{node:s=>meter(s.v,top)}],["most","Helps most",s=>s.most.name,{show:(v,s)=>`${v} (${signed(s.most.bumps[s.i])})`}],["least","Helps least",s=>s.least.name,{show:(v,s)=>`${v} (${signed(s.least.bumps[s.i])})`}]],["v",-1]);
@@ -190,12 +227,14 @@ function upsets(rows,c){const set=new Set(rows),list=c.upsets.map(([a,b,exp,sim]
 function draw(){$("tip").hidden=true;const c=elo(),rows=shown(),at=$("side").scrollTop;
  document.querySelectorAll("[data-tab]").forEach(s=>s.hidden=s.dataset.tab!=tab);
  [...$("tabs").children].forEach(b=>b.setAttribute("aria-selected",b.dataset.t==tab));
+ $("q").disabled=$("wt").disabled=tab=="versus";
  $("count").textContent=`${rows.length} of ${F.length} fighters. Click a heading to sort, a row to see its matchups.`;
  side();$("side").scrollTop=at;
  if(tab=="win")winChart(rows);
  if(tab=="fighters")table("ft",rows,FIGHTER,["win",-1],choose,f=>f==pick);
  if(tab=="matchups")map(rows);
  if(tab=="skills")skillTables(rows);
+ if(tab=="versus")versus();
  if(tab=="stats")statTables(rows);
  if(tab=="elo"){eloChart(rows);upsets(rows,c)}}
 const lead=F[0],last=F[F.length-1];
@@ -206,9 +245,10 @@ $("wt").append(new Option("All weapons",""),...[...new Set(F.map(f=>f.wt))].sort
 $("cut").append(...Object.keys(D.elo).map(c=>new Option(c+"%",c)));$("cut").value="53";
 [`The fights are simulated outside Godot by sim.py, which has its own copy of the combat rules and reads each fighter's stats from roster.gd. Each pairing is fought ${D.perPair} times, half with each side attacking first (a fighter with Vantage always opens unless both have it).`,
  `Win % is the average over every opponent, equally weighted. Skill and stat tests change one fighter at a time and re-fight the whole roster, ${D.perTest} fights per opponent, so their values carry about half a point of noise.`,
+ `Skill matchups use the same skill tests, split by what the opponent has. A fighter's other skills and stats come along with the skill, so a difference can also come from what its holders have in common, mostly for skills with few holders. The margin is 95% and covers which fighters happen to hold each skill.`,
  `Elo: each pairing is one game, won if the win rate is above the cutoff and drawn if neither side reaches it. A logistic regression (Bradley-Terry) finds the ratings that best explain all results; the average is 1500. The margin is 95%. "Elo places" is how far a fighter moves compared with ranking by win %. The size of a win does not count.`].forEach(t=>$("method").append(el("p","",t)));
 $("q").oninput=$("wt").onchange=$("cut").onchange=draw;
-$("reset").onclick=()=>{$("q").value=$("wt").value="";$("cut").value="53";pick=skill=null;for(const k in sorts)delete sorts[k];draw()};
+$("reset").onclick=()=>{$("q").value=$("wt").value="";$("cut").value="53";pick=skill=duel=null;for(const k in sorts)delete sorts[k];draw()};
 addEventListener("resize",()=>{if(tab=="win"||tab=="elo")draw()});
 if(TABS.some(t=>"#"+t[0]==location.hash))tab=location.hash.slice(1);
 draw();
