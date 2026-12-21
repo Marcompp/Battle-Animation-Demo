@@ -800,6 +800,11 @@ func run_scene(sc: String) -> void:
 					"armorbow": {"crit": "3 ARMOR ARCHER CRITICAL - SIEGE SHOT", "counter": "4 ARMOR ARCHER CRITICAL - SIEGE SHOT"},
 					"armoraxe": {"crit": "3 FAR ARMOR AXE CRITICAL - FORTRESS CLEAVE", "counter": "4 CLOSE ARMOR AXE CRITICAL - EARTHSPLITTER"},
 					"armor": {"crit": "3 FAR ARMOR CRITICAL - FORTRESS CHARGE", "counter": "4 CLOSE ARMOR CRITICAL - IRON CRUSH"},
+					"seaelfwitch": {"crit": "3 FAR SEA ELF WITCH CRITICAL - WATERSPOUT", "counter": "4 CLOSE SEA ELF WITCH CRITICAL - MORAY"},
+					"snowelf": {"crit": "3 FAR SNOW ELF MAIDEN CRITICAL - FIRST SNOW", "counter": "4 CLOSE SNOW ELF MAIDEN CRITICAL - WINTER ROSE"},
+					"starelf": {"crit": "3 FAR STAR ELF SHAMAN CRITICAL - THE GREAT BEAR", "counter": "4 CLOSE STAR ELF SHAMAN CRITICAL - LITTLE STAR"},
+					"greenelf": {"crit": "3 GREEN ELF CRITICAL - HORNETS NEST", "counter": "4 GREEN ELF CRITICAL - FLYTRAP"},
+					"yukionna": {"crit": "3 FAR YUKI-ONNA CRITICAL - WHITEOUT", "counter": "4 CLOSE YUKI-ONNA CRITICAL - COLD KISS"},
 					"dagger": {"crit": "3 FAR ROGUE CRITICAL - VANISH STEP", "counter": "4 CLOSE ROGUE CRITICAL - DAGGER FLURRY"},
 					"rapier": {"crit": "3 FAR FENCER CRITICAL - FLECHE", "counter": "4 CLOSE FENCER CRITICAL - FLOURISH PIERCE"},
 					"katana": {"crit": "3 FAR SAMURAI CRITICAL - QUICKDRAW", "counter": "4 CLOSE SAMURAI CRITICAL - SWALLOW RETURN"},
@@ -909,8 +914,8 @@ func run_scene(sc: String) -> void:
 ##    survive), they heal a quarter of it (at least 1), before Echo.
 ##    WARD, the defender's, no roll: magic does half damage (after Aegis;
 ##    Silencer, Luna and Eclipse ignore it).
-##    PHASE: the same against physical blows (anything that is not magic), but
-##    criticals and attackers who have Phase too ignore it as well.
+##    PHASE: physical blows (anything that is not magic) do a third less. The same
+##    skills ignore it, and so do criticals and attackers who have Phase too.
 ##    GRIT, the defender's, no roll: at half HP or less blows do half damage
 ##    (after Aegis, Ward and Phase, before Parry; Silencer, Luna and Eclipse ignore it).
 ##    DREAD: the same, while the defender is at full HP as the blow begins.
@@ -1815,7 +1820,7 @@ func _has_reduction(a: Fighter, d: Fighter, crit: bool) -> bool:
 			or (d.skills.has("dominate") and a.hp * 2 <= a.max_hp)
 
 
-## True when the defender's Phase would halve a blow from `a`: a physical one that is
+## True when the defender's Phase would weaken a blow from `a`: a physical one that is
 ## not a critical, from someone without Phase.
 func _phases(a: Fighter, d: Fighter, crit: bool) -> bool:
 	return d.skills.has("phase") and not crit and not a.skills.has("phase") \
@@ -1997,7 +2002,7 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 		amount = maxi(1, amount / 2)  # Ward: magic only ever does half
 		d.warded = true
 	if amount > 0 and not lifts and _phases(a, d, outcome == "crit"):
-		amount = maxi(1, amount / 2)  # Phase: a physical blow does half, unless it is a critical
+		amount = maxi(1, amount * 2 / 3)  # Phase: a physical blow does a third less, unless it is a critical
 		d.phased = true
 	if amount > 0 and not lifts and d.skills.has("grit") and d.hp * 2 <= d.max_hp:
 		amount = maxi(1, amount / 2)  # Grit: half damage at half HP or less
@@ -2068,6 +2073,26 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 				await anim_formal_complaint(a, d)
 			else:
 				await anim_bull_of_heaven(a, d)
+		elif outcome == "crit" and a.cls == "seaelfwitch":
+			if absf(d.position.x - a.position.x) <= maxf(_reach(a, d), REACH) + RUN_SLACK:
+				await anim_moray(a, d)
+			else:
+				await anim_waterspout(a, d)
+		elif outcome == "crit" and a.cls == "snowelf":
+			if absf(d.position.x - a.position.x) <= maxf(_reach(a, d), REACH) + RUN_SLACK:
+				await anim_winter_rose(a, d)
+			else:
+				await anim_first_snow(a, d)
+		elif outcome == "crit" and a.cls == "starelf":
+			if absf(d.position.x - a.position.x) <= maxf(_reach(a, d), REACH) + RUN_SLACK:
+				await anim_little_star(a, d)
+			else:
+				await anim_the_great_bear(a, d)
+		elif outcome == "crit" and a.cls == "yukionna":
+			if absf(d.position.x - a.position.x) <= maxf(_reach(a, d), REACH) + RUN_SLACK:
+				await anim_cold_kiss(a, d)
+			else:
+				await anim_whiteout(a, d)
 		elif outcome == "crit" and a.opera:
 			if absf(d.position.x - a.position.x) <= maxf(_reach(a, d), REACH) + RUN_SLACK:
 				await anim_final_curtain(a, d)

@@ -1,5 +1,6 @@
 extends "res://scripts/battle/battle.gd"
-## Plays attacks directly, without the battle rules. Arguments: film|check, folder, ids (commas).
+## Plays attacks directly, without the battle rules. Arguments: film|check, folder, ids (commas),
+## and for a check, optionally, only these of the FOES (commas).
 ## film: a contact sheet of each critical, <folder>/<id>_far.png and _close.png (needs a window).
 ## check: every attack (and a dodge of their own), from both sides, against each of FOES. Prints
 ## the timing, and a word in capitals for anything left wrong (the folder is not used).
@@ -25,12 +26,13 @@ func _main() -> void:
 				await _one(id, k, "sword", true)
 				_sheet(args[1] + "/" + id + "_" + k + ".png")
 	else:
+		OS.low_processor_usage_mode_sleep_usec = 1  # or headless Godot naps between frames
 		for id in ids:
-			for foe in FOES:
+			for foe in (Array(args[3].split(",")) if args.size() > 3 else FOES):
 				for left in [true, false]:
 					for k in ["far", "close", "melee_n", "melee_l", "ranged", "ranged_miss"]:
 						await _one(id, k, foe, left)
-					if CRITS[id].has("dodge"):
+					if CRITS.get(id, {}).has("dodge"):
 						await _one(foe, "dodged", id, left)  # the foe attacks, and misses
 	print("DONE ", args[2])
 	get_tree().quit()
@@ -61,7 +63,11 @@ func _one(id: String, k: String, foe: String, left: bool) -> void:
 	var start := fr
 	var done := [false]
 	var run := func():
-		if k in ["far", "close"]:
+		if not CRITS.has(id) and k != "dodged":
+			# casters and archers: exchange() picks the animation ("current" is what an archer goes by)
+			current = "counter" if k == "close" else "crit"
+			await exchange(a, d, "ranged", "crit" if k in ["far", "close"] else ("miss" if miss else "hit"))
+		elif k in ["far", "close"]:
 			await Callable(self, CRITS[id][k]).call(a, d)
 		elif k == "dodged": await anim_melee(a, d, "miss")
 		elif k == "melee_n": await anim_melee(a, d, "hit")

@@ -280,8 +280,10 @@ sabres and holy staves get this anyway.
 for you, so leave it out of your animation:
 
 - **`bow`:** in `_shoot()` in `animations.gd`. Copy the `a.skelpirate` block if normal shots are
-  custom too, or the `a.skelarcher` one if only the criticals are.
-- **`tome`:** in the `a.weapon_type in ["tome", "magitek"]` part of `exchange()`. Copy the `a.necromancer` block.
+  custom too, or the `a.skelarcher` one if only the criticals are. A character drawn in its own
+  file has no flag: test `a.cls == "lancer"` instead (see `greenelf`).
+- **`tome`:** in the `a.weapon_type in ["tome", "magitek"]` part of `exchange()`. Copy the `a.necromancer` block
+  (for a character drawn in its own file, test `a.cls == "lancer"`, as `seaelfwitch` does).
 
 For these two, also add the id to the list at the top of `_cls()` and the titles to the `caption`
 dictionary in `run_scene()`, and leave them out of `CRITS`.
@@ -323,8 +325,10 @@ godot --headless --fixed-fps 60 --path . --audio-driver Dummy -s tools/preview/r
 ```
 
 - **Poses:** one zoomed picture, a row for each character and a column for each main pose.
-- **Film:** a sheet of frames for each critical, against a swordsman. The character must be in `CRITS`.
-- **Check:** every attack from both sides, against a swordsman, a horse, a T-rex and a gnome. It
+- **Film:** a sheet of frames for each critical, against a swordsman. `bow` and `tome` users go
+  through `exchange()`, so their charge is filmed too.
+- **Check:** every attack from both sides, against a swordsman, a horse, a T-rex and a gnome (or
+  only the foes given as a fourth argument, such as `sword,trex`). It
   prints when the hit lands and flags what went wrong: `HANG`, `HPSTUCK`, `LEFTOVER`, `FACING` and
   so on. `FACING` is fine for a critical that ends with the attacker's back turned (`kungfu`).
   Also look for `SCRIPT ERROR`, and for `DONE` at the end.

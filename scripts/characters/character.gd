@@ -196,6 +196,12 @@ func blade(u: Vector2, d: Vector2, length: float, w: float, bend := 0.0) -> Vect
 	return tip
 
 
+## An elf's ear, laid back from the side of the head: "length" long, its tip "lift" up.
+func ear(k: String, length := 5.0, lift := 3.0) -> void:
+	poly([h(0.4, -1.7), h(-1.4 - length, -0.8 - lift), h(-2.6, -0.2), h(-0.4, 1.8)], k)
+	dln(h(-0.6, 0.0), h(-0.8 - length * 0.7, -0.5 - lift * 0.7), dk(k, 0.3), 0.8)
+
+
 ## A long skirt or robe from the waist down over both legs, its hem "hem" above the feet.
 func skirt(k: Variant, hem := 1.5) -> void:
 	var lo := -hem

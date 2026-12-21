@@ -2,6 +2,8 @@ extends SceneTree
 ## Draws characters in their main poses, zoomed, one row each. Arguments: out.png, ids (commas).
 
 const POSES := ["idle", "ready", "run", "windup", "slash", "lowwind", "slash_up", "thrust", "crit_ready", "hurt", "fallen"]
+## What casters and archers show in place of poses they never use.
+const INSTEAD := {"tome": {"lowwind": "cast", "slash_up": "cast_up"}, "bow": {"thrust": "aim"}}
 
 
 func _initialize() -> void:
@@ -32,7 +34,7 @@ func _initialize() -> void:
 	await process_frame
 	await process_frame
 	for e in figs:
-		e[0].set_pose(e[1])
+		e[0].set_pose(INSTEAD.get(e[0].weapon_type, {}).get(e[1], e[1]))
 	for i in 3:
 		await process_frame
 	await RenderingServer.frame_post_draw

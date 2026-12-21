@@ -159,8 +159,8 @@ class Fight:
         blocked, amt = (amt, 0) if shield else (0, amt)
         if "silencer" in mods and amt > 0: amt = d.hp
         if amt > 0 and "silencer" not in mods and "luna" not in mods and "eclipse" not in mods and "ward" in d.skills and a.wt in ["tome", "magic", "magitek"]: amt = max(1, amt // 2); s.proc(d, "ward")
-        # Phase: physical blows, but not criticals or blows from another Phase user
-        if amt > 0 and "silencer" not in mods and "luna" not in mods and "eclipse" not in mods and "phase" in d.skills and out != "crit" and not ("phase" in a.skills) and a.wt not in ["tome", "magic", "magitek"]: amt = max(1, amt // 2); s.proc(d, "phase")
+        # Phase: a third off physical blows, but not criticals or blows from another Phase user
+        if amt > 0 and "silencer" not in mods and "luna" not in mods and "eclipse" not in mods and "phase" in d.skills and out != "crit" and not ("phase" in a.skills) and a.wt not in ["tome", "magic", "magitek"]: amt = max(1, amt * 2 // 3); s.proc(d, "phase")
         if amt > 0 and "silencer" not in mods and "luna" not in mods and "eclipse" not in mods and "grit" in d.skills and d.hp * 2 <= d.max: amt = max(1, amt // 2); s.proc(d, "grit")
         if amt > 0 and "silencer" not in mods and "luna" not in mods and "eclipse" not in mods and "dread" in d.skills and full: amt = max(1, amt // 2); s.proc(d, "dread")
         if amt > 0 and "silencer" not in mods and "luna" not in mods and "eclipse" not in mods and "zen" in d.skills and a.hp >= a.max: amt = max(1, amt // 2); s.proc(d, "zen")

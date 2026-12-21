@@ -1035,6 +1035,12 @@ func _shoot(a: Fighter, d: Fighter, outcome: String) -> void:
 		else:
 			await anim_land_of_the_bow(a, d)
 		return
+	if a.cls == "greenelf" and outcome == "crit":
+		if current == "counter" or (current != "crit" and rng.randi_range(0, 1) == 1):
+			await Callable(self, "anim_flytrap").call(a, d)
+		else:
+			await Callable(self, "anim_hornets_nest").call(a, d)
+		return
 	if a.skelarcher and outcome == "crit":
 		if current == "counter" or (current != "crit" and rng.randi_range(0, 1) == 1):
 			await anim_hands_from_below(a, d)
@@ -1211,10 +1217,11 @@ const SPELL_COLORS := {"fire": Color(1, 0.55, 0.2), "thunder": Color(1, 1, 0.5),
 	"aria": Color(1.0, 0.86, 0.45), "hymn": Color(0.65, 0.88, 1.0),
 	"wedges": Color(1.0, 0.82, 0.45), "tablet": Color(0.9, 0.62, 0.4),
 	"faelight": Color(0.45, 1.0, 0.88), "briar": Color(0.5, 0.9, 0.4),
-	"moonwing": Color(0.5, 0.72, 1.0), "petalgale": Color(1.0, 0.62, 0.8)}
+	"moonwing": Color(0.5, 0.72, 1.0), "petalgale": Color(1.0, 0.62, 0.8),
+	"riptide": Color(0.35, 0.75, 1.0), "iceshards": Color(0.65, 0.9, 1.0), "skylight": Color(0.75, 0.8, 1.0), "coldbreath": Color(0.8, 0.93, 1.0)}
 ## What a caster's weapon reads as while a spell is up: "FIRE TOME", "HEX WAND",
 ## the gazer's bare "GAZE"; the gorgon's spells have names of their own.
-const SPELL_NAMES := {"stonegaze": "STONE GAZE", "venom": "VENOM SPIT", "blackflame": "BLACK FLAME", "fallenstar": "FALLEN STAR", "fling": "TELEKINESIS", "arcbolt": "AETHER CANNON", "popshot": "POP CANNON", "starmote": "STAR MOTES", "aria": "SOARING ARIA", "hymn": "VALKYRIE HYMN", "wedges": "WEDGE SCRIPT", "tablet": "CLAY TABLET", "faelight": "FAE LIGHTS", "briar": "BRIAR RING", "moonwing": "MOONWINGS", "petalgale": "PETAL GALE"}
+const SPELL_NAMES := {"stonegaze": "STONE GAZE", "venom": "VENOM SPIT", "blackflame": "BLACK FLAME", "fallenstar": "FALLEN STAR", "fling": "TELEKINESIS", "arcbolt": "AETHER CANNON", "popshot": "POP CANNON", "starmote": "STAR MOTES", "aria": "SOARING ARIA", "hymn": "VALKYRIE HYMN", "wedges": "WEDGE SCRIPT", "tablet": "CLAY TABLET", "faelight": "FAE LIGHTS", "briar": "BRIAR RING", "moonwing": "MOONWINGS", "petalgale": "PETAL GALE", "riptide": "RIPTIDE", "iceshards": "ICE SHARDS", "skylight": "SKYLIGHT", "coldbreath": "COLD BREATH"}
 
 
 func _spell_label(f: Fighter, spell: String) -> String:
@@ -1226,7 +1233,8 @@ func _spell_label(f: Fighter, spell: String) -> String:
 ## The sound each spell lands with (thunder's comes from its bolts).
 const SPELL_SOUNDS := {"fire": "fire", "wind": "wind", "hex": "dark", "starlight": "shine", "song": "song",
 	"ooze": "water", "soul": "fenrir", "abyss": "fenrir", "occult": "dark", "gaze": "eclipse", "purge": "purge",
-	"stonegaze": "eclipse", "venom": "water", "blackflame": "dark", "fallenstar": "eclipse", "fling": "wind", "starmote": "shine", "aria": "song", "hymn": "song", "wedges": "shine", "tablet": "cast", "faelight": "shine", "moonwing": "shine", "petalgale": "wind"}
+	"stonegaze": "eclipse", "venom": "water", "blackflame": "dark", "fallenstar": "eclipse", "fling": "wind", "starmote": "shine", "aria": "song", "hymn": "song", "wedges": "shine", "tablet": "cast", "faelight": "shine", "moonwing": "shine", "petalgale": "wind",
+	"riptide": "water", "iceshards": "ward", "skylight": "shine", "coldbreath": "wind"}
 
 
 ## Armored mage critical: two heavy stomps to anchor the plate, then the tome
@@ -1345,11 +1353,76 @@ func _cast(a: Fighter, d: Fighter, outcome: String) -> void:
 			await _spell_moonwing(a, tp, crit)
 		"petalgale":
 			await _spell_petalgale(a, tp, crit)
+		"riptide":
+			await _spell_riptide(a, tp, crit)
+		"iceshards":
+			await _spell_iceshards(a, tp, crit)
+		"skylight":
+			await _spell_skylight(a, tp, crit)
+		"coldbreath":
+			await _spell_coldbreath(a, tp, crit)
 	if outcome != "miss":
 		impact(a, d, crit)
 	await wait(16)
 	a.set_pose("ready")
 	await wait(4)
+
+
+## Riptide: a hump of water runs along the ground to the foe and breaks over them.
+func _spell_riptide(a: Fighter, tp: Vector2, big: bool) -> void:
+	var x0 := a.position.x + a.facing * 14.0
+	var n := maxi(8, int(absf(tp.x - x0) / 7.0))
+	for i in n:
+		var f := (i + 1.0) / n
+		var x := lerpf(x0, tp.x, f)
+		for k in 7:
+			var h := (k + 1) * (2.0 + 2.4 * f) * (1.3 if big else 1.0)
+			fx.append({"type": "spark", "p": Vector2(x - a.facing * k * k * 0.35, GROUND - h), "v": Vector2(a.facing * 60.0, -12.0),
+				"col": Color(0.95, 0.99, 1.0) if k > 4 else Color(0.3, 0.68, 0.98), "life": 1.0, "age": 0.0})
+		await wait(1)
+	_splash(tp + Vector2(0, -8), 30 if big else 20, a.facing)
+	_splash(tp + Vector2(0, -20), 14)
+	shake = maxf(shake, 2.0)
+
+
+## Ice shards: they come up out of the ground one after another, each taller, and the
+## last three under the foe.
+func _spell_iceshards(a: Fighter, tp: Vector2, big: bool) -> void:
+	var x0 := a.position.x + a.facing * 16.0
+	var n := clampi(int(absf(tp.x - x0) / 13.0), 1, 9)
+	for i in n + 3:
+		var x := lerpf(x0, tp.x - a.facing * 10.0, minf(1.0, float(i) / n)) + a.facing * maxf(0.0, i - n) * 9.0
+		var h := (12.0 + 10.0 * minf(1.0, float(i) / n) + (12.0 if i >= n else 0.0)) * (1.25 if big else 1.0)
+		fx.append({"type": "rockspike", "x": x, "h": h, "w": 7.0, "lean": a.facing * (3.0 + i % 3), "col": Color(0.55, 0.84, 1.0) if i % 2 == 0 else Color(0.74, 0.93, 1.0), "life": 1.0, "age": 0.0})
+		_snow(Vector2(x, GROUND))
+		shake = maxf(shake, 1.2)
+		await wait(2)
+
+
+## Skylight: a star leaves the staff straight up, and comes back down as a column of light.
+func _spell_skylight(a: Fighter, tp: Vector2, big: bool) -> void:
+	var from := _whip_tip(a)
+	fx.append({"type": "orb", "a": from, "b": from + Vector2(0, -60), "c": Vector2(lerpf(from.x, tp.x, 0.5), -12.0), "dur": 0.22, "big": big, "col": Color(1.0, 0.94, 0.5), "life": 1.0, "age": 0.0})
+	await wait(15)
+	flash = 0.4 if big else 0.25
+	for i in (5 if big else 3):
+		fx.append({"type": "pillar", "x": tp.x + [0.0, -6.0, 6.0, -11.0, 11.0][i], "life": 1.0, "age": 0.0})
+		for k in 6:
+			fx.append({"type": "spark", "p": tp + Vector2(rng.randf_range(-9, 9), -rng.randf_range(4, 60)), "v": Vector2(rng.randf_range(-20, 20), rng.randf_range(30, 110)),
+				"col": Color(0.6, 0.85, 1.0) if k % 2 == 0 else Color(1.0, 0.95, 0.6), "life": 1.0, "age": 0.0})
+		await wait(3)
+
+
+## Cold breath: she breathes out, and it goes all the way across.
+func _spell_coldbreath(a: Fighter, tp: Vector2, big: bool) -> void:
+	var from := a.position + Vector2(a.facing * 11.0, -32.0)
+	var way := tp + Vector2(0, -20) - from
+	for i in (22 if big else 15):
+		for k in 4:
+			var f := clampf(i / 9.0 + rng.randf_range(-0.35, 0.05), 0.0, 1.0)
+			fx.append({"type": "spark", "p": from + way * f + Vector2(0, rng.randf_range(-1.0, 1.0) * (2.0 + 12.0 * f)), "v": way.normalized() * rng.randf_range(80, 190),
+				"col": Color(0.6, 0.86, 1.0) if k == 0 else Color(0.94, 0.98, 1.0), "life": 1.0, "age": 0.0})
+		await wait(1)
 
 
 func _spell_fire(p: Vector2, big: bool) -> void:
@@ -1436,8 +1509,8 @@ func _javelin(a: Fighter, d: Fighter, outcome: String) -> void:
 func _cls(f: Fighter) -> String:
 	if CRITS.has(f.cls):
 		return f.cls
-	for id in ["crab", "triceratops", "cerberus", "frosttroll", "henshin", "henshinpink", "mime", "frankenstein", "knuckleduster", "hussite", "cataphract", "inuit", "lumberjack", "sheriff", "zebrarider", "fairyknight", "abomination", "orcarcher", "wyrm", "troll", "caveelf", "holidayelf", "fairylady", "orc", "jiangshi", "gnomemech", "fairy", "cyclops", "ogre", "hobgoblin", "woodelf", "seaelf", "lowelf", "darkelf", "capoeirista", "scribe", "varangian", "tlingit", "praetorian", "luchador", "sharktooth", "falxman", "hwarang", "nihang", "agojie", "shotelai", "chasqui", "maasai", "taseti", "opera", "flower", "paladin", "trooper", "draugr", "diver", "katar", "trex", "matador", "poledancer", "prisoner", "blowdart", "mamluk", "muaythai", "rajput", "hashashin", "vamphunter", "lionman", "treant", "hydra", "zombie", "wyvern", "gobtower", "urumi", "mummy", "onmyoji", "koboldshaman", "faceless", "vandal", "telekinetic", "mimic", "slimey", "outlaw", "spy", "gobslinger", "highlander", "berserker", "magitek", "mgolem", "khan", "centurion", "jitte", "elfmage", "yamabushi", "jaguar", "dogsoldier", "dryad", "cossack", "magister", "spider", "ox", "gnomeng", "sasquatch", "xiaolin", "drider", "meteorhammer", "nun", "plainsrider", "spiderrider", "skelpirate", "chirurgion", "wuxia", "sphinx"]:
-		if f.get(id):
+	for id in ["seaelfwitch", "snowelf", "starelf", "greenelf", "yukionna", "crab", "triceratops", "cerberus", "frosttroll", "henshin", "henshinpink", "mime", "frankenstein", "knuckleduster", "hussite", "cataphract", "inuit", "lumberjack", "sheriff", "zebrarider", "fairyknight", "abomination", "orcarcher", "wyrm", "troll", "caveelf", "holidayelf", "fairylady", "orc", "jiangshi", "gnomemech", "fairy", "cyclops", "ogre", "hobgoblin", "woodelf", "seaelf", "lowelf", "darkelf", "capoeirista", "scribe", "varangian", "tlingit", "praetorian", "luchador", "sharktooth", "falxman", "hwarang", "nihang", "agojie", "shotelai", "chasqui", "maasai", "taseti", "opera", "flower", "paladin", "trooper", "draugr", "diver", "katar", "trex", "matador", "poledancer", "prisoner", "blowdart", "mamluk", "muaythai", "rajput", "hashashin", "vamphunter", "lionman", "treant", "hydra", "zombie", "wyvern", "gobtower", "urumi", "mummy", "onmyoji", "koboldshaman", "faceless", "vandal", "telekinetic", "mimic", "slimey", "outlaw", "spy", "gobslinger", "highlander", "berserker", "magitek", "mgolem", "khan", "centurion", "jitte", "elfmage", "yamabushi", "jaguar", "dogsoldier", "dryad", "cossack", "magister", "spider", "ox", "gnomeng", "sasquatch", "xiaolin", "drider", "meteorhammer", "nun", "plainsrider", "spiderrider", "skelpirate", "chirurgion", "wuxia", "sphinx"]:
+		if f.get(id) or f.cls == id:
 			return id
 	if f.skelarcher:
 		return "skelarcher"
@@ -18699,8 +18772,8 @@ func impact(a: Fighter, d: Fighter, heavy: bool) -> void:
 			fx.append({"type": "spark", "p": d.position + Vector2(-_away(a, d) * 9, -22), "v": Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(40, 100),
 				"col": SKILL_COLORS["ward"], "life": 1.0, "age": 0.0})
 	if d.phased:
-		# Phase: the body thins to mist around the blow, and only half of it finds
-		# anything to hit; pale wisps drift up from where it went through
+		# Phase: the body thins to mist around the blow, and a third of it finds
+		# nothing to hit; pale wisps drift up from where it went through
 		d.phased = false
 		_proc_label(d, "phase")
 		sfx("ward", 1.4)

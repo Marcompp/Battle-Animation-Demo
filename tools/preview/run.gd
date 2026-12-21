@@ -1,5 +1,5 @@
 extends SceneTree
-## Runs bench.gd in a window of its own: films or checks the attacks of characters in CRITS.
+## Runs bench.gd in a window of its own: films or checks the attacks of characters.
 ## See "Testing" in ADDING_CHARACTERS.md for the commands.
 
 func _initialize() -> void:
