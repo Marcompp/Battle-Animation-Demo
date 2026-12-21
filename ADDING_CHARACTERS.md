@@ -237,6 +237,7 @@ Useful helpers: `_spring_to` (leap), `_fig_pt` (screen point to figure space), `
 
 
 - **No return home slides unless there's a very good reason** Animations are meant to chain together, so there should **not** be a beat after the attack where the attacker or target just awkwardly return to the start position without a reason (such as if the attacker isn't on the ground, or is overlapping the target, etc)
+- **Hold the stance after animations** If there's no specific reason for it, having characters return to a neutral stance after the animation is unnecessary/slightly discouraged, since not doing so makes the battle more fluid 
 
 ## 5. Hook the criticals up (`scenes.gd`)
 

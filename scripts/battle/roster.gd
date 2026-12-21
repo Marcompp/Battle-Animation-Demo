@@ -3491,7 +3491,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	shenyue.cape = false
 	shenyue.bulk = 0.6
 	shenyue.reach = 46.0
-	shenyue.skills = {"momentum": 0, "again": 15, "meteor": 20, "pendulum": 0}
+	shenyue.skills = {"momentum": 0, "pendulum": 0, "again": 15, "meteor": 20}
 	shenyue.def = 3
 	shenyue.eva = 9
 	var agnes := _make("AGNES", "MISERICORDES", 27, 14, 90, 16, x, fc, Color(1.0, 0.95, 0.65), {
@@ -3686,10 +3686,10 @@ func _roster(x: float, fc: int) -> Dictionary:
 	gudrun.bulk = 1.5
 	gudrun.size = 1.05
 	gudrun.spells = ["aria", "hymn"]
-	gudrun.skills = {"again": 12, "echo": 0}
+	gudrun.skills = {"rattle": 0, "echo": 0}
 	gudrun.def = 4
 	gudrun.eva = -4
-	var venus := _make("VENUS", "THORNED MAW", 34, 16, 78, 10, x, fc, Color(1.0, 0.55, 0.8), {
+	var venus := _make("VENUS", "THORNED MAW", 34, 15, 74, 10, x, fc, Color(1.0, 0.55, 0.8), {
 		"hair": Color("#3c8a34"), "skin": Color("#58b048"), "tunic": Color("#58b048"), "tunic2": Color("#347a34"), "coat": Color("#58b048"),
 		"pants": Color("#347a34"), "boots": Color("#347a34"), "belt": Color("#347a34"), "stem": Color("#58b048"), "stem2": Color("#33743a"),
 		"leaf": Color("#3c9a3c"), "leaf2": Color("#8ad860"), "petal": Color("#f04a90"), "petal2": Color("#c42a78"), "face": Color("#ffc23c"),
@@ -3702,7 +3702,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	venus.cape = false
 	venus.reach = 44.0
 	venus.front_pad = 12.0
-	venus.skills = {"sol": 16, "absorb": 10, "counter": 20, "thorn": 0}
+	venus.skills = {"sol": 16, "absorb": 10, "counter": 20, "echo": 0, "thorn": 0}
 	venus.def = 3
 	venus.eva = -5
 	var rollo := _make("ROLLO", "DAWNBRINGER", 36, 17, 80, 8, x, fc, Color(1.0, 0.9, 0.55), {

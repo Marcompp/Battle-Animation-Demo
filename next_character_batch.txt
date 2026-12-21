@@ -285,6 +285,11 @@ Sumo Dohyo
 Art Gallery 
 
 
+Existing character changes:
+The Balrog's flaming whip should belong to a new weapon type -> tentatively called "flow", which counts as magical for the purposes of damage calculation, but animates as a whip - to compensate, its attack will go down to 13
+The Fury should be given a flaming whip like the Balrog and Echo, and also use the "flow" weapon type. The snakes in her hair should be removed. Her attack will be nerfed, too.
+Some characters will gain new skills - IE: the Necromancer with Revive
+
 Some rules of thumb / guidelines:
 Musicians and such attack with sound magic, as the existing ones like the Bard, Skald, Opera, etc do. They all have Echo.
 Non-mounted smallfolk (gnomes, goblins, kobolds, imps, etc), have very low HP, and high EVA. They often, will get Endure
