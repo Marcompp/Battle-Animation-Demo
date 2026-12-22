@@ -138,9 +138,14 @@ reindeer, and `tritonrider.gd` replaces `mount_body()` with a piranha of its own
 does the fighting (`reindeer = true` in the roster, as for the elk) keeps a steady seat by
 overriding `animate()`, and a fish floats `hover` px up.
 
-Riderless four-legged beasts have not been tried this way yet. They need `draw()` itself replaced, or the
-old way: a flag in `fighter.gd` and an early return at the top of `_figure()`, as `_tiger` does,
-plus `wolf = true` (or `bear`) in the roster for the beast's moves.
+**Riderless beasts** replace `draw()` itself. Four-legged ones extend `beast.gd` (a body on four
+legs, the head on the front; `giantrat.gd`, `lion.gd`, `rhino.gd` and the rest of batch 12): set the
+build in `_init()`, change `body()`, `head_()`, `tail()` and `paw()`, and list only the pose changes in
+`beast_poses()`. Its pose keys are `gallop`, `rise`, `maw`, `dip`, `toss`, `lunge`, `sink`, `hop` and
+`down`. `mammoth.gd` draws `fighter.gd`'s elephant and adds to it; `shark.gd`, `jellyfish.gd`,
+`giantscorpion.gd` and `kangaroo.gd` draw everything themselves. Set `shadow` in `_init()` for a ground
+shadow bigger than a man's, and give their basic blows through `CRITS` (`_b12_strike` picks a bite,
+claw, gore, sting or punch by class).
 
 ## 3. Stats and palette (`roster.gd`)
 
@@ -173,7 +178,7 @@ aldric.eva = 3
 
 ### Choosing numbers
 
-Where the current 279 characters sit:
+Where the current 291 characters sit:
 
 | | HP | DMG | HIT | CRT | DEF | EVA |
 |---|---|---|---|---|---|---|

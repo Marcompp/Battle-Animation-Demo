@@ -14344,3 +14344,931 @@ func anim_pyre_nova(a: Fighter, d: Fighter) -> void:
 	a.set_pose("ready")
 	await _skid(d, dir * (6.0 if _hefty(d) else 18.0), 14, {"lean": -26})
 	await _crit_end(a, d)
+
+
+# ---- batch 12: the animals ----
+
+## What kind of blow each batch 12 beast strikes with (see _b12_strike).
+const B12_BLOW := {"giantrat": "bite", "shark": "bite", "hippo": "bite", "killerrabbit": "bite", "lion": "claw",
+	"manticore": "sting", "giantscorpion": "sting", "jellyfish": "sting", "rhino": "gore", "boar": "gore",
+	"mammoth": "gore", "kangaroo": "punch"}
+
+
+## Where the tip of a's weapon (its mouth, horn, sting or glove) is on screen.
+func _b12_tip(a: Fighter) -> Vector2:
+	return a.position + Vector2(a.facing * a._tip.x, a._tip.y) * Fighter.S * a.size
+
+
+## A batch 12 beast's basic blow, by its kind in B12_BLOW, made like the old beasts' (the
+## tiger's _downstrike, the ox's _ox_gore): a wind-up pose, then straight into the blow
+## with a swipe, a streak or a bite, held there. From low, a rising one.
+func _b12_strike(a: Fighter, d: Fighter, outcome: String) -> void:
+	var dir := a.facing
+	var kind: String = B12_BLOW.get(a.cls, "bite")
+	var rising := a.stance == "low"
+	var windup: int = {"neutral": 8, "dodged": 6, "high": 3}.get(a.stance, 8)
+	if rising:
+		windup = 4
+	if kind == "gore" and not rising:
+		windup += 1
+	var wind := "lowwind" if rising or kind == "gore" else ("thrust_wind" if kind == "sting" else "windup")
+	var blow := "slash_up" if rising else ("thrust" if kind in ["sting", "bite"] else "slash")
+	a.set_pose(wind)
+	if kind == "gore" and not rising:
+		_dust(a.position + Vector2(dir * 6, 0))
+	if outcome == "miss":
+		_dodge(d, _away(a, d))
+	await wait(windup)
+	a.set_pose(blow)
+	var at := Vector2(d.position.x - dir * 6.0, _mid(d).y)
+	match kind:
+		"claw":
+			_arc(a, 80 if rising else -110, -90 if rising else 70, 24, Color.WHITE)
+		"gore":
+			if rising:
+				_arc(a, 70, -80, 24, Color.WHITE)
+			else:
+				_streak_fx(at, 24.0)
+		"sting":
+			_arc(a, -150, 30, 26, Color(0.85, 1.0, 0.7))
+		"punch":
+			_streak_fx(at, 16.0)
+		_:
+			if rising:
+				_arc(a, 70, -70, 20, Color.WHITE)
+	if outcome != "miss":
+		match kind:
+			"bite":
+				_bite_fx(d)
+			"claw":
+				fx.append({"type": "claw", "p": _mid(d), "d": Vector2(dir * 0.4, -1.0 if rising else 1.0).normalized(), "life": 1.0, "age": 0.0})
+			"sting":
+				_venom(_mid(d), 6)
+		impact(a, d, false)
+	a.stance = "high" if rising else "low"
+	await wait(14)
+
+
+## A hopper's run-up (the killer rabbit, the kangaroo): bound after bound to x.
+func _b12_hop_in(a: Fighter, x: float) -> void:
+	var far := 22.0 if a.cls == "kangaroo" else 16.0
+	while absf(x - a.position.x) > 0.5:
+		var xs := a.position.x
+		var xe := move_toward(xs, x, far)
+		a.set_pose("jump")
+		for i in 9:
+			var k := (i + 1) / 9.0
+			a.position = Vector2(lerpf(xs, xe, k), GROUND - sin(k * PI) * 8.0)
+			await wait(1)
+		a.position.y = GROUND
+		_dust(a.position)
+		a.set_pose("ready")
+		await wait(2)
+
+
+## The foe flung up "high" px and dropped again, over "frames", in the hurt pose; someone too
+## big to lift only rocks back.
+func _b12_fling(d: Fighter, high: float, frames: int) -> void:
+	d.reacting = true
+	if _hefty(d):
+		await _stay_hurt(d, frames / 2, {"lean": -22})
+		return
+	for i in frames:
+		var k := (i + 1.0) / frames
+		d.position.y = GROUND - sin(k * PI) * high
+		d.set_pose("hurt", {"lean": -30})
+		await wait(1)
+	d.position.y = GROUND
+	_dust(d.position)
+	shake = 4.0
+
+
+## A rush along the ground to stop at x, "sp" px a frame, in pose n, leaving afterimages.
+func _b12_rush(a: Fighter, x: float, sp: float, n: String, extra: Dictionary = {}) -> void:
+	a.trail = true
+	var k := 0
+	while absf(x - a.position.x) > 0.5:
+		a.position.x = move_toward(a.position.x, x, sp)
+		a.set_pose(n, extra)
+		if k % 3 == 0:
+			_dust(a.position)
+		k += 1
+		await wait(1)
+	a.trail = false
+
+
+# ---- the giant rat ----
+
+## A little rat at p running along "dir", its legs a blur ("k" counts its steps).
+func _draw_b12_rat(L: CanvasItem, e: Dictionary) -> void:
+	var p: Vector2 = e["p"]
+	var dir: float = e["dir"]
+	var a: float = e["life"]
+	var k: float = e["k"]
+	var bob := -absf(sin(k * 0.8)) * 1.5
+	var fur := Color(0.36, 0.31, 0.28, a)
+	var pts := PackedVector2Array()
+	for i in 8:
+		var t := TAU * i / 8.0
+		pts.append(p + Vector2(cos(t) * 4.0, sin(t) * 2.2 + bob - 2.6))
+	L.draw_colored_polygon(pts, fur)
+	L.draw_circle(p + Vector2(dir * 4.0, bob - 3.0), 1.8, fur)
+	L.draw_line(p + Vector2(dir * 5.0, bob - 3.0), p + Vector2(dir * 7.2, bob - 2.4), fur, 1.2)
+	L.draw_line(p + Vector2(-dir * 3.6, bob - 2.2), p + Vector2(-dir * 9.0, bob - 3.0 + sin(k)), Color(0.85, 0.6, 0.6, a), 0.8)
+	L.draw_circle(p + Vector2(dir * 4.8, bob - 3.6), 0.6, Color(1.0, 0.2, 0.15, a))
+
+
+## Giant rat far critical: it squeals, and a pack of rats pours out round it and over the
+## foe, biting as they go; it leaps in after them and sinks its own teeth in.
+func anim_plague_swarm(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	a.set_pose("crit_ready")
+	sfx("dark", 1.8, -4.0)
+	var rats: Array = []
+	for i in 8:
+		rats.append(_custom(_draw_b12_rat, Vector2(a.position.x - dir * rng.randf_range(0.0, 24.0), GROUND + rng.randf_range(-3.0, 3.0)),
+			{"dir": float(dir), "k": float(i), "sp": rng.randf_range(4.5, 5.5)}))
+	var bites := 0
+	for f in 60:
+		var lead := -INF
+		for r: Dictionary in rats:
+			r["p"].x += dir * r["sp"]
+			r["k"] += 1.0
+			lead = maxf(lead, (r["p"].x - d.position.x) * dir)
+		if bites < 3 and lead > -4.0 + bites * 14.0:
+			bites += 1
+			_light_hit(a, d)
+			_bite_fx(d)
+			d.reacting = true
+			d.set_pose("hurt", {"lean": -10, "crouch": 2})
+		if bites >= 3:
+			break
+		await wait(1)
+	for r: Dictionary in rats:
+		r["fade"] = 4.0
+	var x := clampf(d.position.x - dir * _reach(a, d), 16.0, W - 16.0)
+	a.trail = true
+	await _spring_to(a, x, 10.0, 10)
+	a.trail = false
+	a.set_pose("thrust", {"maw": 1.0})
+	_bite_fx(d)
+	impact(a, d, true)
+	shake = 6.0
+	_burst(_mid(d), 12, Color(0.8, 0.1, 0.15), Color(0.55, 0.8, 0.3), 110.0)
+	await _skid(d, dir * (4.0 if _hefty(d) else 10.0), 10, {"lean": -20})
+	await _crit_end(a, d)
+
+
+## Giant rat close critical: it fastens on and gnaws, three quick bites, then wrenches its
+## head up and tears free.
+func anim_gnaw(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	await _b8_step_in(a, d, a.reach, 8, "run")
+	d.reacting = true
+	for k in 3:
+		a.set_pose("thrust", {"maw": 1.0, "lunge": 8})
+		await wait(3)
+		a.set_pose("thrust", {"maw": 0.1, "lunge": 9})
+		_bite_fx(d)
+		_light_hit(a, d)
+		sfx("swing", 1.8, -6.0)
+		d.set_pose("hurt", {"lean": -8 - k * 4, "crouch": 2})
+		await wait(4)
+	a.set_pose("slash_up", {"maw": 0.2, "toss": 1.0})
+	impact(a, d, true)
+	shake = 6.0
+	_burst(_mid(d), 12, Color(0.8, 0.1, 0.15), Color(0.5, 0.0, 0.05), 110.0)
+	await _skid(d, dir * (3.0 if _hefty(d) else 8.0), 10, {"lean": -22})
+	await _crit_end(a, d)
+
+
+# ---- the shark ----
+
+## A dorsal fin cutting along the ground at p, a wake of water behind it ("k" counts frames).
+func _draw_b12_fin(L: CanvasItem, e: Dictionary) -> void:
+	var p: Vector2 = e["p"]
+	var dir: float = e["dir"]
+	var a: float = e["life"]
+	var k: float = e["k"]
+	L.draw_line(p + Vector2(-dir * 26.0, 1.0), p + Vector2(dir * 4.0, 1.0), Color(0.55, 0.8, 1.0, 0.7 * a), 2.0)
+	for i in 3:
+		var x := -dir * (6.0 + i * 7.0)
+		L.draw_line(p + Vector2(x, 0.0), p + Vector2(x - dir * 3.0, -1.6 - absf(sin(k * 0.5 + i))), Color(1, 1, 1, 0.6 * a), 1.0)
+	L.draw_colored_polygon(PackedVector2Array([p + Vector2(-dir * 6.0, 0.5), p + Vector2(dir * 3.0, 0.5), p + Vector2(-dir * 4.0, -12.0)]), Color(0.42, 0.49, 0.56, a))
+
+
+## Shark far critical: it dives out of sight, and only its fin shows, cutting along the
+## ground towards the foe; then it bursts up under them, jaws wide.
+func anim_blood_in_the_water(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	a.set_pose("plunge")
+	sfx("whoosh", 0.8, -4.0)
+	for i in 8:
+		a.alpha = 1.0 - (i + 1) / 8.0
+		a.position.y = GROUND + (i + 1) * 1.5
+		await wait(1)
+	var fin := _custom(_draw_b12_fin, Vector2(a.position.x, GROUND), {"dir": float(dir), "k": 0.0})
+	var x1 := d.position.x - dir * 8.0
+	while (x1 - fin["p"].x) * dir > 0.0:
+		fin["p"].x += dir * 4.5
+		fin["k"] += 1.0
+		await wait(1)
+	fin["fade"] = 8.0
+	sfx("water", 1.0)
+	_burst(Vector2(d.position.x, GROUND - 2), 16, Color(0.6, 0.85, 1.0), Color(1, 1, 1), 120.0)
+	a.position = Vector2(d.position.x - dir * 8.0, GROUND + 10.0)
+	a.alpha = 1.0
+	a.set_pose("jump", {"maw": 1.0})
+	for i in 6:
+		a.position.y = GROUND + 10.0 - (i + 1) * 4.0
+		await wait(1)
+	a.set_pose("slash_up", {"maw": 0.1})
+	_bite_fx(d)
+	impact(a, d, true)
+	shake = 8.0
+	_burst(_mid(d), 12, Color(0.85, 0.1, 0.15), Color(0.6, 0.85, 1.0), 120.0)
+	_b12_fling(d, 14.0, 16)
+	var xe := clampf(d.position.x - dir * _reach(a, d), 16.0, W - 16.0)
+	var p0 := a.position
+	a.set_pose("ready")
+	for i in 16:
+		var k := (i + 1) / 16.0
+		a.position = Vector2(lerpf(p0.x, xe, k), lerpf(p0.y, GROUND, k * k))
+		await wait(1)
+	a.position = Vector2(xe, GROUND)
+	await wait(2)
+	await _crit_end(a, d)
+
+
+## Shark close critical: it bites and holds, and rolls over and over with the foe in its
+## jaws; then it lets go with a shake of the head.
+func anim_death_roll(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	await _b8_step_in(a, d, a.reach, 8, "run")
+	a.set_pose("thrust", {"maw": 0.3})
+	_bite_fx(d)
+	_light_hit(a, d)
+	d.reacting = true
+	for i in 26:
+		var r := TAU * 2.0 * (i + 1) / 26.0
+		a.set_pose("thrust", {"roll": r, "maw": 0.3})
+		d.set_pose("hurt", {"lean": -10 + sin(r) * 14.0})
+		if i == 12:
+			_light_hit(a, d)
+		if i % 4 == 0:
+			fx.append({"type": "spark", "p": _b12_tip(a), "v": Vector2(rng.randf_range(-60, 60), -rng.randf_range(30, 90)), "col": Color(0.6, 0.85, 1.0), "life": 1.0, "age": 0.0})
+		await wait(1)
+	a.set_pose("slash_up", {"maw": 1.0})
+	impact(a, d, true)
+	shake = 8.0
+	_burst(_mid(d), 14, Color(0.85, 0.1, 0.15), Color(0.6, 0.85, 1.0), 120.0)
+	await _skid(d, dir * (4.0 if _hefty(d) else 14.0), 12, {"lean": -22})
+	a.set_pose("ready")
+	await _crit_end(a, d)
+
+
+# ---- the mammoth ----
+
+## Mammoth far critical: it rears and trumpets, and the ground shakes; then it charges
+## the length of the field, tusks low, and runs the foe down.
+func anim_stampede(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	a.set_pose("crit_ready")
+	sfx("roar", 0.7)
+	for i in 18:
+		if i % 6 == 0:
+			_dust(a.position + Vector2(dir * 10, 0))
+			shake = 3.0
+		await wait(1)
+	var x := clampf(d.position.x - dir * _reach(a, d), 16.0, W - 16.0)
+	await _b12_rush(a, x, 6.0, "charge")
+	a.set_pose("slash")
+	_sparks(_mid(d), dir, 10)
+	impact(a, d, true)
+	shake = 12.0
+	_dust(d.position)
+	await _skid(d, dir * (8.0 if _hefty(d) else 22.0), 14, {"lean": -26})
+	await _crit_end(a, d)
+
+
+## Mammoth close critical: it gets its tusks under the foe and heaves its head up, and
+## the foe goes up off the ground with it and comes down hard.
+func anim_tusk_heave(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	a.set_pose("crit_ready")
+	sfx("roar", 0.8, -6.0)
+	await wait(10)
+	await _b8_step_in(a, d, a.reach, 10, "run")
+	a.set_pose("lowwind")
+	sfx("whoosh", 0.7, -4.0)
+	await wait(14)
+	a.set_pose("slash_up", {"trunk": 1.0})
+	impact(a, d, true)
+	shake = 8.0
+	_sparks(_mid(d), dir, 8)
+	await _b12_fling(d, 26.0, 22)
+	shake = 8.0
+	await _skid(d, dir * 6.0, 8, {"lean": -24})
+	await _crit_end(a, d)
+
+
+# ---- the giant scorpion ----
+
+## Giant scorpion far critical: it digs itself into the ground, and a ridge of earth
+## races to the foe; it bursts up in front of them, sting first.
+func anim_burrow_strike(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	a.set_pose("crouch_low")
+	for i in 10:
+		a.alpha = 1.0 - (i + 1) / 10.0
+		a.position.y = GROUND + (i + 1) * 0.8
+		if i % 3 == 0:
+			_dust(Vector2(a.position.x + rng.randf_range(-8, 8), GROUND))
+		await wait(1)
+	var x := clampf(d.position.x - dir * _reach(a, d), 16.0, W - 16.0)
+	var k := 0
+	while absf(x - a.position.x) > 0.5:
+		a.position.x = move_toward(a.position.x, x, 5.0)
+		if k % 2 == 0:
+			_dust(Vector2(a.position.x, GROUND))
+		if k % 6 == 0:
+			shake = 2.0
+		k += 1
+		await wait(1)
+	a.position.y = GROUND + 6.0
+	a.alpha = 1.0
+	a.set_pose("thrust")
+	for i in 3:
+		a.position.y = GROUND + 6.0 - (i + 1) * 2.0
+		_dust(Vector2(a.position.x + rng.randf_range(-10, 10), GROUND))
+		await wait(1)
+	a.position.y = GROUND
+	_venom(_mid(d), 10)
+	impact(a, d, true)
+	shake = 8.0
+	await _b12_fling(d, 10.0, 12)
+	await _skid(d, dir * (4.0 if _hefty(d) else 8.0), 8, {"lean": -20})
+	await _crit_end(a, d)
+
+
+## Giant scorpion close critical: both pincers clamp on the foe and hold them fast; the
+## tail comes over its back and drives the sting in.
+func anim_pincer_and_sting(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	await _b8_step_in(a, d, a.reach, 8, "run")
+	a.set_pose("windup")
+	await wait(6)
+	a.set_pose("slash", {"pinch": 0.0})
+	_light_hit(a, d)
+	sfx("swing", 1.6, -4.0)
+	d.reacting = true
+	for i in 16:
+		d.set_pose("hurt", {"lean": -6, "crouch": 2})
+		a.set_pose("slash", {"pinch": 0.0, "sting": (i + 1) / 16.0 * 0.5})
+		await wait(1)
+	a.set_pose("thrust", {"reach": 1.0, "pinch": 0.0})
+	_venom(_mid(d), 12)
+	impact(a, d, true)
+	shake = 7.0
+	_burst(_mid(d), 10, Color(0.55, 1.0, 0.3), Color(0.3, 0.6, 0.1), 100.0)
+	await _stay_hurt(d, 10, {"lean": -20, "crouch": 3})
+	await _skid(d, dir * (3.0 if _hefty(d) else 8.0), 8, {"lean": -20})
+	await _crit_end(a, d)
+
+
+# ---- the lion ----
+
+## Lion far critical: it roars, and the roar rolls across the field and staggers the foe;
+## then it bounds after it and comes down on them, claws out.
+func anim_kings_roar(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	a.set_pose("crit_ready")
+	sfx("roar", 1.0)
+	shake = 4.0
+	var col := Color(1.0, 0.85, 0.45)
+	for k in 2:
+		var ring := _custom(_draw_b11_sonar, _b12_tip(a), {"v": Vector2(dir * 420.0, 0), "col": col, "dir": float(dir)})
+		while (d.position.x - ring["p"].x) * dir > 6.0:
+			await wait(1)
+		ring["fade"] = 6.0
+		ring["v"] = Vector2.ZERO
+		if k == 1:
+			_light_hit(a, d)
+			d.reacting = true
+			d.set_pose("hurt", {"lean": -14})
+		else:
+			await wait(3)
+	var x := clampf(d.position.x - dir * _reach(a, d), 16.0, W - 16.0)
+	a.trail = true
+	var xs := a.position.x
+	for i in 12:
+		var f := (i + 1) / 12.0
+		a.position = Vector2(lerpf(xs, x, f), GROUND - sin(f * PI) * 16.0)
+		a.set_pose("plunge" if f > 0.5 else "jump")
+		await wait(1)
+	a.position.y = GROUND
+	a.trail = false
+	a.set_pose("slash")
+	for k in 2:
+		fx.append({"type": "claw", "p": _mid(d) + Vector2(dir * (k * 4 - 2), 0), "d": Vector2(dir * 0.4, 1).normalized(), "life": 1.0, "age": 0.0})
+	impact(a, d, true)
+	shake = 9.0
+	_dust(a.position)
+	await _skid(d, dir * (5.0 if _hefty(d) else 14.0), 12, {"lean": -24})
+	await _crit_end(a, d)
+
+
+## Lion close critical: it rears up and mauls: a swipe of one paw, a swipe of the other,
+## and then the jaws.
+func anim_maul(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	await _b8_step_in(a, d, a.reach, 8, "run")
+	d.reacting = true
+	for k in 2:
+		a.set_pose("windup", {"rise": 0.6})
+		await wait(6)
+		a.set_pose("slash", {"rise": 0.2})
+		fx.append({"type": "claw", "p": _mid(d), "d": Vector2(dir * 0.4, 1.0 if k == 0 else -1.0).normalized(), "life": 1.0, "age": 0.0})
+		_light_hit(a, d)
+		sfx("swing", 1.2, -4.0)
+		d.set_pose("hurt", {"lean": -10 - k * 6})
+		await wait(6)
+	a.set_pose("windup", {"maw": 1.0, "rise": 0.3})
+	await wait(5)
+	a.set_pose("thrust", {"maw": 0.2, "lunge": 9})
+	_bite_fx(d)
+	impact(a, d, true)
+	shake = 8.0
+	sfx("roar", 1.2, -6.0)
+	_burst(_mid(d), 12, Color(0.85, 0.1, 0.15), Color(1.0, 0.8, 0.4), 110.0)
+	await _skid(d, dir * (4.0 if _hefty(d) else 10.0), 10, {"lean": -22})
+	await _crit_end(a, d)
+
+
+# ---- the killer rabbit ----
+
+## Killer rabbit far critical: it sits there, nose twitching; then it crouches, quivers,
+## and goes for the throat in one white streak.
+func anim_leap_of_death(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	a.set_pose("ready")
+	await wait(10)
+	for i in 14:
+		a.set_pose("crouch_low", {"lunge": (i % 2) * 0.6, "maw": 0.0})
+		await wait(1)
+	var p0 := a.position
+	var to := Vector2(d.position.x - dir * (6.0 + d.front_pad), _mid(d).y + 8.0)
+	a.set_pose("crit_dash")
+	a.trail = true
+	sfx("whoosh", 1.6)
+	for i in 7:
+		a.position = p0.lerp(to, (i + 1) / 7.0)
+		await wait(1)
+	a.trail = false
+	a.set_pose("thrust", {"maw": 1.0})
+	_bite_fx(d)
+	impact(a, d, true)
+	shake = 8.0
+	_burst(_mid(d), 18, Color(0.9, 0.08, 0.12), Color(0.6, 0.0, 0.05), 140.0)
+	_skid(d, dir * (3.0 if _hefty(d) else 8.0), 10, {"lean": -24})
+	var xe := clampf(d.position.x - dir * _reach(a, d), 16.0, W - 16.0)
+	var q0 := a.position
+	a.set_pose("jump")
+	for i in 12:
+		var k := (i + 1) / 12.0
+		a.position = Vector2(lerpf(q0.x, xe, k), lerpf(q0.y, GROUND, k) - sin(k * PI) * 6.0)
+		await wait(1)
+	a.position = Vector2(xe, GROUND)
+	a.set_pose("ready", {"maw": 0.6})
+	await _crit_end(a, d)
+
+
+## Killer rabbit close critical: it bounces at the foe again and again, biting high and
+## low, too fast to follow; the last bite goes deep.
+func anim_frenzy(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	var x0 := clampf(d.position.x - dir * _reach(a, d), 16.0, W - 16.0)
+	await _b12_hop_in(a, x0)
+	d.reacting = true
+	var heights := [16.0, 4.0, 24.0]
+	for k in 3:
+		var p0 := Vector2(x0, GROUND)
+		var to := Vector2(d.position.x - dir * (4.0 + d.front_pad), GROUND - heights[k])
+		a.set_pose("charge")
+		for i in 4:
+			a.position = p0.lerp(to, (i + 1) / 4.0)
+			await wait(1)
+		a.set_pose("thrust", {"maw": 1.0})
+		_bite_fx(d)
+		_light_hit(a, d)
+		d.reacting = true
+		d.set_pose("hurt", {"lean": -8 - k * 4})
+		for i in 4:
+			a.position = to.lerp(p0, (i + 1) / 4.0)
+			await wait(1)
+	a.set_pose("crit_dash")
+	var to2 := Vector2(d.position.x - dir * (6.0 + d.front_pad), _mid(d).y + 6.0)
+	for i in 4:
+		a.position = Vector2(x0, GROUND).lerp(to2, (i + 1) / 4.0)
+		await wait(1)
+	a.set_pose("thrust", {"maw": 1.0})
+	_bite_fx(d)
+	impact(a, d, true)
+	shake = 7.0
+	_burst(_mid(d), 16, Color(0.9, 0.08, 0.12), Color(0.6, 0.0, 0.05), 130.0)
+	var q0 := a.position
+	for i in 8:
+		var k := (i + 1) / 8.0
+		a.position = Vector2(lerpf(q0.x, x0, k), lerpf(q0.y, GROUND, k))
+		await wait(1)
+	a.position = Vector2(x0, GROUND)
+	a.set_pose("ready", {"maw": 0.6})
+	await _stay_hurt(d, 6, {"lean": -20})
+	await _crit_end(a, d)
+
+
+# ---- the rhino ----
+
+## Rhino far critical: it lowers its head and paws the ground, once, twice; then it
+## charges, and nothing stops it.
+func anim_living_ram(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	for k in 2:
+		a.set_pose("lowwind", {"lunge": -2})
+		await wait(5)
+		a.set_pose("lowwind", {"lunge": 0})
+		_dust(a.position + Vector2(dir * 8, 0))
+		await wait(5)
+	var x := clampf(d.position.x - dir * _reach(a, d), 16.0, W - 16.0)
+	await _b12_rush(a, x, 7.0, "charge")
+	a.set_pose("slash")
+	_sparks(_mid(d), dir, 10)
+	impact(a, d, true)
+	shake = 12.0
+	await _b12_fling(d, 8.0, 10)
+	await _skid(d, dir * (8.0 if _hefty(d) else 24.0), 14, {"lean": -28})
+	await _crit_end(a, d)
+
+
+## Rhino close critical: it shoves the foe back with the horn, and again, and on the third
+## it hooks the horn under them and tosses its head.
+func anim_horn_hook(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	await _b8_step_in(a, d, a.reach, 8, "run")
+	for k in 2:
+		a.set_pose("lowwind")
+		await wait(6)
+		a.set_pose("slash")
+		_sparks(_mid(d), dir, 4)
+		_light_hit(a, d)
+		await _skid(d, dir * (2.0 if _hefty(d) else 5.0), 4, {"lean": -12})
+		await _b8_step_in(a, d, a.reach, 4, "run")
+	a.set_pose("lowwind", {"sink": 3.0})
+	await wait(6)
+	a.set_pose("slash_up")
+	impact(a, d, true)
+	shake = 9.0
+	_sparks(_mid(d), dir, 10)
+	await _b12_fling(d, 22.0, 18)
+	await _skid(d, dir * 6.0, 8, {"lean": -24})
+	await _crit_end(a, d)
+
+
+# ---- the hippo ----
+
+## A wave of water at p, rising behind it and cresting over it, "h" high.
+func _draw_b12_wave(L: CanvasItem, e: Dictionary) -> void:
+	var p: Vector2 = e["p"]
+	var dir: float = e["dir"]
+	var h: float = e["h"]
+	var a: float = e["life"]
+	var pts := PackedVector2Array()
+	pts.append(p + Vector2(-dir * 44.0, 2.0))
+	for i in 9:
+		var k := i / 8.0
+		pts.append(p + Vector2(-dir * lerpf(44.0, -6.0, k), 2.0 - h * sin(k * PI * 0.85) - sin(k * 9.0 + float(e["k"]) * 0.4)))
+	pts.append(p + Vector2(dir * 8.0, 2.0))
+	for i in range(1, pts.size() - 2):
+		var t0 := Vector2(pts[i].x, minf(pts[i].y, p.y + 1.0))
+		var t1 := Vector2(pts[i + 1].x, minf(pts[i + 1].y, p.y + 1.0))
+		L.draw_colored_polygon(PackedVector2Array([Vector2(t0.x, p.y + 2.0), t0, t1, Vector2(t1.x, p.y + 2.0)]), Color(0.3, 0.55, 0.85, 0.75 * a))
+	for i in range(1, pts.size() - 2):
+		L.draw_line(pts[i], pts[i + 1], Color(0.85, 0.95, 1.0, 0.8 * a), 1.2)
+
+
+## Hippo far critical: it opens its jaws wide, and the river comes with it: a wave rises
+## under it and carries it the length of the field, and it crashes down on the foe.
+func anim_river_surge(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	a.set_pose("crit_ready")
+	sfx("water", 0.7)
+	var wave := _custom_back(_draw_b12_wave, a.position, {"dir": float(dir), "h": 0.0, "k": 0.0})
+	for i in 14:
+		wave["h"] = (i + 1) * 1.6
+		wave["k"] += 1.0
+		await wait(1)
+	var x := clampf(d.position.x - dir * _reach(a, d), 16.0, W - 16.0)
+	a.set_pose("charge", {"maw": 1.2})
+	a.trail = true
+	while absf(x - a.position.x) > 0.5:
+		a.position.x = move_toward(a.position.x, x, 6.0)
+		a.position.y = GROUND - 8.0
+		wave["p"] = Vector2(a.position.x, GROUND)
+		wave["k"] += 1.0
+		await wait(1)
+	a.trail = false
+	a.position.y = GROUND
+	a.set_pose("thrust", {"maw": 0.0})
+	_bite_fx(d)
+	impact(a, d, true)
+	shake = 10.0
+	wave["fade"] = 4.0
+	sfx("water", 1.1)
+	_burst(_mid(d), 22, Color(0.5, 0.75, 1.0), Color(1, 1, 1), 150.0)
+	await _skid(d, dir * (6.0 if _hefty(d) else 18.0), 14, {"lean": -26})
+	await _crit_end(a, d)
+
+
+## Hippo close critical: it yawns, wider and wider, until the foe is looking into a cave
+## of tusks; then the jaws slam shut on them.
+func anim_crushing_yawn(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	await _b8_step_in(a, d, a.reach, 8, "run")
+	for i in 14:
+		a.set_pose("ready", {"maw": (i + 1) / 14.0 * 1.6, "toss": (i + 1) / 14.0 * 0.4})
+		await wait(1)
+	await wait(18)
+	a.set_pose("thrust", {"maw": 0.0, "dip": 0.4})
+	_bite_fx(d)
+	impact(a, d, true)
+	shake = 11.0
+	_burst(_mid(d), 14, Color(0.85, 0.1, 0.15), Color(1.0, 0.95, 0.85), 120.0)
+	await _stay_hurt(d, 8, {"lean": -24, "crouch": 4})
+	await _skid(d, dir * (4.0 if _hefty(d) else 10.0), 10, {"lean": -24})
+	await _crit_end(a, d)
+
+
+# ---- the boar ----
+
+## Boar far critical: its bristles stand up and it snorts and stamps; then it charges in
+## head down and rips upward with its tusks.
+func anim_bristling_charge(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	a.set_pose("crit_ready", {"bristle": 1.0})
+	for i in 20:
+		if i % 4 == 0:
+			_dust(a.position + Vector2(dir * 6, 0))
+		await wait(1)
+	var x := clampf(d.position.x - dir * _reach(a, d), 16.0, W - 16.0)
+	await _b12_rush(a, x, 6.5, "charge", {"bristle": 1.0})
+	a.set_pose("slash_up", {"bristle": 1.0})
+	_sparks(_mid(d), dir, 10)
+	impact(a, d, true)
+	shake = 9.0
+	await _b12_fling(d, 12.0, 12)
+	await _skid(d, dir * (5.0 if _hefty(d) else 16.0), 12, {"lean": -24})
+	await _crit_end(a, d)
+
+
+## Boar close critical: it thrashes its head from side to side, the tusks slashing high,
+## low, high; the last swing rips up through the foe.
+func anim_tusk_flurry(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	await _b8_step_in(a, d, a.reach, 8, "run", {"bristle": 1.0})
+	d.reacting = true
+	for k in 3:
+		a.set_pose("slash" if k % 2 == 0 else "slash_up", {"bristle": 1.0})
+		_sparks(_mid(d) + Vector2(0, -4 + (k % 2) * 8), dir, 4)
+		_light_hit(a, d)
+		sfx("swing", 1.4, -6.0)
+		d.reacting = true
+		d.set_pose("hurt", {"lean": -8 - k * 3})
+		await wait(6)
+	a.set_pose("lowwind", {"bristle": 1.0})
+	await wait(6)
+	a.set_pose("slash_up", {"bristle": 1.0, "lunge": 9})
+	impact(a, d, true)
+	shake = 8.0
+	_burst(_mid(d), 12, Color(0.85, 0.1, 0.15), Color(1.0, 0.95, 0.85), 120.0)
+	await _skid(d, dir * (4.0 if _hefty(d) else 12.0), 10, {"lean": -24})
+	await _crit_end(a, d)
+
+
+# ---- the giant jellyfish ----
+
+## Giant jellyfish far critical: its bell glows brighter and brighter, and bolts of
+## stinging light crackle down its tentacles and across to the foe; the last is the worst.
+func anim_living_current(a: Fighter, d: Fighter) -> void:
+	await _crit_charge(a)
+	var col := Color(0.85, 0.6, 1.0)
+	for i in 16:
+		a.set_pose("crit_ready", {"glow": (i + 1) / 16.0})
+		await wait(1)
+	for k in 3:
+		a.set_pose("slash", {"glow": 1.0})
+		var from := _b12_tip(a)
+		var to := _mid(d) + Vector2(rng.randf_range(-3, 3), rng.randf_range(-6, 6))
+		var mid := from.lerp(to, 0.5) + Vector2(0, rng.randf_range(-10, 10))
+		_custom(_draw_beamline, from, {"q": mid, "w": 1.0 + k * 0.5, "col": col, "fade": 5.0})
+		_custom(_draw_beamline, mid, {"q": to, "w": 1.0 + k * 0.5, "col": col, "fade": 5.0})
+		sfx("thunder", 1.6 - k * 0.2, -8.0)
+		if k < 2:
+			_light_hit(a, d)
+			d.reacting = true
+			d.set_pose("hurt", {"lean": -8 - k * 4})
+			await wait(8)
+	d.flash = 1.0
+	_venom(_mid(d), 10)
+	impact(a, d, true)
+	shake = 8.0
+	_burst(_mid(d), 16, col, Color(1, 1, 1), 130.0)
+	await _stay_hurt(d, 12, {"lean": -22, "crouch": 3})
+	a.set_pose("ready")
+	await _crit_end(a, d)
+
+
+## Giant jellyfish close critical: it drifts over the foe and wraps them in its tentacles,
+## and its bell pulses, once, twice, a sting with each; the third pulse floods them.
+func anim_stinging_bloom(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	await _b8_step_in(a, d, a.reach, 10, "run")
+	d.reacting = true
+	for k in 3:
+		for i in 6:
+			a.set_pose("thrust", {"pulse": (i + 1) / 6.0, "glow": (i + 1) / 6.0})
+			d.set_pose("hurt", {"lean": -6, "crouch": 2})
+			await wait(1)
+		a.set_pose("thrust", {"pulse": 0.0, "glow": 1.0})
+		if k < 2:
+			_light_hit(a, d)
+			d.reacting = true
+			_venom(_mid(d), 4)
+			await wait(4)
+	_venom(_mid(d), 14)
+	impact(a, d, true)
+	shake = 7.0
+	_burst(_mid(d), 14, Color(0.85, 0.6, 1.0), Color(0.55, 1.0, 0.4), 110.0)
+	await _stay_hurt(d, 8, {"lean": -20, "crouch": 3})
+	await _skid(d, dir * (3.0 if _hefty(d) else 8.0), 8, {"lean": -20})
+	await _crit_end(a, d)
+
+
+# ---- the manticore ----
+
+## A tail spike flying at p along "v": a dark barb on a pale shaft.
+func _draw_b12_spike(L: CanvasItem, e: Dictionary) -> void:
+	var p: Vector2 = e["p"]
+	var v: Vector2 = (e["v"] as Vector2).normalized()
+	var a: float = e["life"]
+	L.draw_line(p - v * 14.0, p, Color(0.07, 0.04, 0.1, a), 3.2)
+	L.draw_line(p - v * 13.0, p, Color(0.9, 0.82, 0.6, a), 1.8)
+	L.draw_colored_polygon(PackedVector2Array([p + v * 5.0, p + v.orthogonal() * 2.2, p - v.orthogonal() * 2.2]), Color(0.15, 0.08, 0.08, a))
+	L.draw_line(p - v * 14.0, p - v * 20.0, Color(1.0, 0.85, 0.6, 0.4 * a), 1.0)
+
+
+## Manticore far critical: it spreads its wings and whips its tail over, and the spikes on
+## it fly, one, two, three, into the foe.
+func anim_stinger_volley(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	a.set_pose("crit_ready")
+	sfx("roar", 1.1, -4.0)
+	await wait(10)
+	for k in 3:
+		a.set_pose("thrust_wind", {"spread": 1.0})
+		await wait(4)
+		a.set_pose("thrust", {"spread": 1.0})
+		sfx("whoosh", 1.6, -4.0)
+		var from := _b12_tip(a)
+		var to := _mid(d) + Vector2(0, -4 + k * 4)
+		var sp := _custom(_draw_b12_spike, from, {"v": to - from})
+		for i in 6:
+			sp["p"] = from.lerp(to, (i + 1) / 6.0)
+			await wait(1)
+		sp["fade"] = 6.0
+		if k < 2:
+			_light_hit(a, d)
+			d.reacting = true
+			d.set_pose("hurt", {"lean": -8 - k * 4})
+	_venom(_mid(d), 10)
+	impact(a, d, true)
+	shake = 8.0
+	await _skid(d, dir * (4.0 if _hefty(d) else 12.0), 12, {"lean": -24})
+	a.set_pose("ready")
+	await _crit_end(a, d)
+
+
+## Manticore close critical: it springs on the foe and pins them under its claws; the
+## scorpion tail arches over its head and stings.
+func anim_venom_pounce(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	a.set_pose("crouch_low", {"spread": 0.6, "sting": 0.3})
+	await wait(10)
+	var x := clampf(d.position.x - dir * _reach(a, d), 16.0, W - 16.0)
+	await _spring_to(a, x, 12.0, 10)
+	a.set_pose("slash", {"spread": 0.8})
+	fx.append({"type": "claw", "p": _mid(d), "d": Vector2(dir * 0.4, 1).normalized(), "life": 1.0, "age": 0.0})
+	_light_hit(a, d)
+	d.reacting = true
+	for i in 12:
+		a.set_pose("slash", {"spread": 0.8, "sting": (i + 1) / 12.0 * 0.6})
+		d.set_pose("hurt", {"lean": -10, "crouch": 3})
+		await wait(1)
+	a.set_pose("thrust", {"spread": 1.0})
+	_venom(_mid(d), 14)
+	impact(a, d, true)
+	shake = 8.0
+	_burst(_mid(d), 12, Color(0.55, 1.0, 0.3), Color(0.85, 0.1, 0.15), 110.0)
+	await _skid(d, dir * (4.0 if _hefty(d) else 10.0), 10, {"lean": -22})
+	await _crit_end(a, d)
+
+
+# ---- the kangaroo ----
+
+## Kangaroo far critical: it comes across the field in great bounds, each higher than the
+## last, and the last one ends in both feet driven into the foe.
+func anim_bounding_blitz(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	var x := clampf(d.position.x - dir * _reach(a, d), 16.0, W - 16.0)
+	var xs := a.position.x
+	for k in 2:
+		var h0 := a.position.x
+		var h1 := lerpf(xs, x - dir * 14.0, (k + 1.0) / 2.0)
+		a.set_pose("jump")
+		for i in 10:
+			var f := (i + 1) / 10.0
+			a.position = Vector2(lerpf(h0, h1, f), GROUND - sin(f * PI) * (10.0 + k * 6.0))
+			await wait(1)
+		a.position.y = GROUND
+		_dust(a.position)
+		await wait(2)
+	var p0 := a.position.x
+	a.trail = true
+	for i in 10:
+		var f := (i + 1) / 10.0
+		a.position = Vector2(lerpf(p0, x, f), GROUND - sin(f * PI * 0.5) * 12.0)
+		a.set_pose("plunge" if f > 0.4 else "jump")
+		await wait(1)
+	a.trail = false
+	_sparks(_mid(d), dir, 10)
+	impact(a, d, true)
+	shake = 9.0
+	_skid(d, dir * (6.0 if _hefty(d) else 20.0), 14, {"lean": -26})
+	var y0 := a.position.y
+	for i in 8:
+		a.position.y = lerpf(y0, GROUND, (i + 1) / 8.0)
+		await wait(1)
+	_dust(a.position)
+	a.set_pose("ready")
+	await wait(6)
+	await _crit_end(a, d)
+
+
+## Kangaroo close critical: a jab, a cross, and then it sits back on its tail and kicks
+## the foe away with both feet.
+func anim_one_two_kick(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	await _b8_step_in(a, d, a.reach, 8, "run")
+	d.reacting = true
+	a.set_pose("slash")
+	_sparks(_mid(d), dir, 4)
+	_light_hit(a, d)
+	d.reacting = true
+	d.set_pose("hurt", {"lean": -8})
+	await wait(7)
+	a.set_pose("slash_up")
+	_sparks(_mid(d), dir, 4)
+	_light_hit(a, d)
+	d.reacting = true
+	d.set_pose("hurt", {"lean": -14})
+	await wait(7)
+	a.set_pose("thrust_wind")
+	await wait(6)
+	a.set_pose("thrust")
+	_sparks(_mid(d), dir, 10)
+	impact(a, d, true)
+	shake = 9.0
+	await _skid(d, dir * (6.0 if _hefty(d) else 20.0), 14, {"lean": -26})
+	await _crit_end(a, d)

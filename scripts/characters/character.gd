@@ -39,6 +39,10 @@ var hefty := false  ## too big to be thrown around (see _hefty() in animations.g
 var bones := false  ## made of bones: it comes apart when it dies, as a skeleton does (die() in animations.gd)
 var wisps := false  ## a spirit: it dissipates into wisps when it dies (die() in animations.gd)
 var tall := 0.0  ## extra height over a man on foot, px, for _tall() in animations.gd (a horse is 14)
+var shadow := 0.0  ## radius of the ground shadow, if not a man's (9; a horse's is 17, an elephant's 22)
+## Drawing scale: ln, dot, poly and tp() grow everything by K about the feet. Use it rather
+## than the roster's size to make a figure bigger, so its outline stays one pixel thick.
+var K := 1.0
 ## What the figure rides or stands on. "": its own two legs. "horse": seated on the horse
 ## that fighter.gd draws (mount_body()), only the near leg showing (seat()). "centaur": a
 ## horse's body in place of the legs. Either way the roster still sets mounted = true (and
@@ -182,15 +186,25 @@ func dk(k: String, s: float) -> Color:
 
 
 func ln(u: Vector2, v: Vector2, k: Variant, w: float) -> void:
-	f._line(u, v, c(k), w)
+	f._line(u * K, v * K, c(k), w * K)
 
 
 func dot(u: Vector2, r: float, k: Variant) -> void:
-	f._circ(u, r, c(k))
+	f._circ(u * K, r * K, c(k))
 
 
 func poly(pts: Array, k: Variant) -> void:
+	if K != 1.0:
+		var q: Array = []
+		for v: Vector2 in pts:
+			q.append(v * K)
+		pts = q
 	f._poly_safe(pts, c(k))
+
+
+## A figure point on screen, as the fighter keeps _tip and _eye: f._tp() after the scale K.
+func tp(v: Vector2) -> Vector2:
+	return f._tp(v * K)
 
 
 func dln(u: Vector2, v: Vector2, k: Variant, w: float) -> void:

@@ -1069,7 +1069,7 @@ func _draw() -> void:
 	# ground shadow stays on the floor during jumps
 	var gy := (ground_y - position.y) / S
 	draw_set_transform(Vector2(0, gy), 0.0, Vector2(1, 0.3))
-	draw_circle(Vector2.ZERO, 22.0 if elephant else (17.0 if mounted or bear or drider or sphinx or gnomemech or crab else (20.0 if dragon or trex or flower or triceratops else (13.0 if wolf else (12.0 if broom or gazer else 9.0)))), Color(0, 0, 0, 0.28 * alpha))
+	draw_circle(Vector2.ZERO, look.shadow * look.K if look != null and look.shadow > 0.0 else 22.0 if elephant else (17.0 if mounted or bear or drider or sphinx or gnomemech or crab else (20.0 if dragon or trex or flower or triceratops else (13.0 if wolf else (12.0 if broom or gazer else 9.0)))), Color(0, 0, 0, 0.28 * alpha))
 
 	for g in ghosts:
 		var gc := ghost_col
