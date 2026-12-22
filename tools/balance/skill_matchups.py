@@ -44,7 +44,8 @@ def _pair_values(R):
         if key not in cache:
             return None
         row = won.setdefault((k, s), np.full(len(keys), np.nan))
-        row[j] = (cache[key][0] + cache[key][1]) / (2 * n)
+        r = cache[key]  # x's wins going first and second, ..., then draws (half a win each)
+        row[j] = (r[0] + r[1] + sum(r[4:6]) / 2) / (2 * n)
     out = {}
     for (k, s), row in won.items():
         if s is not None:

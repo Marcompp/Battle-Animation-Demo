@@ -75,11 +75,12 @@ dl{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0 0}dt{c
 </div>
 <div class="split" id="split">
 <div>
- <section class="card" data-tab="win"><h2>Overall win rate</h2><div class="sub">Each fighter's share of wins against every other fighter. Point at a bar for turn-order splits and best and worst matchups; click it to open the fighter.</div><div class="chart" id="wc"></div></section>
+ <section class="card" data-tab="win"><h2>Overall win rate</h2><div class="sub">Each fighter's share of wins against every other fighter, a draw counting as half a win. Point at a bar for turn-order splits and best and worst matchups; click it to open the fighter.</div><div class="chart" id="wc"></div></section>
  <section class="card" data-tab="fighters"><h2>Fighters</h2><div class="sub" id="count" aria-live="polite"></div><div class="wrap"><table id="ft"></table></div></section>
  <section class="card" data-tab="matchups"><h2>Every matchup</h2><div class="sub">Rows are the fighter, columns the opponent, both in the order of the Fighters table (filters and sorting apply). Blue wins, red loses; the stronger the colour, the more lopsided. Point at a cell or name for details; click to open that fighter.</div>
  <label class="sub">Cell size <select id="zoom"><option>6</option><option>10</option><option selected>14</option><option>18</option></select></label>
  <div class="wrap" id="mx"><div class="mxg"><div id="mcorner"></div><canvas id="mtop"></canvas><canvas id="mleft"></canvas><canvas id="map"></canvas></div></div></section>
+ <section class="card" data-tab="matchups"><h2>Matchups that end in draws</h2><div class="sub" id="dsub"></div><div class="wrap short"><table id="dt"></table></div></section>
  <section class="card" data-tab="skills"><h2>Which skills matter</h2><div class="sub">Win points holders lose when the skill is removed, on average. Click a skill to list who has it.</div><div class="wrap short"><table id="skt"></table></div><h3 id="uh"></h3><div class="wrap short"><table id="ut"></table></div></section>
  <section class="card" data-tab="versus"><h2>Skill against skill</h2><div class="sub" id="sgs"></div><div class="wrap short" id="sgw"><table id="sg"></table></div></section>
  <section class="card" data-tab="versus" id="svc"><h2 id="svh"></h2><div class="sub" id="svs"></div><div id="svb"></div><div class="wrap short"><table id="sv"></table></div></section>
@@ -95,6 +96,9 @@ dl{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0 0}dt{c
 const D=/*DATA*/null;
 const F=D.fighters,$=id=>document.getElementById(id);
 F.forEach((f,i)=>{f.i=i;f.rank=i+1});
+// Share of fights drawn for each pairing that had any (D.draws lists each once)
+const DR={};(D.draws||[]).forEach(([a,b,v])=>DR[a+","+b]=DR[b+","+a]=v);
+const drawn=(a,b)=>DR[a.i+","+b.i]||0;
 F.forEach(f=>{const o=F.filter(x=>x!=f).sort((a,b)=>D.grid[f.i][b.i]-D.grid[f.i][a.i]);f.best=o[0];f.worst=o[o.length-1]});
 const TABS=[["win","Win rate"],["fighters","Fighters"],["matchups","Matchups"],["skills","Skills"],["versus","Skill matchups"],["stats","Stat value"],["elo","Elo"],["method","Method"]];
 let tab="win",pick=null,skill=null,duel=null;
@@ -120,25 +124,25 @@ function table(id,rows,cols,dflt,click,sel){const t=$(id),[key,dir]=sorts[id]||d
  const head=el("thead");head.append(h);t.replaceChildren(head,body)}
 const skillText=f=>f.skills.map(([s,r])=>D.skills[s].name+(r?` ${r}%`:"")).join(", ");
 const num=(k,n,o)=>[k,n,f=>f[k],{num:1,...o}];
-const FIGHTER=[["name","Name",f=>f.name],["cls","Class",f=>f.cls],num("rank","#",{asc:1}),num("win","Win %",{show:f1,tint:50,full:20}),num("first","Going 1st",{show:f1}),num("second","Going 2nd",{show:f1}),
+const FIGHTER=[["name","Name",f=>f.name],["cls","Class",f=>f.cls],num("rank","#",{asc:1}),num("win","Win %",{show:f1,tint:50,full:20}),num("drawn","Draw %",{show:f1}),num("first","Going 1st",{show:f1}),num("second","Going 2nd",{show:f1}),
  num("elo","Elo"),["move","Elo places",f=>f.move,{num:1,show:v=>v>0?"+"+v:v,tint:0,full:30}],
  num("hp","HP"),num("dmg","DMG"),num("hit","HIT"),num("crt","CRT"),num("def","DEF"),num("eva","EVA"),["wt","Weapon",f=>f.wt],["skills","Skills",skillText,{cls:"sk"}]];
 function choose(f){pick=pick==f?null:f;draw()}
 const who=f=>({textContent:f.name});
 function side(){const s=$("side");s.hidden=!pick||tab=="method";$("split").classList.toggle("alone",s.hidden);if(s.hidden)return;
  const f=pick,close=el("button","","Close");close.style.float="right";close.onclick=()=>choose(f);
- const dl=el("dl");[["Win %",f1(f.win)],["Rank",`#${f.rank} of ${F.length}`],["Weapon",f.wt],["Going 1st",f1(f.first)],["Going 2nd",f1(f.second)],["Elo",`${f.elo} ± ${f.margin}`],["Beats",f.w],["Draws",f.d],["Loses to",f.l],["HP",f.hp],["DMG",f.dmg],["HIT",f.hit],["CRT",f.crt],["DEF",f.def],["EVA",f.eva]].forEach(([k,v])=>{const d=el("div");d.append(el("dt","",k),el("dd","",v));dl.append(d)});
+ const dl=el("dl");[["Win %",f1(f.win)],["Rank",`#${f.rank} of ${F.length}`],["Weapon",f.wt],["Going 1st",f1(f.first)],["Going 2nd",f1(f.second)],["Elo",`${f.elo} ± ${f.margin}`],["Fights drawn",f1(f.drawn)+"%"],["Beats",f.w],["Elo draws",f.d],["Loses to",f.l],["HP",f.hp],["DMG",f.dmg],["HIT",f.hit],["CRT",f.crt],["DEF",f.def],["EVA",f.eva]].forEach(([k,v])=>{const d=el("div");d.append(el("dt","",k),el("dd","",v));dl.append(d)});
  s.replaceChildren(close,el("h2","",f.name),el("div","sub",f.cls),dl,el("h3","","Skills (win points it is worth)"));
  f.skills.forEach(([i,r,v])=>s.append(el("div","",`${D.skills[i].name}${r?` ${r}%`:""}: ${signed(v)}`)));
  s.append(el("h3","","One stat bump"),el("div","",D.bumps.map((b,i)=>`${b.toUpperCase()} ${signed(f.bumps[i])}`).join(" · ")),el("h3","","Matchups, best first"));
  F.filter(o=>o!=f).sort((a,b)=>D.grid[f.i][b.i]-D.grid[f.i][a.i]).forEach(o=>{const v=D.grid[f.i][o.i],b=el("button","row"),t=el("span","vs"),i=el("i");
-  i.style.cssText=`left:${Math.min(50,v)}%;width:${Math.abs(v-50)}%;background:var(${v>=50?"--hi":"--lo"})`;t.append(i);b.append(el("span","",o.name),t,el("span","v",f1(v)));b.title=`${f.name} vs ${o.name}`;b.onclick=()=>{pick=o;draw()};s.append(b)})}
+  i.style.cssText=`left:${Math.min(50,v)}%;width:${Math.abs(v-50)}%;background:var(${v>=50?"--hi":"--lo"})`;t.append(i);b.append(el("span","",o.name),t,el("span","v",f1(v)));b.title=`${f.name} vs ${o.name}`+(drawn(f,o)?`, ${f1(drawn(f,o))}% drawn`:"");b.onclick=()=>{pick=o;draw()};s.append(b)})}
 const FONT=`system-ui,-apple-system,"Segoe UI",sans-serif`;
 const meas=(()=>{const g=document.createElement("canvas").getContext("2d");return(s,px=12)=>{g.font=`${px}px ${FONT}`;return g.measureText(s).width}})();
 function svg(tag,at,text){const e=document.createElementNS("http://www.w3.org/2000/svg",tag);for(const k in at)e.setAttribute(k,at[k]);if(text!=null)e.textContent=text;return e}
 function tipAt(e,text){const t=$("tip");t.textContent=text;t.hidden=false;t.style.left=Math.min(e.clientX+14,innerWidth-t.offsetWidth-8)+"px";t.style.top=Math.max(8,Math.min(e.clientY+14,innerHeight-t.offsetHeight-8))+"px"}
 const hideTip=()=>$("tip").hidden=true;
-const about=f=>`#${f.rank} ${f.name} (${f.cls})\nWins ${f1(f.win)}% overall\n${f1(f.first)}% going first, ${f1(f.second)}% going second\nBest vs ${f.best.name} (${f1(D.grid[f.i][f.best.i])}%)\nWorst vs ${f.worst.name} (${f1(D.grid[f.i][f.worst.i])}%)`;
+const about=f=>`#${f.rank} ${f.name} (${f.cls})\nWins ${f1(f.win)}% overall${f.drawn?`, ${f1(f.drawn)}% of fights drawn`:""}\n${f1(f.first)}% going first, ${f1(f.second)}% going second\nBest vs ${f.best.name} (${f1(D.grid[f.i][f.best.i])}%)\nWorst vs ${f.worst.name} (${f1(D.grid[f.i][f.worst.i])}%)`;
 // Horizontal rows of one chart: list, label(f), mark(group, f, y, h), tip(f), x scale and its ticks.
 function rowsChart(box,list,label,ticks,x,ref,mark,tip,W){const h=16,T=24,n=list.length,H=T+n*h+26,L=x.L,g=svg("svg",{width:W,height:H,role:"img"});
  if(!n){box.replaceChildren(el("div","sub","No fighters match the filters."));return}
@@ -171,7 +175,7 @@ function map(rows){const list=order("ft",rows,FIGHTER,["win",-1]),n=list.length,
  cells={list,s}}
 const at=n=>n>=0&&n<cells.list.length?cells.list[n]:null;
 $("map").onpointermove=e=>{const a=at(Math.floor(e.offsetY/cells.s)),b=at(Math.floor(e.offsetX/cells.s));if(!a||!b||a==b)return hideTip();
- tipAt(e,`${a.name} (${a.cls})\nvs ${b.name} (${b.cls})\n${a.name} wins ${f1(D.grid[a.i][b.i])}%`)};
+ tipAt(e,`${a.name} (${a.cls})\nvs ${b.name} (${b.cls})\n${a.name} wins ${f1(D.grid[a.i][b.i])}%`+(drawn(a,b)?`\n${f1(drawn(a,b))}% of fights drawn (each counts half)`:""))};
 $("mleft").onpointermove=e=>{const f=at(Math.floor(e.offsetY/cells.s));f?tipAt(e,about(f)):hideTip()};
 $("mtop").onpointermove=e=>{const f=at(Math.floor(e.offsetX/cells.s));f?tipAt(e,about(f)):hideTip()};
 ["map","mleft","mtop"].forEach(id=>$(id).onpointerleave=hideTip);
@@ -224,6 +228,10 @@ function statTables(rows){const list=D.bumps.map((b,i)=>{const s=[...rows].sort(
 function upsets(rows,c){const set=new Set(rows),list=c.upsets.map(([a,b,exp,sim])=>({a:F[a],b:F[b],exp,sim})).filter(u=>set.has(u.a)||set.has(u.b));
  $("es").textContent=`The wins the ratings least expected. ${c.draw_pct}% of pairings are draws; ${c.upset_pct}% of the decided ones are won by the lower-rated fighter. Expected is the chance of taking the matchup; simulated is the share of fights won.`;
  table("up",list,[["a","Winner",u=>u.a.name],["ae","Elo",u=>u.a.elo,{num:1}],["b","Beat",u=>u.b.name],["be","Elo",u=>u.b.elo,{num:1}],["exp","Expected %",u=>u.exp,{num:1,asc:1,show:f1}],["sim","Simulated %",u=>u.sim,{num:1,show:f1}]],["exp",1],u=>choose(u.a),u=>u.a==pick)}
+// The drawn pairings among the fighters shown, most draws first.
+function drawTable(rows){const on=new Set(rows),list=(D.draws||[]).map(([a,b,v])=>({a:F[a],b:F[b],v})).filter(d=>on.has(d.a)&&on.has(d.b));
+ $("dsub").textContent=list.length?`Only a Hurrah can make both fighters fall together. ${list.length} pairings shown had draws; each counts as half a win for both sides. Click a row to open its first fighter.`:"No pairing among the fighters shown ended in a draw.";
+ table("dt",list,[["a","Fighter",d=>d.a.name],["b","Opponent",d=>d.b.name],["v","Drawn %",d=>d.v,{num:1,show:f1}],["w","Fighter's win %",d=>D.grid[d.a.i][d.b.i],{num:1,show:f1,tint:50,full:20}]],["v",-1],d=>choose(d.a),d=>d.a==pick||d.b==pick)}
 function draw(){$("tip").hidden=true;const c=elo(),rows=shown(),at=$("side").scrollTop;
  document.querySelectorAll("[data-tab]").forEach(s=>s.hidden=s.dataset.tab!=tab);
  [...$("tabs").children].forEach(b=>b.setAttribute("aria-selected",b.dataset.t==tab));
@@ -232,18 +240,18 @@ function draw(){$("tip").hidden=true;const c=elo(),rows=shown(),at=$("side").scr
  side();$("side").scrollTop=at;
  if(tab=="win")winChart(rows);
  if(tab=="fighters")table("ft",rows,FIGHTER,["win",-1],choose,f=>f==pick);
- if(tab=="matchups")map(rows);
+ if(tab=="matchups"){map(rows);drawTable(rows)}
  if(tab=="skills")skillTables(rows);
  if(tab=="versus")versus();
  if(tab=="stats")statTables(rows);
  if(tab=="elo"){eloChart(rows);upsets(rows,c)}}
 const lead=F[0],last=F[F.length-1];
 $("made").textContent=`From the simulation of ${D.made}. Stat or rule changes made after that are not in these numbers.`;
-[["Fighters",F.length,`${D.perPair} fights per pairing`],["Strongest",lead.name,`wins ${f1(lead.win)}%`],["Weakest",last.name,`wins ${f1(last.win)}%`],["First attacker wins",f1(mean(F.map(f=>f.first)))+"%","50% would mean turn order doesn't matter"],["Spread of win rates",f1(Math.sqrt(mean(F.map(f=>(f.win-mean(F.map(o=>o.win)))**2))))+" pts","Standard deviation; 0 is perfectly even"],["Fight length",D.turns+" turns","average"]].forEach(([k,v,n])=>{const t=el("div","card tile");t.append(el("span","sub",k),el("b","",v),el("span","sub",n));$("tiles").append(t)});
+[["Fighters",F.length,`${D.perPair} fights per pairing`],["Strongest",lead.name,`wins ${f1(lead.win)}%`],["Weakest",last.name,`wins ${f1(last.win)}%`],["First attacker wins",f1(mean(F.map(f=>f.first)))+"%","50% would mean turn order doesn't matter"],["Spread of win rates",f1(Math.sqrt(mean(F.map(f=>(f.win-mean(F.map(o=>o.win)))**2))))+" pts","Standard deviation; 0 is perfectly even"],["Fight length",D.turns+" turns","average"],["Drawn fights",mean(F.map(f=>f.drawn)).toFixed(2)+"%","Both fall together; counts as half a win"]].forEach(([k,v,n])=>{const t=el("div","card tile");t.append(el("span","sub",k),el("b","",v),el("span","sub",n));$("tiles").append(t)});
 $("tabs").append(...TABS.map(([t,n])=>{const b=el("button","",n);b.setAttribute("role","tab");b.dataset.t=t;b.onclick=()=>{tab=t;history.replaceState(null,"","#"+t);draw()};return b}));
 $("wt").append(new Option("All weapons",""),...[...new Set(F.map(f=>f.wt))].sort().map(w=>new Option(w,w)));
 $("cut").append(...Object.keys(D.elo).map(c=>new Option(c+"%",c)));$("cut").value="53";
-[`The fights are simulated outside Godot by sim.py, which has its own copy of the combat rules and reads each fighter's stats from roster.gd. Each pairing is fought ${D.perPair} times, half with each side attacking first (a fighter with Vantage always opens unless both have it).`,
+[`The fights are simulated outside Godot by sim.py, which has its own copy of the combat rules and reads each fighter's stats from roster.gd. Each pairing is fought ${D.perPair} times, half with each side attacking first (a fighter with Vantage always opens unless both have it). A fight where both fall together (only a Hurrah can do that) or that runs 100 turns is a draw, and counts as half a win for each side.`,
  `Win % is the average over every opponent, equally weighted. Skill and stat tests change one fighter at a time and re-fight the whole roster, ${D.perTest} fights per opponent, so their values carry about half a point of noise.`,
  `Skill matchups use the same skill tests, split by what the opponent has. A fighter's other skills and stats come along with the skill, so a difference can also come from what its holders have in common, mostly for skills with few holders. The margin is 95% and covers which fighters happen to hold each skill.`,
  `Elo: each pairing is one game, won if the win rate is above the cutoff and drawn if neither side reaches it. A logistic regression (Bradley-Terry) finds the ratings that best explain all results; the average is 1500. The margin is 95%. "Elo places" is how far a fighter moves compared with ranking by win %. The size of a win does not count.`].forEach(t=>$("method").append(el("p","",t)));

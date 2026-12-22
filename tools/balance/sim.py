@@ -347,7 +347,7 @@ class Fight:
         for i in range(100):
             a, d = (p, e) if i % 2 == 0 else (e, p)
             if s.turn(a, d):
-                if s.drawn: return s.ri() % 2, i + 1  # a draw is half a win: a coin toss says whose
+                if s.drawn: return 2, i + 1  # both down: a draw, like running out of turns
                 return (0 if s.e.hp <= 0 else 1), i + 1
         return 2, 100
 
@@ -358,17 +358,18 @@ def tag(f, t):
     f["shields"] = [k for k in ("aegis", "absorb", "reflect") if k in f["skills"]]
     return f
 
-# job: (x_dict, y_dict, n, seed, count_procs) -> x attacks first n times, then y first n times
+# job: (x_dict, y_dict, n, seed, count_procs) -> x attacks first n times, then y first n times.
+# Returns x's wins going first and second, turns, procs, and draws with x going first and second.
 def job(args):
     x, y, n, seed, cp = args
     R = random.Random(seed); procs = Counter() if cp else None
     xa = tag(x, "A"); yb = tag(y, "B")
-    wf = ws = 0; turns = 0
+    wf = ws = df = ds = 0; turns = 0
     for _ in range(n):
-        r, t = Fight(xa, yb, R, procs).run(); turns += t; wf += r == 0
+        r, t = Fight(xa, yb, R, procs).run(); turns += t; wf += r == 0; df += r == 2
     for _ in range(n):
-        r, t = Fight(yb, xa, R, procs).run(); turns += t; ws += r == 1
-    return wf, ws, turns, (dict(procs) if cp else None)
+        r, t = Fight(yb, xa, R, procs).run(); turns += t; ws += r == 1; ds += r == 2
+    return wf, ws, turns, (dict(procs) if cp else None), df, ds
 
 # Finished jobs are kept in CACHE, so a run only re-fights pairings where something changed.
 # A job's key covers everything its result depends on: both fighters, n, seed, and the code here
@@ -437,8 +438,9 @@ if __name__ == "__main__":
         pairs = [(x, y) for i, x in enumerate(keys) for y in keys[i + 1:]]
         jobs = [(C[x], C[y], N_MATRIX, seed(x, y, 1), True) for x, y in pairs]
         M = {}; procs = Counter(); turns = 0
-        for (x, y), (wf, ws, t, pr) in zip(pairs, run_jobs(pool, jobs, old, new, "matrix")):
-            M[f"{x}|{y}"] = [wf, ws]; turns += t
+        # per pairing: x's wins going first and second, then draws with x going first and second
+        for (x, y), (wf, ws, t, pr, df, ds) in zip(pairs, run_jobs(pool, jobs, old, new, "matrix")):
+            M[f"{x}|{y}"] = [wf, ws, df, ds]; turns += t
             for (who, k), c in pr.items(): procs[f"{x if who == 'A' else y}|{k}"] += c
         res["matrix"] = M; res["n_matrix"] = N_MATRIX; res["procs"] = dict(procs)
         res["avg_turns"] = turns / (len(pairs) * 2 * N_MATRIX)
@@ -458,8 +460,8 @@ if __name__ == "__main__":
                 if y == k: continue
                 vjobs.append((v, C[y], N_ABL, seed(k, y, 2), False)); idx.append(vi)
         tot = Counter(); cnt = Counter()
-        for vi, (wf, ws, t, _) in zip(idx, run_jobs(pool, vjobs, old, new, "variants")):
-            tot[vi] += wf + ws; cnt[vi] += 2 * N_ABL
+        for vi, (wf, ws, t, _, df, ds) in zip(idx, run_jobs(pool, vjobs, old, new, "variants")):
+            tot[vi] += wf + ws + (df + ds) / 2; cnt[vi] += 2 * N_ABL  # a draw is half a win
         res["variants"] = [[k, lab, tot[i] / cnt[i]] for i, (k, lab, v) in enumerate(variants)]
         res["n_abl"] = N_ABL
     json.dump(res, open(out, "w"))

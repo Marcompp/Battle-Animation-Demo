@@ -60,13 +60,15 @@ def build(A):
         fighters.append({
             "id": k, "name": c["name"], "cls": titles.get(k, k.upper()), "wt": c["wt"],
             "hp": c["hp"], "dmg": c["dmg"], "hit": c["hit"], "crt": c["crt"], "def": c["df"], "eva": c["eva"],
-            "win": pct(ov[k]), "first": pct(A["first"][k]), "second": pct(A["second"][k]),
+            "win": pct(ov[k]), "drawn": pct(A.get("drawn", {}).get(k, 0)), "first": pct(A["first"][k]), "second": pct(A["second"][k]),
             "skills": [[skills.index(s), rate, pct(var[k]["base"] - var[k]["-" + s])] for s, rate in c["skills"].items()],
             "bumps": [pct(A["stats"][b][k]) for b in bumps]})
     cut_rows = {cut: {"rows": [v[k] for k in keys], **v["_"]} for cut, v in ratings.items()}
     holders = [{"name": s, "procs": round(sum(x["procs"] for x in A["skills"][s]) / len(A["skills"][s]), 2)} for s in skills]
     made = datetime.datetime.fromtimestamp((HERE / "results.json").stat().st_mtime).strftime("%Y-%m-%d %H:%M")
-    return {"made": made, "turns": round(A["avg_turns"], 1), "perPair": A["n"] * 2, "perTest": A["n_abl"] * 2,
+    # pairings that had draws, as [row, column, % of fights drawn], once each
+    draws = [[at[x], at[y], pct(d)] for x, row in A.get("D", {}).items() for y, d in row.items() if at[x] < at[y]]
+    return {"made": made, "draws": draws, "turns": round(A["avg_turns"], 1), "perPair": A["n"] * 2, "perTest": A["n_abl"] * 2,
             "fighters": fighters, "skills": holders, "skillGrid": skill_matchups.grid(A, skills), "bumps": bumps, "elo": cut_rows,
             "grid": [[None if x == y else pct(W[x][y]) for y in keys] for x in keys]}
 

@@ -1,5 +1,6 @@
 import json, os, statistics as st
 A = json.load(open("analysis.json")); C = A["chars"]; W = A["W"]; ov = A["overall"]
+Dr = A.get("D", {}); drawn = A.get("drawn", {})  # share of fights drawn; win % counts a draw as half
 keys = sorted(C, key=lambda k: -ov[k])
 meta = [{"label": "sim.py", "value": open("sim.py").read(), "type": "code", "lang": "python"},
         {"label": "analyze.py", "value": open("analyze.py").read(), "type": "code", "lang": "python"},
@@ -11,12 +12,12 @@ pct = lambda x: round(x * 100, 1)
 rank = []
 for i, k in enumerate(keys, 1):
     c = C[k]; o = sorted(W[k], key=lambda y: -W[k][y])
-    rank.append({"rank": i, "class": k, "name": c["name"], "win_pct": pct(ov[k]), "first_pct": pct(A["first"][k]), "second_pct": pct(A["second"][k]),
+    rank.append({"rank": i, "class": k, "name": c["name"], "win_pct": pct(ov[k]), "draw_pct": pct(drawn.get(k, 0)), "first_pct": pct(A["first"][k]), "second_pct": pct(A["second"][k]),
                  "hp": c["hp"], "dmg": c["dmg"], "hit": c["hit"], "crt": c["crt"], "def": c["df"], "eva": c["eva"],
                  "skills": ", ".join(f"{s} {v}%" if v else s for s, v in c["skills"].items()),
                  "best": C[o[0]]["name"], "best_pct": pct(W[k][o[0]]), "worst": C[o[-1]]["name"], "worst_pct": pct(W[k][o[-1]])})
 dump("ranking", rank)
-dump("matchups", [{"name": C[k]["name"], "opponent": C[y]["name"], "win_pct": pct(W[k][y])} for k in keys for y in keys if y != k])
+dump("matchups", [{"name": C[k]["name"], "opponent": C[y]["name"], "win_pct": pct(W[k][y]), "draw_pct": pct(Dr.get(k, {}).get(y, 0))} for k in keys for y in keys if y != k])
 sk = []
 for s, L in A["skills"].items():
     rated = [x for x in L if x["rate"] > 0]
