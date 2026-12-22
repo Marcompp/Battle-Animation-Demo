@@ -118,6 +118,8 @@ const STAGE_LOOKS := {
 	"skyline": {"looks": ["rain", "snow", "fog"], "wet": Vector2(112, 168)},
 	"greenhouse": {"looks": ["dusk", "night"], "moon": Vector2(170, 26), "dusk": Vector2(90, 48)},
 	"westtracks": {"looks": ["dusk", "night", "rain"], "moon": Vector2(146, 32), "dusk": Vector2(140, 74)},
+	"ufocornfield": {"looks": ["dusk", "rain", "fog"], "moon": Vector2(36, 24), "dusk": Vector2(64, 60), "wet": Vector2(104, 168)},
+	"stands": {"looks": ["dusk", "night", "rain", "snow"], "moon": Vector2(44, 2), "dusk": Vector2(200, 4), "wet": Vector2(108, 168)},
 }
 
 # sky: eight 12px bands down to the horizon. tint, sat and lift recolour the

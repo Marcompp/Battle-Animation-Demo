@@ -26132,19 +26132,18 @@ func _cornstalk(x: float, base: float, h: float, bend: float, col: Color, i: int
 func _bg_ufocornfield() -> void:
 	var sc := _since_crit()
 	var flare := exp(-sc * 1.2) if sc < 4.0 else 0.0
-	draw_rect(Rect2(-8, -8, W + 16, 116), Color("#0c0c24"))
-	var sky := ["#0a0a20", "#0c0e26", "#10122c", "#141834", "#1a1e3c", "#202644", "#282e4c", "#303654"]
-	for k in sky.size():
-		draw_rect(Rect2(-8, -8 + k * 12, W + 16, 12 if k > 0 else 20), Color(sky[k]))
-	_stars(40, 70.0)
-	var moon: Array = []
-	for k in 13:
-		var a := PI * 0.4 + PI * 1.2 * k / 12.0
-		moon.append(Vector2(36, 24) + Vector2(cos(a), sin(a)) * 9.0)
-	for k in 13:
-		var a := PI * 1.55 - PI * 1.1 * k / 12.0
-		moon.append(Vector2(40, 23) + Vector2(cos(a), sin(a)) * 7.5)
-	_poly(moon, Color("#e8e4c8"))
+	_sky(["#0a0a20", "#0c0e26", "#10122c", "#141834", "#1a1e3c", "#202644", "#282e4c", "#303654"])
+	if look == "day":
+		# as painted it is already night: stars and a crescent moon
+		_stars(40, 70.0)
+		var moon: Array = []
+		for k in 13:
+			var a := PI * 0.4 + PI * 1.2 * k / 12.0
+			moon.append(Vector2(36, 24) + Vector2(cos(a), sin(a)) * 9.0)
+		for k in 13:
+			var a := PI * 1.55 - PI * 1.1 * k / 12.0
+			moon.append(Vector2(40, 23) + Vector2(cos(a), sin(a)) * 7.5)
+		_poly(moon, Color("#e8e4c8"))
 	# the farm on the far rise: hills, a barn with a lit window, a silo, a windpump
 	_poly([Vector2(-8, 70), Vector2(40, 62), Vector2(110, 66), Vector2(180, 60), Vector2(264, 66), Vector2(264, 100), Vector2(-8, 100)], Color("#141c24"))
 	draw_rect(Rect2(196, 44, 22, 18), Color("#1c1c28"))
@@ -26237,8 +26236,8 @@ func _bg_ufocornfield() -> void:
 	for k in 6:
 		var a := TAU * k / 6.0 + 0.3
 		draw_circle(cc + Vector2(cos(a) * 92.0, sin(a) * 20.0), 3.0, Color("#86965a"))
-	# fireflies in the corn
-	for k in 8:
+	# fireflies in the corn, but not in the rain
+	for k in (8 if look != "rain" else 0):
 		var p := Vector2(fmod(k * 41.0 + sin(t * 0.5 + k) * 10.0, 256.0), 70.0 + fmod(k * 13.0, 30.0) + sin(t * 1.3 + k) * 4.0)
 		if sin(t * 2.0 + k * 1.7) > 0.2:
 			draw_rect(Rect2(roundf(p.x), roundf(p.y), 1, 1), _em(Color("#e8f07c")))
@@ -26327,11 +26326,12 @@ func _bg_prisoncell() -> void:
 		if fmod(t + k * 2.7, 6.0) > 0.3:
 			draw_rect(Rect2(ex, 34, 1, 1), _em(Color(0.95, 0.9, 0.7, 0.6)))
 			draw_rect(Rect2(ex + 3, 34, 1, 1), _em(Color(0.95, 0.9, 0.7, 0.6)))
-	# a guard's flashlight passes along the corridor now and then
+	# a guard's flashlight passes along the corridor now and then; he and the beam stay
+	# behind the bars, never over the cell's own wall (x 186 on)
 	var g := fmod(t, 11.0)
 	if g < 4.0:
-		var gx := 280.0 - g * 30.0
-		_poly([Vector2(gx, 60), Vector2(gx - 40, 92), Vector2(gx - 14, 98)], _em(Color(1.0, 0.95, 0.75, 0.16)))
+		var gx := 274.0 - g * 20.0
+		_poly([Vector2(gx, 60), Vector2(maxf(gx - 40, 186), 92), Vector2(maxf(gx - 14, 186), 98)], _em(Color(1.0, 0.95, 0.75, 0.16)))
 		draw_rect(Rect2(gx - 2, 44, 6, 18), Color("#141618"))
 		draw_circle(Vector2(gx + 1, 41), 3.0, Color("#141618"))
 		draw_rect(Rect2(gx - 2, 38, 7, 2), Color("#141618"))
@@ -26341,7 +26341,11 @@ func _bg_prisoncell() -> void:
 		var rp := Vector2(226, 6)
 		draw_rect(Rect2(rp.x - 3, rp.y - 2, 6, 5), _em(Color(1.0, 0.2, 0.15, 0.9)))
 		var bl := Vector2(cos(a), absf(sin(a)) * 0.6 + 0.2) * 70.0
-		_poly([rp, rp + bl + Vector2(-8, 0), rp + bl + Vector2(8, 0)], _em(Color(1.0, 0.15, 0.1, 0.22 * alarm)))
+		var e0 := rp + bl + Vector2(-8, 0)
+		var e1 := rp + bl + Vector2(8, 0)
+		e0.x = clampf(e0.x, 186, 264)
+		e1.x = clampf(e1.x, 186, 264)
+		_poly([rp, e0, e1], _em(Color(1.0, 0.15, 0.1, 0.22 * alarm)))
 		draw_rect(Rect2(-8, -8, W + 16, 190), _em(Color(1.0, 0.1, 0.05, (0.06 + 0.08 * maxf(cos(a), 0.0)) * alarm)))
 	for k in 6:
 		var x := 186.0 + k * 14.0
@@ -26398,13 +26402,15 @@ func _bg_stands() -> void:
 	var cheer := exp(-sc * 0.6) if sc < 6.0 else 0.0
 	# a strip of sky over the far edge of the roof
 	_sky(["#5c8cd0", "#6c9cd8"])
-	draw_rect(Rect2(-8, -8, W + 16, 10), Color("#5c8cd0"))
-	# a blimp drifting over
-	var bx := fmod(t * 4.0, W + 80.0) - 40.0
-	_ellipse(Vector2(bx, 2), 16.0, 4.0, Color("#c8ccd4"))
-	draw_rect(Rect2(bx - 3, 5, 6, 2), Color("#5c606a"))
-	draw_rect(Rect2(bx - 8, 1, 14, 2), Color("#c83c3c"))
-	_poly([Vector2(bx - 15, 1), Vector2(bx - 20, -3), Vector2(bx - 20, 5)], Color("#a8acb4"))
+	# a blimp drifting over, in fair weather; at night its lights still blink
+	if look in ["day", "dusk", "night"]:
+		var bx := fmod(t * 4.0, W + 80.0) - 40.0
+		_ellipse(Vector2(bx, 2), 16.0, 4.0, Color("#c8ccd4"))
+		draw_rect(Rect2(bx - 3, 5, 6, 2), Color("#5c606a"))
+		draw_rect(Rect2(bx - 8, 1, 14, 2), Color("#c83c3c"))
+		_poly([Vector2(bx - 15, 1), Vector2(bx - 20, -3), Vector2(bx - 20, 5)], Color("#a8acb4"))
+		if look == "night" and fmod(t, 1.2) < 0.3:
+			draw_rect(Rect2(bx + 14, 1, 2, 2), _em(Color("#ff5c4c")))
 	# the roof: a deep canopy, its edge lined with floodlights
 	_poly([Vector2(-8, 10), Vector2(264, 10), Vector2(264, 20), Vector2(-8, 20)], Color("#d8dce0"))
 	draw_rect(Rect2(-8, 20, W + 16, 8), Color("#3c4048"))
@@ -26416,6 +26422,7 @@ func _bg_stands() -> void:
 		for j in 3:
 			draw_rect(Rect2(lx - 5 + j * 4, 14, 3, 4), _em(Color("#fffce8")))
 		draw_circle(Vector2(lx, 16), 8.0, _em(Color(1, 1, 0.9, 0.12)))
+	_ledge_snow(-8, 10, W + 16)
 	# the tiers of seats rising away, packed with fans; home colours on the left, away on the right
 	var wave := fmod(t * 0.9, 3.4) * 120.0 - 60.0  # where the wave is along the stand
 	var rows := 7
@@ -26452,8 +26459,21 @@ func _bg_stands() -> void:
 	draw_rect(Rect2(122, 34, 12, 66), Color("#8c9098"))
 	for r in rows:
 		draw_rect(Rect2(122, 34.0 + r * 9.5, 12, 1), Color("#e8c83c"))
+	# in poor light the floodlights pour down over the stand, and phones light up in the crowd
+	if look in ["night", "rain", "snow"]:
+		var a := 0.1 if look == "night" else 0.04
+		for k in 8:
+			var lx := 6.0 + k * 34.0
+			_poly([Vector2(lx - 5, 19), Vector2(lx + 5, 19), Vector2(lx + 22, 100), Vector2(lx - 22, 100)], _em(Color(1, 1, 0.9, a)))
+		if look == "night":
+			draw_rect(Rect2(-8, 20, W + 16, 80), _em(Color(1, 0.95, 0.8, 0.1)))
+	if look == "night":
+		for k in 22:
+			if sin(t * 0.7 + k * 2.3) > 0.3:
+				draw_rect(Rect2(fmod(k * 59.0 + 5.0, 250.0), 26.0 + fmod(k * 31.0, 66.0), 1, 2), _em(Color("#e8f4ff")))
 	# banners hung on the front rail
 	draw_rect(Rect2(-8, 98, W + 16, 2), Color("#c8ccd4"))
+	_ledge_snow(-8, 98, W + 16)
 	for k in 4:
 		var fx := 4.0 + k * 66.0
 		var col: Color = [Color("#c83c3c"), Color("#f0f0f0"), Color("#3c5cc8"), Color("#e8c83c")][k]
@@ -26473,6 +26493,12 @@ func _bg_stands() -> void:
 	draw_rect(Rect2(-8, 104, W + 16, 2), Color("#e8c83c"))
 	for k in range(-9, 10):
 		_pxline(Vector2(128 + k * 22, 106), Vector2(128 + k * 40, 182), Color("#989ca4"))
+	_snowfield(106)
+	if look == "night":
+		# the floodlights' glare on the walkway
+		draw_rect(Rect2(-8, 100, W + 16, 82), _em(Color(1, 0.95, 0.8, 0.08)))
+		for k in 3:
+			_ellipse(Vector2(128, 150), 70.0 + k * 30.0, 14.0 + k * 6.0, _em(Color(1, 0.95, 0.8, 0.06)))
 	for k in 16:
 		var p := Vector2(fmod(k * 53.0 + 11.0, 250.0), 112.0 + fmod(k * 29.0, 64.0))
 		draw_rect(Rect2(p.x, p.y, 2, 1), Color("#f8ecb4"))
