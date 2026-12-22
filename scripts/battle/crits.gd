@@ -18352,3 +18352,264 @@ func anim_cap_slam(a: Fighter, d: Fighter) -> void:
 		a.set_pose("ready", {"cap": lerpf(2.6, 1.0, f)})
 		await wait(1)
 	await _crit_end(a, d)
+
+
+# ---- Detonates of their own ----
+
+## A piece thrown off a Detonate: "kind" (gear, plate, spring, blade, key or bolt) in colour
+## "col", flung from "p0" at "vel", falling and tumbling ("spin" a second) until it lands.
+func _draw_scrap(L: CanvasItem, e: Dictionary) -> void:
+	var t: float = e["age"]
+	var p: Vector2 = Vector2(e["p0"]) + Vector2(e["vel"]) * t + Vector2(0, 300.0 * t * t)
+	var rot: float = float(e["spin"]) * t
+	if p.y >= GROUND - 1.0:
+		if not e.has("rest"):
+			e["rest"] = Vector2(p.x, rot)
+		p = Vector2(e["rest"].x, GROUND - 1.0)
+		rot = e["rest"].y
+	var a: float = e["life"]
+	var ink := Color(0.07, 0.04, 0.1, a)
+	var c: Color = e["col"]
+	c.a = a
+	L.draw_set_transform(p, rot, Vector2.ONE)
+	match String(e["kind"]):
+		"gear":
+			for k in 6:
+				var v := Vector2.from_angle(k * TAU / 6.0)
+				L.draw_line(v * 1.5, v * 4.6, ink, 3.0)
+				L.draw_line(v * 1.5, v * 4.0, c, 1.6)
+			L.draw_circle(Vector2.ZERO, 3.4, ink)
+			L.draw_circle(Vector2.ZERO, 2.6, c)
+			L.draw_circle(Vector2.ZERO, 0.9, ink)
+		"plate":
+			L.draw_rect(Rect2(-3.6, -2.4, 7.2, 4.8), ink)
+			L.draw_rect(Rect2(-2.8, -1.6, 5.6, 3.2), c)
+			L.draw_circle(Vector2(-1.6, 0), 0.5, c.lightened(0.35))
+		"spring":
+			var pts := PackedVector2Array()
+			for k in 9:
+				pts.append(Vector2(-6.0 + k * 1.5, 2.2 if k % 2 == 0 else -2.2))
+			L.draw_polyline(pts, ink, 2.6)
+			L.draw_polyline(pts, c, 1.2)
+		"blade":
+			L.draw_line(Vector2(-8, 0), Vector2(8, 0), ink, 3.0)
+			L.draw_line(Vector2(-7, 0), Vector2(7, 0), c, 1.4)
+			L.draw_circle(Vector2.ZERO, 1.6, ink)
+		"key":
+			L.draw_line(Vector2(0, 0), Vector2(0, 7), ink, 3.0)
+			L.draw_line(Vector2(0, 0), Vector2(0, 7), c, 1.4)
+			for s in [-1.0, 1.0]:
+				L.draw_circle(Vector2(s * 3.4, -1.6), 3.2, ink)
+				L.draw_circle(Vector2(s * 3.4, -1.6), 2.2, c)
+				L.draw_circle(Vector2(s * 3.4, -1.6), 0.9, ink)
+		_:
+			L.draw_circle(Vector2.ZERO, 1.8, ink)
+			L.draw_circle(Vector2.ZERO, 1.1, c)
+	L.draw_set_transform(Vector2.ZERO)
+
+
+## n pieces of scrap flung up and out from p, each a kind from "kinds" and a colour from "cols".
+func _scrap(p: Vector2, n: int, kinds: Array, cols: Array, speed := 170.0) -> void:
+	for i in n:
+		var v := Vector2.from_angle(rng.randf_range(-PI * 0.92, -PI * 0.08)) * rng.randf_range(speed * 0.4, speed)
+		_custom(_draw_scrap, p, {"p0": p, "vel": v, "spin": rng.randf_range(-14.0, 14.0), "kind": kinds[i % kinds.size()],
+			"col": cols[i % cols.size()], "fade": rng.randf_range(0.5, 0.8)})
+
+
+## A foe getting clear of a Detonate's blast: the usual dodge, then a hop further back.
+func _clear_blast(d: Fighter, away: int) -> void:
+	await _dodge(d, away)
+	var x0 := d.position.x
+	var x1 := clampf(x0 + away * 26.0, 20.0, W - 20.0)
+	for i in 10:
+		var f := (i + 1) / 10.0
+		d.reacting = true
+		d.position = Vector2(lerpf(x0, x1, f), GROUND - sin(f * PI) * 8.0)
+		await wait(1)
+	d.position.y = GROUND
+	d.reacting = false
+
+
+## Dark smoke rising off where something blew up, at p on the ground.
+func _wreck_smoke(p: Vector2, n: int) -> void:
+	for i in n:
+		fx.append({"type": "puff", "p": p + Vector2(rng.randf_range(-8, 8), -rng.randf_range(2, 14)),
+			"v": Vector2(rng.randf_range(-12, 12), -rng.randf_range(20, 40)), "r": rng.randf_range(2.2, 3.2),
+			"col": Color(0.3, 0.3, 0.32), "life": 1.0, "age": 0.0})
+
+
+## A ball of light "r" across at p, in "col", with a white-hot middle.
+func _draw_core_orb(L: CanvasItem, e: Dictionary) -> void:
+	var p: Vector2 = e["p"]
+	var r: float = e["r"]
+	var a: float = e["life"]
+	var c: Color = e["col"]
+	L.draw_circle(p, r * 1.6, Color(c.r, c.g, c.b, 0.22 * a))
+	L.draw_circle(p, r, Color(c.r, c.g, c.b, 0.75 * a))
+	L.draw_circle(p, r * 0.5, Color(1, 1, 1, 0.9 * a))
+
+
+## MK-IX's Detonate, CORE BREACH: it clamps onto the foe, and the core in its chest swells
+## past the porthole, light splitting out through the seams, until the whole golem goes up in
+## one blast of crystal light and iron plate. (A foe who slips the grab is clear of it.)
+func anim_core_breach(a: Fighter, d: Fighter, outcome: String) -> void:
+	var dir := a.facing
+	var miss := outcome == "miss"
+	var gl: Color = a.pal.get("glow", Color(0.5, 1.0, 0.85))
+	await _close_in(a, d)
+	await _face(a, d)
+	await _tween_dim(0.6, 10)
+	a.set_pose("windup", {"arm": 120, "lean": -8})
+	await wait(8)
+	a.set_pose("thrust", {"lean": 24})
+	if miss:
+		_clear_blast(d, _away(a, d))
+	else:
+		d.reacting = true
+		d.set_pose("hurt", {"lean": -10})
+		sfx("block", 0.6)
+		shake = 3.0
+	await wait(6)
+	var core := a.position + Vector2(dir * 4.0, -30.0)
+	var orb := _custom(_draw_core_orb, core, {"r": 3.0, "col": gl})
+	_callout("CORE BREACH.", a.position + Vector2(0, -78), gl)
+	var line: Dictionary = fx.back()
+	line["hold"] = true
+	sfx("charge", 0.6)
+	for i in 40:
+		var f := (i + 1) / 40.0
+		orb["r"] = 3.0 + f * f * 15.0
+		a.flash = 0.35 if (i / maxi(1, 6 - i / 8)) % 2 == 0 else 0.0
+		a.glint = 1.0
+		a.set_pose("thrust", {"lean": 24 + sin(i * 2.3) * 3.0 * f})
+		if i % 5 == 0:
+			fx.append({"type": "puff", "p": a.position + Vector2(-dir * 9, -50), "v": Vector2(-dir * 10.0, -50.0), "r": 2.4,
+				"life": 1.0, "age": 0.0})
+		if i % 6 == 3:
+			sfx("click", 0.8 + f, 2.0)
+			_hanging_cut(core, rng.randf_range(0.0, 360.0), 14.0 + f * 26.0, gl)["fade"] = 3.0
+		shake = maxf(shake, f * 3.0)
+		if not miss:
+			d.reacting = true
+			d.set_pose("hurt", {"lean": -10 - f * 8})
+		await wait(1)
+	line["hold"] = false
+	orb["fade"] = 4.0
+	_sab_blast(core, true)
+	_burst(core, 36, Color.WHITE, gl, 230.0)
+	_ring_fx(core, 10.0)
+	fx.append({"type": "circle", "p": a.position, "col": gl, "life": 1.0, "age": 0.0})
+	flash = 1.0
+	shake = 12.0
+	_scrap(core, 18, ["plate", "bolt", "plate", "gear", "plate"], [a.pal.get("tunic", Color(0.42, 0.44, 0.47)), a.pal.get("brass", Color(0.78, 0.59, 0.18))], 200.0)
+	_wreck_smoke(a.position, 8)
+	a.alpha = 0.0  # nothing left of it but plate
+	if not miss:
+		impact(a, d, true)
+		_skid(d, dir * (12.0 if _hefty(d) else 30.0), 14, {"lean": -30})
+	await wait(26)
+	await _tween_dim(0.0, 12)
+
+
+## UNIT-7's Detonate, CRASH DIVE: it climbs, its lens blinks red faster and faster, and it
+## drops on the foe rotors screaming; the drone goes up on impact, and one rotor blade goes
+## spinning off on its own.
+func anim_crash_dive(a: Fighter, d: Fighter, outcome: String) -> void:
+	var dir := a.facing
+	var miss := outcome == "miss"
+	var sc := Fighter.S * a.size
+	await _face(a, d)
+	sfx("wind", 1.7)
+	var alt := 20.0
+	for i in 14:
+		alt = 20.0 + (i + 1) * 1.6
+		a.set_pose("crit_ready", {"alt": alt})
+		await wait(1)
+	for gap in [9, 7, 5, 4, 3, 2]:
+		sfx("click", 2.0, 5.0)
+		_custom(_draw_core_orb, _eye_pt(a), {"r": 2.6, "col": Color(1.0, 0.2, 0.15), "fade": 6.0})
+		a.flash = 0.6
+		a.set_pose("crit_ready", {"alt": alt, "lean": -6})
+		await wait(gap)
+	var x0 := a.position.x
+	var stop := d.position.x - dir * 6.0
+	var alt1 := maxf(4.0, (GROUND - _mid(d).y) / sc)  # the hull at the foe's middle
+	if miss:
+		_clear_blast(d, _away(a, d))
+	a.trail = true
+	sfx("wind", 2.0, 4.0)
+	for i in 12:
+		var f := (i + 1) / 12.0
+		a.position.x = lerpf(x0, stop, f)
+		a.set_pose("charge", {"alt": lerpf(alt, alt1, f * f), "lean": 50, "spin": 1.0})
+		await wait(1)
+	a.trail = false
+	var p := a.position + Vector2(0, -alt1 * sc)
+	var gl: Color = a.pal.get("glow", Color(1.0, 0.3, 0.25))
+	_sab_blast(p, true)
+	_burst(p, 30, Color.WHITE, gl, 210.0)
+	_ring_fx(p, 8.0)
+	flash = 1.0
+	shake = 10.0
+	_scrap(p, 9, ["plate", "bolt", "plate"], [a.pal.get("tunic", Color(0.5, 0.5, 0.55)), a.pal.get("iron", Color(0.35, 0.36, 0.4))])
+	_custom(_draw_scrap, p, {"p0": p, "vel": Vector2(-dir * 45.0, -230.0), "spin": 26.0, "kind": "blade",
+		"col": Color(0.8, 0.85, 0.9), "fade": 0.55})
+	a.set_pose("fallen")  # the wreck drops, and falls in the usual way after
+	_wreck_smoke(a.position, 5)
+	if not miss:
+		impact(a, d, true)
+		_skid(d, dir * (10.0 if _hefty(d) else 28.0), 12, {"lean": -30})
+	await wait(24)
+
+
+## TOBIN's Detonate, OVERWOUND: his key spins faster than any key should, smoke and sparks
+## spit from his seams, and he marches stiff-legged straight into the foe and bursts in a
+## shower of gears and springs; the key sails up out of it and clatters down.
+func anim_overwound(a: Fighter, d: Fighter, outcome: String) -> void:
+	var dir := a.facing
+	var miss := outcome == "miss"
+	await _face(a, d)
+	var key := 0.0
+	for i in 30:
+		key += 0.4 + i * 0.03
+		a.set_pose("ready", {"key": key, "sway": sin(i * 3.1) * (1.0 + i * 0.15), "stance": 3})
+		if i % 3 == 0:
+			sfx("click", 1.0 + i * 0.03, 2.0)
+		if i % 5 == 0:
+			fx.append({"type": "puff", "p": a.position + Vector2(-dir * 6, -30), "v": Vector2(-dir * 12.0, -40.0), "r": 2.0,
+				"col": Color(0.35, 0.35, 0.38), "life": 1.0, "age": 0.0})
+			_sparks(a.position + Vector2(0, -22), -dir, 3)
+		a.flash = 0.4 if i > 15 and i % 4 < 2 else 0.0
+		await wait(1)
+	var stop := d.position.x - dir * maxf(8.0, _reach(a, d) - 12.0)
+	if miss:
+		_clear_blast(d, _away(a, d))
+	var k := 0
+	while absf(stop - a.position.x) > 0.5 and k < 40:
+		a.position.x = move_toward(a.position.x, stop, 6.0)
+		key += 1.2
+		a.set_pose("run" if (k / 2) % 2 == 0 else "run2", {"key": key, "arm": 40, "sword": -2, "lean": 10})
+		if k % 2 == 0:
+			sfx("click", 1.6, 0.0)
+		if k % 3 == 0:
+			fx.append({"type": "puff", "p": a.position + Vector2(-dir * 6, -30), "v": Vector2(-dir * 20.0, -30.0), "r": 2.0,
+				"col": Color(0.35, 0.35, 0.38), "life": 1.0, "age": 0.0})
+		k += 1
+		await wait(1)
+	var p := a.position + Vector2(dir * 4.0, -20.0)
+	var gold := Color(0.97, 0.79, 0.25)
+	_sab_blast(p, true)
+	_burst(p, 20, gold, Color.WHITE, 190.0)
+	_burst(p, 16, Color(0.86, 0.18, 0.21), Color(0.2, 0.42, 0.8), 150.0)
+	_ring_fx(p, 8.0)
+	flash = 1.0
+	shake = 10.0
+	_scrap(p, 14, ["gear", "spring", "gear", "bolt"], [gold, Color(0.78, 0.8, 0.86), Color(0.86, 0.18, 0.21)])
+	_custom(_draw_scrap, p, {"p0": p + Vector2(-dir * 6.0, -8.0), "vel": Vector2(-dir * 40.0, -240.0), "spin": 14.0, "kind": "key",
+		"col": gold, "fade": 0.45})
+	_wreck_smoke(a.position, 6)
+	a.alpha = 0.0  # gears, springs and a key
+	if not miss:
+		impact(a, d, true)
+		_skid(d, dir * (12.0 if _hefty(d) else 30.0), 14, {"lean": -30})
+	await wait(30)

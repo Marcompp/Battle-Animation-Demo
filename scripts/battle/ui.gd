@@ -76,13 +76,13 @@ func _window(L: CanvasItem, f: Fighter, r: Rect2, fill: Color, edge: Color) -> v
 		for nx in range(px, int(bar.size.x), px):
 			L.draw_rect(Rect2(bar.position.x + nx, bar.position.y, 1, bh), Color(0, 0, 0, 0.25))
 	# DMG is what a plain hit does to the current foe, after their DEF.
-	# Hex / Disarm halve HIT / DMG: the number turns red, flashing white as it drops.
+	# Hex / Disarm / Dull halve HIT / DMG / CRT: the number turns red, flashing white as it drops.
 	# Focus / Spite / Hype raise HIT / DMG / CRT: the same, in green
 	var foe: Fighter = player if f == enemy else enemy
 	var plain_col := Color(0.85, 0.9, 1.0)
 	_text(L, "HIT%3d" % _hit_chance(f, foe), Vector2(x, y + 36), 1, _status_col(f.hexed, f.focused, f.hex_t, plain_col))
 	_text(L, "DMG%3d" % _status_dmg(f, _hit_dmg(f, foe)), Vector2(x + 28, y + 36), 1, _status_col(f.disarmed, f.spited, f.disarm_t, plain_col))
-	_text(L, "CRT%3d" % _crt(f), Vector2(x + 56, y + 36), 1, _status_col(false, f.hyped, f.hype_t, plain_col))
+	_text(L, "CRT%3d" % _crt(f), Vector2(x + 56, y + 36), 1, _status_col(f.dulled, f.hyped, f.hype_t, plain_col))
 
 
 const DEBUFF_COL := Color(1.0, 0.35, 0.3)

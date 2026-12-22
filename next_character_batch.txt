@@ -348,29 +348,25 @@ Batches idea:
 12	Animals	| Giant Rat, Shark, Mammoth, Giant Scorpion, Lion, Killer Rabbit, Rhino, Hippo, Boar, Giant Jellyfish, Manticore, Kangooroo	| 12 | DONE
 13	Beast-folk and smallfolk | Kyubii, Tanuki, Nekomata, Wildborn, Pigman, Moleman, Male Saurian, Female Saurian, Reptilian, Leprechaun, Gnome Witch | 11 | DONE
 14	Giants and many-armed | Kaiju, Terrasque, Sandworm, Dracolich, Behemoth, Fiend, Hekatonkere, Asura, God of Combat	| 9 | DONE
-15	Shapeshifters and oddities | Boogieman, Doppelganger, Slime Shifter, Mushroom Monster | 4
+15	Shapeshifters and oddities | Boogieman, Doppelganger, Slime Shifter, Mushroom Monster | 4 | DONE
 
 
 
-Next batch
+Next batch (16+):
 The Ikko-Ikki
 The Onna-Bugeisha - (wields a naginata)
 The Fireworker - (wields chinese fireworks, counts as magitek)
 The Stand User - (attacks count as magic)
 The Stratioti
 The Lindworm - small wyrm without the arms
-The Hellbound - figure permanently fully engulfed in hellfire, attacks with the chains that bind them to the Underworld... Have Thorn, Phase and Karma?
+The Hellbound - figure permanently fully engulfed in hellfire, attacks with the chains that bind them to the Underworld... Have Thorn, Phase, Blight and maybe Karma?
 The Princess - Dresses in a dress like Princess Peach's. Wields a big axe.
 kasa-obake
 The Ghost Mage -
+Terracotta Warrior
+The Magitek Knight
+The Eldritch Terror - Cthullu-like, see Kraken and Kaiju, has Omen
+The Prophet - cult leader, has Omen
 
 Stages:
-Wine Cellar
-Attic
-Skyscrapper
-Wooden plank and rope town built into the underside of a floating island
-Great Ice Wall
-Frozen Kingdom
-Giant's Skeleton
-Fields of Punishment
-Magitek Undercity
+Terracotta Army

@@ -1882,7 +1882,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	boffo.long_hair = false
 	boffo.cape = false
 	boffo.bulk = 1.2
-	boffo.skills = {"bravado": 0, "headshot": 10, "luna": 14, "luck": 4, "reversal": 10}
+	boffo.skills = {"bravado": 0, "headshot": 10, "luck": 4, "chaos": 14, "reversal": 10}
 	boffo.def = 3
 	boffo.eva = 10
 	var gella := _make("GELLA", "OOZE", 30, 14, 84, 8, x, fc, Color(0.45, 0.95, 1.0), {
@@ -3222,7 +3222,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	mk9.bulk = 1.7
 	mk9.reach = 28.0
 	mk9.front_pad = 4.0
-	mk9.skills = {"lock-in": 0, "cancel": 15}
+	mk9.skills = {"lock-in": 0, "cancel": 15, "detonate": 10}
 	mk9.def = 8
 	mk9.eva = -8
 	var ulagai := _make("ULAGAI", "RECURVE BOW", 32, 16, 84, 12, x, fc, Color(1.0, 0.75, 0.4), {
@@ -4792,7 +4792,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	tobin.bulk = 0.4
 	tobin.size = 0.96
 	tobin.reach = 43.0
-	tobin.skills = {"lock-in": 0, "pendulum": 0, "endure": 0, "crush": 0}
+	tobin.skills = {"lock-in": 0, "pendulum": 0, "crush": 0, "endure": 0, "detonate": 15}
 	tobin.def = 6
 	tobin.eva = 4
 	var wugga := _make("WUGGA", "TOO BIG AXE", 20, 13, 78, 10, x, fc, Color(1.0, 0.6, 0.3), {
@@ -5297,7 +5297,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	unit7.weapon_type = "magitek"
 	unit7.long_hair = false
 	unit7.cape = false
-	unit7.skills = {"headshot": 8, "cancel": 15, "lock-in": 0}
+	unit7.skills = {"headshot": 8, "detonate": 15, "cancel": 15, "lock-in": 0}
 	unit7.def = 5
 	unit7.eva = 8
 	var rusty := _make("RUSTY", "BOOMERANG", 31, 15, 84, 12, x, fc, Color(1.0, 0.75, 0.45), {

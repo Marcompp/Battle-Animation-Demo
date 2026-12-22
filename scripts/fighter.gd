@@ -82,6 +82,7 @@ var hexed := false     # Hex: this fighter's hit chance is halved for the rest o
 var spited := false    # Spite: this fighter's blows do double damage (cancels Disarm, and Disarm cancels it)
 var focused := false   # Focus: this fighter's hit chance is doubled (cancels Hex, and Hex cancels it)
 var hyped := false     # Hype: this fighter's CRT is 100 for the rest of the battle
+var dulled := false    # Dull: this fighter's CRT is halved for the rest of the battle (cancels Hype, and Hype cancels it)
 var surged := false    # Surge: this fighter's %-chance skills roll at triple chance for the rest of the battle
 var frozen := false    # Freeze: this fighter skips its turns until a blow thaws it
 var disarm_t := 0.0    # >0 while the HUD's DMG number pulses after a Disarm or Spite
@@ -910,7 +911,7 @@ func load_look() -> void:
 const MIMIC_KEEP := ["facing", "home_facing", "home_x", "ground_y", "buried", "pose", "pal", "display_name", "class_title",
 	"max_hp", "hp", "shown_hp", "pending_dmg", "pending_crit", "skills", "skill_row", "base_skills", "shielded",
 	"shield_skill", "warded", "phased", "gritted", "dreaded", "zenned", "dominating", "parried", "riposted", "miracled",
-	"endured", "hits_landed", "disarmed", "hexed", "spited", "focused", "hyped", "surged", "frozen", "disarm_t", "hex_t",
+	"endured", "hits_landed", "disarmed", "hexed", "spited", "focused", "hyped", "dulled", "surged", "frozen", "disarm_t", "hex_t",
 	"hype_t", "proc_name", "clones", "parrot_away", "lance_broken", "musket_away", "spy_cloak", "stone", "ice", "spell_i",
 	"proc_t", "flash", "alpha", "glint", "trail", "stance", "reacting", "ghost_col", "ghosts", "t", "look", "shady"]
 

@@ -98,6 +98,7 @@ func reset() -> void:
 		f.spited = false
 		f.focused = false
 		f.hyped = false
+		f.dulled = false
 		f.surged = false
 		f.skill_row = []
 		f.frozen = false
@@ -514,9 +515,45 @@ func run_scene(sc: String) -> void:
 			plan = [[player, enemy, "melee", "hit"],
 				[enemy, player, "melee", "hit"],
 				[player, enemy, "melee", "crit"]]
+		"skills36":
+			# Detonate (MK-IX, UNIT-7 and Tobin have their own): cornered, below the foe's
+			# DMG, the player goes up in a blast that takes the foe too: a draw
+			if not player.skills.has("detonate"):
+				player.skills = {"detonate": 15}
+			enemy.skills = {}
+			_corner(player, enemy)
+			enemy.hp = clampi(player.dmg * 2, _status_dmg(player, _hit_dmg(player, enemy)) + 1, enemy.max_hp)
+			enemy.shown_hp = enemy.hp
+			plan = [[enemy, player, "melee", "miss"],
+				[player, enemy, "melee", "hit", {"skill": "detonate"}]]
+		"skills37":
+			# Abscond: cornered, the player gives the fight up and leaves: a draw
+			player.skills = {"abscond": 10}
+			enemy.skills = {}
+			_corner(player, enemy)
+			plan = [[enemy, player, "melee", "miss"],
+				[player, enemy, "melee", "hit", {"skill": "abscond"}]]
+		"skills38":
+			# Corin carries Dull + Chaos, the foe Hype: the foe Hypes up, Corin's Dull
+			# cancels it, then Chaos raises his DMG and CRT and lowers the foe's DMG and HIT
+			player.skills = {"dull": 20, "chaos": 20}
+			enemy.skills = {"hype": 30}
+			plan = [[player, enemy, "melee", "hit", {"hype": true}],
+				[enemy, player, "melee", "miss"],
+				[player, enemy, "melee", "hit", {"dull": true, "chaos": true, "chaos_rolls": [0, 2, 0, 1, 1, 2]}]]
+		"skills39":
+			# Corin carries Omen, the foe Blight and Endure: Omen and Blight strike before
+			# a blow is struck, and the foe is no longer at full HP for Endure to work
+			player.skills = {"omen": 0}
+			enemy.skills = {"blight": 0, "endure": 0}
+			await _omen_start()
+			plan = [[player, enemy, "melee", "hit"],
+				[enemy, player, "melee", "hit"],
+				[player, enemy, "melee", "crit"]]
 		"random":
 			# trade blows until someone falls (the loop below stops on a death)
 			await _mimic_start()
+			await _omen_start()
 			var first := _vantage_first()
 			var second: Fighter = enemy if first == player else player
 			if first.skills.has("vantage") and not second.skills.has("vantage"):
@@ -843,6 +880,11 @@ func run_scene(sc: String) -> void:
 
 
 ## One attack turn.
+## A frozen or Cancelled unit loses it (see FREEZE and CANCEL). Then, before anything
+## else, ABSCOND may roll: no attack at all, the attacker flees and the battle ends in
+## a draw. It only rolls while the attacker is CORNERED: at half HP or less, with less
+## HP than the foe's shown DMG, while the foe has more HP than the attacker's shown DMG
+## (never at 0 HP, so never on a Hurrah).
 ## 0. In random battles the to-hit roll happens as the turn starts. A miss
 ##    can still become a hit: LOCK-IN (passive) adds +30 HIT at half HP or
 ##    less, PERFECTION the same at full HP, then DEADEYE may roll to make it
@@ -862,7 +904,7 @@ func run_scene(sc: String) -> void:
 ##    HEADSHOT rolls before all that, on any attack: the blow is a sure
 ##    critical that no dodge skill can avoid and Veteran cannot soften
 ##    (Aegis, Parry and Endure still apply). Not inside Astra/Triforce/Aether.
-## 1. Activation skills (Petrify > Silencer > Astra > Aether > Triforce > Roulette >
+## 1. Activation skills (Petrify > Silencer > Detonate > Astra > Aether > Triforce > Roulette >
 ##    Bane > Eclipse > Sever > Meteor > Topple > Luna > Ignis > Nox > Reversal >
 ##    Karma > Grudge > Terra > Sol, at most one) are
 ##    checked when an attack that will connect begins. A skill that would do
@@ -903,6 +945,18 @@ func run_scene(sc: String) -> void:
 ##      TERRA: the opposite of Grudge: adds half the attacker's current HP.
 ##      SOL:   heals the attacker by the damage dealt.
 ##      SILENCER: the blow is simply fatal (only Aegis can stop it).
+##      DETONATE: only while the attacker is cornered (see ABSCOND above).
+##             The blow is an explosion: 2x damage, never a critical (a Wrath,
+##             Headshot or other critical becomes a plain hit), ignoring DEF and
+##             the passive reductions as Luna does. The 1.5x bonuses, Momentum,
+##             Spite and Disarm still apply. It can be dodged, and Aegis, Absorb,
+##             Reflect, Parry and Riposte meet it as they meet any blow; the
+##             defender's Endure, Miracle and Revive still save them. Whatever
+##             happens, the attacker then drops to 0 HP, and their Revive,
+##             Hurrah, Miracle and Endure do nothing. Nothing answers the blow
+##             (no Reflect or Riposte damage, Counter, Rally, Echo, Leech...),
+##             and the defender's Hurrah does not come: the attacker is gone.
+##             Both out: a draw.
 ##      PETRIFY: no blow at all: the foe turns to stone where they stand and
 ##               the battle ends, won, with them still alive. No dodge,
 ##               Aegis or Miracle stops it, and it overrides Freeze.
@@ -967,7 +1021,7 @@ func run_scene(sc: String) -> void:
 ##    a Counter, Thorn, Reflect or Riposte that hurts them ends it at once,
 ##    and so does a Roulette 0.
 ##    DRAW: a battle that ends with both fighters out (at 0 HP or petrified) has
-##    no winner. Only a Hurrah can do that.
+##    no winner. A Hurrah or a Detonate can do that; an Abscond is a draw too.
 ##    RESOLVE, the defender's too: at half HP or less, half the blows that
 ##    would connect are dodged instead (rolled per strike).
 ##    GRACE: the same, but only while the defender is at full HP.
@@ -1001,8 +1055,8 @@ func run_scene(sc: String) -> void:
 ##    SPITE: their blows do double for the rest of the battle (applied like
 ##    Disarm). FOCUS: their hit chance doubles (applied like Hex, at most 100).
 ##    HYPE: their CRT is 100 for the rest of the battle. Spite and Disarm
-##    cancel out, whichever comes second, as do Focus and Hex: then the unit
-##    has neither. Each rolls only while its owner lacks it. Focus does not proc
+##    cancel out, whichever comes second, as do Focus and Hex, and Hype and
+##    Dull: then the unit has neither. Each rolls only while its owner lacks it. Focus does not proc
 ##    at a shown HIT of 100, Hype at a shown CRT of 100, Hex at a shown HIT of 0,
 ##    Disarm at a shown DMG of 1 or less.
 ##    SURGE: their %-chance skills roll at triple chance for the rest of the
@@ -1021,12 +1075,24 @@ func run_scene(sc: String) -> void:
 ##    Then DISARM may halve the defender's damage for the rest of the battle
 ##    (the whole blow, at least 1, before Aegis/Parry and the like), and
 ##    HEX may halve their hit chance (after evasion; Lock-In and the like
-##    still add their +30 on top). Each sticks once and never rolls again.
+##    still add their +30 on top), and DULL their CRT (not the sure criticals of
+##    Wrath and the like; it does not proc at a shown CRT of 0). Each sticks once
+##    and never rolls again.
+##    Then CHAOS: for each fighter, Spite/Disarm, Focus/Hex and Hype/Dull each
+##    roll one of three results, equally likely: the buff, the debuff, or
+##    nothing. A result goes on as the skill would put it on: the opposite one
+##    cancels it out, one already there stays, and one that could not proc
+##    (Hype at a shown CRT of 100 and the like) does nothing. A fighter with
+##    Poise rolls nothing. It can proc any number of times in a battle.
 ##    Then FREEZE may freeze the defender (not one already frozen), and SAP
 ##    may take a quarter of the HP they have left (never below 4 HP, so it
 ##    never kills). Last, SEAL may gray out every skill the defender has left;
 ##    it does not roll if there are none. What those skills already did (Spite,
 ##    Focus, Hype, Surge, a pending Cancel, Disarm...) stays.
+## OMEN (passive) and BLIGHT (passive) are not part of a turn: as a random
+## battle starts, after Mimic and before Vantage, Omen takes 1/8 of the foe's max HP and
+## Blight 1/8 of both fighters' (at least 1 each, never the last HP). Every copy
+## triggers, the player's first, so two Blights take 2/8 from each. Poise blocks both.
 ## VANTAGE (passive) is not part of a turn: in a random battle its owner
 ## opens, unless the foe has Vantage too (then the player does, as usual).
 ## MIMIC (passive) is not part of a turn either: as a random battle starts,
@@ -1056,7 +1122,10 @@ func run_scene(sc: String) -> void:
 ##   {"equality": true}, {"spite": true}, {"focus": true}, {"hype": true},
 ##   {"surge": true}, {"deathmatch": true}, {"seal": true},
 ##   {"freeze": true}, {"sap": true}, {"thaw": true} (a frozen defender thaws),
-##   {"encore": true}, {"leech": true}, {"skill": "roulette", "roulette": number}. A scripted Hurrah needs no forcing, and is a plain hit (Wrath applies).
+##   {"encore": true}, {"leech": true}, {"skill": "roulette", "roulette": number},
+##   {"skill": "abscond"} / {"skill": "detonate"} (still need the attacker cornered),
+##   {"dull": true}, {"chaos": true} (its results are rolled, unless "chaos_rolls" gives six:
+##   0 buff, 1 debuff, 2 nothing, the attacker's Spite/Focus/Hype pairs then the defender's). A scripted Hurrah needs no forcing, and is a plain hit (Wrath applies).
 func _turn(s: Array) -> bool:
 	var a: Fighter = s[0]
 	var d: Fighter = s[1]
@@ -1072,6 +1141,13 @@ func _turn(s: Array) -> bool:
 		cancelled.erase(a)
 		await _cancelled(a, d)
 		return false
+	# Abscond: no attack at all: the cornered attacker flees, and the battle is a draw
+	var forced: String = opts.get("skill", "")
+	if a.skills.has("abscond") and _cornered(a, d) and (forced == "abscond" or (forced == "" and _proc(a, "abscond"))):
+		active = a
+		await _skill_proc(a, "abscond")
+		await _abscond(a, d)
+		return true
 	landed = false
 	var sure := false  # Wrath, All-Out, Bloodthirst or Shock made this blow a critical (Veteran may soften it)
 	if outcome == "roll":
@@ -1139,13 +1215,13 @@ func _turn(s: Array) -> bool:
 	if sure and outcome == "crit" and rolling and _proc(d, "luck"):
 		await _skill_proc(d, "luck")
 		outcome = "hit"
-	if skill == "wrath":
-		skill = ""
+	if skill in ["wrath", "abscond"] or (skill == "detonate" and not _cornered(a, d)):
+		skill = ""  # (an Abscond or Detonate forced while not cornered is just an attack)
 	if skill == "" and rolling and outcome != "miss":
 		# what this blow would do with no skill, to keep Bane / Sever from
 		# procing when they would do less, or turn a kill into a non-kill
 		var plain := _status_dmg(a, _hit_dmg(a, d) * (2 if outcome in ["crit", "headshot"] else 1))
-		for k in ["petrify", "silencer", "astra", "aether", "triforce", "roulette", "bane", "eclipse", "sever", "meteor", "topple", "luna", "ignis", "nox", "reversal", "karma", "grudge", "terra", "sol"]:
+		for k in ["petrify", "silencer", "detonate", "astra", "aether", "triforce", "roulette", "bane", "eclipse", "sever", "meteor", "topple", "luna", "ignis", "nox", "reversal", "karma", "grudge", "terra", "sol"]:
 			if a.skills.has(k) and not _wasted(a, d, k, plain, outcome in ["crit", "headshot"]) and _proc(a, k):
 				skill = k
 				break
@@ -1165,6 +1241,8 @@ func _turn(s: Array) -> bool:
 		await _spin(a, spin)
 		# some numbers are simply another skill's blow
 		skill = {3: "triforce", 4: "sol", 5: "astra", 6: "luna", 9: "bane"}.get(spin, "roulette")
+	if skill == "detonate" and outcome in ["crit", "headshot"]:
+		outcome = "hit"  # the explosion is never a critical (Wrath and the rest included)
 	var died := false
 	if skill == "petrify":
 		# not a blow: the foe turns to stone where they stand (no dodge, no
@@ -1219,6 +1297,14 @@ func _turn(s: Array) -> bool:
 			d.hexed = not d.focused  # Hex and Focus cancel out
 			d.focused = false
 			await _debuff(a, d, "hex")
+	if landed and a.skills.has("dull") and not d.dulled and _crt(d) > 0 and (opts.get("dull", false)
+			or _proc(a, "dull")):
+		if not await _poised(a, d, "dull"):
+			d.dulled = not d.hyped  # Dull and Hype cancel out
+			d.hyped = false
+			await _debuff(a, d, "dull")
+	if landed and a.skills.has("chaos") and (opts.get("chaos", false) or _proc(a, "chaos")):
+		await _chaos(a, d, opts.get("chaos_rolls", []))
 	if landed and a.skills.has("freeze") and not d.frozen and (opts.get("freeze", false)
 			or _proc(a, "freeze")):
 		if not await _poised(a, d, "freeze"):
@@ -1256,18 +1342,23 @@ func _poised(a: Fighter, d: Fighter, k: String) -> bool:
 	return true
 
 
-## Disarm / Hex procs: a ring closes on the defender and their HUD number
-## (DMG / HIT) flashes as it drops to half, then stays red.
+## Disarm / Hex / Dull procs: a ring closes on the defender and their HUD number
+## (DMG / HIT / CRT) flashes as it drops to half, then stays red (unless the
+## debuff only cancelled a Spite, Focus or Hype: then the number is plain again).
 func _debuff(a: Fighter, d: Fighter, k: String) -> void:
 	_proc_label(a, k)
 	a.glint = 1.0
 	fx.append({"type": "circle", "p": d.position, "col": SKILL_COLORS[k], "life": 1.0, "age": 0.0})
-	_text_pop("DMG DOWN" if k == "disarm" else "HIT DOWN", d.position + Vector2(-15, -58), Color(1.0, 0.35, 0.3))
+	var label: String = {"disarm": "DMG DOWN", "hex": "HIT DOWN", "dull": "CRT DOWN"}[k]
+	_text_pop(label, d.position + Vector2(-15, -58), Color(1.0, 0.35, 0.3))
 	d.flash = 0.6
-	if k == "disarm":
-		d.disarm_t = 1.0
-	else:
-		d.hex_t = 1.0
+	match k:
+		"disarm":
+			d.disarm_t = 1.0
+		"hex":
+			d.hex_t = 1.0
+		"dull":
+			d.hype_t = 1.0
 	await wait(30)
 
 
@@ -1414,6 +1505,210 @@ func _seal(a: Fighter, d: Fighter) -> void:
 	d.flash = 0.6
 	_gray_out(d, d.skills.keys())
 	await wait(30)
+
+
+## Chaos: a swirl of colour rings both fighters, and for each one (not one with Poise)
+## Spite/Disarm, Focus/Hex and Hype/Dull each roll the buff, the debuff or nothing, a
+## third each. A result goes on as its skill would put it on: the opposite one cancels it
+## out, one already there stays, one that could not proc does nothing. Only what changed
+## pops up, green for up and red for down. A scripted scene can fix the rolls: six of
+## 0 (buff), 1 (debuff) or 2 (nothing), the attacker's three pairs then the defender's.
+func _chaos(a: Fighter, d: Fighter, rolls: Array = []) -> void:
+	_proc_label(a, "chaos")
+	a.glint = 1.0
+	var col: Color = SKILL_COLORS["chaos"]
+	sfx("skill", 0.6)
+	for x: Fighter in [a, d]:
+		fx.append({"type": "circle", "p": x.position, "col": col, "life": 1.0, "age": 0.0})
+		for i in 12:
+			var ang := TAU * i / 12.0
+			fx.append({"type": "spark", "p": x.position + Vector2(cos(ang) * 12.0, -16.0 + sin(ang) * 8.0),
+				"v": Vector2(-sin(ang), cos(ang)) * 60.0, "col": [col, Color(0.45, 1.0, 0.5), Color(1.0, 0.35, 0.3)][i % 3], "life": 1.0, "age": 0.0})
+	await wait(16)
+	for x: Fighter in [a, d]:
+		if x.skills.has("poise"):
+			await _poise(x)
+			continue
+		var o: Fighter = d if x == a else a
+		var pops: Array = []  # [label, raised]
+		var base := 0 if x == a else 3
+		var roll := func(i: int) -> int: return int(rolls[base + i]) if base + i < rolls.size() else rng.randi_range(0, 2)
+		match roll.call(0):
+			0:
+				if not x.spited:
+					x.spited = not x.disarmed
+					x.disarmed = false
+					x.disarm_t = 1.0
+					pops.append(["DMG UP", true])
+			1:
+				if not x.disarmed and _status_dmg(x, _hit_dmg(x, o)) > 1:
+					x.disarmed = not x.spited
+					x.spited = false
+					x.disarm_t = 1.0
+					pops.append(["DMG DOWN", false])
+		match roll.call(1):
+			0:
+				if not x.focused and _hit_chance(x, o) < 100:
+					x.focused = not x.hexed
+					x.hexed = false
+					x.hex_t = 1.0
+					pops.append(["HIT UP", true])
+			1:
+				if not x.hexed and _hit_chance(x, o) > 0:
+					x.hexed = not x.focused
+					x.focused = false
+					x.hex_t = 1.0
+					pops.append(["HIT DOWN", false])
+		match roll.call(2):
+			0:
+				if not x.hyped and _crt(x) < 100:
+					x.hyped = not x.dulled
+					x.dulled = false
+					x.hype_t = 1.0
+					pops.append(["CRT UP", true])
+			1:
+				if not x.dulled and _crt(x) > 0:
+					x.dulled = not x.hyped
+					x.hyped = false
+					x.hype_t = 1.0
+					pops.append(["CRT DOWN", false])
+		if pops.is_empty():
+			continue
+		for i in pops.size():
+			var label: String = pops[i][0]
+			_text_pop(label, x.position + Vector2(-label.length() * 2, -58 - i * 10), Color(0.45, 1.0, 0.5) if pops[i][1] else Color(1.0, 0.35, 0.3))
+		x.flash = 0.5
+		await wait(24)
+	await wait(6)
+
+
+## Demo setup for Abscond and Detonate: f at half HP or less and below the foe's shown DMG
+## (at least 1 HP), so they are cornered.
+func _corner(f: Fighter, foe: Fighter) -> void:
+	f.hp = clampi(_status_dmg(foe, _hit_dmg(foe, f)) - 1, 1, f.max_hp / 2)
+	f.shown_hp = f.hp
+
+
+## OMEN and BLIGHT as a random battle starts, after Mimic and before Vantage: every copy
+## goes off, the player's first. Omen takes 1/8 of the foe's max HP, Blight 1/8 of both
+## fighters' (at least 1 each, never the last HP). Poise turns it aside.
+func _omen_start() -> void:
+	for o: Fighter in [player, enemy]:
+		for k in ["omen", "blight"]:
+			if o.skills.has(k):
+				await _omen(o, k)
+
+
+## One Omen or Blight: dark motes rain down on whoever it strikes, and their HP drops.
+func _omen(o: Fighter, k: String) -> void:
+	_proc_label(o, k)
+	o.glint = 1.0
+	var col: Color = SKILL_COLORS[k]
+	var hit: Array = [_foe(o)] if k == "omen" else [o, _foe(o)]
+	sfx("dark", 0.8)
+	for x: Fighter in hit:
+		fx.append({"type": "circle", "p": x.position, "col": col, "life": 1.0, "age": 0.0})
+		for i in 14:
+			fx.append({"type": "spark", "p": x.position + Vector2(rng.randf_range(-10, 10), rng.randf_range(-50, -36)),
+				"v": Vector2(rng.randf_range(-6, 6), rng.randf_range(40, 80)), "col": col, "life": 1.0, "age": 0.0})
+	await wait(18)
+	for x: Fighter in hit:
+		if x.skills.has("poise"):
+			await _poise(x)
+			continue
+		var amount := maxi(1, x.max_hp / 8)
+		x.pending_dmg = amount
+		x.pending_crit = false
+		x.hp = maxi(1, x.hp - amount)
+		x.flash = 0.6
+		_drain(x)  # both at once for a Blight
+	shake = 1.5
+	for x: Fighter in hit:
+		while x.shown_hp > x.hp:
+			await wait(1)
+	await wait(12)
+
+
+## Abscond: the cornered attacker gives up the fight and leaves the field, and the
+## battle is a draw. A class can have its own with a CRITS "abscond" entry, func(a, d).
+func _abscond(a: Fighter, d: Fighter) -> void:
+	if CRITS.get(a.cls, {}).has("abscond"):
+		await Callable(self, CRITS[a.cls]["abscond"]).call(a, d)
+	else:
+		await anim_abscond(a, d)
+	banner = "DRAW!"
+	banner_t = 2.2
+	await wait(40)
+
+
+## Abscond, for anyone without their own: a flinch, then they turn tail and run off the
+## edge of the screen behind them.
+func anim_abscond(a: Fighter, d: Fighter) -> void:
+	var dir := _away(d, a)  # away from the foe
+	a.set_pose("hurt")
+	await wait(12)
+	a.facing = dir
+	a.set_pose("ready")
+	await wait(6)
+	sfx("miss", 0.8)
+	a.trail = true
+	await _run_to(a, -30.0 if dir < 0 else W + 30.0, 7.0)
+	a.trail = false
+	a.alpha = 0.0
+	await wait(16)
+
+
+## Detonate, for anyone without their own: the attacker closes in, burns hotter and
+## hotter, and goes up in one big blast that swallows the foe, or that the foe has
+## already leapt clear of. A class can have its own with a CRITS "detonate" entry,
+## func(a, d, outcome); like a critical it calls impact(a, d, true) once on a blow that
+## connects, and it leaves the attacker standing for _detonated() to fell.
+func anim_detonate(a: Fighter, d: Fighter, outcome: String) -> void:
+	await _close_in(a, d)
+	await _face(a, d)
+	await _tween_dim(0.5, 10)
+	a.set_pose("crit_ready", {"open": true})
+	sfx("charge")
+	var col: Color = SKILL_COLORS["detonate"]
+	for i in 36:
+		a.flash = 1.0 if (i / (6 - i / 9)) % 2 == 0 else 0.2  # the flicker quickens
+		a.glint = 1.0
+		if i % 3 == 0:
+			fx.append({"type": "spark", "p": a.position + Vector2(rng.randf_range(-9, 9), rng.randf_range(-28, -2)),
+				"v": Vector2(rng.randf_range(-30, 30), -rng.randf_range(20, 70)), "col": col, "life": 1.0, "age": 0.0})
+		shake = maxf(shake, i / 18.0)
+		await wait(1)
+	if outcome == "miss":
+		_dodge(d, _away(a, d))
+		await wait(4)
+	var mid := (a.position + d.position) * 0.5 + Vector2(0, -14)
+	_sab_blast(a.position + Vector2(0, -14), true)
+	_burst(mid, 30, Color(1.0, 0.95, 0.6), col, 200.0)
+	fx.append({"type": "circle", "p": a.position, "col": col, "life": 1.0, "age": 0.0})
+	flash = 1.0
+	a.set_pose("hurt")
+	if outcome != "miss":
+		impact(a, d, true)
+	await wait(30)
+	await _tween_dim(0.0, 12)
+
+
+## Detonate's end: the attacker is spent (their Revive, Miracle, Endure and Hurrah do
+## nothing) and falls, after the defender if the blast took them too: both out is a draw.
+## An animation that already blew the attacker apart (alpha 0) skips the fall.
+func _detonated(a: Fighter, d: Fighter) -> bool:
+	if a.hp > 0:
+		a.pending_dmg = a.hp
+		a.pending_crit = false
+		a.hp = 0
+		await _drain(a)
+	if d.hp <= 0 and d.alpha > 0.0:
+		await die(d)
+	if a.alpha > 0.0:
+		await die(a)
+	else:
+		await _end_banner(d)
+	return true
 
 
 ## Revive: a fighter who has just dropped to 0 HP falls, then rises in a column of
@@ -1838,7 +2133,17 @@ func _wasted(a: Fighter, d: Fighter, k: String, plain: int, crit: bool) -> bool:
 			return _crt(a) <= 0
 		"terra":
 			return a.hp <= 0  # a Hurrah: no HP to add
+		"detonate":
+			return not _cornered(a, d)
 	return false
+
+
+## Abscond and Detonate's condition: `a` is at half HP or less and has less HP than `d`'s
+## shown DMG (the next blow would kill them), and `d` has more HP than `a`'s shown DMG
+## (a plain blow would not finish them). Never on a Hurrah, at 0 HP.
+func _cornered(a: Fighter, d: Fighter) -> bool:
+	return a.hp > 0 and a.hp * 2 <= a.max_hp and a.hp < _status_dmg(d, _hit_dmg(d, a)) \
+			and d.hp > _status_dmg(a, _hit_dmg(a, d))
 
 
 ## True when the defender's passive damage reduction (Ward, Phase, Grit, Dread, Zen or
@@ -1891,9 +2196,11 @@ func _status_dmg(a: Fighter, amount: int) -> int:
 	return amount
 
 
-## CRT as it stands: 100 once Hype has procced.
+## CRT as it stands: 100 once Hype has procced, half after a Dull.
 func _crt(f: Fighter) -> int:
-	return 100 if f.hyped else f.crt
+	if f.hyped:
+		return 100
+	return f.crt / 2 if f.dulled else f.crt
 
 
 ## Damage of a plain connecting hit after the defender's DEF (at least 1).
@@ -1958,7 +2265,7 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 	var boosts: Array = []  # passives that raise this blow: their labels stack upward
 	if outcome != "miss":
 		# DEF soaks the blow before a crit doubles it; Luna pierces it entirely
-		var base := a.dmg if mods.has("luna") else _hit_dmg(a, d)
+		var base := a.dmg if mods.has("luna") or mods.has("detonate") else _hit_dmg(a, d)
 		if mods.has("eclipse"):
 			base = a.dmg + d.def  # pierces DEF, then turns it against them
 		if mods.has("ignis"):
@@ -1972,6 +2279,8 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 		amount = base * 2 if outcome == "crit" else base
 		if mods.has("meteor"):
 			amount = amount * 3 / 2
+		if mods.has("detonate"):
+			amount *= 2
 		if wheel == 2:
 			amount *= 2
 		if a.skills.has("desperado") and a.hp * 2 <= a.max_hp:
@@ -2029,7 +2338,7 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 	if mods.has("silencer") and amount > 0:
 		amount = d.hp  # no Parry, no Miracle: the blow is fatal
 	# Luna and Eclipse cancel the passive reductions (Ward, Phase, Grit, Dread, Zen, Dominate), not Aegis or Parry
-	var lifts := mods.has("silencer") or mods.has("luna") or mods.has("eclipse") or wheel_set
+	var lifts := mods.has("silencer") or mods.has("luna") or mods.has("eclipse") or mods.has("detonate") or wheel_set
 	if amount > 0 and not lifts and d.skills.has("ward") and a.weapon_type in ["tome", "magic", "magitek"]:
 		amount = maxi(1, amount / 2)  # Ward: magic only ever does half
 		d.warded = true
@@ -2086,7 +2395,13 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 		kind = "melee"  # a bear has nothing to throw: it always closes in
 	if CRITS.get(a.cls, {}).get("close_only", false):
 		kind = "melee"
-	if mods.has("silencer") and a.hashashin:
+	if mods.has("detonate") and CRITS.get(a.cls, {}).has("detonate"):
+		await Callable(self, CRITS[a.cls]["detonate"]).call(a, d, outcome)
+	elif mods.has("detonate") and a.mgolem:
+		await anim_core_breach(a, d, outcome)
+	elif mods.has("detonate"):
+		await anim_detonate(a, d, outcome)
+	elif mods.has("silencer") and a.hashashin:
 		await anim_hashashin_silencer(a, d)
 	elif mods.has("silencer") and a.reaper:
 		await anim_reaper_silencer(a, d)
@@ -3332,6 +3647,8 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 		d.endured = false
 	if not mods.has("silencer"):
 		await _revive(d)  # a Silencer is final, as it is for Miracle
+	if mods.has("detonate"):
+		return await _detonated(a, d)  # nothing answers it: the attacker is already gone
 	if shield == "absorb" and d.hp < d.max_hp:
 		await _heal(d, blocked, SKILL_COLORS["absorb"])
 	elif shield == "reflect":
@@ -3403,7 +3720,8 @@ func _survive_procs(d: Fighter, a: Fighter, mods: Dictionary) -> void:
 		d.hexed = false
 		await _buff(d, "focus")
 	if not d.hyped and _crt(d) < 100 and d.skills.has("hype") and (mods.has("hype") or _proc(d, "hype")):
-		d.hyped = true
+		d.hyped = not d.dulled  # Hype and Dull cancel out
+		d.dulled = false
 		await _buff(d, "hype")
 	if not d.surged and _has_chances(d) and d.skills.has("surge") and (mods.has("surge") or _proc(d, "surge")):
 		d.surged = true

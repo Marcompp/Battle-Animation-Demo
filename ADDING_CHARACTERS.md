@@ -200,14 +200,14 @@ Where the current 311 characters sit:
 Most characters have 2 or 3 skills. The number is the chance to trigger, in percent. Passive
 skills use `0`:
 
-- **Passive (`0`):** alert, all-out, shock, assay, awe, bloodthirst, bravado, crush, desperado, dominate, dread, echo,
-  endure, favor, finisher, grace, grit, hurrah, impact, leech, lock-in, mimic, momentum, pendulum, perfection, phase, poise,
+- **Passive (`0`):** alert, all-out, shock, assay, awe, blight, bloodthirst, bravado, crush, desperado, dominate, dread, echo,
+  endure, favor, finisher, grace, grit, hurrah, impact, leech, lock-in, mimic, momentum, omen, pendulum, perfection, phase, poise,
   predator, pursuit, rally, rattle, resolve, revive, thorn, vantage, veteran, ward, wrath, zen
-- **Chance, usually 10-25:** absorb, again, aether, astra, cancel, counter, deadeye,  disarm,
+- **Chance, usually 10-25:** absorb, again, aether, astra, cancel, chaos, counter, deadeye,  disarm,
   eclipse, encore, equality, freeze, headshot, hex, ignis, karma, meteor, miracle, nox, parry, aegis, reflect, regen, reversal, riposte, roulette,  seal,
   sever, sidestep, sol, surge, terra, topple, triforce, grudge
-- **Chance, kept low:** silencer (3-15), bane (5-20), petrify (3-7), luck (3-8)
-- **Chance, high:** deathmatch, sap, focus, hype, spite, luna
+- **Chance, kept low:** silencer (3-15), bane (5-20), petrify (3-7), luck (3-8), abscond, detonate
+- **Chance, high:** deathmatch, sap, focus, hype, spite, luna, dull
 
 What each one does is written above `_turn()` in `scenes.gd`. Mimic copies everything about
 the foe but HP and skills, so a mimic's own DMG, HIT, CRT, DEF and EVA only count against another
@@ -318,6 +318,12 @@ melee weapons, or the far critical may start from too close. Spears, daggers, ra
 sabres and holy staves get this anyway.
 
 - **`"silencer"`**, `func(a, d)`, is a Silencer kill of their own (see `anim_hitman_silencer`).
+- **`"detonate"`**, `func(a, d, outcome)`, is a Detonate of their own (the stand-in is `anim_detonate` in
+  `scenes.gd`). Call `impact(a, d, true)` once unless `outcome` is `"miss"`. Leave the attacker
+  on screen and `_detonated()` fells them after; or blow them apart (`alpha` 0) and it skips the fall.
+  `anim_core_breach`, `anim_crash_dive` and `anim_overwound` in `crits.gd` are examples.
+- **`"abscond"`**, `func(a, d)`, is an Abscond of their own (the stand-in is `anim_abscond`): end with the
+  attacker gone from the field (`alpha` 0).
 
 **Shooters (`bow` or `magitek`) with a `"ranged"` attack** get their criticals through `CRITS`
 too: `exchange()` plays `_crit_charge()`, then calls the `"ranged"` function with outcome
