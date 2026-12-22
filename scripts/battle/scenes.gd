@@ -2093,7 +2093,7 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 				await anim_first_snow(a, d)
 		elif outcome == "crit" and a.cls == "unicorn":
 			if absf(d.position.x - a.position.x) <= maxf(_reach(a, d), REACH) + RUN_SLACK:
-				await anim_horn_toss(a, d)
+				await anim_unicorn_toss(a, d)
 			else:
 				await anim_moonlit_lance(a, d)
 		elif outcome == "crit" and a.cls == "pegasusmage":

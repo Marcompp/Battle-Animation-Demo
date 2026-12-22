@@ -299,6 +299,12 @@ too: `exchange()` plays `_crit_charge()`, then calls the `"ranged"` function wit
 rest) work this way, and `_plain_shot`, `_gunfire`, `_glow_bolt` and `_bolt7` in `crits.gd` are
 their shared shots; `scripts/characters/gunner.gd` draws long guns, pistols and hats.
 
+**Casters (`tome`)** can do the same: `exchange()` plays the charge-up and calls the `"ranged"`
+function for every cast. The batch 8 casters (`komuso`, `maestro` and the rest) share
+`_b8_cast`, which picks each one's own plain spell by class and hands a critical to
+`_ranged_crit()`. The batch 9 casters (`philosopher` to `nymph`) do the same with `_b9_cast`,
+whose orbs, wind, petals and flame streams are shared helpers in `crits.gd`. Leave `spells` empty then, or the HUD's weapon name turns into a tome's.
+
 Without a `"ranged"` entry, `CRITS` does **not** cover the criticals of these two weapon types.
 Both play `_crit_charge()` for you, so leave it out of your animation:
 

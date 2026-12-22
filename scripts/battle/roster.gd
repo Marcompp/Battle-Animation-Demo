@@ -5322,7 +5322,239 @@ func _roster(x: float, fc: int) -> Dictionary:
 	panos.skills = {"sidestep": 12, "topple": 15, "hype": 12}
 	panos.def = 3
 	panos.eva = 9
-	var r := {"chukonu": lianhua, "cangaceiro": severino, "bandeirante": fernao, "hitman": vance, "mafiadon": salvo, "detective": hollis, "astronaut": vega, "alien": xeeb, "magidrone": unit7, "boomerang": rusty, "satyr": panos, "tigerrider": haeyeon, "elkrider": aislinn, "sledrider": tinsel, "lizdrake": szaak, "demonrider": malgrath, "tritonrider": glubb, "triton": murk, "fangtian": zhanhu, "tiefutu": dolgon, "slinghorse": tamir, "flailhorse": oswin, "chariot": arkas, "centaurknight": kaelan, "unicorn": elowen, "pegasusmage": celeste, "harrier": falka, "caveelfsentinel": slate, "lowelfthief": rhix, "darkelfrogue": ilzaree, "seaelfwitch": nerissa, "snowelf": eirlys, "snowelfknight": halvard, "fireelf": safira, "starelf": suula, "greenelf": jaci, "yukionna": fubuki, "gambler": faro, "goblinberserker": wugga, "akuso": kurobo, "halberdier": werner, "swissguard": reto, "templar": gerard, "secutor": astyanax, "retiarius": kalendio, "pharaonguard": hapuseneb, "demigod": alkeides, "amazonwarrior": penthea, "toysoldier": tobin, "kensei": tomoe, "hookswords": hujin, "nuxia": lianyu, "persianrogue": dariush, "kopesh": nakht, "gentleman": archibald, "keyblader": elio, "kyoshi": mizuki, "goblinrogue": tesh, "goblinduelist": grizzo, "sumo": raizan, "platokles": platokles, "jeetkunedo": jintao, "drunkenfist": tsai, "kungfu": xiaolan, "nunchaku": kenta, "monkeyking": sunhou, "boxer": sonny, "bodyguard": mrstone, "superhero": valor, "crab": scuttle, "triceratops": trigg, "cerberus": brimstone, "frosttroll": hrimm, "henshin": ryusei, "henshinpink": momoko, "mime": pierrot, "frankenstein": frank, "knuckleduster": alfie, "hussite": prokop, "cataphract": niketas, "inuit": siku, "lumberjack": jacques, "sheriff": amos, "zebrarider": zola, "fairyknight": rowan, "abomination": motley, "orcarcher": skarga, "wyrm": shenlong, "troll": dovre, "caveelf": shale, "holidayelf": holly, "fairylady": mariposa, "orc": urgash, "jiangshi": bai, "gnomemech": toggle, "fairy": lumi, "cyclops": brontes, "ogre": grumgut, "hobgoblin": varg, "woodelf": lothril, "seaelf": merilen, "lowelf": nix, "darkelf": malveth, "capoeirista": janaina, "scribe": ninsun, "varangian": eyvind, "tlingit": keet, "praetorian": quintus, "luchador": cometa, "sharktooth": manu, "falxman": diegis, "hwarang": haerang, "nihang": fateh, "agojie": adono, "shotelai": tekle, "chasqui": kusi, "maasai": lemayian, "taseti": amani, "opera": gudrun, "flower": venus, "paladin": rollo, "trooper": keppler, "spiderrider": nibgrub, "skelpirate": saltbones, "chirurgion": theodoric, "wuxia": yunfeng, "sphinx": neferis, "trex": chompsky, "diver": fathom, "katar": ishani, "draugr": glamr, "drider": xylith, "meteorhammer": shenyue, "nun": agnes, "plainsrider": swiftelk, "spider": silkmaw, "ox": hornsby, "gnomeng": fizzwick, "sasquatch": mossback, "xiaolin": weilong, "dryad": xyris, "cossack": bohdan, "magister": isariel, "elfmage": saelir, "yamabushi": jogen, "jaguar": yaotl, "dogsoldier": ironhawk, "mgolem": mk9, "khan": ulagai, "centurion": varro, "jitte": heisuke, "magitek": zelka, "outlaw": rennick, "spy": nashwick, "gobslinger": skab, "highlander": duncan, "berserker": grimkel, "vandal": gunderic, "telekinetic": ezra, "mimic": lockjaw, "slimey": pudlet, "snailknight": limax, "lizwitch": kooka, "lizbandit": skarz, "golem": korrum, "skeleton": calaver, "skelarcher": ossia, "skelrider": mortis, "matador": esteban, "poledancer": roxy, "prisoner": dutch, "blowdart": raoni, "mamluk": baybars, "muaythai": sombat, "rajput": vikram, "hashashin": hassan, "vamphunter": gideon, "lionman": khamar, "treant": oakheart, "hydra": hyrrax, "zombie": barnaby, "wyvern": vespix, "gobtower": gribgrot, "urumi": nila, "mummy": amenkhet, "onmyoji": haruaki, "koboldshaman": yipzik, "faceless": nobody, "abyssal": scylla, "kraken": krakaur, "maid": maisie, "archmage": meridius, "buccaneer": silas, "skald": einar, "minoknight": damarion, "horseknight": bayard, "demonlord": zorgrath, "saboteur": vesk, "maori": tamati, "miner": durgan, "fallen": noctiel, "eaglewarrior": cuauhtli, "vampire": lucien, "tengu": tarobo, "alchemist": thaddeus, "gravedigger": ebenezer, "hero": corin, "werewolf": fenrik, "reaper": morvain, "psychic": nyssa, "gladiator": cassian, "reindeer": tuva, "flail": baldric, "fishrider": marel, "ninja": hayate, "minotaur": astera, "jester": jinx, "harlequin": colombina, "pirate": brannock, "horsemage": liora, "dragoon": draven, "einherjar": hilde, "janissary": kasim, "musketeer": gaspard, "nightlady": selene, "lizard": sserra, "goblin": snik, "bearrider": bjorn, "crossbow": ulric, "martial": lin, "gunslinger": della, "birdrider": wren, "magigirl": mira, "dmagigirl": rin, "wolfrider": talla, "bard": orla, "inquisitor": severin, "artificer": brixa, "merchant": gilbert, "miko": sayo, "elder": tobias, "gnome": pip, "birdarcher": iona, "zulu": themba, "mistress": cordelia, "kunoichi": ayame, "sohei": genkai, "deepcaller": nhala, "plaguedoc": corvus, "witchhunter": mathilde, "ringmaster": augustus, "yeti": kangri, "occultist": malachai, "monk": anselm, "gazer": vorloth, "landsknecht": jorg, "cowboy": dusty, "adventurer": vera, "kobold": rik, "lord": alaric, "pharaoh": sethepra, "exorcist": ambrose, "horsesamurai": munetaka, "druid": caerwyn, "immortal": kaveh, "deathknight": valdrak, "blacksmith": brom, "farmer": hobb, "tiger": sunstripe, "wtiger": byakko, "judge": aldous, "slime": gloop, "demon": azrath, "imp": fitch, "succubus": velvette, "banshee": moira, "acrobat": anya, "clown": boffo, "slimegirl": gella, "harpy": kestra, "angel": auriel, "fury": nemessa, "valkyrie": brynja, "necromancer": mordecai, "merman": nerios, "lamia": zahira, "bayonet": holt, "camelsword": tariq, "dragon": vaernyx, "brigand": hakon, "corsair": sable, "viking": sigrun, "wolf": ashfang, "direwolf": ulfr, "elephant": kesh, "phantom": roux, "assassin": shae, "bear": ursok, "polarbear": nanuk, "armormage": isolde, "armoraxe": gorm, "armorbow": bastia, "armorsword": odran, "armorstaff": marek, "witch": hesper, "dancer": amara, "priest": osric, "sword": vorn, "axe": brakk, "axeman": rodoy, "spear": halde, "footman": hroar, "bow": wynn, "bowman": quinn, "staff": pell, "bostaff": yra,
+	# batch 8: music, stage and whips
+	var kogetsu := _make("KOGETSU", "SHAKUHACHI", 28, 15, 86, 8, x, fc, Color(0.75, 0.85, 1.0), {
+		"hair": Color("#1a1a1a"), "skin": Color("#d8a878"), "tunic": Color("#6a6e78"), "tunic2": Color("#4a4e58"), "coat": Color("#6a6e78"), "kesa": Color("#2a2a3a"), "straw": Color("#c8a868"),
+		"pants": Color("#4a4e58"), "boots": Color("#c8a868"), "belt": Color("#2a2a3a"), "gold": Color("#c8a048"), "grip": Color("#d8c080"),
+		"blade": Color("#d0d8e0"), "blade_hi": Color("#ffffff"), "band": Color("#2a2a3a"), "eye": Color("#100808"), "glow": Color("#b8d0ff")})
+	kogetsu.weapon_type = "tome"
+	kogetsu.long_hair = false
+	kogetsu.cape = false
+	kogetsu.skills = {"echo": 0, "zen": 0, "miracle": 12}
+	kogetsu.def = 2
+	kogetsu.eva = 8
+	var vittorio := _make("VITTORIO", "BATON", 28, 16, 88, 10, x, fc, Color(1.0, 0.88, 0.5), {
+		"hair": Color("#f0f0f4"), "skin": Color("#e8b890"), "tunic": Color("#1a1a22"), "tunic2": Color("#0e0e14"), "coat": Color("#1a1a22"), "shirt": Color("#f4f4f8"),
+		"arm": Color("#1a1a22"), "arm2": Color("#121218"), "cork": Color("#a87a50"), "baton": Color("#fafaf4"),
+		"pants": Color("#1a1a22"), "boots": Color("#0a0a0e"), "belt": Color("#0a0a0e"), "gold": Color("#d8b048"), "grip": Color("#a87a50"),
+		"blade": Color("#d0d8e0"), "blade_hi": Color("#ffffff"), "band": Color("#d8b048"), "eye": Color("#100808"), "glow": Color("#ffd870")})
+	vittorio.weapon_type = "tome"
+	vittorio.long_hair = false
+	vittorio.cape = false
+	vittorio.skills = {"echo": 0, "encore": 10, "cancel": 12}
+	vittorio.def = 2
+	vittorio.eva = 6
+	var nereus := _make("NEREUS", "GREAT CONCH", 32, 15, 82, 8, x, fc, Color(0.5, 0.95, 0.85), {
+		"hair": Color("#e8ecf0"), "skin": Color("#a8c8b8"), "tunic": Color("#a8c8b8"), "tunic2": Color("#88a898"), "coat": Color("#3a8a78"),
+		"arm": Color("#a8c8b8"), "arm2": Color("#88a898"), "scale": Color("#2a8a78"), "scale2": Color("#1a5a50"), "fin": Color("#58c0b0"),
+		"shell": Color("#f0d8c0"), "shell2": Color("#e89880"), "coral": Color("#e85848"),
+		"pants": Color("#2a8a78"), "boots": Color("#2a8a78"), "belt": Color("#c8a048"), "gold": Color("#c8a048"), "grip": Color("#8a6038"),
+		"blade": Color("#d0d8e0"), "blade_hi": Color("#ffffff"), "band": Color("#e85848"), "eye": Color("#100808"), "glow": Color("#80f0e0")})
+	nereus.weapon_type = "tome"
+	nereus.long_hair = false
+	nereus.cape = false
+	nereus.skills = {"echo": 0, "veteran": 0, "spite": 15}
+	nereus.def = 3
+	nereus.eva = 2
+	var aello := _make("AELLO", "LYRE HARP", 26, 15, 84, 10, x, fc, Color(0.7, 0.9, 1.0), {
+		"hair": Color("#a86a38"), "skin": Color("#f0c8a0"), "tunic": Color("#78b8e8"), "tunic2": Color("#5890c0"), "coat": Color("#78b8e8"), "lip": Color("#c85868"),
+		"wing": Color("#b88858"), "wing2": Color("#f0e0c0"), "talon": Color("#e8c040"), "claw": Color("#1a1a1a"), "harpwood": Color("#8a5a30"), "string": Color("#fff0c0"),
+		"pants": Color("#b88858"), "boots": Color("#e8c040"), "belt": Color("#c8a048"), "gold": Color("#e8c050"), "grip": Color("#8a5a30"),
+		"blade": Color("#d0d8e0"), "blade_hi": Color("#ffffff"), "band": Color("#e8c050"), "eye": Color("#2a1810"), "glow": Color("#a8e0ff")})
+	aello.weapon_type = "tome"
+	aello.long_hair = false
+	aello.cape = false
+	aello.skills = {"grace": 0, "echo": 0, "deadeye": 15}
+	aello.def = 1
+	aello.eva = 12
+	var vexx := _make("VEXX", "HELL GUITAR", 30, 16, 82, 12, x, fc, Color(1.0, 0.35, 0.3), {
+		"hair": Color("#14101a"), "skin": Color("#c83838"), "tunic": Color("#1a1a20"), "tunic2": Color("#0e0e12"), "coat": Color("#1a1a20"), "wing": Color("#3a1a20"),
+		"horn": Color("#e8dcc0"), "metal": Color("#c8ccd4"), "claw": Color("#14101a"), "guitar": Color("#e83a20"), "guitar2": Color("#ffb040"), "neck": Color("#2a1a12"),
+		"pants": Color("#1a1a20"), "boots": Color("#0e0e12"), "belt": Color("#0e0e12"), "gold": Color("#c8a048"), "grip": Color("#2a1a12"),
+		"blade": Color("#d0d8e0"), "blade_hi": Color("#ffffff"), "band": Color("#e83a20"), "eye": Color("#ffe040"), "glow": Color("#ff5030")})
+	vexx.weapon_type = "tome"
+	vexx.long_hair = false
+	vexx.cape = false
+	vexx.skills = {"echo": 0, "bravado": 0, "hype": 12, "cancel": 12}
+	vexx.def = 3
+	vexx.eva = 6
+	var samira := _make("SAMIRA", "DESERT VEIL", 26, 15, 86, 10, x, fc, Color(1.0, 0.8, 0.55), {
+		"hair": Color("#1a1210"), "skin": Color("#d8a070"), "tunic": Color("#c83a6a"), "tunic2": Color("#a02a50"), "coat": Color("#c83a6a"), "top": Color("#c83a6a"),
+		"veil": Color(1.0, 0.78, 0.88, 0.75), "gem": Color("#40d0c0"), "kohl": Color("#1a1210"), "lip": Color("#a83040"),
+		"pants": Color("#e87898"), "boots": Color("#d8a070"), "belt": Color("#e8c050"), "gold": Color("#f0d060"), "grip": Color("#8a6038"),
+		"blade": Color("#d0d8e0"), "blade_hi": Color("#ffffff"), "band": Color("#f0d060"), "eye": Color("#100808"), "glow": Color("#f0c878")})
+	samira.weapon_type = "tome"
+	samira.long_hair = false
+	samira.cape = false
+	samira.skills = {"grace": 0, "sidestep": 15, "terra": 12}
+	samira.def = 1
+	samira.eva = 14
+	var leandre := _make("LEANDRE", "TRICK WAND", 28, 15, 86, 12, x, fc, Color(0.8, 0.6, 1.0), {
+		"hair": Color("#2a1a14"), "skin": Color("#e8c098"), "tunic": Color("#1e1a28"), "tunic2": Color("#121018"), "coat": Color("#1e1a28"), "shirt": Color("#f4f4f8"),
+		"arm": Color("#1e1a28"), "arm2": Color("#141220"), "cape": Color("#141220"), "cape2": Color("#7a3ab0"), "hat": Color("#141218"),
+		"mask": Color("#f4f0f8"), "plume": Color("#9a5ad0"), "wand": Color("#141218"),
+		"pants": Color("#1e1a28"), "boots": Color("#0a0a0e"), "belt": Color("#0a0a0e"), "gold": Color("#d8b048"), "grip": Color("#141218"),
+		"blade": Color("#d0d8e0"), "blade_hi": Color("#ffffff"), "band": Color("#7a3ab0"), "eye": Color("#100808"), "glow": Color("#c890ff")})
+	leandre.weapon_type = "tome"
+	leandre.long_hair = false
+	leandre.cape = false
+	leandre.skills = {"sidestep": 15, "cancel": 12, "dread": 0}
+	leandre.def = 2
+	leandre.eva = 10
+	var noira := _make("NOIRA", "BLACK LASH", 28, 15, 86, 14, x, fc, Color(1.0, 0.3, 0.45), {
+		"hair": Color("#0e0a10"), "skin": Color("#f0d0c0"), "tunic": Color("#16121a"), "tunic2": Color("#0a080c"), "coat": Color("#16121a"), "lace": Color("#c81838"),
+		"arm": Color("#16121a"), "arm2": Color("#0e0a10"), "mask": Color("#0a080c"), "lip": Color("#c81838"), "whip": Color("#1a1418"),
+		"pants": Color("#16121a"), "boots": Color("#16121a"), "belt": Color("#0a080c"), "gold": Color("#c8ccd4"), "grip": Color("#0a080c"),
+		"blade": Color("#d0d8e0"), "blade_hi": Color("#ffffff"), "band": Color("#c81838"), "eye": Color("#4a1020")})
+	noira.weapon_type = "whip"
+	noira.long_hair = false
+	noira.cape = false
+	noira.skills = {"grace": 0, "cancel": 15, "dread": 0}
+	noira.def = 2
+	noira.eva = 10
+	var anselmo := _make("ANSELMO", "RAWHIDE WHIP", 32, 16, 82, 10, x, fc, Color(1.0, 0.7, 0.45), {
+		"hair": Color("#2a1a12"), "skin": Color("#c89068"), "tunic": Color("#f0ece0"), "tunic2": Color("#c8c4b8"), "coat": Color("#a83020"), "shirt": Color("#f0ece0"),
+		"poncho": Color("#a83020"), "poncho2": Color("#4a2a18"), "hat": Color("#1a1614"), "silver": Color("#d0d4dc"), "rope": Color("#a88858"), "stone": Color("#5a5048"), "whip": Color("#8a6038"),
+		"pants": Color("#8a8a88"), "boots": Color("#3a2a20"), "belt": Color("#2a1a12"), "gold": Color("#d0d4dc"), "grip": Color("#6a4a30"),
+		"blade": Color("#d8dce4"), "blade_hi": Color("#ffffff"), "band": Color("#a83020"), "eye": Color("#100808")})
+	anselmo.weapon_type = "whip"
+	anselmo.long_hair = false
+	anselmo.cape = false
+	anselmo.skills = {"disarm": 12, "counter": 12, "grit": 0}
+	anselmo.def = 3
+	anselmo.eva = 6
+	# batch 9: casters and elementals
+	var ariston := _make("ARISTON", "LOGOS SCROLL", 28, 15, 88, 6, x, fc, Color(1.0, 0.92, 0.6), {
+		"hair": Color("#ecebe4"), "skin": Color("#d8a880"), "tunic": Color("#f0ebdc"), "tunic2": Color("#c8c0aa"), "coat": Color("#4a6a9a"),
+		"arm": Color("#f0ebdc"), "arm2": Color("#c8c0aa"), "scroll": Color("#e8d8a8"), "scroll2": Color("#a8784a"),
+		"pants": Color("#d8a880"), "boots": Color("#8a5a30"), "belt": Color("#8a5a30"), "gold": Color("#d8b048"), "grip": Color("#8a5a30"),
+		"blade": Color("#d0d8e0"), "blade_hi": Color("#ffffff"), "band": Color("#4a6a9a"), "eye": Color("#100808"), "glow": Color("#ffe890")})
+	ariston.weapon_type = "tome"
+	ariston.long_hair = false
+	ariston.cape = false
+	ariston.skills = {"cancel": 15, "focus": 12, "zen": 0}
+	ariston.def = 2
+	ariston.eva = 4
+	var wolong := _make("WOLONG", "FEATHER FAN", 30, 15, 86, 8, x, fc, Color(0.7, 0.9, 1.0), {
+		"hair": Color("#1a1a1e"), "skin": Color("#e0b890"), "tunic": Color("#e8ecf0"), "tunic2": Color("#b8c0cc"), "coat": Color("#f4f4f0"), "trim": Color("#2a3a78"),
+		"arm": Color("#f4f4f0"), "arm2": Color("#c8ccd4"), "hat": Color("#141418"), "fan": Color("#fafaf6"), "fan2": Color("#b8b8b0"),
+		"pants": Color("#e8ecf0"), "boots": Color("#1a1a1e"), "belt": Color("#2a3a78"), "gold": Color("#d8b048"), "grip": Color("#6a4a2a"),
+		"blade": Color("#d0d8e0"), "blade_hi": Color("#ffffff"), "band": Color("#2a3a78"), "eye": Color("#100808"), "glow": Color("#c8e8ff")})
+	wolong.weapon_type = "tome"
+	wolong.long_hair = false
+	wolong.cape = false
+	wolong.skills = {"veteran": 0, "poise": 0, "perfection": 0}
+	wolong.def = 3
+	wolong.eva = 6
+	var bodhi := _make("BODHI", "LOTUS MUDRA", 30, 14, 84, 6, x, fc, Color(1.0, 0.85, 0.4), {
+		"hair": Color("#1e2440"), "skin": Color("#e0b078"), "tunic": Color("#e08a20"), "tunic2": Color("#b86a14"), "coat": Color("#e08a20"),
+		"robe": Color("#e08a20"), "robe2": Color("#b0620e"),
+		"pants": Color("#e08a20"), "boots": Color("#e0b078"), "belt": Color("#b0620e"), "gold": Color("#f0c850"), "grip": Color("#8a5a30"),
+		"blade": Color("#d0d8e0"), "blade_hi": Color("#ffffff"), "band": Color("#f0c850"), "eye": Color("#2a1a10"), "glow": Color("#ffe080")})
+	bodhi.weapon_type = "tome"
+	bodhi.long_hair = false
+	bodhi.cape = false
+	bodhi.skills = {"awe": 0, "zen": 0, "poise": 0, "miracle": 15, "dread": 0}
+	bodhi.def = 2
+	bodhi.eva = 0
+	var zezinho := _make("ZEZINHO", "WHIRLWIND", 24, 14, 88, 12, x, fc, Color(1.0, 0.45, 0.35), {
+		"hair": Color("#14100e"), "skin": Color("#5a3a26"), "tunic": Color("#c82a20"), "tunic2": Color("#901a14"), "coat": Color("#c82a20"),
+		"arm": Color("#5a3a26"), "arm2": Color("#4a2e1e"), "cap": Color("#d82a1e"), "pipe": Color("#a86a40"),
+		"pants": Color("#c82a20"), "boots": Color("#5a3a26"), "belt": Color("#901a14"), "gold": Color("#d8b048"), "grip": Color("#a86a40"),
+		"blade": Color("#d0d8e0"), "blade_hi": Color("#ffffff"), "band": Color("#d82a1e"), "eye": Color("#100808"), "glow": Color("#e8d8b0")})
+	zezinho.weapon_type = "tome"
+	zezinho.long_hair = false
+	zezinho.cape = false
+	zezinho.size = 0.82
+	zezinho.skills = {"sidestep": 15, "disarm": 12, "cancel": 12}
+	zezinho.def = 1
+	zezinho.eva = 16
+	var oyun := _make("OYUN", "SPIRIT DRUM", 30, 15, 84, 8, x, fc, Color(0.6, 0.85, 1.0), {
+		"hair": Color("#14121a"), "skin": Color("#d0a078"), "tunic": Color("#8a6a48"), "tunic2": Color("#6a5034"), "coat": Color("#8a6a48"), "fringe": Color("#c8a070"),
+		"arm": Color("#8a6a48"), "arm2": Color("#6a5034"), "antler": Color("#e0d0b0"), "bead": Color("#2a2020"), "metal": Color("#c8ccd0"),
+		"fur": Color("#e8e0d0"), "rim": Color("#7a5a38"), "hide": Color("#e8d4a8"), "paint": Color("#a82a20"),
+		"pants": Color("#5a4030"), "boots": Color("#4a3424"), "belt": Color("#3a2a20"), "gold": Color("#c8a048"), "grip": Color("#6a4a2a"),
+		"blade": Color("#d0d8e0"), "blade_hi": Color("#ffffff"), "band": Color("#2a6a9a"), "eye": Color("#100808"), "glow": Color("#a8d8ff")})
+	oyun.weapon_type = "tome"
+	oyun.long_hair = false
+	oyun.cape = false
+	oyun.skills = {"miracle": 15, "favor": 0, "hex": 12}
+	oyun.def = 2
+	oyun.eva = 6
+	var zugra := _make("ZUGRA", "SKULL STAFF", 34, 16, 80, 10, x, fc, Color(0.55, 1.0, 0.4), {
+		"hair": Color("#14140e"), "skin": Color("#6a9a3a"), "tunic": Color("#7a5a3a"), "tunic2": Color("#5a4028"), "coat": Color("#7a5a3a"),
+		"arm": Color("#6a9a3a"), "arm2": Color("#557e2e"), "wrap": Color("#a8906a"), "fur": Color("#6a6460"), "bone": Color("#ece4cc"), "paint": Color("#f0f0e8"),
+		"pants": Color("#5a4028"), "boots": Color("#3a2a1e"), "belt": Color("#3a2a1e"), "gold": Color("#b89040"), "grip": Color("#5a3e24"),
+		"blade": Color("#d0d8e0"), "blade_hi": Color("#ffffff"), "band": Color("#a83020"), "eye": Color("#100808"), "glow": Color("#70ff50")})
+	zugra.weapon_type = "tome"
+	zugra.long_hair = false
+	zugra.cape = false
+	zugra.size = 1.08
+	zugra.skills = {"sap": 15, "grit": 0}
+	zugra.def = 3
+	zugra.eva = 2
+	var zora := _make("ZORA", "CRYSTAL BALL", 26, 15, 86, 10, x, fc, Color(0.6, 1.0, 0.8), {
+		"hair": Color("#1a1210"), "skin": Color("#d8a880"), "tunic": Color("#5a2a6a"), "tunic2": Color("#7a3a3a"), "coat": Color("#5a2a6a"),
+		"blouse": Color("#e8dcc8"), "shawl": Color("#a83a4a"), "fringe": Color("#e8c050"), "scarf": Color("#7a3aa8"), "kohl": Color("#1a1210"), "lip": Color("#a83040"),
+		"crystal": Color(0.75, 0.95, 0.95, 0.8), "arm": Color("#e8dcc8"), "arm2": Color("#c8bca8"),
+		"pants": Color("#5a2a6a"), "boots": Color("#2a1a14"), "belt": Color("#e8c050"), "gold": Color("#f0d060"), "grip": Color("#8a6038"),
+		"blade": Color("#d0d8e0"), "blade_hi": Color("#ffffff"), "band": Color("#7a3aa8"), "eye": Color("#100808"), "glow": Color("#90ffc8")})
+	zora.weapon_type = "tome"
+	zora.long_hair = false
+	zora.cape = false
+	zora.skills = {"vantage": 0, "sidestep": 12, "hex": 12}
+	zora.def = 1
+	zora.eva = 10
+	var azar := _make("AZAR", "HELLFIRE", 36, 17, 80, 8, x, fc, Color(1.0, 0.55, 0.2), {
+		"hair": Color("#140c0c"), "skin": Color("#c8401e"), "tunic": Color("#c8401e"), "tunic2": Color("#9a2e14"), "coat": Color("#c8401e"),
+		"arm": Color("#c8401e"), "arm2": Color("#a03418"), "wing": Color("#3a2224"), "horn": Color("#2a1c18"), "turban": Color("#f0e8d8"), "gem": Color("#30c0e0"),
+		"sash": Color("#d8a830"), "flame": Color("#ff8a1e"), "flame2": Color("#ffe070"),
+		"pants": Color("#4a1e5a"), "boots": Color("#d8a830"), "belt": Color("#d8a830"), "gold": Color("#f0c040"), "grip": Color("#d8a830"),
+		"blade": Color("#ff9a30"), "blade_hi": Color("#fff2a0"), "band": Color("#d8a830"), "eye": Color("#ffe040"), "glow": Color("#ff8a30")})
+	azar.weapon_type = "tome"
+	azar.long_hair = false
+	azar.cape = false
+	azar.size = 1.1
+	azar.skills = {"phase": 0, "ignis": 15}
+	azar.def = 4
+	azar.eva = 2
+	var galene := _make("GALENE", "SEA FOAM", 26, 15, 86, 8, x, fc, Color(0.5, 0.9, 1.0), {
+		"hair": Color("#3aa0d8"), "skin": Color("#d8ecec"), "tunic": Color("#2a9a98"), "tunic2": Color("#1e7472"), "coat": Color("#2a9a98"),
+		"arm": Color("#d8ecec"), "arm2": Color("#b8d0d0"), "water": Color(0.25, 0.65, 0.95, 0.85), "water2": Color(0.45, 0.82, 1.0, 0.85), "foam": Color("#f0fcff"),
+		"shell": Color("#f0c8b8"), "lip": Color("#c86878"),
+		"pants": Color("#2a9a98"), "boots": Color("#d8ecec"), "belt": Color("#1e7472"), "gold": Color("#e8d070"), "grip": Color("#8a6038"),
+		"blade": Color("#d0d8e0"), "blade_hi": Color("#ffffff"), "band": Color("#3aa0d8"), "eye": Color("#10283a"), "glow": Color("#80d8ff")})
+	galene.weapon_type = "tome"
+	galene.long_hair = false
+	galene.cape = false
+	galene.skills = {"grace": 0, "regen": 12, "absorb": 10}
+	galene.def = 1
+	galene.eva = 12
+	var cindra := _make("CINDRA", "WILDFIRE", 25, 16, 84, 12, x, fc, Color(1.0, 0.6, 0.25), {
+		"hair": Color("#ff7a1a"), "skin": Color("#e0a070"), "tunic": Color("#b8261a"), "tunic2": Color("#8a1a12"), "coat": Color("#b8261a"),
+		"arm": Color("#e0a070"), "arm2": Color("#c08860"), "flame": Color("#ff7a1a"), "flame2": Color("#ffc040"), "flame3": Color("#fff4b0"), "char": Color("#2a2020"),
+		"lip": Color("#a82a20"),
+		"pants": Color("#b8261a"), "boots": Color("#e0a070"), "belt": Color("#2a2020"), "gold": Color("#f0c040"), "grip": Color("#2a2020"),
+		"blade": Color("#d0d8e0"), "blade_hi": Color("#ffffff"), "band": Color("#ff7a1a"), "eye": Color("#ffd040"), "glow": Color("#ff9a30")})
+	cindra.weapon_type = "tome"
+	cindra.long_hair = false
+	cindra.cape = false
+	cindra.skills = {"grace": 0, "meteor": 12, "hype": 10}
+	cindra.def = 1
+	cindra.eva = 12
+	var myrtle := _make("MYRTLE", "BLOSSOM", 25, 15, 86, 8, x, fc, Color(0.65, 1.0, 0.55), {
+		"hair": Color("#a8481e"), "skin": Color("#f0cca8"), "tunic": Color("#4a9a3a"), "tunic2": Color("#7ac04a"), "coat": Color("#4a9a3a"),
+		"arm": Color("#f0cca8"), "arm2": Color("#d8b090"), "wing": Color(0.85, 1.0, 0.9, 0.45), "vine": Color("#3a7a2a"), "antenna": Color("#5a3a20"),
+		"bloom": Color("#f088b0"), "lip": Color("#c85868"),
+		"pants": Color("#4a9a3a"), "boots": Color("#f0cca8"), "belt": Color("#3a7a2a"), "gold": Color("#f0d060"), "grip": Color("#6a4a2a"),
+		"blade": Color("#d0d8e0"), "blade_hi": Color("#ffffff"), "band": Color("#f088b0"), "eye": Color("#1a3010"), "glow": Color("#b8ff90")})
+	myrtle.weapon_type = "tome"
+	myrtle.long_hair = false
+	myrtle.cape = false
+	myrtle.skills = {"grace": 0, "regen": 12, "sap": 12}
+	myrtle.def = 1
+	myrtle.eva = 13
+	var r := {"philosopher": ariston, "strategist": wolong, "enlightened": bodhi, "saci": zezinho, "shaman": oyun, "orcshaman": zugra, "medium": zora, "ifrit": azar, "nereid": galene, "pyriad": cindra, "nymph": myrtle, "komuso": kogetsu, "maestro": vittorio, "conch": nereus, "harpyharpist": aello, "demonguitar": vexx, "bellydancer": samira, "illusionist": leandre, "dominatrix": noira, "gaucho": anselmo, "chukonu": lianhua, "cangaceiro": severino, "bandeirante": fernao, "hitman": vance, "mafiadon": salvo, "detective": hollis, "astronaut": vega, "alien": xeeb, "magidrone": unit7, "boomerang": rusty, "satyr": panos, "tigerrider": haeyeon, "elkrider": aislinn, "sledrider": tinsel, "lizdrake": szaak, "demonrider": malgrath, "tritonrider": glubb, "triton": murk, "fangtian": zhanhu, "tiefutu": dolgon, "slinghorse": tamir, "flailhorse": oswin, "chariot": arkas, "centaurknight": kaelan, "unicorn": elowen, "pegasusmage": celeste, "harrier": falka, "caveelfsentinel": slate, "lowelfthief": rhix, "darkelfrogue": ilzaree, "seaelfwitch": nerissa, "snowelf": eirlys, "snowelfknight": halvard, "fireelf": safira, "starelf": suula, "greenelf": jaci, "yukionna": fubuki, "gambler": faro, "goblinberserker": wugga, "akuso": kurobo, "halberdier": werner, "swissguard": reto, "templar": gerard, "secutor": astyanax, "retiarius": kalendio, "pharaonguard": hapuseneb, "demigod": alkeides, "amazonwarrior": penthea, "toysoldier": tobin, "kensei": tomoe, "hookswords": hujin, "nuxia": lianyu, "persianrogue": dariush, "kopesh": nakht, "gentleman": archibald, "keyblader": elio, "kyoshi": mizuki, "goblinrogue": tesh, "goblinduelist": grizzo, "sumo": raizan, "platokles": platokles, "jeetkunedo": jintao, "drunkenfist": tsai, "kungfu": xiaolan, "nunchaku": kenta, "monkeyking": sunhou, "boxer": sonny, "bodyguard": mrstone, "superhero": valor, "crab": scuttle, "triceratops": trigg, "cerberus": brimstone, "frosttroll": hrimm, "henshin": ryusei, "henshinpink": momoko, "mime": pierrot, "frankenstein": frank, "knuckleduster": alfie, "hussite": prokop, "cataphract": niketas, "inuit": siku, "lumberjack": jacques, "sheriff": amos, "zebrarider": zola, "fairyknight": rowan, "abomination": motley, "orcarcher": skarga, "wyrm": shenlong, "troll": dovre, "caveelf": shale, "holidayelf": holly, "fairylady": mariposa, "orc": urgash, "jiangshi": bai, "gnomemech": toggle, "fairy": lumi, "cyclops": brontes, "ogre": grumgut, "hobgoblin": varg, "woodelf": lothril, "seaelf": merilen, "lowelf": nix, "darkelf": malveth, "capoeirista": janaina, "scribe": ninsun, "varangian": eyvind, "tlingit": keet, "praetorian": quintus, "luchador": cometa, "sharktooth": manu, "falxman": diegis, "hwarang": haerang, "nihang": fateh, "agojie": adono, "shotelai": tekle, "chasqui": kusi, "maasai": lemayian, "taseti": amani, "opera": gudrun, "flower": venus, "paladin": rollo, "trooper": keppler, "spiderrider": nibgrub, "skelpirate": saltbones, "chirurgion": theodoric, "wuxia": yunfeng, "sphinx": neferis, "trex": chompsky, "diver": fathom, "katar": ishani, "draugr": glamr, "drider": xylith, "meteorhammer": shenyue, "nun": agnes, "plainsrider": swiftelk, "spider": silkmaw, "ox": hornsby, "gnomeng": fizzwick, "sasquatch": mossback, "xiaolin": weilong, "dryad": xyris, "cossack": bohdan, "magister": isariel, "elfmage": saelir, "yamabushi": jogen, "jaguar": yaotl, "dogsoldier": ironhawk, "mgolem": mk9, "khan": ulagai, "centurion": varro, "jitte": heisuke, "magitek": zelka, "outlaw": rennick, "spy": nashwick, "gobslinger": skab, "highlander": duncan, "berserker": grimkel, "vandal": gunderic, "telekinetic": ezra, "mimic": lockjaw, "slimey": pudlet, "snailknight": limax, "lizwitch": kooka, "lizbandit": skarz, "golem": korrum, "skeleton": calaver, "skelarcher": ossia, "skelrider": mortis, "matador": esteban, "poledancer": roxy, "prisoner": dutch, "blowdart": raoni, "mamluk": baybars, "muaythai": sombat, "rajput": vikram, "hashashin": hassan, "vamphunter": gideon, "lionman": khamar, "treant": oakheart, "hydra": hyrrax, "zombie": barnaby, "wyvern": vespix, "gobtower": gribgrot, "urumi": nila, "mummy": amenkhet, "onmyoji": haruaki, "koboldshaman": yipzik, "faceless": nobody, "abyssal": scylla, "kraken": krakaur, "maid": maisie, "archmage": meridius, "buccaneer": silas, "skald": einar, "minoknight": damarion, "horseknight": bayard, "demonlord": zorgrath, "saboteur": vesk, "maori": tamati, "miner": durgan, "fallen": noctiel, "eaglewarrior": cuauhtli, "vampire": lucien, "tengu": tarobo, "alchemist": thaddeus, "gravedigger": ebenezer, "hero": corin, "werewolf": fenrik, "reaper": morvain, "psychic": nyssa, "gladiator": cassian, "reindeer": tuva, "flail": baldric, "fishrider": marel, "ninja": hayate, "minotaur": astera, "jester": jinx, "harlequin": colombina, "pirate": brannock, "horsemage": liora, "dragoon": draven, "einherjar": hilde, "janissary": kasim, "musketeer": gaspard, "nightlady": selene, "lizard": sserra, "goblin": snik, "bearrider": bjorn, "crossbow": ulric, "martial": lin, "gunslinger": della, "birdrider": wren, "magigirl": mira, "dmagigirl": rin, "wolfrider": talla, "bard": orla, "inquisitor": severin, "artificer": brixa, "merchant": gilbert, "miko": sayo, "elder": tobias, "gnome": pip, "birdarcher": iona, "zulu": themba, "mistress": cordelia, "kunoichi": ayame, "sohei": genkai, "deepcaller": nhala, "plaguedoc": corvus, "witchhunter": mathilde, "ringmaster": augustus, "yeti": kangri, "occultist": malachai, "monk": anselm, "gazer": vorloth, "landsknecht": jorg, "cowboy": dusty, "adventurer": vera, "kobold": rik, "lord": alaric, "pharaoh": sethepra, "exorcist": ambrose, "horsesamurai": munetaka, "druid": caerwyn, "immortal": kaveh, "deathknight": valdrak, "blacksmith": brom, "farmer": hobb, "tiger": sunstripe, "wtiger": byakko, "judge": aldous, "slime": gloop, "demon": azrath, "imp": fitch, "succubus": velvette, "banshee": moira, "acrobat": anya, "clown": boffo, "slimegirl": gella, "harpy": kestra, "angel": auriel, "fury": nemessa, "valkyrie": brynja, "necromancer": mordecai, "merman": nerios, "lamia": zahira, "bayonet": holt, "camelsword": tariq, "dragon": vaernyx, "brigand": hakon, "corsair": sable, "viking": sigrun, "wolf": ashfang, "direwolf": ulfr, "elephant": kesh, "phantom": roux, "assassin": shae, "bear": ursok, "polarbear": nanuk, "armormage": isolde, "armoraxe": gorm, "armorbow": bastia, "armorsword": odran, "armorstaff": marek, "witch": hesper, "dancer": amara, "priest": osric, "sword": vorn, "axe": brakk, "axeman": rodoy, "spear": halde, "footman": hroar, "bow": wynn, "bowman": quinn, "staff": pell, "bostaff": yra,
 		"mage": serin, "horse": brenn, "pegasus": skye, "horsesword": kael, "horseaxe": rusk, "horsebow": nessa, "horsestaff": tamsin, "camel": adeya, "drake": torvik, "gryphon": galen, "armor": thorne, "rogue": vex, "fencer": luce, "samurai": kaito, "balrog": skorgath, "centaur": thessor, "hussar": stanislaw, "hoplite": adamon, "executioner": voss, "slinger": isko, "amazon": kalliste, "centauress": ilyra, "caveman": thag, "oni": akagane, "dullahan": averil, "horseman": absalom, "kitsune": kohaku, "gorgon": euryale, "siren": ligeia, "mermaid": coralie, "basilisk": ophirax, "cockatrice": gallix}
 	for k in r:
 		r[k].class_title = CLASS_TITLES.get(k, k.to_upper())

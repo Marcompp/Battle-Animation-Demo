@@ -63,7 +63,7 @@ func _one(id: String, k: String, foe: String, left: bool) -> void:
 	var start := fr
 	var done := [false]
 	var run := func():
-		var shooter: bool = not CRITS.has(id) or (CRITS[id].has("ranged") and a.weapon_type in ["bow", "magitek"])
+		var shooter: bool = not CRITS.has(id) or (CRITS[id].has("ranged") and a.weapon_type in ["bow", "magitek", "tome"])
 		if shooter and k != "dodged":
 			# casters and archers: exchange() picks the animation ("current" is what an archer goes by)
 			current = "counter" if k == "close" else "crit"
