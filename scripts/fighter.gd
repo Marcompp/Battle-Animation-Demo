@@ -281,6 +281,7 @@ var trooper := false  # a magitek trooper: sealed helmet with three lenses, boxy
 var draugr := false  # a draugr: a swollen blue-black corpse in rusted mail, a spectacle helm with cold lights behind it, a frosted
 					  # beard, a rotten fur mantle, half a shield; a runed old sword; pose key "stare" 0..1 makes the eyes blaze
 var kitsune := false  # a kitsune (set wolf too, for its moves): a slim golden fox, five white-tipped tails, red face markings, blue foxfire
+var fox_tails := 5  # how many tails a kitsune has (the kyubi has nine, longer and wider spread)
 var basilisk := false  # a basilisk (set wolf too, for its moves): a giant serpent reared up from its coils, a crown of crimson spines, burning eyes, fangs
 var cockatrice := false  # a cockatrice (set wolf too, for its moves): a rooster's head, comb and wattles, leathery wings, scaly legs, a serpent's tail
 var gorgon := false  # a gorgon: a long snake tail for legs, a nest of hissing snakes for hair, burning green eyes; casts with her gaze (the "tome")
@@ -7729,16 +7730,20 @@ func _finwing(root: Vector2, flap: float, c: Color, col: Color, mono: bool) -> v
 ## and curling up to a white tip; in a run they stream out behind.
 func _fox_tails(gallop: bool, fur: Color, fur2: Color, pale: Color) -> void:
 	var root := Vector2(-10.5, -18.5)
-	var ws := [1.6, 2.6, 3.2, 3.0, 2.2]
-	for k in range(4, -1, -1):
-		var ang := deg_to_rad(194.0 + k * 16.0 - (14.0 + k * 6.0 if gallop else 0.0))
+	var ws := [1.6, 2.6, 3.2, 3.0, 2.2, 1.6]
+	var n := fox_tails
+	var segs := 5 if n <= 5 else 6  # more tails: longer ones, fanned wider
+	var step := 16.0 if n <= 5 else 112.0 / (n - 1)
+	var a0 := 194.0 if n <= 5 else 176.0
+	for k in range(n - 1, -1, -1):
+		var ang := deg_to_rad(a0 + k * step - (14.0 + k * 6.0 * 4.0 / maxf(1.0, n - 1.0) if gallop else 0.0))
 		var c := fur if k % 2 == 0 else fur2
 		var prev := root
-		for j in 5:
+		for j in segs:
 			var dj := Vector2.from_angle(ang + j * 0.2 + sin(t * 2.6 + k * 1.3 + j * 0.5) * 0.07)
 			var nx := prev + dj * 3.1
-			_line(prev, nx, pale if j == 4 else c, ws[j])
-			_circ(nx, ws[j] * 0.5, pale if j >= 3 else c)
+			_line(prev, nx, pale if j == segs - 1 else c, ws[j])
+			_circ(nx, ws[j] * 0.5, pale if j >= segs - 2 else c)
 			prev = nx
 
 

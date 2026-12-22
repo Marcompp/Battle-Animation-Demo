@@ -145,7 +145,12 @@ build in `_init()`, change `body()`, `head_()`, `tail()` and `paw()`, and list o
 `down`. `mammoth.gd` draws `fighter.gd`'s elephant and adds to it; `shark.gd`, `jellyfish.gd`,
 `giantscorpion.gd` and `kangaroo.gd` draw everything themselves. Set `shadow` in `_init()` for a ground
 shadow bigger than a man's, and give their basic blows through `CRITS` (`_b12_strike` picks a bite,
-claw, gore, sting or punch by class).
+claw, gore, sting or punch by class, from `B12_BLOW`).
+
+An older beast of `fighter.gd`'s can be drawn from a file too, by calling it from `draw()`:
+`kyubi.gd` is the kitsune's fox (`_wolf()` with `kitsune = true` and `fox_tails = 9` in the roster),
+and `wildborn.gd` turns into the old wolf while its pose has `"wolf": true`. Such a file gives the
+poses the beast's drawing reads, under the shared pose names.
 
 ## 3. Stats and palette (`roster.gd`)
 
@@ -178,7 +183,7 @@ aldric.eva = 3
 
 ### Choosing numbers
 
-Where the current 291 characters sit:
+Where the current 302 characters sit:
 
 | | HP | DMG | HIT | CRT | DEF | EVA |
 |---|---|---|---|---|---|---|
@@ -290,7 +295,8 @@ A few more keys are optional:
 - **`"melee"` and `"ranged"`** name your own basic attacks, `func(a, d, outcome)`, to use in place of
   the weapon type's. `_gourd_toss`, `_staff_reach` and `_eye_beams` in `crits.gd` are examples.
 - **`"close_in"`**, `func(a, x)`, replaces the run up to the foe, and **`"dodge"`**, `func(d, away)`, the
-  dodge. See `_vanish_in` and `_vanish_dodge` (the kensei).
+  dodge. See `_vanish_in` and `_vanish_dodge` (the kensei). The kitsune's illusory dodge is
+  `_fox_dodge` (the kyubi and the nekomata use it as it is); `_b13_leaf_dodge` is the tanuki's.
 - **`"close_only": true`** is for someone with nothing to throw, who always closes in.
 
 That is all the wiring a melee character needs. `exchange()` picks `far` or `close` by distance,
@@ -315,7 +321,8 @@ function for every cast. The batch 8 casters (`komuso`, `maestro` and the rest) 
 `_b8_cast`, which picks each one's own plain spell by class and hands a critical to
 `_ranged_crit()`. The batch 9 casters (`philosopher` to `nymph`) do the same with `_b9_cast`,
 whose orbs, wind, petals and flame streams are shared helpers in `crits.gd`. The batch 10 casters
-(`poltergeist`, `genie`, `ghoullorde`, `lich`) use `_b10_cast` and `_b10_bolt`. Leave `spells` empty then, or the HUD's weapon name turns into a tome's.
+(`poltergeist`, `genie`, `ghoullorde`, `lich`) use `_b10_cast` and `_b10_bolt`, and the batch 13 ones
+(`kyubi`, `reptilian`, `gnomewitch`) `_b13_cast`. Leave `spells` empty then, or the HUD's weapon name turns into a tome's.
 
 Without a `"ranged"` entry, `CRITS` does **not** cover the criticals of these two weapon types.
 Both play `_crit_charge()` for you, so leave it out of your animation:
@@ -394,6 +401,7 @@ Then run `main.tscn` and look:
 | `@export_enum must list CLASS_MODES...` | One of the two enum lines is missing the id, or in a different order |
 | `CRITS names ...` or `CRITS needs both titles` | A typo in the `CRITS` entry |
 | `Invalid access to property or key 'lancer'` in `run_scene` | No `CRITS` entry (`bow`/`tome`: no `caption` titles) |
+| `Invalid access to property or key 'dig'` in `set_pose` | A pose name that `fighter.gd`'s `POSES` lacks. A drawing file can only change the shared poses; for a new one, pass its keys as extras over a shared pose: `a.set_pose("crouch_low", {...})` |
 | A plain default fighter appears | The file in `scripts/characters/` is not named after the class id |
 | The wrong or a generic critical plays | No `CRITS` entry (`bow`/`tome`: a broader branch matched first) |
 | The battle freezes after a critical | `impact()` never ran, or `d.reacting` was left on |

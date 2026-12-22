@@ -187,7 +187,7 @@ Pigman - goblin-sized humanoids with pig face.
 Moleman - equivalent of a Dwarf, with a miner helmet, and big furry mole arms, fights with claws - the far away crit will involve tunneling underground
 Reptilian - think the reptites from Chrono Trigger, fight with Telekinesis
 Wildborn - woman with wolf ears and tail, stands/walks on all fours, fights with claws - has Bloodthirst, Vantage and Luna - one of her crits might have her transform into a full on wolf temporarily
-The Hekatonkere - tall like the ogre, has six sets of arms and fights with fists. Has Terra, Rally and Regen
+The Hekatonkere - tall like the ogre, grayish dark blue skin and orange eyes, has six sets of arms and fights with fists. Has Terra, Rally and Regen
 The Asura - fights with fists? Has Astra, Grit and Veteran?
 Satyr - fights with sling?
 The Garuda - harpy with bird head, fights with spear
@@ -346,6 +346,6 @@ Batches idea:
 10	Ghosts, ghouls and haunts | Ghost, Poltergeist, Genie, Ghoul, Giant Ghoul, Ghoul Poderio, Ghoul Lorde, Lich, Scarecrow | 9 | DONE
 11	Winged | Cupid, Harpy Knight, Garuda, Owly, Owly Samurai, Apis, Gargoyle, Giant Bat, Eagle, Phoenix	| 10 | DONE
 12	Animals	| Giant Rat, Shark, Mammoth, Giant Scorpion, Lion, Killer Rabbit, Rhino, Hippo, Boar, Giant Jellyfish, Manticore, Kangooroo	| 12 | DONE
-13	Beast-folk and smallfolk | Kyubii, Tanuki, Nekomata, Wildborn, Pigman, Moleman, Male Saurian, Female Saurian, Reptilian, Leprechaun, Gnome Witch | 11
+13	Beast-folk and smallfolk | Kyubii, Tanuki, Nekomata, Wildborn, Pigman, Moleman, Male Saurian, Female Saurian, Reptilian, Leprechaun, Gnome Witch | 11 | DONE
 14	Giants and many-armed | Kaiju, Terrasque, Sandworm, Dracolich, Behemoth, Fiend, Hekatonkere, Asura, God of Combat	| 9
 15	Shapeshifters and oddities | Boogieman, Doppelganger, Slime Shifter, Mushroom Monster | 4
