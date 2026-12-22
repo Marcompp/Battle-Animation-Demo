@@ -147,6 +147,13 @@ build in `_init()`, change `body()`, `head_()`, `tail()` and `paw()`, and list o
 shadow bigger than a man's, and give their basic blows through `CRITS` (`_b12_strike` picks a bite,
 claw, gore, sting or punch by class, from `B12_BLOW`).
 
+**Many-armed fighters** extend `manyarms.gd`, a `character.gd` with extra arms
+(`hekatonkheir.gd`, `asura.gd`, `wargod.gd`). Set `rest_near` and `rest_far` (one shoulder angle
+per extra arm, in degrees), `xlen`, `xw`, `drop` and `top` in `_init()`, and call
+`extra_arms(rear)` from `behind()` or `front()`. Pose keys `fan` (spread them), `fists` (all
+punch forward), `flurry` (alternating jabs) and `hold` (all raised overhead) move the extras.
+Draw the extra arms behind the body: in front, they cover the face.
+
 An older beast of `fighter.gd`'s can be drawn from a file too, by calling it from `draw()`:
 `kyubi.gd` is the kitsune's fox (`_wolf()` with `kitsune = true` and `fox_tails = 9` in the roster),
 and `wildborn.gd` turns into the old wolf while its pose has `"wolf": true`. Such a file gives the
@@ -183,7 +190,7 @@ aldric.eva = 3
 
 ### Choosing numbers
 
-Where the current 302 characters sit:
+Where the current 311 characters sit:
 
 | | HP | DMG | HIT | CRT | DEF | EVA |
 |---|---|---|---|---|---|---|

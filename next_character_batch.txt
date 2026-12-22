@@ -347,5 +347,5 @@ Batches idea:
 11	Winged | Cupid, Harpy Knight, Garuda, Owly, Owly Samurai, Apis, Gargoyle, Giant Bat, Eagle, Phoenix	| 10 | DONE
 12	Animals	| Giant Rat, Shark, Mammoth, Giant Scorpion, Lion, Killer Rabbit, Rhino, Hippo, Boar, Giant Jellyfish, Manticore, Kangooroo	| 12 | DONE
 13	Beast-folk and smallfolk | Kyubii, Tanuki, Nekomata, Wildborn, Pigman, Moleman, Male Saurian, Female Saurian, Reptilian, Leprechaun, Gnome Witch | 11 | DONE
-14	Giants and many-armed | Kaiju, Terrasque, Sandworm, Dracolich, Behemoth, Fiend, Hekatonkere, Asura, God of Combat	| 9
+14	Giants and many-armed | Kaiju, Terrasque, Sandworm, Dracolich, Behemoth, Fiend, Hekatonkere, Asura, God of Combat	| 9 | DONE
 15	Shapeshifters and oddities | Boogieman, Doppelganger, Slime Shifter, Mushroom Monster | 4

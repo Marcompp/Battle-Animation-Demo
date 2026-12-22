@@ -123,7 +123,7 @@ var fish := false     # the mount is a giant fish swimming through the air
 var harpoon := false  # the spear is a barbed harpoon with a rope tied to the butt
 var ninja := false    # hooded shinobi: eye slit, headband tails, ninjato, empty scabbard on the back
 var clones: Array = []  # shadow clones placed by the battle: {pos, pose, facing, a}; "shade" (a Color) draws one as a
-						# solid shadow with red eyes, "size" times as big
+						# solid shadow with red eyes, "size" times as big; "tint" (a Color) as a flat spirit
 var minotaur := false  # bull-headed: horns, muzzle with a nose ring, tufted tail; gores with the horns
 var jester := false  # belled two-point cap, white face paint, red/gold motley, ruff; a knife in each hand
 var pirate := false  # bandana, eyepatch, beard, striped shirt, peg leg, a parrot on the shoulder; a saber
@@ -1082,6 +1082,11 @@ func _draw() -> void:
 			var coff: Vector2 = (c["pos"] - position) / (S * size)
 			if c.has("shade"):
 				_draw_shade(c, coff, ca)
+				continue
+			if c.has("tint"):
+				# a spirit: the figure in one flat, see-through colour
+				var tc: Color = c["tint"]
+				_figure(c["pose"], coff, c["facing"], Color(tc, ca), true)
 				continue
 			for o in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1)]:
 				_figure(c["pose"], coff + o / S, c["facing"], Color(0.07, 0.04, 0.1, ca), true)
