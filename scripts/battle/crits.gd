@@ -18613,3 +18613,453 @@ func anim_overwound(a: Fighter, d: Fighter, outcome: String) -> void:
 		impact(a, d, true)
 		_skid(d, dir * (12.0 if _hefty(d) else 30.0), 14, {"lean": -30})
 	await wait(30)
+
+
+# ---- batch 16: the ikko-ikki ----
+
+## The stock driven forward, the barrel trailing back under the arm: extras over the
+## shared thrust poses (a drawing file cannot add pose names).
+const IKKO_BUTT_WIND := {"lean": -6, "crouch": 3, "stance": 9, "arm": 150, "sword": 176}
+const IKKO_BUTT := {"lean": 32, "crouch": 4, "stance": 12, "arm": 24, "sword": 168, "ext": 1.0}
+
+## The ikko-ikki's shot: the gun levelled, a beat on aim, a heavy bang and a cloud of smoke.
+func _b16_matchlock_shot(a: Fighter, d: Fighter, outcome: String) -> void:
+	if outcome == "crit":
+		await _ranged_crit(a, d)
+		return
+	await _plain_shot(a, d, outcome, 14, 0.8, 1.0)
+	_smoke_puff(_whip_tip(a), 3)
+
+
+## Ikko-ikki far critical: one shot that staggers the foe and leaves a bank of smoke
+## between them, and out of it he comes at a run, the gun turned stock first, and drives
+## the butt into them.
+func anim_into_the_smoke(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	a.set_pose("aim", {"match": true})
+	await wait(10)
+	a.set_pose("aim", {"recoil": 1.0, "flash": 1.0})
+	_gunfire(a, d, true, 0.7, 2.0)
+	sfx("boom", 1.3, -6.0)
+	_light_hit(a, d)
+	d.reacting = true
+	d.set_pose("hurt")
+	var mz := _whip_tip(a)
+	for i in 10:
+		fx.append({"type": "puff", "p": mz + Vector2(dir * (4.0 + i * 3.5), rng.randf_range(-10, 6)),
+			"v": Vector2(dir * rng.randf_range(4, 12), rng.randf_range(-6, 0)), "r": 3.5 + rng.randf() * 2.0, "life": 1.0, "age": 0.0})
+	await wait(5)
+	a.set_pose("aim")
+	await wait(6)
+	a.trail = true
+	await _run_to7(a, clampf(d.position.x - dir * (26.0 + d.front_pad), 20.0, W - 20.0), 7.0)
+	a.set_pose("thrust_wind", IKKO_BUTT_WIND)
+	await wait(5)
+	a.set_pose("thrust", IKKO_BUTT)
+	sfx("swing3", 0.9)
+	impact(a, d, true)
+	shake = 8.0
+	_dust(d.position)
+	a.trail = false
+	await _skid(d, dir * (8.0 if _hefty(d) else 20.0), 14, {"lean": -28})
+	await wait(12)
+	a.set_pose("ready")
+	await _crit_end(a, d)
+
+
+## Ikko-ikki close critical: the muzzle jabbed into the foe's belly like a spear, held
+## there while the match glows, and the gun goes off against them.
+func anim_point_blank(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	var stop := clampf(d.position.x - dir * (40.0 + d.front_pad), 20.0, W - 20.0)
+	if absf(stop - a.position.x) > 2.0:
+		await _run_to7(a, stop, 7.0)
+	a.set_pose("aim", {"lean": -6})
+	await wait(5)
+	var hold := {"lean": 24, "crouch": 4, "stance": 12, "ext": 3.0, "match": true}
+	a.set_pose("aim", hold)
+	sfx("swing2", 1.0)
+	_light_hit(a, d)
+	for i in 18:
+		if i % 5 == 0:
+			_embers(_whip_tip(a) - Vector2(dir * 15.0, -1.0), 1, 1.0)
+		if i == 6:
+			a.glint = 1.0
+		d.reacting = true
+		d.set_pose("hurt", {"lean": 20, "crouch": 5})
+		await wait(1)
+	hold["recoil"] = 1.0
+	hold["flash"] = 1.0
+	a.set_pose("aim", hold)
+	flash = 0.7
+	_gunfire(a, d, true, 0.6, 4.0)
+	sfx("boom", 1.1)
+	impact(a, d, true)
+	shake = 10.0
+	_smoke_puff(_mid(d), 6)
+	await _skid(d, dir * (10.0 if _hefty(d) else 30.0), 16, {"lean": -32})
+	a.set_pose("aim")
+	await wait(12)
+	a.set_pose("ready")
+	await _crit_end(a, d)
+
+
+# ---- the onna-bugeisha ----
+
+## The naginata skimming along the ground at the height of a shin (over "slash").
+const ONNA_SWEEP := {"lean": 22, "crouch": 7, "stance": 14, "arm": 72, "sword": 26, "hair": 5, "echo": 2}
+
+## Onna-bugeisha far critical: in low and fast, the naginata skimming the ground to cut
+## the foe's legs from under them, then up over her head and down on them.
+func anim_shin_cutter(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	a.trail = true
+	var stop := clampf(d.position.x - dir * (_reach(a, d) - 6.0), 20.0, W - 20.0)
+	var k := 0
+	while absf(stop - a.position.x) > 0.5:
+		a.position.x = move_toward(a.position.x, stop, 8.0)
+		a.set_pose("lowwind", {"lean": 30, "crouch": 7, "stance": 12, "hair": 7})
+		if k % 4 == 0:
+			_dust(a.position)
+		k += 1
+		await wait(1)
+	a.set_pose("slash", ONNA_SWEEP)
+	_arc(a, 160, 40, 26, Color(1.0, 0.8, 0.85))
+	sfx("swing2", 1.1)
+	_light_hit(a, d)
+	_dust(d.position)
+	d.reacting = true
+	d.set_pose("hurt", {"crouch": 7, "lean": 12})
+	await wait(8)
+	a.set_pose("windup", {"lean": -10, "crouch": 2})
+	a.glint = 1.0
+	await wait(10)
+	a.set_pose("slash", {"lean": 30, "crouch": 6, "echo": 3})
+	_arc(a, -120, 70, 30, Color(1.0, 0.8, 0.85))
+	sfx("swing3", 0.9)
+	impact(a, d, true)
+	shake = 9.0
+	_dust(d.position)
+	a.trail = false
+	await _stay_hurt(d, 20, {"crouch": 8, "lean": -26})
+	await wait(6)
+	await _crit_end(a, d)
+
+
+## Onna-bugeisha close critical: the butt of the shaft jabbed into the foe first, then
+## the whole naginata wheeled over in one turn, blurring, and the blade comes down.
+func anim_water_wheel(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	var stop := clampf(d.position.x - dir * (_reach(a, d) - 12.0), 20.0, W - 20.0)
+	if absf(stop - a.position.x) > 2.0:
+		await _run_to(a, stop, 6.0)
+	a.set_pose("ready", {"arm": 120, "sword": 178, "lean": -4})
+	await wait(5)
+	a.set_pose("thrust", {"arm": 14, "sword": 182, "lean": 22})
+	sfx("swing1", 1.2)
+	_light_hit(a, d)
+	d.reacting = true
+	d.set_pose("hurt", {"lean": -20})
+	await wait(6)
+	sfx("whoosh", 1.0, 4.0)
+	for i in 12:
+		var f := (i + 1) / 12.0
+		a.set_pose("windup", {"arm": lerpf(14.0, -110.0, f), "sword": 182.0 + 330.0 * f, "lean": lerpf(22.0, -8.0, f), "echo": 3})
+		d.reacting = true
+		if i == 6:
+			sfx("whoosh", 1.2, 4.0)
+		await wait(1)
+	a.glint = 1.0
+	await wait(4)
+	a.set_pose("slash", {"echo": 3, "lean": 32, "crouch": 6})
+	_arc(a, -150, 70, 30, Color(1.0, 0.8, 0.85))
+	sfx("swing3", 0.9)
+	impact(a, d, true)
+	shake = 9.0
+	_burst(_mid(d), 12, Color(1.0, 0.85, 0.9), Color(1.0, 1.0, 1.0), 150.0)
+	await _skid(d, dir * (6.0 if _hefty(d) else 18.0), 14, {"lean": -28})
+	await wait(10)
+	await _crit_end(a, d)
+
+
+# ---- the terracotta warrior ----
+
+const CLAY_LIT := Color(0.85, 0.62, 0.48)
+const CLAY_DARK := Color(0.55, 0.38, 0.28)
+
+
+## Terracotta warrior far critical: two more clay soldiers stand up out of a cloud of
+## earth behind him, and the rank of three marches on the foe in step and lowers their
+## dagger-axes together. Then the two crumble back to dust.
+func anim_army_of_clay(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	a.set_pose("crit_ready")
+	var cl: Array = []
+	for i in 2:
+		var c := {"pos": a.position + Vector2(-dir * (20.0 + i * 20.0), 0), "pose": _pose_of(a, "crit_ready"), "facing": dir, "a": 0.0}
+		cl.append(c)
+		_dust(c["pos"])
+		_burst(c["pos"] + Vector2(0, -12), 8, CLAY_LIT, CLAY_DARK, 80.0)
+	a.clones = cl
+	sfx("thud", 0.6, 2.0)
+	for i in 8:
+		for c: Dictionary in cl:
+			c["a"] = (i + 1) / 8.0
+		await wait(1)
+	await wait(4)
+	var stop := clampf(d.position.x - dir * (_reach(a, d) - 4.0), 20.0, W - 20.0)
+	var k := 0
+	while absf(stop - a.position.x) > 0.5:
+		var x0 := a.position.x
+		a.position.x = move_toward(a.position.x, stop, 5.0)
+		var pn := "run" if (k / 4) % 2 == 0 else "run2"
+		a.set_pose(pn)
+		var cp := _pose_of(a, pn)
+		for c: Dictionary in cl:
+			c["pos"] += Vector2(a.position.x - x0, 0)
+			c["pose"] = cp
+		if k % 8 == 0:
+			sfx("thud", 0.7)
+			shake = 2.0
+			_dust(a.position)
+		k += 1
+		await wait(1)
+	a.set_pose("thrust_wind")
+	for c: Dictionary in cl:
+		c["pose"] = _pose_of(a, "thrust_wind")
+	await wait(8)
+	a.glint = 1.0
+	a.set_pose("thrust", {"ext": 2.0})
+	for c: Dictionary in cl:
+		c["pose"] = _pose_of(a, "thrust", {"ext": 2.0})
+	_streak_fx(_mid(d) + Vector2(-dir * 10, 0), 40.0)
+	sfx("swing3", 0.8)
+	impact(a, d, true)
+	shake = 9.0
+	_burst(_mid(d), 14, Color(0.6, 0.85, 0.72), Color(1.0, 0.95, 0.8), 160.0)
+	await _skid(d, dir * (8.0 if _hefty(d) else 22.0), 14, {"lean": -30})
+	sfx("thud", 1.2, -4.0)
+	for c: Dictionary in cl:
+		_burst(c["pos"] + Vector2(0, -14), 12, CLAY_LIT, CLAY_DARK, 90.0)
+		_dust(c["pos"])
+	for i in 10:
+		for c: Dictionary in cl:
+			c["a"] = 1.0 - (i + 1) / 10.0
+		await wait(1)
+	a.clones = []
+	await wait(4)
+	await _crit_end(a, d)
+
+
+## Terracotta warrior close critical: the dagger-axe hooks the foe in, and then he goes
+## over stiff as stone, the whole statue of him falling forward with the blade, and
+## comes up again cracked all over.
+func anim_falling_statue(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	var stop := clampf(d.position.x - dir * (_reach(a, d) - 2.0), 20.0, W - 20.0)
+	if absf(stop - a.position.x) > 2.0:
+		await _run_to(a, stop, 5.0)
+	a.set_pose("thrust", {"ext": 2.0})
+	await wait(5)
+	sfx("swing1", 0.7)
+	_light_hit(a, d)
+	var x0 := d.position.x
+	var pull := 0.0 if _hefty(d) else 5.0
+	for i in 7:
+		var f := (i + 1) / 7.0
+		a.set_pose("thrust_wind", {"lean": -10.0 * f, "crouch": 3, "stance": 10, "arm": 150, "sword": 6})
+		d.reacting = true
+		d.position.x = x0 - dir * pull * smoothstep(0.0, 1.0, f)
+		d.set_pose("hurt", {"lean": 24})
+		await wait(1)
+	a.set_pose("crit_ready", {"arm": -60, "sword": -90})
+	a.glint = 1.0
+	for i in 10:
+		d.reacting = true
+		await wait(1)
+	sfx("whoosh", 0.6, 4.0)
+	for i in 9:
+		var f := (i + 1) / 9.0
+		f *= f
+		a.set_pose("crit_ready", {"rot": 72.0 * f, "arm": lerpf(-60.0, 0.0, f), "sword": lerpf(-90.0, -30.0, f), "lean": 0, "crouch": 0, "stance": 5})
+		d.reacting = true
+		await wait(1)
+	var down := {"rot": 72.0, "arm": 0, "sword": -30, "lean": 0, "crouch": 0, "stance": 5, "cracks": 1.0}
+	a.set_pose("crit_ready", down)
+	impact(a, d, true)
+	sfx("boom", 0.7, 2.0)
+	sfx("thud", 0.6, 4.0)
+	shake = 12.0
+	_dust(d.position)
+	_dust(d.position + Vector2(-dir * 10, 0))
+	_burst(d.position + Vector2(-dir * 6, -8), 14, CLAY_LIT, CLAY_DARK, 120.0)
+	await _stay_hurt(d, 18, {"crouch": 8, "lean": -30})
+	for i in 10:
+		var f := 1.0 - (i + 1) / 10.0
+		a.set_pose("crit_ready", {"rot": 72.0 * f, "arm": lerpf(60.0, 0.0, f), "sword": lerpf(-86.0, -30.0, f), "lean": 0, "crouch": 0, "stance": 5, "cracks": 1.0})
+		if i % 3 == 0:
+			_burst(a.position + Vector2(dir * 6, -14), 3, CLAY_LIT, CLAY_DARK, 40.0)
+		await wait(1)
+	a.set_pose("ready", {"cracks": 1.0})
+	await wait(6)
+	await _crit_end(a, d)
+
+
+# ---- the princess ----
+
+const ROYAL_PINK := Color(1.0, 0.62, 0.8)
+## A deep curtsy: knees bent, head bowed, the skirt held out, the axe low behind her
+## (over "crouch_low").
+const CURTSY := {"lean": 8, "crouch": 6, "stance": 3, "arm": 128, "sword": 162, "nod": 22, "arm2": 60, "flare": 0.25}
+
+
+## Princess far critical: she waltzes across the floor in a spin, the gown belled out
+## and the axe at full stretch, catches the foe twice on the turn, and on the last turn
+## it comes down.
+func anim_grand_waltz(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	a.trail = true
+	var stop := clampf(d.position.x - dir * (_reach(a, d) - 4.0), 20.0, W - 20.0)
+	var spin := {"arm": 0, "sword": 0, "lean": 0, "crouch": 2, "stance": 4, "flare": 1.0, "echo": 2}
+	var k := 0
+	while absf(stop - a.position.x) > 0.5:
+		a.position.x = move_toward(a.position.x, stop, 6.0)
+		a.facing = dir if (k / 3) % 2 == 0 else -dir
+		a.set_pose("slash", spin)
+		if k % 6 == 0:
+			sfx("whoosh", 1.1)
+		k += 1
+		await wait(1)
+	for t in 2:
+		a.facing = -dir
+		a.set_pose("slash", spin)
+		await wait(3)
+		a.facing = dir
+		a.set_pose("slash", spin)
+		sfx("swing2", 1.2)
+		_light_hit(a, d)
+		d.reacting = true
+		d.set_pose("hurt")
+		await wait(3)
+	a.facing = dir
+	a.set_pose("windup", {"flare": 0.6})
+	a.glint = 1.0
+	await wait(10)
+	a.set_pose("slash", {"echo": 3, "lean": 30, "crouch": 6, "flare": 0.5})
+	_arc(a, -130, 70, 28, ROYAL_PINK)
+	sfx("swing3", 0.85)
+	impact(a, d, true)
+	shake = 10.0
+	_burst(_mid(d), 14, ROYAL_PINK, Color(1.0, 0.9, 0.5), 170.0)
+	a.trail = false
+	await _skid(d, dir * (8.0 if _hefty(d) else 22.0), 14, {"lean": -30})
+	await wait(10)
+	await _crit_end(a, d)
+
+
+## Princess close critical: a deep, perfect curtsy, held, and from the bottom of it the
+## great axe swings up and throws the foe into the air.
+func anim_curtsy(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	var stop := clampf(d.position.x - dir * (_reach(a, d) - 6.0), 20.0, W - 20.0)
+	if absf(stop - a.position.x) > 2.0:
+		await _run_to(a, stop, 6.0)
+	a.set_pose("crouch_low", CURTSY)
+	await wait(14)
+	a.glint = 1.0
+	await wait(6)
+	a.set_pose("lowwind", {"flare": 0.3, "crouch": 5})
+	await wait(3)
+	a.set_pose("slash_up", {"echo": 3, "flare": 0.5, "lean": -10})
+	_arc(a, 100, -100, 28, ROYAL_PINK)
+	sfx("swing3", 0.9)
+	impact(a, d, true)
+	shake = 10.0
+	_burst(_mid(d), 12, ROYAL_PINK, Color(1.0, 0.9, 0.5), 150.0)
+	if _hefty(d):
+		await _stay_hurt(d, 20, {"lean": -30, "crouch": 4})
+	else:
+		var y0 := d.position.y
+		for i in 18:
+			var f := (i + 1) / 18.0
+			d.reacting = true
+			d.position.y = y0 - sin(f * PI) * 30.0
+			d.set_pose("hurt", {"lean": -30})
+			await wait(1)
+		d.position.y = y0
+		_dust(d.position)
+		sfx("thud", 0.9)
+		shake = 4.0
+	await wait(8)
+	await _crit_end(a, d)
+
+
+# ---- the stratioti ----
+
+## Stratioti far critical: he wheels about and gallops off as if beaten, then the horse
+## rears round on its hind legs and he comes back at full tilt, the lance couched.
+func anim_feigned_flight(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	a.facing = -dir
+	await _gallop_to(a, clampf(a.position.x - dir * 40.0, 24.0, W - 24.0), 4.0, "idle")
+	a.facing = dir
+	for i in 6:
+		a.set_pose("crit_ready", {"rear": 30.0 * (i + 1) / 6.0})
+		await wait(1)
+	sfx("thud", 0.7)
+	a.glint = 1.0
+	await wait(10)
+	a.trail = true
+	await _gallop_to(a, clampf(d.position.x - dir * (_reach(a, d) - 2.0), 20.0, W - 20.0), 9.0, "charge")
+	a.set_pose("charge", {"ext": 2.0, "lean": 20})
+	_streak_fx(_mid(d) + Vector2(-dir * 10, 0), 44.0)
+	sfx("swing3", 0.8)
+	impact(a, d, true)
+	shake = 10.0
+	_burst(_mid(d), 14, Color(1.0, 0.45, 0.35), Color(1.0, 0.9, 0.5), 170.0)
+	a.trail = false
+	await _skid(d, dir * (8.0 if _hefty(d) else 24.0), 14, {"lean": -30})
+	await wait(10)
+	await _crit_end(a, d)
+
+
+## Stratioti close critical: the horse rears and its forehooves come down on the foe,
+## and as they land he drives the lance down from the saddle.
+func anim_hooves_and_steel(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	var stop := clampf(d.position.x - dir * (44.0 + d.front_pad), 20.0, W - 20.0)
+	if absf(stop - a.position.x) > 2.0:
+		await _gallop_to(a, stop, 6.0)
+	for i in 8:
+		a.set_pose("crit_ready", {"rear": 32.0 * (i + 1) / 8.0})
+		await wait(1)
+	await wait(6)
+	for i in 4:
+		a.set_pose("crit_ready", {"rear": 32.0 * (1.0 - (i + 1) / 4.0)})
+		await wait(1)
+	sfx("thud", 0.8, 2.0)
+	_light_hit(a, d)
+	_dust(d.position)
+	shake = 4.0
+	d.reacting = true
+	d.set_pose("hurt", {"crouch": 6})
+	a.set_pose("ready", {"arm": -20, "sword": -40})
+	await wait(6)
+	a.glint = 1.0
+	a.set_pose("thrust", {"lean": 18, "crouch": 2, "stance": 8, "arm": 30, "sword": 30, "ext": 1.0})
+	_streak_fx(_mid(d) + Vector2(-dir * 6, 4), 36.0)
+	sfx("swing3", 0.9)
+	impact(a, d, true)
+	shake = 9.0
+	_burst(_mid(d), 12, Color(1.0, 0.45, 0.35), Color(1.0, 0.9, 0.5), 150.0)
+	await _stay_hurt(d, 18, {"lean": -30, "crouch": 7})
+	await wait(6)
+	await _crit_end(a, d)
