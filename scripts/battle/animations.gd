@@ -11914,7 +11914,7 @@ func anim_petrify(a: Fighter, d: Fighter) -> void:
 	var dir := _away(a, d)
 	await _face(a, d)
 	await _tween_dim(0.6, 10)
-	a.set_pose("cast_up" if a.weapon_type in ["tome", "magitek"] else "crit_ready", {"open": true})
+	a.set_pose("cast_up" if a.weapon_type == "tome" else "crit_ready", {"open": true})
 	a.glint = 1.0
 	sfx("eclipse", 0.6, 3.0)
 	await wait(12)
