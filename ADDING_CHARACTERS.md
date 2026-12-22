@@ -203,10 +203,11 @@ skills use `0`:
 - **Passive (`0`):** alert, all-out, shock, assay, awe, bloodthirst, bravado, crush, desperado, dominate, dread, echo,
   endure, favor, finisher, grace, grit, hurrah, impact, leech, lock-in, mimic, momentum, pendulum, perfection, phase, poise,
   predator, pursuit, rally, rattle, resolve, revive, thorn, vantage, veteran, ward, wrath, zen
-- **Chance, usually 10-25:** absorb, again, aether, astra, cancel, counter, deadeye, deathmatch, disarm,
-  eclipse, encore, equality, focus, freeze, headshot, hex, hype, ignis, karma, luna, meteor, miracle, nox, parry, aegis, reflect, regen, reversal, riposte, roulette, sap, seal, spite,
+- **Chance, usually 10-25:** absorb, again, aether, astra, cancel, counter, deadeye,  disarm,
+  eclipse, encore, equality, freeze, headshot, hex, ignis, karma, meteor, miracle, nox, parry, aegis, reflect, regen, reversal, riposte, roulette,  seal,
   sever, sidestep, sol, surge, terra, topple, triforce, grudge
-- **Chance, kept low:** silencer (3-15), bane (5-15), petrify (3-7), luck (3-8)
+- **Chance, kept low:** silencer (3-15), bane (5-20), petrify (3-7), luck (3-8)
+- **Chance, high:** deathmatch, sap, focus, hype, spite, luna
 
 What each one does is written above `_turn()` in `scenes.gd`. Mimic copies everything about
 the foe but HP and skills, so a mimic's own DMG, HIT, CRT, DEF and EVA only count against another

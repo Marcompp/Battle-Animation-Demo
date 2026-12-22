@@ -808,7 +808,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	hayate.ninja = true
 	hayate.long_hair = false
 	hayate.cape = false
-	hayate.skills = {"again": 25, "astra": 10, "resolve": 0, "grace": 0}
+	hayate.skills = {"again": 25, "astra": 10, "resolve": 0, "alert": 0}
 	hayate.def = 3
 	hayate.eva = 9
 	var astera := _make("ASTERA", "HORNS", 46, 18, 74, 10, x, fc, Color(1.0, 0.7, 0.5), {
@@ -4792,7 +4792,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	tobin.bulk = 0.4
 	tobin.size = 0.96
 	tobin.reach = 43.0
-	tobin.skills = {"lock-in": 0, "pendulum": 0, "endure": 0}
+	tobin.skills = {"lock-in": 0, "pendulum": 0, "endure": 0, "crush": 0}
 	tobin.def = 6
 	tobin.eva = 4
 	var wugga := _make("WUGGA", "TOO BIG AXE", 20, 13, 78, 10, x, fc, Color(1.0, 0.6, 0.3), {
@@ -5386,7 +5386,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	samira.weapon_type = "tome"
 	samira.long_hair = false
 	samira.cape = false
-	samira.skills = {"grace": 0, "sidestep": 15, "terra": 12, "pendulum": 0}
+	samira.skills = {"grace": 0, "pendulum": 0}
 	samira.def = 1
 	samira.eva = 14
 	var leandre := _make("LEANDRE", "TRICK WAND", 28, 15, 86, 12, x, fc, Color(0.8, 0.6, 1.0), {
@@ -5708,7 +5708,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	suparna.skills = {"luna": 15, "pursuit": 0, "favor": 0}
 	suparna.def = 4
 	suparna.eva = 6
-	var bubo := _make("BUBO", "TALONS", 20, 15, 90, 12, x, fc, Color(1.0, 0.85, 0.55), {
+	var bubo := _make("BUBO", "TALONS", 20, 13, 90, 12, x, fc, Color(1.0, 0.85, 0.55), {
 		"hair": Color("#a8784a"), "body": Color("#a8784a"), "body2": Color("#7a5434"), "belly": Color("#f0dcb4"), "face": Color("#f4e8d0"), "wing": Color("#8a5e38"),
 		"eyecol": Color("#ffb030"), "beak": Color("#e8c060"), "talon": Color("#e8c060"), "claw": Color("#2a1a10"), "scarf": Color("#d83a3a"),
 		"skin": Color("#a8784a"), "tunic": Color("#a8784a"), "tunic2": Color("#7a5434"), "coat": Color("#a8784a"), "pants": Color("#7a5434"), "boots": Color("#e8c060"), "belt": Color("#d83a3a"),
@@ -5768,7 +5768,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	noctule.long_hair = false
 	noctule.cape = false
 	noctule.reach = 30.0
-	noctule.skills = {"leech": 0, "deadeye": 15, "sidestep": 10}
+	noctule.skills = {"leech": 0, "deadeye": 15, "sidestep": 10, "nox": 12}
 	noctule.def = 1
 	noctule.eva = 14
 	var aquila := _make("AQUILA", "TALONS", 30, 16, 86, 14, x, fc, Color(1.0, 0.95, 0.75), {
@@ -5893,7 +5893,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	aurelia.long_hair = false
 	aurelia.cape = false
 	aurelia.reach = 36.0
-	aurelia.skills = {"sap": 60, "thorn": 0, "regen": 12}
+	aurelia.skills = {"sap": 60, "thorn": 0, "regen": 12, "rally": 0}
 	aurelia.def = 0
 	aurelia.eva = 6
 	var xerxa := _make("XERXA", "TAIL SPIKES", 40, 17, 82, 12, x, fc, Color(1.0, 0.5, 0.35), {
@@ -5973,7 +5973,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	velka.skills = {"bloodthirst": 0, "vantage": 0, "luna": 15}
 	velka.def = 3
 	velka.eva = 10
-	var snort := _make("SNORT", "CLEAVER", 23, 15, 80, 14, x, fc, Color(1.0, 0.6, 0.7), {
+	var snort := _make("SNORT", "CLEAVER", 23, 16, 85, 14, x, fc, Color(1.0, 0.6, 0.7), {
 		"hair": Color("#e8a0a0"), "skin": Color("#e8a0a0"), "tunic": Color("#6a4a2e"), "tunic2": Color("#4a321e"), "coat": Color("#6a4a2e"), "pants": Color("#5a4a3a"),
 		"boots": Color("#3a2a24"), "belt": Color("#3a2a1a"), "gold": Color("#d0b050"), "grip": Color("#5a3a20"), "blade": Color("#c8ccd0"), "blade_hi": Color("#ffffff"),
 		"band": Color("#6a4a2e"), "eye": Color("#1a0a0a"), "hoof": Color("#4a3a34"), "snout": Color("#f0b8b8"), "tusk": Color("#f4ecd8"), "inner": Color("#c87878"),
@@ -5984,7 +5984,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	snort.size = 0.78
 	snort.reach = 30.0
 	snort.skills = {"endure": 0, "momentum": 0, "leech": 0, "sever": 20, "equality": 10}
-	snort.def = 3
+	snort.def = 4
 	snort.eva = 16
 	var digby := _make("DIGBY", "DIGGING CLAWS", 34, 16, 80, 10, x, fc, Color(1.0, 0.9, 0.5), {
 		"hair": Color("#2a2630"), "skin": Color("#2a2630"), "tunic": Color("#8a3a2a"), "tunic2": Color("#6a2a1e"), "coat": Color("#8a3a2a"), "pants": Color("#4a5a6a"),
@@ -6046,7 +6046,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	shamus.cape = false
 	shamus.size = 0.7
 	shamus.reach = 28.0
-	shamus.skills = {"luck": 25, "endure": 0, "miracle": 15}
+	shamus.skills = {"luck": 25, "endure": 0, "miracle": 15, "roulette": 20}
 	shamus.def = 3
 	shamus.eva = 18
 	var nettle := _make("NETTLE", "HEX WAND", 22, 15, 82, 10, x, fc, Color(0.6, 1.0, 0.4), {
@@ -6074,7 +6074,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	tekkaron.skills = {"meteor": 12}
 	tekkaron.def = 6
 	tekkaron.eva = -15
-	var tarasca := _make("TARASCA", "SPIKED SHELL", 62, 19, 60, 5, x, fc, Color(0.85, 0.95, 0.5), {
+	var tarasca := _make("TARASCA", "SPIKED SHELL", 61, 18, 60, 5, x, fc, Color(0.85, 0.95, 0.5), {
 		"hair": Color("#8a3a20"), "skin": Color("#6a7a4a"), "tunic": Color("#6a7a4a"), "tunic2": Color("#4a5634"), "coat": Color("#6a7a4a"), "pants": Color("#4a5634"),
 		"boots": Color("#3a3a2a"), "belt": Color("#4a5634"), "gold": Color("#e0c060"), "grip": Color("#4a5634"), "blade": Color("#f4ecd8"), "blade_hi": Color("#ffffff"),
 		"band": Color("#4a5634"), "eye": Color("#ffcc30"), "fur": Color("#6a7a4a"), "fur2": Color("#4a5634"), "belly": Color("#c8b88a"), "paw": Color("#3a3a2a"),
@@ -6087,7 +6087,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	tarasca.front_pad = 24.0
 	tarasca.skills = {"thorn": 0}
 	tarasca.def = 5
-	tarasca.eva = -16
+	tarasca.eva = -20
 	var sarrakh := _make("SARRAKH", "RING MAW", 70, 18, 67, 6, x, fc, Color(1.0, 0.85, 0.55), {
 		"hair": Color("#9a6e54"), "skin": Color("#c89a78"), "tunic": Color("#c89a78"), "tunic2": Color("#9a6e54"), "coat": Color("#c89a78"), "pants": Color("#9a6e54"),
 		"boots": Color("#9a6e54"), "belt": Color("#9a6e54"), "gold": Color("#e0c060"), "grip": Color("#9a6e54"), "blade": Color("#f4ecd8"), "blade_hi": Color("#ffffff"),
@@ -6164,7 +6164,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	rahu.skills = {"astra": 15, "grit": 0, "veteran": 0}
 	rahu.def = 4
 	rahu.eva = 5
-	var agonos := _make("AGONOS", "THUNDER SPEAR", 40, 15, 82, 14, x, fc, Color(0.6, 0.85, 1.0), {
+	var agonos := _make("AGONOS", "THUNDER SPEAR", 40, 15, 78, 14, x, fc, Color(0.6, 0.85, 1.0), {
 		"hair": Color("#3a2a20"), "skin": Color("#e0b088"), "skin2": Color("#b88a64"), "tunic": Color("#f0ece0"), "tunic2": Color("#c8c0b0"), "arm": Color("#e0b088"), "arm2": Color("#b88a64"),
 		"coat": Color("#e0b040"), "pants": Color("#f0ece0"), "boots": Color("#a07030"), "belt": Color("#e0b040"), "gold": Color("#f0c850"), "grip": Color("#e0b040"), "blade": Color("#bfe8ff"),
 		"blade_hi": Color("#ffffff"), "band": Color("#c84a60"), "eye": Color("#2a1a10"), "laurel": Color("#e8c848"), "sash": Color("#d85a70"), "sash2": Color("#f4a0b0"),
@@ -6200,7 +6200,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	anyone.skills = {"mimic": 0, "equality": 50, "sidestep": 10}
 	anyone.def = 3
 	anyone.eva = 10
-	var putty := _make("PUTTY", "SHIFTING GOO", 28, 14, 80, 6, x, fc, Color(0.85, 0.6, 1.0), {
+	var putty := _make("PUTTY", "SHIFTING GOO", 30, 14, 80, 6, x, fc, Color(0.85, 0.6, 1.0), {
 		"hair": Color("#8a5ac0"), "skin": Color("#b98ae6"), "tunic": Color("#b98ae6"), "tunic2": Color("#8a5ac0"),
 		"coat": Color("#b98ae6"), "pants": Color("#8a5ac0"), "boots": Color("#8a5ac0"), "belt": Color("#8a5ac0"),
 		"blade": Color("#e0c8ff"), "blade_hi": Color("#ffffff"), "gold": Color("#e0c8ff"), "grip": Color("#8a5ac0"),

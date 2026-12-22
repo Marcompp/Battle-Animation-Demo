@@ -18,6 +18,9 @@ extends "res://scripts/battle/base.gd"
 # between the two heights in "wet" (104 to 168 if not given) and leaves puddles
 # unless "puddles" is false.
 const STAGE_LOOKS := {
+	"skyscraper": {"looks": ["night", "rain", "snow", "fog"], "moon": Vector2(196, 40)},
+	"underisle": {"looks": ["dusk", "night", "rain", "fog"], "moon": Vector2(200, 56), "dusk": Vector2(128, 78), "wet": Vector2(104, 168), "puddles": false},
+	"giantskeleton": {"looks": ["night", "fog"], "moon": Vector2(60, 50)},
 	"plains": {"looks": ["dusk", "night", "rain", "snow", "fog"], "moon": Vector2(200, 36), "dusk": Vector2(178, 66)},
 	"town": {"looks": ["dusk", "night", "rain", "snow", "fog"], "moon": Vector2(206, 36), "dusk": Vector2(100, 44)},
 	"beach": {"looks": ["dusk", "night", "rain"], "moon": Vector2(96, 36), "dusk": Vector2(112, 66), "puddles": false},
