@@ -344,7 +344,7 @@ Batches idea:
 8	Music, stage and whips | Komuso, Maestro, Conch, Harpy Harpist, Demon Guitarist, Belly Dancer, Illusionist, Dominatrix, Gaucho | 9 | DONE
 9	Casters and elementals | Philosopher, Scholar General, Enlightened, Saci-Pererê, Shaman, Orc Shaman, Medium, Ifrit, Nereid, Pyriad, Nymph |	11 | DONE
 10	Ghosts, ghouls and haunts | Ghost, Poltergeist, Genie, Ghoul, Giant Ghoul, Ghoul Poderio, Ghoul Lorde, Lich, Scarecrow | 9
-11	Winged | Cupid, Harpy Knight, Garuda, Owly, Owly Samurai, Apis, Gargoyle, Giant Bat, Eagle, Phoenix	| 10
+11	Winged | Cupid, Harpy Knight, Garuda, Owly, Owly Samurai, Apis, Gargoyle, Giant Bat, Eagle, Phoenix	| 10 | DONE
 12	Animals	| Giant Rat, Shark, Mammoth, Giant Scorpion, Lion, Killer Rabbit, Rhino, Hippo, Boar, Giant Jellyfish, Manticore, Kangooroo	| 12
 13	Beast-folk and smallfolk | Kyubii, Tanuki, Nekomata, Wildborn, Pigman, Moleman, Male Saurian, Female Saurian, Reptilian, Leprechaun, Gnome Witch | 11
 14	Giants and many-armed | Kaiju, Terrasque, Sandworm, Dracolich, Behemoth, Fiend, Hekatonkere, Asura, God of Combat	| 9

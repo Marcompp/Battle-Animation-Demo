@@ -1301,7 +1301,7 @@ func _draw_fx() -> void:
 				L.draw_circle(hp7, hs7 * 1.7, Color(hc7.r, hc7.g, hc7.b, 0.15 * hl7))
 				hc7.a = hl7
 				for sd7 in [-1.0, 1.0]:
-					var o7: Vector2 = hp7 + Vector2(sd7 * sp7 * 6.0, sp7 * sp7 * 10.0)
+					var o7: Vector2 = hp7 + Vector2(sd7 * sp7 * maxf(6.0, hs7 * 0.8), sp7 * sp7 * 10.0)
 					L.draw_circle(o7 + Vector2(sd7 * hs7 * 0.5, -hs7 * 0.35), hs7 * 0.58, hc7)
 					L.draw_colored_polygon(PackedVector2Array([o7 + Vector2(sd7 * hs7 * 1.05, -hs7 * 0.15), o7 + Vector2(0, -hs7 * 0.45),
 						o7 + Vector2(0, hs7)]), hc7)

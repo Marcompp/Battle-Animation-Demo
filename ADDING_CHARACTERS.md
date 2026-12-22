@@ -173,7 +173,7 @@ aldric.eva = 3
 
 ### Choosing numbers
 
-Where the current 269 characters sit:
+Where the current 279 characters sit:
 
 | | HP | DMG | HIT | CRT | DEF | EVA |
 |---|---|---|---|---|---|---|
