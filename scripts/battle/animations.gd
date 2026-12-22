@@ -19030,11 +19030,14 @@ func die(d: Fighter) -> void:
 		await _shatter(d)  # the ice goes first
 	await wait(14)
 	sfx("death")
-	d.set_pose("fallen")
+	var spirit: bool = d.banshee or (d.look != null and d.look.wisps)
+	d.set_pose("hurt" if spirit else "fallen")  # a spirit does not fall: it stays up and frays
 	for i in 10:
 		d.flash = 1.0 if i % 2 == 0 else 0.0
 		await wait(3)
-	if d.skeleton:
+	if spirit:
+		await _wisp_out(d)
+	elif d.skeleton or (d.look != null and d.look.bones):
 		# a skeleton does not fade: it comes apart, and the bones stay where
 		# they clatter down
 		sfx("thud", 1.3)
@@ -19049,6 +19052,65 @@ func die(d: Fighter) -> void:
 			await wait(1)
 	d.alpha = 0.0
 	await _end_banner(enemy if d == player else player)
+
+
+## A spirit dissipating: it rises a little and thins away while curling wisps of its own
+## colours stream up off it, and the last of it goes in a soft puff of wisps.
+func _wisp_out(d: Fighter) -> void:
+	var body: Color = d.pal.get("skin", d.ghost_col)
+	var cols: Array = [body, d.pal.get("glow", d.ghost_col), body.lightened(0.45)]
+	var y0 := d.position.y
+	var top := _tall(d)  # a big one sheds wisps higher up and wider
+	sfx("wind", 0.7)
+	var n := 48
+	for i in n:
+		var f := float(i + 1) / n
+		d.position.y = y0 - 10.0 * f * f
+		d.alpha = 1.0 - f
+		d.flash = 0.35 * (1.0 - f)
+		for k in (2 if i % 2 == 0 else 1):
+			_wisp(d.position + Vector2(rng.randf_range(-8 - top, 8 + top), rng.randf_range(-30 - top, -4)),
+				Vector2(rng.randf_range(-10, 10), -rng.randf_range(22, 40)), cols[rng.randi() % cols.size()])
+		await wait(1)
+	# the last of it: a ring of wisps puffing out and up
+	sfx("wind", 1.1, -4.0)
+	for k in 10:
+		var dir := Vector2.from_angle(-PI * 0.5 + (k - 4.5) * 0.32)
+		_wisp(d.position + Vector2(0, -16 - top * 0.6) + dir * 4.0, dir * rng.randf_range(30, 50), cols[k % cols.size()])
+	d.alpha = 0.0
+	d.flash = 0.0
+	await wait(36)
+	d.position.y = y0
+
+
+## One wisp: a bright head drifting along v with a thin, curling tail that thins out.
+func _wisp(p: Vector2, v: Vector2, col: Color) -> void:
+	fx.append({"type": "custom", "draw": _draw_wisp, "p": p, "v": v, "col": col, "ph": rng.randf() * TAU,
+		"len": rng.randf_range(6.0, 11.0), "fade": rng.randf_range(1.1, 1.6), "life": 1.0, "age": 0.0})
+
+
+## Draws a wisp (see _wisp()): the tail trails back from the head against its motion.
+func _draw_wisp(L: CanvasItem, e: Dictionary) -> void:
+	var life: float = e["life"]
+	if life <= 0.0:
+		return
+	var v: Vector2 = e["v"]
+	var back := -v.normalized() if v.length() > 0.1 else Vector2.DOWN
+	var side := Vector2(-back.y, back.x)
+	var col: Color = e["col"]
+	var age: float = e["age"]
+	var prev: Vector2 = e["p"]
+	for i in range(1, 6):
+		var u := i / 5.0
+		var q: Vector2 = e["p"] + back * e["len"] * u * (0.6 + 0.4 * life) \
+			+ side * sin(e["ph"] + age * 5.0 + u * 3.0) * 3.0 * u
+		var c := col
+		c.a = life * (1.0 - u * 0.8) * 0.85
+		L.draw_line(prev.round(), q.round(), c, 2.0 if u < 0.5 else 1.0)
+		prev = q
+	var head := col.lightened(0.4)
+	head.a = life
+	L.draw_rect(Rect2((e["p"] as Vector2).round() - Vector2(1, 1), Vector2(2, 2)), head)
 
 
 func _tween_dim(target: float, frames: int) -> void:
@@ -23273,6 +23335,8 @@ const SURGEON_COL := Color(0.85, 1.0, 0.95)
 
 ## A foe's extra height on horseback, or of a big beast, for aiming at.
 func _tall(d: Fighter) -> float:
+	if d.look != null and d.look.tall > 0.0:
+		return d.look.tall
 	return 14.0 if d.mounted or d.bear or d.dragon or d.elephant or d.trex or d.flower or d.gnomemech or d.triceratops else 0.0
 
 

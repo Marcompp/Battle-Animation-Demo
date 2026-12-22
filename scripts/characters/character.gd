@@ -36,6 +36,9 @@ var chest := 3.2
 var arm_len := 6.0
 var arm2_rest: Variant = null  ## where the rear arm hangs (degrees) in a pose with no "arm2"
 var hefty := false  ## too big to be thrown around (see _hefty() in animations.gd)
+var bones := false  ## made of bones: it comes apart when it dies, as a skeleton does (die() in animations.gd)
+var wisps := false  ## a spirit: it dissipates into wisps when it dies (die() in animations.gd)
+var tall := 0.0  ## extra height over a man on foot, px, for _tall() in animations.gd (a horse is 14)
 ## What the figure rides or stands on. "": its own two legs. "horse": seated on the horse
 ## that fighter.gd draws (mount_body()), only the near leg showing (seat()). "centaur": a
 ## horse's body in place of the legs. Either way the roster still sets mounted = true (and

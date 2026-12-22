@@ -5,6 +5,7 @@ extends "res://scripts/characters/character.gd"
 
 
 func _init() -> void:
+	wisps = true  # she goes to drifting wisps when she dies
 	arm_w = 2.0
 	waist = 2.2
 	chest = 2.6

@@ -65,7 +65,10 @@ extends "res://scripts/characters/character.gd"
 
 
 func _init() -> void:
-	arm_w = 2.6      # also leg_w, waist, chest, arm_len; hefty = true if too big to throw
+	arm_w = 2.6      # also leg_w, waist, chest, arm_len; hefty = true if too big to throw;
+	                 # tall = 12.0 if taller than a man (px; raises _mid(), like a horse's 14)
+	                 # bones = true if made of bones: it comes apart when it dies, like a skeleton
+	                 # wisps = true if a spirit: it dissipates into wisps when it dies (spirit.gd and ghoulkin.gd set it)
 
 
 ## Changes to the shared poses in fighter.gd, by name. Only list what differs.
@@ -89,7 +92,10 @@ func weapon() -> void:
 
 The layers, back to front: `behind()`, the rear `arm()`, the rear and front `leg()`, `torso()`,
 `face()`, `weapon()`, the front `arm()`, `front()`. `sumo.gd` (a heavy build), `kungfu.gd` (a long
-braid) and `monkeyking.gd` (a staff, a tail) are good ones to copy.
+braid) and `monkeyking.gd` (a staff, a tail) are good ones to copy. Two shared bases have no
+class of their own: `spirit.gd` (floats, no legs, a tail of mist: `ghost`, `genie`) and
+`ghoulkin.gd` (the ghouls' mask, and `blob()` for a shapeless body that replaces `draw()`). A spirit's or
+ghoul's `_init()` must start with `super()`, or it will not get the wisp death.
 
 Rules for drawing code:
 
@@ -303,7 +309,8 @@ their shared shots; `scripts/characters/gunner.gd` draws long guns, pistols and 
 function for every cast. The batch 8 casters (`komuso`, `maestro` and the rest) share
 `_b8_cast`, which picks each one's own plain spell by class and hands a critical to
 `_ranged_crit()`. The batch 9 casters (`philosopher` to `nymph`) do the same with `_b9_cast`,
-whose orbs, wind, petals and flame streams are shared helpers in `crits.gd`. Leave `spells` empty then, or the HUD's weapon name turns into a tome's.
+whose orbs, wind, petals and flame streams are shared helpers in `crits.gd`. The batch 10 casters
+(`poltergeist`, `genie`, `ghoullorde`, `lich`) use `_b10_cast` and `_b10_bolt`. Leave `spells` empty then, or the HUD's weapon name turns into a tome's.
 
 Without a `"ranged"` entry, `CRITS` does **not** cover the criticals of these two weapon types.
 Both play `_crit_charge()` for you, so leave it out of your animation:
