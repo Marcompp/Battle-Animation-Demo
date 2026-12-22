@@ -120,6 +120,9 @@ const STAGE_LOOKS := {
 	"westtracks": {"looks": ["dusk", "night", "rain"], "moon": Vector2(146, 32), "dusk": Vector2(140, 74)},
 	"ufocornfield": {"looks": ["dusk", "rain", "fog"], "moon": Vector2(36, 24), "dusk": Vector2(64, 60), "wet": Vector2(104, 168)},
 	"stands": {"looks": ["dusk", "night", "rain", "snow"], "moon": Vector2(44, 2), "dusk": Vector2(200, 4), "wet": Vector2(108, 168)},
+	"treehouse": {"looks": ["dusk", "night", "rain", "snow"], "moon": Vector2(110, 26), "dusk": Vector2(110, 62), "puddles": false},
+	"playground": {"looks": ["dusk", "night", "rain", "snow"], "moon": Vector2(214, 22), "dusk": Vector2(170, 46)},
+	"beachresort": {"looks": ["dusk", "night", "rain"], "moon": Vector2(100, 22), "dusk": Vector2(100, 56), "puddles": false},
 }
 
 # sky: eight 12px bands down to the horizon. tint, sat and lift recolour the
