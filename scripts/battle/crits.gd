@@ -19063,3 +19063,665 @@ func anim_hooves_and_steel(a: Fighter, d: Fighter) -> void:
 	await _stay_hurt(d, 18, {"lean": -30, "crouch": 7})
 	await wait(6)
 	await _crit_end(a, d)
+
+
+# ---- batch 16: casters and shooters, shared ----
+
+## A batch 16 caster's turn (the ghost mage, the prophet): its own spell for a plain hit or
+## a miss, its critical for a crit (the charge-up has already played).
+func _b16_cast(a: Fighter, d: Fighter, outcome: String) -> void:
+	if outcome == "crit":
+		await _ranged_crit(a, d)
+		return
+	var col: Color = a.pal["glow"]
+	a.set_pose("cast")
+	fx.append({"type": "circle", "p": a.position, "col": col, "life": 1.0, "age": 0.0})
+	sfx("cast")
+	a.glint = 0.8
+	await wait(14)
+	a.set_pose("cast_up")
+	await wait(1)
+	var tp := _mid(d)
+	if outcome == "miss":
+		_dodge(d, _away(a, d))
+	if a.cls == "ghostmage":
+		await _b16_soul(_whip_tip(a), tp, col, 18, 1.0, 10.0)
+	else:
+		await _b16_ray(_whip_tip(a), tp, col, 1.0)
+	if outcome != "miss":
+		impact(a, d, false)
+	await wait(14)
+	a.set_pose("ready")
+	await wait(4)
+
+
+## A soul out of the ghost mage's lantern: a wisp with a face that flies from "from" to tp
+## over "frames" along a curve "arc" high, s its size, and bursts there.
+func _b16_soul(from: Vector2, tp: Vector2, col: Color, frames: int, s := 1.0, arc := 10.0) -> void:
+	var e := _custom(_draw_b9_orb, from, {"kind": "wisp", "col": col, "hd": (tp - from).normalized(), "face": true, "s": s})
+	sfx("dark", 1.4 / s, -4.0)
+	for i in frames:
+		var k := (i + 1.0) / frames
+		var q := from.lerp(tp, k) + Vector2(0, -sin(k * PI) * arc)
+		e["hd"] = (q - Vector2(e["p"])).normalized() if q != e["p"] else e["hd"]
+		e["p"] = q
+		await wait(1)
+	e["life"] = 0.0
+	_burst(tp, int(8 * s), col, Color.WHITE, 100.0 * s)
+
+
+## A ray of light from "from" to tp, w wide, fading fast, with a flash where it lands.
+func _b16_ray(from: Vector2, tp: Vector2, col: Color, w: float) -> void:
+	sfx("shine", 1.2)
+	_custom(_draw_beamline, from, {"q": tp, "w": w, "col": col, "fade": 3.0})
+	_burst(tp, 10, col, Color.WHITE, 110.0)
+	await wait(4)
+
+
+# ---- the ghost mage ----
+
+## Ghost mage far critical: the lantern held up and its door swung open, and the souls pour
+## out of it at the foe one after another, the last and biggest for the blow.
+func anim_soul_lantern(a: Fighter, d: Fighter) -> void:
+	var col: Color = a.pal["glow"]
+	a.set_pose("crit_ready", {"open": true})
+	sfx("dark", 0.8)
+	await wait(8)
+	for i in 3:
+		var tp := _mid(d) + Vector2(rng.randf_range(-4, 4), rng.randf_range(-6, 6))
+		_b16_soul_hit(a, d, tp, col, 14, 8.0 + i * 6.0)
+		await wait(5)
+	await wait(3)
+	a.set_pose("cast_up", {"flare": 1.0})
+	a.glint = 1.0
+	await _b16_soul(_whip_tip(a), _mid(d), col, 16, 1.9, 18.0)
+	impact(a, d, true)
+	flash = 0.4
+	shake = 8.0
+	_burst(_mid(d), 18, col, Color.WHITE, 170.0)
+	await _skid(d, a.facing * (6.0 if _hefty(d) else 18.0), 14, {"lean": -28})
+	await wait(10)
+	a.set_pose("ready")
+	await _crit_end(a, d)
+
+
+## One of the smaller souls: it flies, and lands as a light hit.
+func _b16_soul_hit(a: Fighter, d: Fighter, tp: Vector2, col: Color, frames: int, arc: float) -> void:
+	await _b16_soul(_whip_tip(a), tp, col, frames, 1.0, arc)
+	_light_hit(a, d)
+	d.reacting = true
+	d.set_pose("hurt")
+
+
+## Ghost mage close critical: he glides up and thrusts the lantern into the foe's face, its
+## door open, and the ghostfire roars up round them in a column of green flame.
+func anim_deaths_chill(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	var col: Color = a.pal["glow"]
+	var stop := clampf(d.position.x - dir * (24.0 + d.front_pad), 20.0, W - 20.0)
+	if absf(stop - a.position.x) > 2.0:
+		await _b10_glide(a, stop)
+	a.set_pose("cast", {"arm": -4, "sword": -30, "open": true, "flare": 1.0, "lean": 14})
+	sfx("dark", 1.0)
+	await wait(6)
+	_light_hit(a, d)
+	var top := 32.0 + _tall(d)
+	for i in 16:
+		for k in 2:
+			_embers(d.position + Vector2(rng.randf_range(-9, 9), -rng.randf_range(0, top)), 1, 3.0, col)
+		_wisp(d.position + Vector2(rng.randf_range(-6, 6), -rng.randf_range(4, top)), Vector2(rng.randf_range(-6, 6), -rng.randf_range(30, 50)), col)
+		if i == 8:
+			a.glint = 1.0
+		d.reacting = true
+		d.set_pose("hurt", {"lean": -14})
+		await wait(1)
+	sfx("fire", 0.8, 2.0)
+	impact(a, d, true)
+	flash = 0.5
+	shake = 8.0
+	_burst(_mid(d), 18, col, Color.WHITE, 160.0)
+	await _skid(d, dir * (6.0 if _hefty(d) else 16.0), 14, {"lean": -28})
+	await wait(10)
+	a.set_pose("ready")
+	await _crit_end(a, d)
+
+
+## Ghost mage Abscond: the lantern's flame gutters and goes out, and he goes with it,
+## thinning away into wisps.
+func anim_snuffed_out(a: Fighter, d: Fighter) -> void:
+	a.set_pose("cast_up", {"flare": 1.0})
+	await wait(8)
+	for i in 10:
+		a.set_pose("cast_up", {"flare": 1.0 if i % 3 != 0 else 0.0})
+		await wait(1)
+	a.set_pose("cast_up", {"flare": 0.0})
+	sfx("wind", 0.8)
+	await _wisp_out(a)
+	a.alpha = 0.0
+	await wait(12)
+
+
+# ---- the prophet ----
+
+## An eye in the sky at e.p: "open" (0 to 1) how far its lids have parted, a halo of "col".
+func _draw_b16_eye(L: CanvasItem, e: Dictionary) -> void:
+	var p: Vector2 = e["p"]
+	var a: float = e["life"]
+	var o: float = e["open"]
+	var c: Color = e["col"]
+	L.draw_circle(p, 18.0, Color(c, 0.12 * a * o))
+	var pts := PackedVector2Array()
+	for i in 17:
+		var t := i / 16.0
+		pts.append(p + Vector2(lerpf(-16, 16, t), -sin(t * PI) * 7.0 * o))
+	for i in range(15, 0, -1):
+		var t := i / 16.0
+		pts.append(p + Vector2(lerpf(-16, 16, t), sin(t * PI) * 7.0 * o))
+	if o > 0.05:
+		L.draw_colored_polygon(pts, Color(1.0, 0.98, 0.9, a))
+		L.draw_circle(p, 5.0 * o, Color(c.darkened(0.3), a))
+		L.draw_circle(p, 2.4 * o, Color(0.08, 0.06, 0.12, a))
+		L.draw_circle(p + Vector2(-1.4, -1.4), 0.9 * o, Color(1, 1, 1, a))
+	pts.append(pts[0])
+	L.draw_polyline(pts, Color(c, a), 1.0)
+
+
+## Prophet far critical: the staff raised to the sky, and an eye opens there over the foe,
+## looks down on them, and its gaze comes down as a pillar of light.
+func anim_revelation(a: Fighter, d: Fighter) -> void:
+	var col: Color = a.pal["glow"]
+	a.set_pose("crit_ready")
+	_callout("BEHOLD!", a.position + Vector2(0, -66), col)
+	var line: Dictionary = fx.back()
+	line["hold"] = true
+	sfx("shine", 0.6)
+	var eye := _custom(_draw_b16_eye, Vector2(d.position.x, 36.0), {"open": 0.0, "col": col})
+	for i in 10:
+		eye["open"] = (i + 1) / 10.0
+		await wait(1)
+	line["hold"] = false
+	await wait(14)
+	_custom(_draw_beamline, Vector2(eye["p"]) + Vector2(0, 6), {"q": d.position + Vector2(0, -2), "w": 4.0, "col": col, "fade": 2.0})
+	sfx("thunder", 1.3, -4.0)
+	impact(a, d, true)
+	flash = 0.8
+	shake = 10.0
+	_burst(_mid(d), 18, col, Color.WHITE, 170.0)
+	_dust(d.position)
+	eye["fade"] = 2.5
+	await _stay_hurt(d, 18, {"crouch": 8, "lean": 18})
+	await wait(6)
+	a.set_pose("ready")
+	await _crit_end(a, d)
+
+
+## Prophet close critical: he takes the foe's head in his hand, and light swells out
+## between his fingers until it bursts and drops them to their knees.
+func anim_laying_on_hands(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	var col: Color = a.pal["glow"]
+	var stop := clampf(d.position.x - dir * (23.0 + d.front_pad), 20.0, W - 20.0)
+	if absf(stop - a.position.x) > 2.0:
+		await _run_to(a, stop, 5.0)
+	var reach := {"lean": 10, "crouch": 1, "stance": 7, "arm": 70, "sword": -80, "arm2": -8}
+	a.set_pose("ready", reach)
+	sfx("swing1", 1.3, -4.0)
+	_light_hit(a, d)
+	_callout("REPENT!", a.position + Vector2(0, -66), col)
+	var line: Dictionary = fx.back()
+	line["hold"] = true
+	var orb := _custom(_draw_core_orb, d.position + Vector2(0, -30 - _tall(d)), {"r": 1.0, "col": col})
+	sfx("charge", 1.2, -4.0)
+	for i in 18:
+		var f := (i + 1) / 18.0
+		orb["r"] = 1.0 + f * f * 9.0
+		if i % 4 == 0:
+			_hanging_cut(orb["p"], rng.randf_range(0.0, 360.0), 8.0 + f * 16.0, col)["fade"] = 4.0
+		d.reacting = true
+		d.set_pose("hurt", {"lean": -10 - f * 8})
+		await wait(1)
+	line["hold"] = false
+	orb["fade"] = 4.0
+	impact(a, d, true)
+	flash = 1.0
+	shake = 9.0
+	_burst(orb["p"], 22, col, Color.WHITE, 180.0)
+	await _stay_hurt(d, 20, {"crouch": 9, "lean": 10})
+	a.set_pose("ready")
+	await wait(6)
+	await _crit_end(a, d)
+
+
+# ---- the stand user ----
+
+## How far out (figure units, from his hip) the stand's hip must be for a fist at full
+## stretch to land on d.
+func _stand_sx(a: Fighter, d: Fighter) -> float:
+	var px := absf(d.position.x - a.position.x) - 6.0 - d.front_pad
+	return maxf(4.0, px / (Fighter.S * a.size) - 15.0)
+
+
+## The stand user's blow: he points, and his stand steps out of him and punches.
+func _b16_stand_strike(a: Fighter, d: Fighter, outcome: String) -> void:
+	var sx := _stand_sx(a, d)
+	a.set_pose("slash", {"stand": 1.0, "spose": "guard", "sx": sx * 0.5, "sy": 2.0})
+	sfx("whoosh", 1.1)
+	await wait(4)
+	if outcome == "miss":
+		_dodge(d, _away(a, d))
+	for i in 3:
+		a.set_pose("slash", {"stand": 1.0, "spose": "punch", "spunch": (i + 1) / 3.0, "sx": lerpf(sx * 0.5, sx, (i + 1) / 3.0), "sy": 2.0})
+		await wait(1)
+	if outcome != "miss":
+		impact(a, d, false)
+	await wait(10)
+	for i in 6:
+		a.set_pose("ready", {"stand": 1.0 - (i + 1) / 6.0, "spose": "guard", "sx": sx, "sy": 2.0})
+		await wait(1)
+	a.set_pose("ready")
+	await wait(4)
+
+
+## Stand user far critical: the stand comes out of him and flies at the foe, and buries them
+## in a blur of fists, then one last punch with everything behind it.
+func anim_barrage(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	for i in 6:
+		a.set_pose("crit_ready", {"stand": (i + 1) / 6.0, "sx": -9.0, "sy": 4.0})
+		await wait(1)
+	a.glint = 1.0
+	await wait(6)
+	var sx := _stand_sx(a, d)
+	sfx("whoosh", 0.9, 4.0)
+	for i in 8:
+		var f := (i + 1) / 8.0
+		a.set_pose("slash", {"stand": 1.0, "spose": "guard", "sx": lerpf(-9.0, sx, f * f), "sy": lerpf(4.0, 2.0, f)})
+		await wait(1)
+	for i in 22:
+		a.set_pose("slash", {"stand": 1.0, "spose": "rush", "sx": sx, "sy": 2.0})
+		if i % 5 == 0:
+			_light_hit(a, d)
+		if i % 2 == 0:
+			_sparks(_mid(d) + Vector2(-dir * 4, rng.randf_range(-8, 8)), dir, 1)
+			sfx("hit1", 1.2 + rng.randf() * 0.4, -6.0)
+		d.reacting = true
+		d.set_pose("hurt", {"lean": -16 - (i % 3) * 4})
+		await wait(1)
+	a.set_pose("slash", {"stand": 1.0, "spose": "punch", "spunch": 0.0, "sx": sx - 2.0, "sy": 2.0})
+	await wait(5)
+	a.set_pose("slash", {"stand": 1.0, "spose": "punch", "spunch": 1.0, "sx": sx, "sy": 2.0})
+	impact(a, d, true)
+	shake = 11.0
+	_burst(_mid(d), 18, a.pal["glow"], Color.WHITE, 190.0)
+	await _skid(d, dir * (10.0 if _hefty(d) else 30.0), 16, {"lean": -32})
+	for i in 8:
+		a.set_pose("ready", {"stand": 1.0 - (i + 1) / 8.0, "spose": "guard", "sx": sx, "sy": 2.0})
+		await wait(1)
+	await _crit_end(a, d)
+
+
+## Stand user close critical: the stand rises up over him with both fists locked together
+## high overhead, holds there, and brings them down on the foe like a hammer.
+func anim_hammer_fist(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	var stop := clampf(d.position.x - dir * _reach(a, d), 20.0, W - 20.0)
+	if absf(stop - a.position.x) > 2.0:
+		await _run_to(a, stop, 6.0)
+	var sx := _stand_sx(a, d) + 4.0
+	for i in 8:
+		var f := (i + 1) / 8.0
+		a.set_pose("crit_ready", {"stand": f, "spose": "hammer", "spunch": 0.0, "sx": lerpf(-9.0, sx, f), "sy": lerpf(4.0, 6.0, f)})
+		await wait(1)
+	a.glint = 1.0
+	sfx("charge", 0.8, -4.0)
+	await wait(16)
+	sfx("whoosh", 0.7, 4.0)
+	for i in 4:
+		a.set_pose("crit_ready", {"stand": 1.0, "spose": "hammer", "spunch": (i + 1) / 4.0, "sx": sx, "sy": lerpf(6.0, 2.0, (i + 1) / 4.0)})
+		await wait(1)
+	impact(a, d, true)
+	sfx("boom", 0.8, 2.0)
+	shake = 12.0
+	_dust(d.position)
+	_dust(d.position + Vector2(dir * 8, 0))
+	_burst(d.position + Vector2(0, -10), 14, a.pal["glow"], Color.WHITE, 150.0)
+	await _stay_hurt(d, 18, {"crouch": 9, "lean": 16})
+	for i in 8:
+		a.set_pose("ready", {"stand": 1.0 - (i + 1) / 8.0, "spose": "hammer", "spunch": 1.0, "sx": sx, "sy": 2.0})
+		await wait(1)
+	await _crit_end(a, d)
+
+
+# ---- the fireworker ----
+
+const FIREWORK_COLS := [Color(1.0, 0.3, 0.25), Color(1.0, 0.8, 0.25), Color(0.4, 1.0, 0.5), Color(0.5, 0.7, 1.0), Color(1.0, 0.5, 0.9)]
+
+
+## A rocket in flight at e.p, pointing along e.hd: the red tube, the gold cone, the stick.
+func _draw_b16_rocket(L: CanvasItem, e: Dictionary) -> void:
+	var p: Vector2 = e["p"]
+	var hd: Vector2 = e["hd"]
+	var a: float = e["life"]
+	var n := hd.orthogonal()
+	L.draw_line(p - hd * 7.0, p - hd * 1.0, Color(0.72, 0.6, 0.35, a), 0.8)
+	L.draw_line(p - hd * 1.0, p + hd * 3.4, Color(0.85, 0.22, 0.2, a), 2.0)
+	L.draw_colored_polygon(PackedVector2Array([p + hd * 3.4 + n * 1.1, p + hd * 5.4, p + hd * 3.4 - n * 1.1]), Color(0.95, 0.75, 0.3, a))
+	L.draw_circle(p - hd * 1.6, 1.0, Color(1.0, 0.9, 0.5, a))
+
+
+## Flies a rocket from "from" to tp over "frames", bending "arc" up, sparks spitting from
+## its tail; it bursts there in a flower of col, s its size.
+func _b16_fly_rocket(from: Vector2, tp: Vector2, frames: int, arc: float, col: Color, s := 1.0) -> void:
+	var e := _custom(_draw_b16_rocket, from, {"hd": (tp - from).normalized()})
+	sfx("whoosh", 1.4, -2.0)
+	for i in frames:
+		var k := (i + 1.0) / frames
+		var q := from.lerp(tp, k) + Vector2(0, -sin(k * PI) * arc)
+		if q != e["p"]:
+			e["hd"] = (q - Vector2(e["p"])).normalized()
+		e["p"] = q
+		fx.append({"type": "spark", "p": q - Vector2(e["hd"]) * 6.0, "v": -Vector2(e["hd"]) * 30.0 + Vector2(rng.randf_range(-15, 15), rng.randf_range(-15, 15)),
+			"col": Color(1.0, rng.randf_range(0.6, 0.95), 0.3), "life": 0.5, "age": 0.0})
+		await wait(1)
+	e["life"] = 0.0
+	_b16_flower(tp, col, s)
+
+
+## A firework's flower at p: a ring of sparks in col and a second, smaller one of white,
+## and a bang. Size 0: nothing.
+func _b16_flower(p: Vector2, col: Color, s := 1.0) -> void:
+	if s <= 0.0:
+		return  # a rocket still climbing: no flower yet
+	sfx("gun", 1.6 / s, -4.0)
+	var n := int(14 * s)
+	for i in n:
+		var v := Vector2.from_angle(i * TAU / n + rng.randf() * 0.2)
+		fx.append({"type": "spark", "p": p, "v": v * 140.0 * s, "col": col, "life": 1.0, "age": 0.0})
+		if i % 2 == 0:
+			fx.append({"type": "spark", "p": p, "v": v * 70.0 * s, "col": Color(1.0, 1.0, 0.9), "life": 0.8, "age": 0.0})
+
+
+## The fireworker's shot: the fuse lit off the joss stick, and the rocket goes.
+func _b16_rocket(a: Fighter, d: Fighter, outcome: String) -> void:
+	if outcome == "crit":
+		await _ranged_crit(a, d)
+		return
+	a.set_pose("aim")
+	await wait(10)
+	if outcome == "miss":
+		_dodge(d, _away(a, d))
+	var from := _whip_tip(a)
+	a.set_pose("aim", {"held": false, "lit": false})
+	await _b16_fly_rocket(from, _mid(d), 12, 6.0, FIREWORK_COLS[rng.randi() % FIREWORK_COLS.size()])
+	if outcome != "miss":
+		impact(a, d, false)
+	await wait(12)
+	a.set_pose("ready")
+	await wait(4)
+
+
+## Fireworker far critical: every rocket on his back lit at once. They climb one after
+## another, turn over high above, and come down on the foe bursting in flowers.
+func anim_thousand_flowers(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	a.set_pose("crit_ready", {"held": false})
+	sfx("click", 0.9)
+	await wait(6)
+	var mid := (a.position.x + d.position.x) * 0.5
+	for i in 5:
+		a.set_pose("crit_ready", {"held": false, "rockets": 4 - i})
+		var from := a.position + Vector2(-dir * 6, -36)
+		var apex := Vector2(mid + rng.randf_range(-20, 20), 22.0 + rng.randf_range(0, 14))
+		var tp := _mid(d) + Vector2(rng.randf_range(-6, 6), rng.randf_range(-8, 8))
+		var col: Color = FIREWORK_COLS[i]
+		if i < 4:
+			_b16_arc_rocket(a, d, from, apex, tp, col)
+			await wait(3)
+		else:
+			a.glint = 1.0
+			await _b16_fly_rocket(from, apex, 12, 0.0, Color(0, 0, 0, 0), 0.0)
+			await _b16_fly_rocket(apex, tp, 10, 0.0, col, 1.8)
+	impact(a, d, true)
+	flash = 0.5
+	shake = 10.0
+	_burst(_mid(d), 16, Color(1.0, 0.9, 0.5), Color(1.0, 0.4, 0.3), 170.0)
+	await _stay_hurt(d, 18, {"crouch": 7, "lean": -24})
+	a.set_pose("ready", {"rockets": 0})
+	await wait(6)
+	await _crit_end(a, d)
+
+
+## One of the smaller rockets of Thousand Flowers: up to the apex, down on the foe, and a
+## light hit when it bursts there.
+func _b16_arc_rocket(a: Fighter, d: Fighter, from: Vector2, apex: Vector2, tp: Vector2, col: Color) -> void:
+	await _b16_fly_rocket(from, apex, 12, 0.0, Color(0, 0, 0, 0), 0.0)
+	await _b16_fly_rocket(apex, tp, 10, 0.0, col)
+	_light_hit(a, d)
+	d.reacting = true
+	d.set_pose("hurt")
+
+
+## A string of firecrackers lying on the ground from e.p along e.dir: "n" still to go off.
+func _draw_b16_string(L: CanvasItem, e: Dictionary) -> void:
+	var p: Vector2 = e["p"]
+	var dir: float = e["dir"]
+	var a: float = e["life"]
+	for i in int(e["n"]):
+		var q := p + Vector2(dir * i * 2.2, -1.0 - (i % 2) * 1.2)
+		L.draw_line(q + Vector2(-0.8, 0), q + Vector2(0.8, 0), Color(0.88, 0.2, 0.18, a), 1.6)
+		L.draw_line(q, q + Vector2(dir * 2.2, (1 - (i % 2) * 2) * 1.2), Color(0.3, 0.22, 0.18, a), 0.4)
+
+
+## Fireworker close critical: a string of firecrackers flung at the foe's feet goes off in
+## a clatter of bangs and red paper, and then one rocket straight at them, point blank.
+func anim_firecracker_string(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	a.set_pose("windup", {"held": false})
+	await wait(5)
+	a.set_pose("slash", {"held": false})
+	sfx("throw", 1.0)
+	var n := 10
+	var st := _custom(_draw_b16_string, d.position + Vector2(-dir * 12, 0), {"n": n, "dir": float(dir)})
+	await wait(6)
+	for i in n:
+		var q: Vector2 = Vector2(st["p"]) + Vector2(dir * (n - 1 - i) * 2.2, -2.0)
+		st["n"] = n - 1 - i
+		sfx("click", 1.4 + rng.randf() * 0.5, 2.0)
+		_burst(q, 4, Color(0.95, 0.25, 0.2), Color(1.0, 0.85, 0.4), 70.0)
+		if i % 3 == 1:
+			_light_hit(a, d)
+		d.reacting = true
+		d.set_pose("hurt", {"lean": -14 + (i % 2) * 8})
+		await wait(2)
+	st["life"] = 0.0
+	a.set_pose("aim")
+	await wait(6)
+	a.glint = 1.0
+	var from := _whip_tip(a)
+	a.set_pose("aim", {"held": false, "lit": false})
+	await _b16_fly_rocket(from, _mid(d), 6, 0.0, FIREWORK_COLS[1], 1.6)
+	impact(a, d, true)
+	shake = 9.0
+	await _skid(d, dir * (8.0 if _hefty(d) else 22.0), 14, {"lean": -30})
+	await wait(10)
+	a.set_pose("ready")
+	await _crit_end(a, d)
+
+
+## Fireworker Detonate, RACK FINALE: up close with every fuse on his rack lit at once, it
+## spits sparks faster and faster until the whole lot goes up in one great burst of every
+## colour; a few last rockets climb out of the smoke and flower over the field.
+func anim_rack_finale(a: Fighter, d: Fighter, outcome: String) -> void:
+	var dir := a.facing
+	var miss := outcome == "miss"
+	await _close_in(a, d)
+	await _face(a, d)
+	await _tween_dim(0.6, 10)
+	a.set_pose("crit_ready", {"held": true, "lit": true})
+	sfx("charge", 0.7)
+	for i in 32:
+		var f := (i + 1) / 32.0
+		var col: Color = FIREWORK_COLS[i % FIREWORK_COLS.size()]
+		for k in (1 if i < 16 else 2):
+			fx.append({"type": "spark", "p": a.position + Vector2(-dir * rng.randf_range(4, 9), -rng.randf_range(28, 40)),
+				"v": Vector2(rng.randf_range(-60, 60), -rng.randf_range(30, 90)), "col": col, "life": 0.8, "age": 0.0})
+		if i % 4 == 0:
+			sfx("click", 1.0 + f, -2.0)
+		a.flash = 0.35 if (i / maxi(1, 6 - i / 6)) % 2 == 0 else 0.0
+		a.glint = 1.0
+		shake = maxf(shake, f * 3.0)
+		if not miss:
+			d.reacting = true
+			d.set_pose("hurt", {"lean": -10 - f * 6})
+		await wait(1)
+	if miss:
+		await _clear_blast(d, _away(a, d))
+	var core := a.position + Vector2(dir * 6, -22)
+	_sab_blast(core, true)
+	for k in 3:
+		_b16_flower(core + Vector2(rng.randf_range(-10, 10), rng.randf_range(-10, 6)), FIREWORK_COLS[k * 2 % FIREWORK_COLS.size()], 1.8)
+	fx.append({"type": "circle", "p": a.position, "col": FIREWORK_COLS[1], "life": 1.0, "age": 0.0})
+	flash = 1.0
+	shake = 12.0
+	_wreck_smoke(a.position, 8)
+	a.alpha = 0.0
+	if not miss:
+		impact(a, d, true)
+		_skid(d, dir * (12.0 if _hefty(d) else 30.0), 14, {"lean": -30})
+	await wait(10)
+	for k in 3:
+		_b16_fly_rocket(a.position + Vector2(rng.randf_range(-8, 8), -6), Vector2(a.position.x + rng.randf_range(-50, 50), 26.0 + k * 8.0), 14, 0.0, FIREWORK_COLS[(k + 2) % FIREWORK_COLS.size()], 1.3)
+		await wait(5)
+	await wait(24)
+	await _tween_dim(0.0, 12)
+
+
+# ---- the magitek knight ----
+
+## A magitek bolt at e.p flying along e.hd: a hot core and a fading tail.
+func _draw_b16_bolt(L: CanvasItem, e: Dictionary) -> void:
+	var p: Vector2 = e["p"]
+	var hd: Vector2 = e["hd"]
+	var a: float = e["life"]
+	var c: Color = e["col"]
+	var s: float = float(e.get("s", 1.0))
+	for i in 4:
+		L.draw_circle(p - hd * i * 2.6 * s, (2.6 - i * 0.5) * s, Color(c, 0.35 * a))
+	L.draw_circle(p, 1.8 * s, Color(c.lightened(0.4), a))
+	L.draw_circle(p, 0.9 * s, Color(1, 1, 1, a))
+
+
+## Fires a magitek bolt from "from" to tp over "frames"; it bursts there.
+func _b16_bolt(from: Vector2, tp: Vector2, col: Color, frames: int, s := 1.0) -> void:
+	var e := _custom(_draw_b16_bolt, from, {"hd": (tp - from).normalized(), "col": col, "s": s})
+	for i in frames:
+		e["p"] = from.lerp(tp, (i + 1.0) / frames)
+		await wait(1)
+	e["life"] = 0.0
+	_burst(tp, int(10 * s), col, Color.WHITE, 110.0 * s)
+
+
+## The blade levelled at the foe like a gun (over "thrust").
+const MK_AIM := {"lean": 0, "crouch": 3, "stance": 9, "arm": 0, "sword": 0, "ext": 1.0}
+
+
+## The magitek knight at range: the blade levelled, the channel lights, and a bolt leaves
+## its tip.
+func _b16_blade_shot(a: Fighter, d: Fighter, outcome: String) -> void:
+	if outcome == "crit":
+		await _ranged_crit(a, d)
+		return
+	var col: Color = a.pal["glow"]
+	var q := MK_AIM.duplicate()
+	q["charge"] = 0.0
+	for i in 10:
+		q["charge"] = (i + 1) / 10.0
+		a.set_pose("thrust", q)
+		await wait(1)
+	if outcome == "miss":
+		_dodge(d, _away(a, d))
+	sfx("cast", 1.6, -2.0)
+	q["charge"] = 0.2
+	q["lean"] = -4
+	a.set_pose("thrust", q)
+	await _b16_bolt(_whip_tip(a), _mid(d) if outcome != "miss" else _mid(d) + Vector2(a.facing * 40, 0), col, 8)
+	if outcome != "miss":
+		impact(a, d, false)
+	await wait(12)
+	a.set_pose("ready")
+	await wait(4)
+
+
+## Magitek knight far critical: the blade raised, the core and the channel filling with
+## light until it hums, then levelled at the foe and fired in one great beam.
+func anim_full_charge(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	var col: Color = a.pal["glow"]
+	await _crit_charge(a)
+	sfx("charge", 0.9)
+	for i in 16:
+		a.set_pose("crit_ready", {"charge": (i + 1) / 16.0})
+		if i % 3 == 0:
+			_embers(_whip_tip(a), 1, 3.0, col)
+			fx.append({"type": "puff", "p": a.position + Vector2(-dir * 10, -28), "v": Vector2(-dir * 14, -20), "r": 2.0, "life": 0.8, "age": 0.0})
+		await wait(1)
+	a.glint = 1.0
+	var q := MK_AIM.duplicate()
+	q["charge"] = 1.0
+	a.set_pose("thrust", q)
+	await wait(8)
+	q["lean"] = -6
+	q["charge"] = 0.3
+	a.set_pose("thrust", q)
+	var from := _whip_tip(a)
+	_custom(_draw_beamline, from, {"q": _mid(d) + Vector2(dir * 20, 0), "w": 4.0, "col": col, "fade": 2.0})
+	sfx("thunder", 1.4, -2.0)
+	impact(a, d, true)
+	flash = 0.5
+	shake = 10.0
+	_burst(_mid(d), 18, col, Color.WHITE, 180.0)
+	await _skid(d, dir * (8.0 if _hefty(d) else 24.0), 14, {"lean": -30})
+	await wait(10)
+	a.set_pose("ready")
+	await _crit_end(a, d)
+
+
+## Magitek knight close critical: the back vents blast steam and drive him in behind a
+## thrust, and the blade discharges up through the foe in a rising cut.
+func anim_vent_strike(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	var col: Color = a.pal["glow"]
+	await _crit_charge(a)
+	a.set_pose("thrust_wind", {"charge": 0.6})
+	await wait(6)
+	for k in 6:
+		fx.append({"type": "puff", "p": a.position + Vector2(-dir * 12, -26 + k * 2), "v": Vector2(-dir * rng.randf_range(40, 70), rng.randf_range(-10, 10)), "r": 2.4, "life": 0.9, "age": 0.0})
+	sfx("wind", 1.4)
+	a.trail = true
+	var stop := clampf(d.position.x - dir * (_reach(a, d) - 6.0), 20.0, W - 20.0)
+	var x0 := a.position.x
+	for i in 5:
+		a.position.x = lerpf(x0, stop, (i + 1) / 5.0)
+		a.set_pose("thrust", {"charge": 0.6})
+		await wait(1)
+	_light_hit(a, d)
+	d.reacting = true
+	d.set_pose("hurt", {"lean": -16})
+	await wait(6)
+	a.set_pose("lowwind", {"charge": 1.0})
+	a.glint = 1.0
+	await wait(6)
+	a.set_pose("slash_up", {"charge": 1.0})
+	_arc(a, 80, -100, 26, col)
+	sfx("thunder", 1.6, -4.0)
+	impact(a, d, true)
+	shake = 9.0
+	for i in 3:
+		_hanging_cut(_mid(d), rng.randf_range(-120, -60), 26.0, col)["fade"] = 3.0
+	_burst(_mid(d), 16, col, Color.WHITE, 170.0)
+	a.trail = false
+	await _stay_hurt(d, 18, {"lean": -30})
+	await wait(6)
+	await _crit_end(a, d)
