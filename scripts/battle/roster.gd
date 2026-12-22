@@ -4443,7 +4443,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	platokles.bulk = 1.0
 	platokles.size = 1.06
 	platokles.reach = 28.0
-	platokles.skills = {"veteran": 0, "topple": 15, "terra": 12}
+	platokles.skills = {"veteran": 0, "topple": 15, "terra": 12, "crush": 0}
 	platokles.def = 3
 	platokles.eva = 2
 	var jintao := _make("JIN TAO", "BARE HANDS", 29, 15, 92, 16, x, fc, Color(1.0, 0.9, 0.35), {
@@ -4628,7 +4628,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	elio.bulk = 0.0
 	elio.size = 0.96
 	elio.reach = 37.0
-	elio.skills = {"miracle": 18, "sol": 15, "karma": 12, "favor": 0}
+	elio.skills = {"miracle": 18, "sol": 15, "karma": 12, "seal": 25, "favor": 0}
 	elio.def = 3
 	elio.eva = 10
 	var mizuki := _make("MIZUKI", "IRON FANS", 30, 14, 90, 12, x, fc, Color(0.55, 1.0, 0.65), {
@@ -4639,7 +4639,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	mizuki.cape = false
 	mizuki.bulk = 0.1
 	mizuki.reach = 31.0
-	mizuki.skills = {"parry": 30, "again": 15, "counter": 15}
+	mizuki.skills = {"parry": 30, "again": 15, "counter": 15, "reversal": 10}
 	mizuki.def = 5
 	mizuki.eva = 8
 	var tesh := _make("TESH", "STOLEN KNIVES", 18, 13, 89, 14, x, fc, Color(0.7, 1.0, 0.45), {
@@ -5037,7 +5037,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	kaelan.bulk = 1.1
 	kaelan.reach = 47.0
 	kaelan.front_pad = 12.0
-	kaelan.skills = {"aegis": 12, "impact": 0}
+	kaelan.skills = {"aegis": 12, "impact": 0, "veteran": 0}
 	kaelan.def = 8
 	kaelan.eva = -13
 	var elowen := _make("ELOWEN", "MOONLIGHT", 28, 16, 82, 8, x, fc, Color(1.0, 0.95, 0.8), {
@@ -5386,7 +5386,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	samira.weapon_type = "tome"
 	samira.long_hair = false
 	samira.cape = false
-	samira.skills = {"grace": 0, "sidestep": 15, "terra": 12}
+	samira.skills = {"grace": 0, "sidestep": 15, "terra": 12, "pendulum": 0}
 	samira.def = 1
 	samira.eva = 14
 	var leandre := _make("LEANDRE", "TRICK WAND", 28, 15, 86, 12, x, fc, Color(0.8, 0.6, 1.0), {
@@ -5409,7 +5409,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	noira.weapon_type = "whip"
 	noira.long_hair = false
 	noira.cape = false
-	noira.skills = {"grace": 0, "cancel": 15, "dread": 0}
+	noira.skills = {"grace": 0, "cancel": 15, "dominate": 0}
 	noira.def = 2
 	noira.eva = 10
 	var anselmo := _make("ANSELMO", "RAWHIDE WHIP", 34, 17, 82, 10, x, fc, Color(1.0, 0.7, 0.45), {
@@ -5432,7 +5432,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	ariston.weapon_type = "tome"
 	ariston.long_hair = false
 	ariston.cape = false
-	ariston.skills = {"cancel": 15, "focus": 12, "zen": 0}
+	ariston.skills = {"cancel": 15, "focus": 12, "zen": 0, "reversal": 12}
 	ariston.def = 2
 	ariston.eva = 4
 	var wolong := _make("WOLONG", "FEATHER FAN", 31, 16, 86, 8, x, fc, Color(0.7, 0.9, 1.0), {
@@ -5466,7 +5466,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	zezinho.long_hair = false
 	zezinho.cape = false
 	zezinho.size = 0.82
-	zezinho.skills = {"sidestep": 15, "disarm": 12, "cancel": 12}
+	zezinho.skills = {"sidestep": 25, "disarm": 12, "cancel": 15, "endure": 0}
 	zezinho.def = 1
 	zezinho.eva = 16
 	var oyun := _make("OYUN", "SPIRIT DRUM", 30, 15, 84, 8, x, fc, Color(0.6, 0.85, 1.0), {
@@ -5564,7 +5564,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	abel.long_hair = false
 	abel.cape = false
 	abel.reach = 44.0
-	abel.skills = {"phase": 0, "vantage": 0, "hex": 12}
+	abel.skills = {"phase": 0, "spite": 30, "hex": 12, "grudge": 30}
 	abel.def = 0
 	abel.eva = 14
 	var clatter := _make("CLATTER", "CROCKERY", 22, 14, 86, 12, x, fc, Color(0.7, 1.0, 0.6), {
@@ -5577,7 +5577,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	clatter.long_hair = false
 	clatter.cape = false
 	clatter.size = 0.86
-	clatter.skills = {"phase": 0, "disarm": 12, "cancel": 12}
+	clatter.skills = {"phase": 0, "disarm": 12, "cancel": 12, "rattle": 0}
 	clatter.def = 0
 	clatter.eva = 16
 	var zafar := _make("ZAFAR", "THREE WISHES", 32, 15, 84, 10, x, fc, Color(0.5, 0.8, 1.0), {
@@ -6123,7 +6123,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	gharzul.weapon_type = "horn"
 	gharzul.long_hair = false
 	gharzul.cape = false
-	gharzul.reach = 58.0
+	gharzul.reach = 76.0
 	gharzul.front_pad = 22.0
 	gharzul.skills = {"topple": 12, "impact": 0}
 	gharzul.def = 4
