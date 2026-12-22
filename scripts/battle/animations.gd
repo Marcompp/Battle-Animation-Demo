@@ -18808,6 +18808,8 @@ func impact(a: Fighter, d: Fighter, heavy: bool) -> void:
 		sfx("block")
 		if d.mime and not d.reacting:
 			d.set_pose("ready", {"flat": true, "arm": -8, "arm2": -14, "lean": -8})  # hands flat on the wall that is not there
+		elif CRITS.get(d.cls, {}).has("block") and not d.reacting:
+			d.set_pose("ready", CRITS[d.cls]["block"])  # a shield raised to meet it
 		d.glint = 1.0
 		flash = 0.3
 		shake = 2.0

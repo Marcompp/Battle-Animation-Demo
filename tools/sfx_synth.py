@@ -291,6 +291,17 @@ def sound_roar():
     return np.tanh((mouth * 1.6 + grit) * bell(d, 0.15) ** 0.5 * 1.4)
 
 
+def sound_saw():
+    # a two-stroke chainsaw revving: a buzzing pulse whose pitch climbs, the chain's rattle over it
+    d = 0.6
+    f = expo(70, 115, d)
+    eng = osc(f, d, "square", 0.3) * 0.7 + osc(f * 2.01, d, "saw") * 0.4
+    eng = svf(eng, 1800, 1.2)
+    chain = svf(noise(d), expo(2500, 4200, d), 2.0, "bp") * (0.6 + 0.4 * osc(f * 3, d, "square", 0.5))
+    s = (eng + chain * 0.5) * bell(d, 0.35) ** 0.4
+    return np.tanh(s * 1.8)
+
+
 def pluck(f, d, decay=0.995):
     """A plucked string (Karplus-Strong): a burst of noise, looped and smoothed."""
     n, p = int(d * SR), int(SR / f)

@@ -95,7 +95,8 @@ The layers, back to front: `behind()`, the rear `arm()`, the rear and front `leg
 braid) and `monkeyking.gd` (a staff, a tail) are good ones to copy. Two shared bases have no
 class of their own: `spirit.gd` (floats, no legs, a tail of mist: `ghost`, `genie`) and
 `ghoulkin.gd` (the ghouls' mask, and `blob()` for a shapeless body that replaces `draw()`). A spirit's or
-ghoul's `_init()` must start with `super()`, or it will not get the wisp death.
+ghoul's `_init()` must start with `super()`, or it will not get the wisp death. `gunner.gd` (guns and hats)
+and `sawyer.gd` (a chainsaw, with pose key `rev`: `serialkiller`, `chainsawelf`) share gear the same way.
 
 Rules for drawing code:
 
@@ -308,6 +309,8 @@ A few more keys are optional:
   dodge. See `_vanish_in` and `_vanish_dodge` (the kensei). The kitsune's illusory dodge is
   `_fox_dodge` (the kyubi and the nekomata use it as it is); `_b13_leaf_dodge` is the tanuki's.
 - **`"close_only": true`** is for someone with nothing to throw, who always closes in.
+- **`"block"`**, a dictionary of pose extras over `"ready"`, is how they meet a blow that Aegis, Absorb or
+  Reflect stops: a shield brought up in front (see `hylian`).
 
 That is all the wiring a melee character needs. `exchange()` picks `far` or `close` by distance,
 and `run_scene()` shows the titles. Don't add to `_cls()`, the chain in `exchange()` or the

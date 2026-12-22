@@ -376,6 +376,13 @@ Sludge Monster - has Blight, Absorb, Sap and Thorn
 Chainsaw Low Elf
 Hylian Hero - Sword and shield, has Aegis and Resolve
 
+Batch 18:
+Apparition - ghost with Phase and Mimic
+Barbarian - 
+Painter - has Chaos and other things
+Warden - has Cancel and other things, fights with chains
+
+
 Stages:
 Underworld blood swamp
 Treehouse
@@ -385,3 +392,15 @@ Wonderland
 Fire Arena
 Beach Resort
 The Hive
+
+
+Water Mirror
+Iceberg
+Giant Statue
+Castle Siege
+Funhouse
+Stonehenge
+Easter Island
+Dinossaur lands
+Canvas
+Fishing Docks
