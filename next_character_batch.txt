@@ -381,7 +381,8 @@ Apparition - ghost with Phase and Mimic
 Barbarian - 
 Painter - has Chaos and other things
 Warden - has Cancel and other things, fights with chains
-
+Saint
+Fisherman
 
 Stages:
 Underworld blood swamp

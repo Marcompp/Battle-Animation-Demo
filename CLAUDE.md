@@ -65,7 +65,8 @@ function names and read only the part you need.
   `scenes.gd` must be changed there too.
   It caches finished pairings in `sim_cache.pickle` and only re-fights changed ones: a new or
   changed skill re-fights just the pairings that have it (`rules_key.py` works that out), a rule
-  everyone uses re-fights everything, and `--fresh` ignores the cache. In `sim.py`, check skills
+  everyone uses re-fights everything, and `--fresh` ignores the cache. `sim_digests.pickle` keeps
+  `rules_key.py`'s work between runs; any edit to `sim.py` or `rules_key.py` makes the next run redo it (about 4 min). In `sim.py`, check skills
   as `"x" in f.skills`, `s.ch(f, "x")`, `"x" in mods` or `== "x"`; if one skill hands another's
   effect to a strike, name it in a set literal such as `{"sol"}`, or results can go stale.
 - **Sounds**: `sfx/` is made by `python -I tools/sfx_synth.py sfx [name ...]` (needs numpy); names

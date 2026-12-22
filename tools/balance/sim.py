@@ -430,16 +430,58 @@ def rules_digest(skills):
 
 def job_skills(args): return frozenset(args[0]["skills"]) | frozenset(args[1]["skills"])
 
-def job_key(rules, args):
-    # names are left out: job() renames the fighters anyway
-    x, y, n, seed, cp = args
-    strip = lambda f: sorted((k, sorted(v.items()) if k == "skills" else v) for k, v in f.items() if k != "name")
-    return hashlib.blake2b(repr((rules, strip(x), strip(y), n, seed, cp)).encode(), digest_size=16).digest()
+# names are left out: job() renames the fighters anyway
+def strip_fighter(f): return sorted((k, sorted(v.items()) if k == "skills" else v) for k, v in f.items() if k != "name")
 
+def job_key(rules, args):
+    x, y, n, seed, cp = args
+    return hashlib.blake2b(repr((rules, strip_fighter(x), strip_fighter(y), n, seed, cp)).encode(), digest_size=16).digest()
+
+# rules_digest() results, kept between runs: a skill set's digest only changes with sim.py, rules_key.py or Python.
+# There are hundreds of thousands of skill sets and working them all out again took minutes.
+DIGESTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sim_digests.pickle")
+_digests = None; _digests_used = set()
+
+def digests_version():
+    h = hashlib.blake2b(sys.version.encode(), digest_size=16)
+    for f in (__file__, rules_key.__file__): h.update(open(os.path.abspath(f), "rb").read())
+    return h.digest()
+
+def load_digests():
+    global _digests
+    if _digests is None:
+        try:
+            with open(DIGESTS, "rb") as f: ver, d = pickle.load(f)
+            _digests = d if ver == digests_version() else {}
+        except Exception: _digests = {}
+    return _digests
+
+# only the sets this run used, so old ones don't pile up
+def save_digests():
+    if _digests is None: return
+    with open(DIGESTS + ".tmp", "wb") as f:
+        pickle.dump((digests_version(), {s: _digests[s] for s in _digests_used if s in _digests}), f, protocol=5)
+    os.replace(DIGESTS + ".tmp", DIGESTS)
+
+# The same keys as job_key(), built faster: each fighter and rule digest is turned into text once, not once per job
+# (repr of a tuple is its items' reprs joined by ", ").
 def job_keys(pool, jobs):
-    sets = sorted({job_skills(j) for j in jobs}, key=sorted)  # sorted: neighbours share the most
-    rules = dict(zip(sets, pool.map(rules_digest, sets, chunksize=256)))
-    return [job_key(rules[job_skills(j)], j) for j in jobs]
+    fs = {}; fr = {}
+    def skills(f):
+        k = id(f)
+        if k not in fs: fs[k] = frozenset(f["skills"])
+        return fs[k]
+    def text(f):
+        k = id(f)
+        if k not in fr: fr[k] = repr(strip_fighter(f))
+        return fr[k]
+    js = [skills(j[0]) | skills(j[1]) for j in jobs]
+    memo = load_digests(); sets = set(js); _digests_used.update(sets)
+    todo = sorted((s for s in sets if s not in memo), key=sorted)  # sorted: neighbours share the most
+    memo.update(zip(todo, pool.map(rules_digest, todo, chunksize=256)))
+    rr = {s: repr(memo[s]) for s in sets}
+    return [hashlib.blake2b(f"({rr[s]}, {text(x)}, {text(y)}, {n!r}, {seed!r}, {cp!r})".encode(), digest_size=16).digest()
+            for s, (x, y, n, seed, cp) in zip(js, jobs)]
 
 # job() over a list, in order, taking what it can from old and adding every result to new
 def run_jobs(pool, jobs, old, new, label):
@@ -488,6 +530,7 @@ if __name__ == "__main__":
         res["matrix"] = M; res["n_matrix"] = N_MATRIX; res["procs"] = dict(procs)
         res["avg_turns"] = turns / (len(pairs) * 2 * N_MATRIX)
         save_cache({**old, **new})  # keep the matrix if the long part below is stopped
+        save_digests()
         print(f"matrix done ({time.perf_counter() - t0:.0f} s)", flush=True)
         # 2+3. variants: each is a modified copy of one character vs everyone else (unmodified)
         variants = []
@@ -509,4 +552,5 @@ if __name__ == "__main__":
         res["n_abl"] = N_ABL
     json.dump(res, open(out, "w"))
     save_cache(new)  # only what this run used, so old versions don't pile up
+    save_digests()
     print(f"done ({time.perf_counter() - t0:.0f} s)")

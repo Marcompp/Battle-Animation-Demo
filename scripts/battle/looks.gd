@@ -123,6 +123,13 @@ const STAGE_LOOKS := {
 	"treehouse": {"looks": ["dusk", "night", "rain", "snow"], "moon": Vector2(110, 26), "dusk": Vector2(110, 62), "puddles": false},
 	"playground": {"looks": ["dusk", "night", "rain", "snow"], "moon": Vector2(214, 22), "dusk": Vector2(170, 46)},
 	"beachresort": {"looks": ["dusk", "night", "rain"], "moon": Vector2(100, 22), "dusk": Vector2(100, 56), "puddles": false},
+	"iceberg": {"looks": ["dusk", "night", "snow", "fog"], "moon": Vector2(60, 30), "dusk": Vector2(128, 58), "puddles": false},
+	"giantstatue": {"looks": ["dusk", "night", "rain", "fog"], "moon": Vector2(40, 26), "dusk": Vector2(212, 62)},
+	"castlesiege": {"looks": ["dusk", "night", "rain", "fog"], "moon": Vector2(190, 30), "dusk": Vector2(190, 40)},
+	"stonehenge": {"looks": ["dusk", "night", "rain", "snow", "fog"], "moon": Vector2(200, 24), "dusk": Vector2(128, 60)},
+	"easterisland": {"looks": ["dusk", "night", "rain", "fog"], "moon": Vector2(200, 28), "dusk": Vector2(200, 54)},
+	"dinolands": {"looks": ["dusk", "night", "rain", "fog"], "moon": Vector2(120, 22), "dusk": Vector2(120, 70), "puddles": false},
+	"fishingdocks": {"looks": ["dusk", "night", "rain", "fog"], "moon": Vector2(70, 26), "dusk": Vector2(80, 56)},
 }
 
 # sky: eight 12px bands down to the horizon. tint, sat and lift recolour the

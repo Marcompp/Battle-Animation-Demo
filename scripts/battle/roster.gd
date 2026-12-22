@@ -6240,7 +6240,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	jokan.long_hair = false
 	jokan.cape = false
 	jokan.bulk = 0.3
-	jokan.skills = {"resolve": 0, "vantage": 0, "headshot": 8}
+	jokan.skills = {"resolve": 0, "headshot": 8, "deathmatch": 25}
 	jokan.def = 4
 	jokan.eva = 3
 	var kaede := _make("KAEDE", "NAGINATA", 30, 16, 86, 14, x, fc, Color(1.0, 0.6, 0.7), {
@@ -6266,7 +6266,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	qinbing.cape = false
 	qinbing.bulk = 0.6
 	qinbing.reach = 50.0
-	qinbing.skills = {"grit": 0, "revive": 0}
+	qinbing.skills = {"revive": 0, "zen": 0}
 	qinbing.def = 7
 	qinbing.eva = -6
 	var rosalind := _make("ROSALIND", "GREATAXE", 30, 18, 80, 12, x, fc, Color(1.0, 0.7, 0.85), {
@@ -6308,7 +6308,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	vesperus.weapon_type = "tome"
 	vesperus.long_hair = false
 	vesperus.cape = false
-	vesperus.skills = {"phase": 0, "hex": 12, "abscond": 6}
+	vesperus.skills = {"phase": 0, "freeze": 10, "abscond": 6}
 	vesperus.def = 0
 	vesperus.eva = 12
 	var abiram := _make("ABIRAM", "SEEING STAFF", 28, 15, 82, 8, x, fc, Color(1.0, 0.9, 0.55), {
@@ -6319,7 +6319,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	abiram.weapon_type = "tome"
 	abiram.long_hair = false
 	abiram.cape = false
-	abiram.skills = {"omen": 0, "dread": 0, "miracle": 12}
+	abiram.skills = {"omen": 0, "dread": 0, "equality": 15}
 	abiram.def = 1
 	abiram.eva = 6
 	var renji := _make("RENJI", "BLUE SENTINEL", 30, 17, 86, 12, x, fc, Color(0.5, 0.7, 1.0), {
@@ -6342,8 +6342,8 @@ func _roster(x: float, fc: int) -> Dictionary:
 	laohuo.weapon_type = "magitek"
 	laohuo.long_hair = false
 	laohuo.cape = false
-	laohuo.skills = {"detonate": 8, "echo": 0, "rattle": 0}
-	laohuo.def = 2
+	laohuo.skills = {"detonate": 8, "rattle": 0, "roulette": 38}
+	laohuo.def = 3
 	laohuo.eva = 6
 	var veric := _make("VERIC", "AETHER BLADE", 36, 16, 80, 8, x, fc, Color(0.5, 1.0, 0.9), {
 		"hair": Color("#2a2420"), "skin": Color("#d8a882"), "tunic": Color("#8a929c"), "tunic2": Color("#5a6270"), "coat": Color("#8a929c"),
@@ -6356,7 +6356,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	veric.cape = false
 	veric.bulk = 0.8
 	veric.reach = 38.0
-	veric.skills = {"ward": 0, "ignis": 15}
+	veric.skills = {"ward": 0, "ignis": 15, "pendulum": 0}
 	veric.def = 7
 	veric.eva = -4
 	var ormr := _make("ORMR", "WYRM FANGS", 33, 16, 84, 12, x, fc, Color(0.7, 1.0, 0.4), {
@@ -6368,7 +6368,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	ormr.long_hair = false
 	ormr.cape = false
 	ormr.reach = 42.0
-	ormr.skills = {"dull": 35, "sever": 10}
+	ormr.skills = {"predator": 0, "endure": 0}
 	ormr.def = 3
 	ormr.eva = 8
 	var kharos := _make("KHAROS", "HELL CHAINS", 34, 16, 80, 10, x, fc, Color(1.0, 0.5, 0.15), {
@@ -6384,7 +6384,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	kharos.skills = {"thorn": 0, "phase": 0, "blight": 0, "karma": 10}
 	kharos.def = 3
 	kharos.eva = 2
-	var karakasa := _make("KARAKASA", "LONG TONGUE", 26, 15, 86, 14, x, fc, Color(1.0, 0.6, 0.6), {
+	var karakasa := _make("KARAKASA", "LONG TONGUE", 30, 15, 86, 14, x, fc, Color(1.0, 0.6, 0.6), {
 		"hair": Color("#3a2a1e"), "skin": Color("#c89a70"), "tunic": Color("#c8302c"), "tunic2": Color("#8a2020"), "coat": Color("#c8302c"),
 		"pants": Color("#5a3a22"), "boots": Color("#5a3a22"), "belt": Color("#5a3a22"), "gold": Color("#d0b050"), "grip": Color("#5a3a22"), "blade": Color("#e8e8e0"), "blade_hi": Color("#ffffff"), "band": Color("#e8d8a0"),
 		"paper": Color("#c8302c"), "paper2": Color("#8a2020"), "rib": Color("#c8a060"), "leg": Color("#b08460"),
@@ -6394,8 +6394,8 @@ func _roster(x: float, fc: int) -> Dictionary:
 	karakasa.long_hair = false
 	karakasa.cape = false
 	karakasa.reach = 40.0
-	karakasa.skills = {"chaos": 20, "sidestep": 12}
-	karakasa.def = 1
+	karakasa.skills = {"chaos": 20, "sidestep": 12, "reflect": 12}
+	karakasa.def = 3
 	karakasa.eva = 14
 	var ulngoth := _make("UL-NGOTH", "ELDER TENDRILS", 58, 19, 70, 6, x, fc, Color(0.55, 1.0, 0.5), {
 		"hair": Color("#3e5a44"), "skin": Color("#4e6e52"), "tunic": Color("#4e6e52"), "tunic2": Color("#344c38"), "coat": Color("#4e6e52"),
@@ -6407,7 +6407,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	ulngoth.cape = false
 	ulngoth.reach = 54.0
 	ulngoth.front_pad = 16.0
-	ulngoth.skills = {"omen": 0, "dread": 0}
+	ulngoth.skills = {"omen": 0, "seal": 15}
 	ulngoth.def = 4
 	ulngoth.eva = -12
 	# batch 17
@@ -6425,7 +6425,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	carver.skills = {"bloodthirst": 0, "echo": 0, "hurrah": 0}
 	carver.def = 4
 	carver.eva = -4
-	var someone := _make("SOMEONE", "HIDDEN CLAWS", 32, 16, 84, 10, x, fc, Color(0.85, 0.8, 0.7), {
+	var someone := _make("SOMEONE", "HIDDEN CLAWS", 32, 17, 84, 10, x, fc, Color(0.85, 0.8, 0.7), {
 		"hair": Color("#2a221c"), "skin": Color("#8a9098"), "tunic": Color("#7a6a52"), "tunic2": Color("#5a4e3c"), "coat": Color("#7a6a52"),
 		"pants": Color("#3a3a40"), "boots": Color("#2a2420"), "belt": Color("#4a3a2a"), "gold": Color("#b8a070"), "grip": Color("#2a2420"),
 		"blade": Color("#d8d8e0"), "blade_hi": Color("#ffffff"), "band": Color("#2a221c"), "eye": Color("#0a0a0c"), "hat": Color("#4a3e32"),
@@ -6447,10 +6447,10 @@ func _roster(x: float, fc: int) -> Dictionary:
 	jarrah.cape = false
 	jarrah.bulk = 0.4
 	jarrah.reach = 40.0
-	jarrah.skills = {"again": 15, "topple": 12, "alert": 0}
+	jarrah.skills = {"encore": 12, "topple": 12, "alert": 0}
 	jarrah.def = 4
 	jarrah.eva = 4
-	var gunk := _make("GUNK", "TOXIC OOZE", 42, 15, 78, 6, x, fc, Color(0.7, 1.0, 0.3), {
+	var gunk := _make("GUNK", "TOXIC OOZE", 42, 16, 78, 6, x, fc, Color(0.7, 1.0, 0.3), {
 		"hair": Color("#6a8a2a"), "skin": Color("#6a8a2a"), "tunic": Color("#6a8a2a"), "tunic2": Color("#4a6420"), "coat": Color("#6a8a2a"),
 		"pants": Color("#4a6420"), "boots": Color("#4a6420"), "belt": Color("#4a6420"), "gold": Color("#c8f070"), "grip": Color("#4a6420"),
 		"blade": Color("#c8f070"), "blade_hi": Color("#ffffff"), "band": Color("#4a6420"), "eye": Color("#ffe040"), "goo": Color("#6a8a2a"),
@@ -6463,7 +6463,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	gunk.skills = {"blight": 0, "absorb": 12, "sap": 30, "thorn": 0}
 	gunk.def = 2
 	gunk.eva = -4
-	var brix := _make("BRIX", "MAGITEK SAW", 28, 17, 80, 12, x, fc, Color(0.75, 1.0, 0.35), {
+	var brix := _make("BRIX", "MAGITEK SAW", 30, 17, 80, 12, x, fc, Color(0.75, 1.0, 0.35), {
 		"hair": Color("#d8743a"), "skin": Color("#3f6a8a"), "tunic": Color("#e0c890"), "tunic2": Color("#b8a070"), "coat": Color("#5a6a3a"),
 		"pants": Color("#5a6a3a"), "boots": Color("#3c302c"), "belt": Color("#3c302c"), "gold": Color("#dca040"), "grip": Color("#2a2420"),
 		"blade": Color("#b8c0c8"), "blade_hi": Color("#ffffff"), "band": Color("#2cb4a4"), "eye": Color("#f4ffb0"), "brass": Color("#dca040"),
@@ -6474,7 +6474,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	brix.cape = false
 	brix.size = 0.92
 	brix.reach = 34.0
-	brix.skills = {"echo":0, "momentum": 0, "sever": 10, "sidestep": 10}
+	brix.skills = {"echo": 0, "momentum": 0, "sidestep": 12, "spite": 20}
 	brix.def = 2
 	brix.eva = 10
 	var elwyn := _make("ELWYN", "HERO'S SWORD", 32, 16, 86, 12, x, fc, Color(0.6, 1.0, 0.6), {
