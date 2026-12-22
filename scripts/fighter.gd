@@ -451,6 +451,7 @@ var wuxia := false  # a wuxia hero: white robes with wide sleeves, a blue sash, 
 					 # "sword") and its scabbard on the back; pose keys "stow" sheathes it, "seal" raises two fingers
 var lionman := false  # a lionman: a great mane, a lion's muzzle with a hinged jaw ("jaw", like the lizard's), round ears,
 					   # claws, a tufted tail, a leather harness and loincloth; bites with the fangs (the "fang")
+var shady := false  # drawn as a living shadow, like the Dark Elf's shade (the boogieman; it stays shady through Mimic)
 var stone := 0.0  # 0..1: turned to stone by Petrify; greys the figure out and slows it to a stop
 var ice := 0.0  # 0..1: frozen by Freeze; like stone, but pale blue, and the pose holds while it is 1
 var exorcist := false  # an exorcist: black cassock, biretta, white collar, purple stole, silver pectoral cross, a rosary; a rituale (tome)
@@ -903,6 +904,53 @@ func load_look() -> void:
 		look.f = self
 
 
+## What Mimic leaves alone when it copies another fighter: who this one is (name, title, HP,
+## skills, side) and everything the battle changes as it goes. The rest, every flag of the
+## figure, the weapon and the stats, is the foe's. "_" members are drawing scratch.
+const MIMIC_KEEP := ["facing", "home_facing", "home_x", "ground_y", "buried", "pose", "pal", "display_name", "class_title",
+	"max_hp", "hp", "shown_hp", "pending_dmg", "pending_crit", "skills", "skill_row", "base_skills", "shielded",
+	"shield_skill", "warded", "phased", "gritted", "dreaded", "zenned", "dominating", "parried", "riposted", "miracled",
+	"endured", "hits_landed", "disarmed", "hexed", "spited", "focused", "hyped", "surged", "frozen", "disarm_t", "hex_t",
+	"hype_t", "proc_name", "clones", "parrot_away", "lance_broken", "musket_away", "spy_cloak", "stone", "ice", "spell_i",
+	"proc_t", "flash", "alpha", "glint", "trail", "stance", "reacting", "ghost_col", "ghosts", "t", "look", "shady"]
+
+
+## Mimic: take on src's shape, poses, weapon and stats (not HP or skills), wearing colours
+## `colours`. The true form is kept, for unmimic().
+func mimic_as(src, colours: Dictionary) -> void:
+	var snap := {}
+	for pr in get_property_list():
+		var n: String = pr.name
+		if pr.usage & PROPERTY_USAGE_SCRIPT_VARIABLE and not n.begins_with("_") and not n in MIMIC_KEEP:
+			snap[n] = _dup(get(n))
+	if not has_meta("true_form"):
+		snap["pal"] = pal.duplicate()
+		set_meta("true_form", snap)
+	for n: String in snap:
+		if n != "pal":
+			set(n, _dup(src.get(n)))
+	pal = colours
+	look = null
+	load_look()
+	set_pose("idle")
+
+
+## Back to the true form after a Mimic (nothing happens if there was none).
+func unmimic() -> void:
+	if not has_meta("true_form"):
+		return
+	var snap: Dictionary = get_meta("true_form")
+	remove_meta("true_form")
+	for n: String in snap:
+		set(n, _dup(snap[n]))
+	look = null
+	load_look()
+
+
+func _dup(v: Variant) -> Variant:
+	return v.duplicate() if v is Array or v is Dictionary else v
+
+
 func set_pose(n: String, extra: Dictionary = {}) -> void:
 	if ice >= 1.0:
 		return  # frozen solid: the pose holds until the ice breaks
@@ -1092,11 +1140,14 @@ func _draw() -> void:
 				_figure(c["pose"], coff + o / S, c["facing"], Color(0.07, 0.04, 0.1, ca), true)
 			_figure(c["pose"], coff, c["facing"], Color(1, 1, 1, ca), false)
 
-	if alpha > 0.01:
+	if alpha > 0.01 and shady:
+		_draw_shade({"pose": pose, "facing": facing, "shade": SHADY_COL}, Vector2.ZERO, alpha)
+	elif alpha > 0.01:
 		var oc := Color(0.07, 0.04, 0.1, alpha)
 		for o in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1)]:
 			_figure(pose, o / S, facing, oc, true)
 		_figure(pose, Vector2.ZERO, facing, Color(1, 1, 1, alpha), false)
+	if alpha > 0.01:
 		if flash > 0.0:
 			_figure(pose, Vector2.ZERO, facing, Color(1, 1, 1, flash * alpha), true)
 		if glint > 0.0:
@@ -1104,8 +1155,12 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO)
 
 
+const SHADY_COL := Color(0.06, 0.02, 0.12)  # a shady fighter's body, the Dark Elf's shade colour
+
+
 ## A clone with a "shade": the fighter as a solid shadow rimmed with paler
-## light, two red eyes in it.
+## light, two red eyes in it. A drawing with a shade_marks(alpha) of its own adds to
+## that (the boogieman's grin).
 func _draw_shade(c: Dictionary, off: Vector2, a: float) -> void:
 	var dark: Color = c["shade"]
 	_fig_scale = float(c.get("size", 1.0))
@@ -1115,6 +1170,8 @@ func _draw_shade(c: Dictionary, off: Vector2, a: float) -> void:
 	_figure(c["pose"], off, c["facing"], Color(dark, a), true)
 	for x: float in [-1.2, 1.6]:
 		draw_circle(_eye + Vector2(x, 0), 1.0, Color(1.0, 0.2, 0.25, a))
+	if look != null and look.has_method("shade_marks"):
+		look.shade_marks(a)
 	_fig_scale = 1.0
 
 

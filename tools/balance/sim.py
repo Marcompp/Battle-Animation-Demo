@@ -12,7 +12,7 @@ KNOWN = set(ORDER) | {"ward", "phase", "leech", "wrath", "again", "aegis", "parr
                       "dread", "impact", "poise", "freeze", "thorn", "sap", "riposte", "spite", "focus",
                       "hype", "equality", "luck",
                       "crush", "finisher", "shock", "assay", "rattle", "awe", "pendulum", "zen",
-                      "alert", "predator", "dominate", "revive", "seal", "surge", "deathmatch", "encore", "hurrah"}
+                      "alert", "predator", "dominate", "revive", "seal", "surge", "deathmatch", "encore", "hurrah", "mimic"}
 
 IGNIS = lambda a, d, base: base + a.df
 # Momentum: + this much damage per hit it has landed so far this fight (never resets)
@@ -338,6 +338,9 @@ class Fight:
         return False
     def run(s):
         p, e = s.p, s.e
+        # Mimic: its owner takes the foe's DMG, HIT, CRT, DEF, EVA and weapon (not HP or skills), unless both have it
+        if "mimic" in p.skills and "mimic" not in e.skills: p.dmg, p.hit, p.crt, p.df, p.eva, p.wt = e.dmg, e.hit, e.crt, e.df, e.eva, e.wt; s.proc(p, "mimic")
+        elif "mimic" in e.skills and "mimic" not in p.skills: e.dmg, e.hit, e.crt, e.df, e.eva, e.wt = p.dmg, p.hit, p.crt, p.df, p.eva, p.wt; s.proc(e, "mimic")
         # Vantage: its owner opens, unless both have it
         if "vantage" in e.skills and "vantage" not in p.skills: p, e = e, p; s.proc(p, "vantage")
         elif "vantage" in p.skills and "vantage" not in e.skills: s.proc(p, "vantage")

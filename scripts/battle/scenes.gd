@@ -40,6 +40,9 @@ func _pick_stage() -> void:
 
 
 func _pick_enemy() -> void:
+	# anyone who Mimicked someone last battle goes back to their own shape first
+	for f: Fighter in foes.values() + allies.values():
+		f.unmimic()
 	var mode := _enemy_mode()
 	if mode == "mix":
 		mode = CLASSES[rng.randi_range(0, CLASSES.size() - 1)]
@@ -57,10 +60,7 @@ func _pick_enemy() -> void:
 		enemy.set_meta("base_pal", enemy.pal.duplicate())
 	enemy.pal = enemy.get_meta("base_pal").duplicate()
 	if enemy.display_name == player.display_name:
-		for k in ["petal", "petal2", "pelt", "fur", "tunic", "tunic2", "coat", "arm", "arm2", "band", "pants", "shield", "mane"]:
-			if enemy.pal.has(k):
-				var c: Color = enemy.pal[k]
-				enemy.pal[k] = Color.from_hsv(fmod(c.h + 0.45, 1.0), c.s, c.v * 0.9, c.a)
+		enemy.pal = _alt_colors(enemy.pal)
 
 
 func reset() -> void:
@@ -505,8 +505,18 @@ func run_scene(sc: String) -> void:
 				[player, enemy, "melee", "hit", {"skill": "roulette", "roulette": 8}],
 				[enemy, player, "melee", "miss"],
 				[player, enemy, "melee", "hit", {"skill": "roulette", "roulette": 7}]]
+		"skills35":
+			# Corin carries Mimic (the foe loses theirs, or nothing would happen): he takes
+			# the foe's shape and numbers, keeps his own HP, and fights with their moves
+			player.skills = {"mimic": 0}
+			enemy.skills = {}
+			await _mimic_start()
+			plan = [[player, enemy, "melee", "hit"],
+				[enemy, player, "melee", "hit"],
+				[player, enemy, "melee", "crit"]]
 		"random":
 			# trade blows until someone falls (the loop below stops on a death)
+			await _mimic_start()
 			var first := _vantage_first()
 			var second: Fighter = enemy if first == player else player
 			if first.skills.has("vantage") and not second.skills.has("vantage"):
@@ -1019,6 +1029,11 @@ func run_scene(sc: String) -> void:
 ##    Focus, Hype, Surge, a pending Cancel, Disarm...) stays.
 ## VANTAGE (passive) is not part of a turn: in a random battle its owner
 ## opens, unless the foe has Vantage too (then the player does, as usual).
+## MIMIC (passive) is not part of a turn either: as a random battle starts,
+## before Vantage, its owner takes the foe's shape: their look, poses, weapon,
+## basic attacks and criticals, and their DMG, HIT, CRT, DEF and EVA. HP, max
+## HP, skills and name stay the owner's own. Nothing happens if the foe has
+## Mimic too. The owner is back in their own shape for the next battle.
 ## Random battles roll procs for real; scripted scenes only proc when the plan
 ## entry forces it through its options dictionary (5th element):
 ##   {"skill": "luna"}, {"skill": "astra", "astra": [outcomes...]},
@@ -1500,6 +1515,19 @@ func _spin(a: Fighter, n: int) -> void:
 
 ## Vantage: who opens a random battle. The player does, unless only the
 ## enemy has Vantage (both or neither: the usual order).
+## MIMIC at the start of a battle: the one fighter of the two who has it takes the other's
+## shape (_b15_shift). Two mimics stay as they are.
+func _mimic_start() -> void:
+	var pm := player.skills.has("mimic")
+	var em := enemy.skills.has("mimic")
+	if pm == em:
+		return
+	if pm:
+		await _b15_shift(player, enemy)
+	else:
+		await _b15_shift(enemy, player)
+
+
 func _vantage_first() -> Fighter:
 	if enemy.skills.has("vantage") and not player.skills.has("vantage"):
 		return enemy

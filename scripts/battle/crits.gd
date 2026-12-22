@@ -14349,11 +14349,12 @@ func anim_pyre_nova(a: Fighter, d: Fighter) -> void:
 # ---- batch 12: the animals ----
 
 ## What kind of blow each beast strikes with (see _b12_strike): batch 12, the batch 13 tanuki
-## and nekomata, and the batch 14 giants that bite, gore or claw.
+## and nekomata, the batch 14 giants that bite, gore or claw, and the batch 15 mushroom's cap butt.
 const B12_BLOW := {"giantrat": "bite", "shark": "bite", "hippo": "bite", "killerrabbit": "bite", "lion": "claw",
 	"manticore": "sting", "giantscorpion": "sting", "jellyfish": "sting", "rhino": "gore", "boar": "gore",
 	"mammoth": "gore", "kangaroo": "punch", "tanuki": "bite", "nekomata": "claw",
-	"kaiju": "bite", "tarrasque": "bite", "sandworm": "bite", "dracolich": "bite", "behemoth": "gore", "fiend": "claw"}
+	"kaiju": "bite", "tarrasque": "bite", "sandworm": "bite", "dracolich": "bite", "behemoth": "gore", "fiend": "claw",
+	"mushroom": "gore"}
 
 
 ## Where the tip of a's weapon (its mouth, horn, sting or glove) is on screen.
@@ -17649,4 +17650,705 @@ func anim_four_armed_war(a: Fighter, d: Fighter) -> void:
 	shake = 10.0
 	sfx("thunder", 1.0)
 	await _skid(d, dir * (4.0 if _hefty(d) else 16.0), 16, {"lean": -28})
+	await _crit_end(a, d)
+
+
+# ---- batch 15: the shapeshifters, and the mushroom monster ----
+
+const GOO_COL := Color(0.78, 0.6, 1.0)  # the slime shifter's goo
+const SPORE_COL := Color(0.92, 0.9, 0.55)
+
+## The cloth colours turned round the wheel, so a copy reads apart from the one it copies: a
+## mirror match, and the doppelganger's Mimic.
+const ALT_KEYS := ["petal", "petal2", "pelt", "fur", "tunic", "tunic2", "coat", "arm", "arm2", "band", "pants", "shield", "mane"]
+
+
+## pal with its cloth colours turned round the wheel (ALT_KEYS). "wide" turns every colour
+## but skin, eyes, mouth and steel, for a copy of someone whose colours have names of their
+## own (the mushroom's cap, a beast's hide): the doppelganger's Mimic.
+func _alt_colors(pal: Dictionary, wide := false) -> Dictionary:
+	var out := pal.duplicate()
+	for k in (out.keys() if wide else ALT_KEYS):
+		if wide and k in ["skin", "skin2", "eye", "mouth", "blade", "blade_hi"]:
+			continue
+		if out.has(k) and out[k] is Color:
+			var c: Color = out[k]
+			out[k] = Color.from_hsv(fmod(c.h + 0.45, 1.0), c.s, c.v * 0.9, c.a)
+	return out
+
+
+## pal with every colour half way to the slime shifter's purple goo: its Mimic.
+func _goo_colors(pal: Dictionary) -> Dictionary:
+	var out := pal.duplicate()
+	for k in out:
+		if out[k] is Color:
+			var c: Color = out[k]
+			out[k] = c.lerp(GOO_COL, 0.5).lightened(0.08)
+	return out
+
+
+## A puddle of purple goo on the ground at p, r wide, its edge wobbling, a shine on it.
+func _draw_goopool(L: CanvasItem, e: Dictionary) -> void:
+	var p: Vector2 = e["p"]
+	var r: float = e["r"]
+	if r < 1.0:
+		return
+	for o: float in [1.4, 0.0]:
+		var pts := PackedVector2Array()
+		for i in 24:
+			var ang := i / 24.0 * TAU
+			var q := r * (1.0 + 0.08 * sin(ang * 4.0 + e["age"] * 7.0)) + o
+			pts.append(p + Vector2(cos(ang) * q, sin(ang) * (q * 0.22 + o * 0.4)))
+		L.draw_colored_polygon(pts, Color(0.35, 0.2, 0.55, e["life"]) if o > 0.0 else Color(GOO_COL, 0.9 * e["life"]))
+	L.draw_line(p + Vector2(-r * 0.5, -r * 0.08), p + Vector2(-r * 0.1, -r * 0.12), Color(1, 1, 1, 0.5 * e["life"]), 1.0)
+
+
+## MIMIC: m takes on foe's shape (Fighter.mimic_as), each shapeshifter in its own way. The
+## boogieman sinks into its own shadow and stands up out of it as the foe, still a shadow (as
+## the Dark Elf's is in Your Own Shadow). The doppelganger folds its wings round itself and
+## opens them as the foe, in other colours. The slime shifter slumps into a puddle and pulls
+## itself up out of it in the foe's shape, in goo. Anyone else (Corin in the demo) just fades
+## through. Then the HUD's numbers flicker over to the foe's.
+func _b15_shift(m: Fighter, foe: Fighter) -> void:
+	var kind := m.cls
+	var src: Fighter = (allies if m == player else foes)[foe.cls]
+	var colours: Dictionary = src.get_meta("base_pal", src.pal).duplicate()
+	colours = _goo_colors(colours) if kind == "slimeshifter" else _alt_colors(colours, true)
+	var at := Vector2(m.position.x, GROUND)
+	_proc_label(m, "mimic")
+	m.glint = 1.0
+	var pool := {}
+	match kind:
+		"boogieman":
+			pool = _custom_back(_draw_shadowpool, at + Vector2(0, 2), {"r": 0.0})
+			sfx("dark", 0.8, 3.0)
+		"slimeshifter":
+			pool = _custom_back(_draw_goopool, at + Vector2(0, 1), {"r": 0.0})
+			sfx("water", 0.8)
+		"doppelganger":
+			sfx("wind", 1.2)
+		_:
+			sfx("dark", 1.2)
+	# the true form goes
+	for i in 16:
+		var f := (i + 1) / 16.0
+		match kind:
+			"boogieman":
+				pool["r"] = 20.0 * f
+				m.set_pose("crouch_low", {"crouch": 4 + i * 0.5})
+				m.alpha = 1.0 - f
+			"slimeshifter":
+				pool["r"] = 18.0 * f
+				m.set_pose("idle", {"down": f})
+				m.alpha = 1.0 - f * f
+			"doppelganger":
+				m.set_pose("idle", {"wrap": minf(1.0, f * 1.4), "lean": 0})
+				m.flash = maxf(0.0, (f - 0.6) * 2.5)
+			_:
+				m.alpha = 1.0 - f
+		await wait(1)
+	m.mimic_as(src, colours)
+	m.weapon = foe.weapon
+	m.spell_i = 0
+	var full := m.size
+	m.set_pose("ready")
+	if kind == "doppelganger":
+		_burst(_mid(m), 18, Color(1, 1, 1), Color(0.85, 0.85, 0.95), 110.0)
+		sfx("shine", 0.9)
+	elif kind == "slimeshifter":
+		sfx("water", 1.2)
+	# and the foe's shape comes
+	for i in 16:
+		var f := (i + 1) / 16.0
+		var g := smoothstep(0.0, 1.0, f)
+		match kind:
+			"boogieman":
+				m.alpha = f
+				m.size = full * lerpf(0.35, 1.0, g)
+				pool["r"] = 20.0 * (1.0 - f * 0.7)
+			"slimeshifter":
+				m.alpha = f
+				m.size = full * lerpf(0.2, 1.0, g)
+				pool["r"] = 18.0 * (1.0 - f * 0.8)
+				if i % 3 == 0:
+					_burst(m.position + Vector2(rng.randf_range(-8, 8), -12.0 * g), 3, GOO_COL, Color(0.95, 0.85, 1.0), 50.0)
+			"doppelganger":
+				m.flash = 1.0 - f
+			_:
+				m.alpha = f
+		await wait(1)
+	m.size = full
+	m.alpha = 1.0
+	if not pool.is_empty():
+		pool["fade"] = 3.0
+	m.disarm_t = 1.2
+	m.hex_t = 1.2
+	m.hype_t = 1.2
+	await wait(28)
+
+
+## The shapeshifters' basic blow: a long-armed claw swing from high, or a rising rake from low.
+## Each leaves its own colour on the claw marks.
+func _b15_claw(a: Fighter, d: Fighter, outcome: String) -> void:
+	var dir := a.facing
+	var tint := Color(0.75, 0.45, 1.0) if a.shady else Color(0.95, 0.95, 1.0)
+	if a.stance == "low":
+		a.set_pose("lowwind")
+		if outcome == "miss":
+			_dodge(d, _away(a, d))
+		await wait(6)
+		a.set_pose("slash_up", {"echo": 2})
+		_arc(a, 80, -90, 26, tint)
+		if outcome != "miss":
+			impact(a, d, false)
+			_claw_fx(a, d, false)
+		a.stance = "high"
+		await wait(14)
+		return
+	var windup: int = {"neutral": 9, "dodged": 7, "high": 5}.get(a.stance, 9)
+	a.set_pose("windup")
+	if outcome == "miss":
+		_dodge(d, _away(a, d))
+	await wait(windup)
+	a.set_pose("slash", {"echo": 2})
+	_arc(a, -110, 70, 26, tint)
+	if outcome != "miss":
+		impact(a, d, false)
+		_claw_fx(a, d, true)
+	_streak_fx(a.position + Vector2(dir * 18, -24), 14.0)
+	a.stance = "low"
+	await wait(14)
+
+
+# ---- the boogieman ----
+
+## Two red eyes in the dark at p, "k" (0 to 1) how open they are.
+func _draw_redeyes(L: CanvasItem, e: Dictionary) -> void:
+	var p: Vector2 = e["p"]
+	var a: float = e["life"]
+	var k: float = e["k"]
+	for x: float in [-2.2, 2.2]:
+		var q := p + Vector2(x, 0)
+		L.draw_circle(q, 4.0, Color(1.0, 0.15, 0.2, 0.22 * a * k))
+		if k > 0.3:
+			L.draw_circle(q, 1.5, Color(1.0, 0.25, 0.3, a))
+			L.draw_circle(q, 0.7, Color(1.0, 0.85, 0.85, a))
+		else:
+			L.draw_line(q - Vector2(1.6, 0), q + Vector2(1.6, 0), Color(1.0, 0.25, 0.3, a), 1.0)
+
+
+## Where a's eyes are on screen.
+func _eye_pt(a: Fighter) -> Vector2:
+	return a.position + Vector2(a.facing * a._eye.x, a._eye.y) * Fighter.S * a.size
+
+
+## Boogieman far critical: the lights go out. All that is left is two red eyes, and they come
+## across the dark to the foe. Claws flash out of the black, once, twice, and the third time
+## the lights come back up on the boogieman standing over them.
+func anim_lights_out(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	a.set_pose("crit_ready")
+	sfx("dark", 0.7, 4.0)
+	var eyes := _custom(_draw_redeyes, _eye_pt(a), {"k": 1.0})
+	var d0 := dim
+	for i in 10:
+		var f := (i + 1) / 10.0
+		dim = lerpf(d0, 1.0, f)
+		a.alpha = 1.0 - f
+		d.modulate = Color.WHITE.lerp(Color(0.28, 0.24, 0.36), f)
+		await wait(1)
+	# the eyes cross the dark, and blink once on the way
+	var p0: Vector2 = eyes["p"]
+	var p1 := Vector2(d.position.x - dir * 16.0, _mid(d).y - 8.0)
+	for i in 16:
+		var f := smoothstep(0.0, 1.0, (i + 1) / 16.0)
+		eyes["p"] = p0.lerp(p1, f) + Vector2(0, sin(f * PI) * 3.0)
+		eyes["k"] = 0.0 if i in [8, 9, 10] else 1.0
+		await wait(1)
+	await wait(6)
+	# out of the black
+	d.reacting = true
+	for k in 2:
+		var dn := k == 0
+		fx.append({"type": "claw", "p": _mid(d), "d": Vector2(dir * 0.5, 1.0 if dn else -1.0).normalized(), "life": 1.0, "age": 0.0})
+		_hanging_cut(_mid(d), (50.0 if dn else -50.0) * dir, 40.0, Color(0.8, 0.5, 1.0))["fade"] = 3.0
+		_light_hit(a, d)
+		sfx("knife", 0.8 + k * 0.2, 2.0)
+		d.set_pose("hurt", {"lean": 14 - k * 22, "crouch": 4})
+		await wait(8)
+	# the lights come back up on it
+	eyes["life"] = 0.0
+	a.position.x = clampf(d.position.x - dir * (_reach(a, d) - 2.0), 16.0, W - 16.0)
+	a.alpha = 1.0
+	a.set_pose("slash", {"echo": 3, "grin": 1.0})
+	_arc(a, -120, 80, 32, Color(0.8, 0.5, 1.0))
+	fx.append({"type": "claw", "p": _mid(d), "d": Vector2(dir * 0.3, 1.0).normalized(), "life": 1.0, "age": 0.0})
+	impact(a, d, true)
+	d.modulate = Color.WHITE
+	dim = d0
+	shake = 10.0
+	_embers(_mid(d), 18, 10.0, Color(0.75, 0.45, 1.0))
+	await _skid(d, dir * (6.0 if _hefty(d) else 20.0), 14, {"lean": -30})
+	await wait(14)
+	await _crit_end(a, d)
+
+
+## Boogieman close critical: boo. It stands up to its full height, half as big again and
+## more, leaning over the foe and grinning; then both hands come down.
+func anim_boo(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	var s0 := a.size
+	var big := s0 * (1.5 if _hefty(d) else 1.85)
+	a.position.x = clampf(d.position.x - dir * (_reach(a, d) - 6.0), 16.0, W - 16.0)
+	sfx("dark", 0.6, 5.0)
+	sfx("roar", 0.6, -6.0)
+	for i in 14:
+		var f := smoothstep(0.0, 1.0, (i + 1) / 14.0)
+		a.size = lerpf(s0, big, f)
+		a.set_pose("crit_ready", {"lean": lerpf(4.0, 30.0, f), "arm": -70, "arm2": -110, "grin": 1.0})
+		if i % 4 == 0:
+			shake = 2.0
+		await wait(1)
+	await wait(20)
+	a.set_pose("windup", {"lean": 10, "arm": -150, "arm2": -160, "grin": 1.0})
+	await wait(5)
+	a.set_pose("slash", {"lean": 44, "arm": 70, "arm2": 60, "grin": 1.0, "echo": 3})
+	for s: float in [-1.0, 1.0]:
+		fx.append({"type": "claw", "p": _mid(d) + Vector2(s * 4.0, -6.0), "d": Vector2(dir * 0.25, 1.0).normalized(), "life": 1.0, "age": 0.0})
+	_hanging_cut(_mid(d), 80.0 * dir, 60.0, Color(0.8, 0.5, 1.0))["fade"] = 2.5
+	impact(a, d, true)
+	shake = 12.0
+	_dust(d.position)
+	d.reacting = true
+	d.set_pose("hurt", {"lean": 20, "crouch": 9})
+	await wait(16)
+	for i in 10:
+		var f := (i + 1) / 10.0
+		a.size = lerpf(big, s0, f)
+		a.set_pose("ready", {"grin": 1.0 - f})
+		await wait(1)
+	a.size = s0
+	await _crit_end(a, d)
+
+
+# ---- the doppelganger ----
+
+## Doppelganger far critical: it glides in on open wings and splits in two, white copies of
+## itself that go through the foe from both sides at once, high and low, and cross in an X. They
+## come back together on the far side, and the X hangs in the air a moment.
+func anim_split_image(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	a.trail = true
+	var stop := d.position.x - dir * (_reach(a, d) + 12.0)
+	while absf(stop - a.position.x) > 0.5:
+		a.position.x = move_toward(a.position.x, stop, 9.0)
+		a.set_pose("crit_dash", {"spread": 1.0})
+		await wait(1)
+	a.trail = false
+	# it splits
+	sfx("shine", 1.2)
+	var x0 := a.position.x
+	var x1 := _far_side(d, dir, _reach(a, d) - 2.0)
+	var ways := [-1.0, 1.0]
+	var tint := Color(0.96, 0.96, 1.0)
+	var copies: Array = []
+	for w: float in ways:
+		copies.append({"pos": a.position, "pose": _pose_for(a, "through", {"spread": 1.0}), "facing": dir, "a": 0.9, "tint": tint})
+	a.clones = copies
+	a.alpha = 0.0
+	for i in 5:
+		for j in 2:
+			copies[j]["pos"] = Vector2(x0, GROUND + float(ways[j]) * 6.0 * (i + 1) / 5.0)
+		await wait(1)
+	# through, high and low
+	var hit := false
+	for i in 10:
+		var f := (i + 1) / 10.0
+		for j in 2:
+			copies[j]["pos"] = Vector2(lerpf(x0, x1, f), GROUND + float(ways[j]) * 6.0 * (1.0 - f) - (1.0 - float(ways[j])) * 8.0 * sin(f * PI))
+		if f >= 0.5 and not hit:
+			hit = true
+			d.reacting = true
+			_light_hit(a, d)
+			d.set_pose("hurt", {"lean": 10})
+		await wait(1)
+	# together again, on the far side
+	a.position.x = x1
+	a.facing = -dir
+	a.clones = []
+	a.alpha = 1.0
+	a.set_pose("slash", {"spread": 0.8, "echo": 2})
+	for s: float in [-1.0, 1.0]:
+		_hanging_cut(_mid(d), 45.0 * s, 64.0, Color(0.9, 0.9, 1.0))["fade"] = 1.6
+	impact(a, d, true)
+	shake = 9.0
+	flash = 0.5
+	_burst(_mid(d), 16, Color(1, 1, 1), Color(0.8, 0.8, 0.95), 120.0)
+	d.set_pose("hurt", {"lean": -20, "crouch": 6})
+	await wait(22)
+	await _crit_end(a, d)
+
+
+## A white glow wrapped round p, "k" (0 to 1) how bright, like a cocoon of wings shut tight.
+func _draw_whitecocoon(L: CanvasItem, e: Dictionary) -> void:
+	var p: Vector2 = e["p"]
+	var k: float = e["k"] * e["life"]
+	var rx: float = e["rx"]
+	var ry: float = e["ry"]
+	for i in 3:
+		var s := 1.0 + i * 0.25
+		var pts := PackedVector2Array()
+		for j in 20:
+			var ang := j / 20.0 * TAU
+			pts.append(p + Vector2(cos(ang) * rx * s, sin(ang) * ry * s))
+		L.draw_colored_polygon(pts, Color(1, 1, 1, k * (0.45 - i * 0.13)))
+
+
+## Doppelganger close critical: white out. It steps right in, folds its wings round the foe
+## and itself, and the two of them go white inside them. Claws come through the white, and
+## the wings fly open on the last one.
+func anim_white_out(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	var x0 := clampf(d.position.x - dir * (10.0 + d.front_pad * 0.5), 16.0, W - 16.0)
+	for i in 6:
+		a.position.x = lerpf(a.position.x, x0, 0.5)
+		a.set_pose("charge", {"spread": 1.0})
+		await wait(1)
+	a.position.x = x0
+	sfx("wind", 0.9)
+	for i in 8:
+		a.set_pose("ready", {"wrap": (i + 1) / 8.0, "lean": 20, "arm": 10})
+		await wait(1)
+	var mid := Vector2((a.position.x + d.position.x) * 0.5, _mid(d).y + 2.0)
+	var glow := _custom(_draw_whitecocoon, mid, {"k": 0.0, "rx": 16.0 + d.front_pad * 0.5, "ry": 24.0 + _tall(d) * 0.5})
+	sfx("shine", 0.8)
+	for i in 8:
+		glow["k"] = (i + 1) / 8.0
+		await wait(1)
+	d.reacting = true
+	for k in 2:
+		fx.append({"type": "claw", "p": _mid(d) + Vector2(dir * 6.0, 0), "d": Vector2(dir, -0.6 + k * 1.2).normalized(), "life": 1.0, "age": 0.0})
+		_light_hit(a, d)
+		sfx("knife", 1.2 + k * 0.15, 2.0)
+		d.set_pose("hurt", {"lean": 12 - k * 20})
+		await wait(7)
+	a.set_pose("thrust", {"spread": 1.0, "wrap": 0.0, "echo": 3})
+	glow["fade"] = 4.0
+	flash = 0.8
+	impact(a, d, true)
+	shake = 10.0
+	for i in 14:
+		fx.append({"type": "spark", "p": mid, "v": Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(60, 140), "col": Color(1, 1, 1), "life": 1.0, "age": 0.0})
+	await _skid(d, dir * (6.0 if _hefty(d) else 24.0), 15, {"lean": -30})
+	await wait(10)
+	await _crit_end(a, d)
+
+
+# ---- the slime shifter ----
+
+## A great hammer of goo grown up out of the slime: a thick stalk from "b" (its root) "len" long,
+## leaning "ang" radians off straight up, ending in a wide mallet head; "k" (0 to 1) is how far
+## it has grown.
+func _draw_goohammer(L: CanvasItem, e: Dictionary) -> void:
+	var a: float = e["life"]
+	var k: float = e["k"]
+	if k <= 0.01:
+		return
+	var b: Vector2 = e["b"]
+	var u := Vector2(0, -1).rotated(float(e["ang"]))
+	var n := u.orthogonal()
+	var top := b + u * float(e["len"]) * k
+	var c0 := Color(GOO_COL, 0.92 * a)
+	var c1 := Color(0.45, 0.26, 0.65, a)
+	for o: float in [1.2, 0.0]:
+		var c := c1 if o > 0.0 else c0
+		L.draw_colored_polygon(PackedVector2Array([b - n * (5.0 + o), b + n * (5.0 + o), top + n * (3.0 + o), top - n * (3.0 + o)]), c)
+		var hw := (13.0 + o) * k
+		var hh := (8.0 + o) * k
+		L.draw_colored_polygon(PackedVector2Array([top - n * hw - u * hh * 0.2, top + n * hw - u * hh * 0.2, top + n * hw * 0.92 + u * hh, top - n * hw * 0.92 + u * hh]), c)
+	L.draw_line(top - n * 10.0 * k + u * 5.0 * k, top - n * 2.0 * k + u * 6.4 * k, Color(1, 1, 1, 0.55 * a), 1.0)
+
+
+## Slime shifter far critical: goo hammer. It slides up, rears, and the top of it grows up and
+## out into a great hammer of goo, held up high a moment, then brought down on the foe.
+func anim_goo_hammer(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	var stop := d.position.x - dir * (_reach(a, d) + 4.0)
+	await _b12_rush(a, stop, 8.0, "run")
+	a.set_pose("ready", {"rise": 1.0})
+	sfx("water", 0.7)
+	var root := a.position + Vector2(dir * 2.0, -24.0)
+	var reach := absf(d.position.x - root.x) + 4.0
+	var ham := _custom(_draw_goohammer, root, {"b": root, "ang": -dir * 0.25, "len": reach * 0.9, "k": 0.0})
+	for i in 12:
+		ham["k"] = smoothstep(0.0, 1.0, (i + 1) / 12.0)
+		await wait(1)
+	await wait(14)
+	# down
+	sfx("swing", 0.7)
+	var a0: float = ham["ang"]
+	var a1 := dir * 1.42
+	for i in 5:
+		ham["ang"] = lerpf(a0, a1, pow((i + 1) / 5.0, 2.0))
+		a.set_pose("ready", {"rise": 1.0 - i * 0.2, "lunge": i * 0.6})
+		await wait(1)
+	a.set_pose("ready", {"dip": 1.0, "lunge": 3.0})
+	impact(a, d, true)
+	shake = 12.0
+	sfx("water", 1.0, 3.0)
+	_dust(d.position)
+	_burst(Vector2(d.position.x, _mid(d).y - 10.0), 22, GOO_COL, Color(0.95, 0.85, 1.0), 150.0)
+	d.reacting = true
+	await _stay_hurt(d, 18, {"lean": 10, "crouch": 9})
+	ham["fade"] = 4.0
+	await wait(8)
+	await _crit_end(a, d)
+
+
+## Spikes of goo bursting out of the slime at p in every direction, "k" (0 to 1) how far out;
+## the ones toward "dir" are longest ("long" px).
+func _draw_goospikes(L: CanvasItem, e: Dictionary) -> void:
+	var a: float = e["life"]
+	var k: float = e["k"]
+	if k <= 0.01:
+		return
+	var p: Vector2 = e["p"]
+	var dir: float = e["dir"]
+	for i in 11:
+		var ang := -PI + PI * i / 10.0
+		var v := Vector2.from_angle(ang)
+		var toward := maxf(0.0, v.x * dir)
+		var length := (14.0 + toward * (float(e["long"]) - 14.0)) * k * (0.85 + 0.15 * sin(i * 2.7))
+		var n := v.orthogonal()
+		for o: float in [1.2, 0.0]:
+			var c := Color(0.45, 0.26, 0.65, a) if o > 0.0 else Color(GOO_COL, 0.95 * a)
+			L.draw_colored_polygon(PackedVector2Array([p + n * (3.4 + o), p - n * (3.4 + o), p + v * (length + o * 1.5)]), c)
+
+
+## Slime shifter close critical: spike out. It squashes down tight, a single spike jabs out
+## at the foe, and then the whole of it bursts into a ball of spikes that runs them through
+## and throws them up.
+func anim_spike_out(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	a.position.x = clampf(d.position.x - dir * (_reach(a, d) - 8.0), 16.0, W - 16.0)
+	for i in 8:
+		a.set_pose("ready", {"dip": (i + 1) / 8.0})
+		await wait(1)
+	var c := a.position + Vector2(0, -9.0)
+	var long := absf(d.position.x - c.x) + 10.0
+	var jab := _custom(_draw_goospikes, c, {"k": 0.0, "dir": float(dir), "long": long})
+	# one spike first
+	sfx("water", 1.4)
+	jab["k"] = 0.35
+	a.set_pose("ready", {"dip": 0.4, "lunge": 2.0})
+	_light_hit(a, d)
+	d.reacting = true
+	d.set_pose("hurt", {"lean": 8})
+	await wait(4)
+	jab["k"] = 0.0
+	for i in 8:
+		a.set_pose("ready", {"dip": 1.0})
+		await wait(1)
+	# then all of them
+	sfx("water", 0.8, 3.0)
+	sfx("knife", 0.7)
+	for i in 4:
+		jab["k"] = (i + 1) / 4.0
+		a.set_pose("ready", {"rise": 0.6})
+		await wait(1)
+	impact(a, d, true)
+	shake = 11.0
+	_burst(_mid(d), 18, GOO_COL, Color(0.95, 0.85, 1.0), 140.0)
+	await _into_air(d, 4.0 if _hefty(d) else 22.0, 18, -30.0)
+	_dust(d.position)
+	for i in 8:
+		jab["k"] = 1.0 - (i + 1) / 8.0
+		await wait(1)
+	jab["life"] = 0.0
+	a.set_pose("ready")
+	await wait(8)
+	await _crit_end(a, d)
+
+
+# ---- the mushroom monster ----
+
+## A cloud of spores puffed out at p, n motes drifting up and away.
+func _spores(p: Vector2, n: int, spread := 10.0) -> void:
+	for i in n:
+		fx.append({"type": "spark", "p": p + Vector2(rng.randf_range(-spread, spread), rng.randf_range(-spread * 0.5, spread * 0.5)),
+			"v": Vector2(rng.randf_range(-30, 30), -rng.randf_range(10, 45)), "col": SPORE_COL if i % 3 > 0 else Color(0.75, 0.85, 0.45),
+			"life": 1.0, "age": 0.0})
+
+
+## Pale threads of mycelium running along the ground from x0 to x1 (as far as "k", 0 to 1),
+## branching as they go.
+func _draw_mycelium(L: CanvasItem, e: Dictionary) -> void:
+	var a: float = e["life"]
+	var x0: float = e["x0"]
+	var x1: float = e["x1"]
+	var k: float = e["k"]
+	var y := GROUND + 1.0
+	for j in 3:
+		var last := Vector2(x0, y)
+		for i in 1 + int(k * 14.0):
+			var u := (i + 1) / 15.0
+			var q := Vector2(lerpf(x0, x1, u), y + sin(u * 20.0 + j * 2.1) * (1.2 + j * 0.6))
+			L.draw_line(last, q, Color(0.95, 0.92, 0.8, 0.8 * a), 1.0)
+			if i % 4 == 2:
+				L.draw_line(q, q + Vector2(3.0 * sign(x1 - x0), -2.0 - j), Color(0.95, 0.92, 0.8, 0.6 * a), 1.0)
+			last = q
+
+
+## A giant toadstool at p, "h" tall (0: not up yet), its cap "w" wide.
+func _draw_bigshroom(L: CanvasItem, e: Dictionary) -> void:
+	var a: float = e["life"]
+	var p: Vector2 = e["p"]
+	var h: float = e["h"]
+	if h <= 0.5:
+		return
+	var w: float = e["w"]
+	var top := p + Vector2(0, -h)
+	var sw := w * 0.22
+	L.draw_colored_polygon(PackedVector2Array([p + Vector2(-sw - 1, 1), p + Vector2(sw + 1, 1), top + Vector2(sw * 0.7 + 1, 0), top + Vector2(-sw * 0.7 - 1, 0)]), Color(0.35, 0.25, 0.18, a))
+	L.draw_colored_polygon(PackedVector2Array([p + Vector2(-sw, 0), p + Vector2(sw, 0), top + Vector2(sw * 0.7, 0), top + Vector2(-sw * 0.7, 0)]), Color(0.94, 0.88, 0.74, a))
+	var cap := PackedVector2Array()
+	var rim := PackedVector2Array()
+	for i in 13:
+		var ang := PI * i / 12.0
+		cap.append(top + Vector2(cos(ang) * w, -sin(ang) * w * 0.62))
+		rim.append(top + Vector2(cos(ang) * (w + 1.0), -sin(ang) * (w * 0.62 + 1.0)))
+	rim.append(top + Vector2(-w - 1.0, 1.5))
+	rim.append(top + Vector2(w + 1.0, 1.5))
+	L.draw_colored_polygon(rim, Color(0.3, 0.08, 0.06, a))
+	L.draw_colored_polygon(cap, Color(0.78, 0.22, 0.18, a))
+	L.draw_rect(Rect2(top + Vector2(-w, -0.4), Vector2(w * 2.0, 1.6)), Color(0.88, 0.78, 0.6, a))
+	for s: Vector2 in [Vector2(-0.5, 0.35), Vector2(0.15, 0.6), Vector2(0.6, 0.3)]:
+		L.draw_circle(top + Vector2(s.x * w, -s.y * w * 0.62), maxf(1.0, w * 0.12), Color(1, 0.97, 0.9, a))
+
+
+## Mushroom monster far critical: mycelium. It stamps, and pale threads run off through the
+## ground with it trotting along behind them. It stamps again at the foe's feet, little
+## toadstools pop up round them, and then a giant one comes up right underneath.
+func anim_mycelium(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	a.set_pose("ready", {"crouch": 5, "puff": 1.0})
+	sfx("thud", 0.8)
+	shake = 3.0
+	_dust(a.position)
+	_spores(a.position + Vector2(0, -26), 8)
+	await wait(6)
+	var stop := d.position.x - dir * (_reach(a, d) + 4.0)
+	var threads := _custom_back(_draw_mycelium, a.position, {"x0": a.position.x, "x1": d.position.x + dir * 6.0, "k": 0.0})
+	var k := 0
+	while absf(stop - a.position.x) > 0.5:
+		a.position.x = move_toward(a.position.x, stop, 6.0)
+		threads["k"] = minf(1.0, threads["k"] + 0.1)
+		a.set_pose("run" if (k / 3) % 2 == 0 else "run2")
+		k += 1
+		await wait(1)
+	while threads["k"] < 1.0:
+		threads["k"] = minf(1.0, threads["k"] + 0.1)
+		await wait(1)
+	a.set_pose("ready", {"crouch": 6})
+	sfx("thud", 1.0)
+	_dust(a.position)
+	# little ones round the foe's feet
+	var at := Vector2(d.position.x, GROUND)
+	var little: Array = []
+	for s: float in [-1.0, 1.0]:
+		little.append(_custom(_draw_bigshroom, at + Vector2(s * (14.0 + d.front_pad * 0.5), 0), {"h": 0.0, "w": 5.0}))
+	for i in 5:
+		for l: Dictionary in little:
+			l["h"] = 9.0 * (i + 1) / 5.0
+		await wait(1)
+	_light_hit(a, d)
+	d.reacting = true
+	d.set_pose("hurt", {"lean": 8})
+	_spores(at + Vector2(0, -8), 8, 14.0)
+	await wait(8)
+	# and the big one, right under them
+	var big := _custom_back(_draw_bigshroom, at, {"h": 0.0, "w": 14.0 + d.front_pad * 0.4})
+	sfx("boom", 0.8)
+	var high := 4.0 if _hefty(d) else 26.0
+	for i in 5:
+		var f := (i + 1) / 5.0
+		big["h"] = 24.0 * f
+		d.position.y = GROUND - high * f
+		d.set_pose("hurt", {"lean": -28})
+		await wait(1)
+	impact(a, d, true)
+	shake = 10.0
+	_spores(at + Vector2(0, -24), 20, 16.0)
+	await wait(14)
+	for i in 8:
+		var f := (i + 1) / 8.0
+		d.position.y = GROUND - high * (1.0 - f * f)
+		big["h"] = 24.0 * (1.0 - f)
+		for l: Dictionary in little:
+			l["h"] = 9.0 * (1.0 - f)
+		await wait(1)
+	d.position.y = GROUND
+	_dust(d.position)
+	big["life"] = 0.0
+	for l: Dictionary in little:
+		l["life"] = 0.0
+	threads["fade"] = 3.0
+	await wait(6)
+	await _crit_end(a, d)
+
+
+## Mushroom monster close critical: cap slam. A butt with the cap to rock the foe, then the cap
+## swells to three times its size, and it hops up and brings the whole of it down on their
+## head. Spores everywhere.
+func anim_cap_slam(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	var x0 := clampf(d.position.x - dir * (_reach(a, d) - 2.0), 16.0, W - 16.0)
+	a.position.x = x0
+	a.set_pose("lowwind")
+	await wait(5)
+	a.set_pose("slash")
+	_light_hit(a, d)
+	d.reacting = true
+	d.set_pose("hurt", {"lean": -14})
+	_spores(_mid(d), 6)
+	await wait(8)
+	# the cap swells
+	sfx("charge", 0.7, -4.0)
+	for i in 12:
+		var f := smoothstep(0.0, 1.0, (i + 1) / 12.0)
+		a.set_pose("crit_ready", {"cap": lerpf(1.0, 2.6, f), "puff": f})
+		await wait(1)
+	await wait(6)
+	# up, and down on them
+	for i in 10:
+		var f := (i + 1) / 10.0
+		a.position = Vector2(lerpf(x0, x0 + dir * 4.0, f), GROUND - sin(f * PI * 0.5) * 26.0)
+		a.set_pose("jump", {"cap": 2.6, "lean": -10.0 * f})
+		await wait(1)
+	for i in 4:
+		var f := (i + 1) / 4.0
+		a.position.y = GROUND - 26.0 * (1.0 - f)
+		a.set_pose("slash", {"cap": 2.6, "lean": lerpf(0.0, 55.0, f)})
+		await wait(1)
+	a.position.y = GROUND
+	impact(a, d, true)
+	shake = 12.0
+	sfx("thud", 0.6, 3.0)
+	_dust(d.position)
+	_dust(a.position)
+	_spores(_mid(d) + Vector2(0, -6), 24, 18.0)
+	d.set_pose("hurt", {"lean": 16, "crouch": 10})
+	await _stay_hurt(d, 16, {"lean": 16, "crouch": 10})
+	for i in 10:
+		var f := (i + 1) / 10.0
+		a.set_pose("ready", {"cap": lerpf(2.6, 1.0, f)})
+		await wait(1)
 	await _crit_end(a, d)

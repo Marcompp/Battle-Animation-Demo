@@ -201,14 +201,16 @@ Most characters have 2 or 3 skills. The number is the chance to trigger, in perc
 skills use `0`:
 
 - **Passive (`0`):** alert, all-out, shock, assay, awe, bloodthirst, bravado, crush, desperado, dominate, dread, echo,
-  endure, favor, finisher, grace, grit, hurrah, impact, leech, lock-in, momentum, pendulum, perfection, phase, poise,
+  endure, favor, finisher, grace, grit, hurrah, impact, leech, lock-in, mimic, momentum, pendulum, perfection, phase, poise,
   predator, pursuit, rally, rattle, resolve, revive, thorn, vantage, veteran, ward, wrath, zen
 - **Chance, usually 10-25:** absorb, again, aether, astra, cancel, counter, deadeye, deathmatch, disarm,
   eclipse, encore, equality, focus, freeze, headshot, hex, hype, ignis, karma, luna, meteor, miracle, nox, parry, aegis, reflect, regen, reversal, riposte, roulette, sap, seal, spite,
   sever, sidestep, sol, surge, terra, topple, triforce, grudge
 - **Chance, kept low:** silencer (3-15), bane (5-15), petrify (3-7), luck (3-8)
 
-What each one does is written above `_turn()` in `scenes.gd`. Luna never triggers for a `tome`
+What each one does is written above `_turn()` in `scenes.gd`. Mimic copies everything about
+the foe but HP and skills, so a mimic's own DMG, HIT, CRT, DEF and EVA only count against another
+mimic and in the scripted scenes. Luna never triggers for a `tome`
 user, whose magic already ignores DEF, and Ignis needs DEF above 0.
 
 ## 4. Criticals (`crits.gd`)

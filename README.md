@@ -47,7 +47,10 @@ Where to add things:
 
 - **A new stage:** add a `_bg_*` painter (and its `match` case in `_draw`)
   in `stages.gd`, its name in `STAGE_NAMES`, and the id in `STAGE_MODES`
-  and the `stage_choice` `@export_enum` in `base.gd`.
+  and the `stage_choice` `@export_enum` in `base.gd`. To see it (the headless
+  run draws nothing), make a contact sheet of five moments, a critical landing
+  after the third; `looks` adds a row per look and the number is the zoom:
+  `godot --fixed-fps 60 --path . --audio-driver Dummy -s tools/preview/stage_run.gd -- tools/preview/out onsen,dohyo looks 2`
 - **A new look for a stage:** list it in `STAGE_LOOKS` in `looks.gd`; the
   notes at the top of that file say what the painter then has to do.
 - **A new class:** add the fighter in `roster.gd`, its drawing in
