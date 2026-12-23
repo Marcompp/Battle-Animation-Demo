@@ -801,12 +801,25 @@ static var battle_seed := 0  # the seed of the current random battle (or Best of
 static var replay_seed := false  # the next random battle reuses battle_seed (R, or --seed N)
 static var header_hidden := false  # T hides the caption strip at the top
 static var shorts := false  # L (or `-- --shorts`): the tall 9:16 phone layout, the fight in the middle (ui.gd)
+## The title screen (title.gd): up at launch, and Esc from a battle brings it back. Like select_step it survives the reload.
+static var title_on := false
+static var title_page := ""  # "" = the menu, "records" = the records page
+static var title_bo := 3  # the Best of X length the title starts
+static var title_seed := ""  # a seed typed on the title: the next battle or match uses it ("" = a fresh one)
+static var resume_mode: Dictionary = {}  # set by the title's RESUME: the saved mode _main() picks up
+## The fighter pool (the select screen's POOL page): random picks of fighter come from it. Empty = the whole cast.
+static var fighter_pool: Array = []
+static var pool_n := 8  # how many fighters RANDOM N puts in the pool
+static var settings_loaded := false
 static var records := {}  # random-battle records, saved in RECORDS_FILE (see _load_records in scenes.gd)
 static var records_loaded := false
 const RECORDS_FILE := "user://records.json"
+const SETTINGS_FILE := "user://settings.json"  # speed, HP bar, layout, Best of X length, the fighter pool
+const MODE_FILE := "user://mode.json"  # the mode in progress, saved after every fight (see _run_mode in scenes.gd)
+const RULES_VERSION := 1  # raise when the battle rules change: saved modes and seeds from older rules will not replay
 static var match_len := 0 # Best of X: 0 = single battles, else 3, 5 or 7 rounds (the M key)
 const MATCH_LENS := [0, 3, 5, 7]
-## The character select screen (select.gd). select_step: 0 = not up, 1 = choosing YOU, 2 = choosing the FOE.
+## The character select screen (select.gd). select_step: 0 = not up, 1 = choosing YOU, 2 = choosing the FOE, 3 = editing the fighter pool.
 ## All of it lives in statics so it survives the scene reload that opens and closes the screen.
 static var select_step := 0
 static var select_query := ""  # the search box
@@ -848,6 +861,7 @@ var match_e_wins := 0
 var match_draws := 0
 var match_log: Array = []  # each finished round, in order: "p" (player won), "e" (foe won) or "d" (draw)
 var match_done := false  # this round decided the match
+var standings: Dictionary = {}  # while not empty: the mode between fights, shown by _draw_standings (ui.gd)
 var round_over := false  # the round reported its result (_round_result)
 var round_winner: Fighter = null  # null = a draw
 var battle_result := ""  # how the current battle ended: "p" (player won), "e" (foe won), "d" (draw), "" (not yet)

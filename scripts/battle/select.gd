@@ -873,7 +873,7 @@ const BATCH_STARTS := {
 	"sumo": 1, "kensei": 2, "akuso": 3, "caveelfsentinel": 4, "fangtian": 5, "tigerrider": 6,
 	"chukonu": 7, "komuso": 8, "philosopher": 9, "ghost": 10, "cupid": 11, "giantrat": 12,
 	"kyubi": 13, "kaiju": 14, "boogieman": 15, "ikkoikki": 16, "serialkiller": 17,
-	"apparition": 18, "imposter": 19,
+	"apparition": 18, "imposter": 19, "knight": 20,
 }
 
 
@@ -1040,6 +1040,12 @@ func _select_input(e: InputEvent) -> void:
 			_sel_goto(_sel_i - 1)
 		KEY_RIGHT:
 			_sel_goto(_sel_i + 1)
+		KEY_UP when select_step == 3 and ev.ctrl_pressed:
+			pool_n = mini(pool_n + 1, CLASSES.size())
+			sfx("click")
+		KEY_DOWN when select_step == 3 and ev.ctrl_pressed:
+			pool_n = maxi(pool_n - 1, 2)
+			sfx("click")
 		KEY_UP:
 			if _sel_i >= SEL_COLS:
 				_sel_goto(_sel_i - SEL_COLS)
@@ -1056,7 +1062,10 @@ func _select_input(e: InputEvent) -> void:
 			_sel_goto(last)
 		KEY_ENTER, KEY_KP_ENTER:
 			if not ev.echo:
-				_sel_confirm()
+				if select_step == 3 and (ev.shift_pressed or ev.ctrl_pressed):
+					_pool_bulk(ev.shift_pressed)
+				else:
+					_sel_confirm()
 		KEY_ESCAPE:
 			if not ev.echo:
 				_sel_back()
@@ -1064,6 +1073,10 @@ func _select_input(e: InputEvent) -> void:
 			if select_query != "":
 				select_query = select_query.left(-1)
 				_sel_rebuild(select_id)
+		KEY_DELETE when select_step == 3 and ev.ctrl_pressed:
+			fighter_pool.clear()
+			sfx("click")
+			_sel_redraw_cells()
 		KEY_DELETE:
 			if select_query != "":
 				select_query = ""
@@ -1090,10 +1103,19 @@ func _sel_goto(i: int) -> void:
 
 
 ## Enter: the first time it picks YOU, the second the FOE, which starts the battle.
+## On the pool page it adds the fighter to the pool or drops it (on RND: a random pool, see _pool_random).
 func _sel_confirm() -> void:
 	var id: String = _sel_list[_sel_i]
 	sfx("skill")
-	if select_step == 1:
+	if select_step == 3:
+		if id == "mix":
+			_pool_random()
+		elif id in fighter_pool:
+			fighter_pool.erase(id)
+		else:
+			fighter_pool.append(id)
+		_sel_redraw_cells()
+	elif select_step == 1:
 		select_pick = id
 		select_step = 2
 		for c: Node2D in _sel_cells:
@@ -1120,17 +1142,49 @@ func _sel_back() -> void:
 			_sel_goto(at)
 		_sel_top.queue_redraw()
 	else:
+		if select_step == 3:
+			_save_settings()
 		select_step = 0
 		start_with = select_return
+		if select_return == "title":
+			title_on = true
+			start_with = ""
 		get_tree().reload_current_scene()
 
 
+## Shift+Enter (add) or Ctrl+Enter (drop) on the pool page: every fighter the search shows.
+func _pool_bulk(add: bool) -> void:
+	for id: String in _sel_list:
+		if id == "mix":
+			continue
+		if add and not id in fighter_pool:
+			fighter_pool.append(id)
+		elif not add:
+			fighter_pool.erase(id)
+	sfx("skill")
+	_sel_redraw_cells()
+
+
+## Enter on RND on the pool page: the pool becomes pool_n fighters picked at random from those
+## the search shows. (A menu choice, not a fight's roll, so it does not use battle_rng.)
+func _pool_random() -> void:
+	var shown: Array = _sel_list.filter(func(id: String) -> bool: return id != "mix")
+	shown.shuffle()
+	fighter_pool = shown.slice(0, pool_n)
+
+
+func _sel_redraw_cells() -> void:
+	for c: Node2D in _sel_cells:
+		c.queue_redraw()
+	_sel_top.queue_redraw()
+
+
 func _sel_edge() -> Color:
-	return Color("#e07070") if select_step == 2 else Color("#80a8f0")
+	return Color("#e07070") if select_step == 2 else (Color("#80d890") if select_step == 3 else Color("#80a8f0"))
 
 
 func _sel_fill() -> Color:
-	return Color("#702030") if select_step == 2 else Color("#203a78")
+	return Color("#702030") if select_step == 2 else (Color("#245a30") if select_step == 3 else Color("#203a78"))
 
 
 ## One grid cell's backdrop (the fighter is its child, drawn over it). RANDOM has a label.
@@ -1139,6 +1193,8 @@ func _sel_draw_cell(cell: Node2D) -> void:
 	var col := Color("#1c2244")
 	if select_step == 2 and id == select_pick:
 		col = Color("#2a4a9a")  # the YOU pick
+	elif select_step == 3 and id in fighter_pool:
+		col = Color("#2e7a3c")  # in the pool
 	cell.draw_rect(Rect2(1, 1, 29, 28), col.darkened(0.2))
 	cell.draw_rect(Rect2(1, 1, 29, 14), col)
 	if id == "mix":
@@ -1182,7 +1238,7 @@ func _draw_select() -> void:
 	L.draw_rect(Rect2(0, 0, W, H), Color(0.04, 0.04, 0.09))
 	L.draw_rect(Rect2(0, 0, W, 13), _sel_fill().darkened(0.2))
 	L.draw_rect(Rect2(0, 12, W, 1), edge)
-	_text(L, "CHOOSE FOE" if select_step == 2 else "CHOOSE YOU", Vector2(4, 4), 1, Color.WHITE)
+	_text(L, ["", "CHOOSE YOU", "CHOOSE FOE", "POOL"][select_step], Vector2(4, 4), 1, Color.WHITE)
 	if _sel_loading or _sel_list.is_empty():
 		_text(L, "LOADING...", Vector2(roundf((W - 40) * 0.5), 100), 1, Color(1, 0.9, 0.4))
 		return
@@ -1191,6 +1247,8 @@ func _draw_select() -> void:
 	if select_query == "":
 		_text(L, "TYPE TO SEARCH", Vector2(80, 4), 1, Color(0.5, 0.55, 0.7))
 	var count := "TAB:%s %d/%d" % [SEL_SORTS[select_sort], _sel_list.size() - 1, CLASSES.size()]
+	if select_step == 3:
+		count = "IN POOL %d" % fighter_pool.size() if not fighter_pool.is_empty() else "POOL: ALL"
 	_text(L, count, Vector2(W - 4 - count.length() * 4, 4), 1, Color(0.75, 0.8, 0.95))
 	if _sel_list.size() == 1:
 		_text(L, "NO MATCHES", Vector2(roundf((W - 40) * 0.5), 60), 1, Color(1, 0.5, 0.4))
@@ -1199,6 +1257,9 @@ func _draw_select() -> void:
 	L.draw_rect(Rect2(0, 135, W, 1), edge)
 	var id: String = _sel_list[_sel_i]
 	var tx := 62.0
+	if id == "mix" and select_step == 3:
+		_draw_pool_panel(L, tx)
+		return
 	if id == "mix":
 		_text(L, "RANDOM", Vector2(tx, 141), 2, Color.WHITE, true)
 		_text(L, "A NEW FIGHTER EVERY BATTLE", Vector2(tx, 160), 1, Color(0.8, 0.85, 1.0))
@@ -1262,7 +1323,20 @@ func _sel_tag_line(tags: Array, n: int) -> String:
 
 
 func _draw_select_help(L: CanvasItem, y: float) -> void:
-	_text(L, "ARROWS MOVE  TAB SORT  ENTER PICK  ESC BACK", Vector2(4, y), 1, Color(0.45, 0.5, 0.65))
+	var help := "ENTER ADD/DROP  SHIFT ENTER ADD SHOWN  CTRL DEL EMPTY  ESC" if select_step == 3 else "ARROWS MOVE  TAB SORT  ENTER PICK  ESC BACK"
+	_text(L, help, Vector2(4, y), 1, Color(0.45, 0.5, 0.65))
+
+
+## The pool page's panel when the cursor is on the RND cell: what the pool is and its keys.
+func _draw_pool_panel(L: CanvasItem, tx: float) -> void:
+	_text(L, "FIGHTER POOL", Vector2(tx, 141), 2, Color.WHITE, true)
+	var said := "RANDOM FIGHTERS COME FROM THE %d IN IT" % fighter_pool.size() if not fighter_pool.is_empty() else "EMPTY: RANDOM FIGHTERS ARE ANYONE"
+	_text(L, said, Vector2(tx, 158), 1, Color(0.8, 0.85, 1.0))
+	var keys := ["ENTER HERE   POOL BECOMES %d OF THE SHOWN AT RANDOM" % pool_n, "CTRL UP/DOWN THAT NUMBER",
+		"SHIFT ENTER  ADD ALL SHOWN", "CTRL ENTER   DROP ALL SHOWN", "CTRL DEL     EMPTY THE POOL", "TYPE A TAG OR NAME TO SHOW FEWER"]
+	for i in keys.size():
+		_text(L, keys[i], Vector2(tx, 168 + i * 8), 1, Color(0.6, 0.65, 0.8))
+	_draw_select_help(L, 218)
 
 
 # ---- the stage select screen (S): the live stage behind, a searchable list below
@@ -1416,6 +1490,9 @@ func _stagesel_input(e: InputEvent) -> void:
 func _stagesel_leave() -> void:
 	stagesel_on = false
 	start_with = select_return
+	if select_return == "title":
+		title_on = true
+		start_with = ""
 	get_tree().reload_current_scene()
 
 

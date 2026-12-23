@@ -1,7 +1,7 @@
-extends "res://scripts/battle/select.gd"
+extends "res://scripts/battle/title.gd"
 ## Entry point attached to main.tscn: setup, input and the frame loop.
 ## The code is layered, each file extending the one before:
-##   base -> looks -> stages -> effects -> animations -> crits -> scenes -> ui -> roster -> select -> battle
+##   base -> looks -> stages -> effects -> animations -> crits -> scenes -> ui -> roster -> select -> title -> battle
 
 
 
@@ -10,6 +10,7 @@ var records_reset_at := -100.0  # when (in t) Ctrl+Delete was first pressed; a s
 
 
 func _ready() -> void:
+	_load_settings()
 	RenderingServer.set_default_clear_color(Color(0.04, 0.04, 0.08))
 	Engine.time_scale = SPEEDS[game_speed]
 	rng.randomize()
@@ -17,11 +18,19 @@ func _ready() -> void:
 	if not select_booted:
 		# `-- --seed N` replays that random battle (and turns random battles on)
 		var args := OS.get_cmdline_user_args()
+		# the title screen opens a normal launch; any command-line option skips it, unless one is `--title`
+		title_on = (args.is_empty() and DisplayServer.get_name() != "headless") or "--title" in args
 		# `-- --match N`: Best of N (3, 5 or 7) random battles
 		var mi := args.find("--match")
 		if mi >= 0 and mi + 1 < args.size() and int(args[mi + 1]) in MATCH_LENS:
 			match_len = int(args[mi + 1])
 			random_override = 1
+		if "--resume" in args:
+			# `-- --resume`: pick up the saved mode, as the title's RESUME does
+			resume_mode = _mode_load()
+			if not resume_mode.is_empty():
+				random_override = 1
+				match_len = int(resume_mode.get("len", 0))
 		if "--shorts" in args:
 			shorts = true
 		var si := args.find("--speed")
@@ -50,15 +59,26 @@ func _ready() -> void:
 		select_step = 1
 	if not select_booted and "--stages" in OS.get_cmdline_user_args():
 		stagesel_on = true
+	if not select_booted and "--pool" in OS.get_cmdline_user_args():
+		select_step = 3  # the fighter pool page
+		select_return = "title"
+	if not select_booted and "--records" in OS.get_cmdline_user_args():
+		title_on = true
+		title_page = "records"
 	var first_boot := not select_booted
 	select_booted = true
 	_apply_layout(first_boot and shorts)
 	add_child(fx_layer)
 	add_child(ui_layer)
 	fx_layer.draw.connect(_draw_fx)
-	ui_layer.draw.connect(_draw_select if select_step > 0 else (_draw_stagesel if stagesel_on else _draw_ui))
+	if title_on:
+		ui_layer.draw.connect(_draw_title)
+	else:
+		ui_layer.draw.connect(_draw_select if select_step > 0 else (_draw_stagesel if stagesel_on else _draw_ui))
 	_build_looks()
-	if select_step > 0:
+	if title_on:
+		_title_open()
+	elif select_step > 0:
 		_select_open()
 	elif stagesel_on:
 		_stagesel_open()
@@ -112,6 +132,9 @@ func _check_lists() -> void:
 
 
 func _unhandled_input(e: InputEvent) -> void:
+	if title_on:
+		_title_input(e)
+		return
 	if select_step > 0:
 		_select_input(e)
 		return
@@ -179,6 +202,7 @@ func _unhandled_input(e: InputEvent) -> void:
 				banner_t = 1.5
 		elif k == KEY_H:
 			hp_style = posmod(hp_style + dir, HP_STYLES.size())
+			_save_settings()
 			sfx("click")
 			banner = "HP BAR %d HP / %dPX" % HP_STYLES[hp_style]
 			banner_t = 1.2
@@ -187,10 +211,17 @@ func _unhandled_input(e: InputEvent) -> void:
 			var kind := 2 if e.shift_pressed and match_on else 1
 			if skipping < kind:
 				_start_skip(kind)
+		elif k == KEY_ESCAPE:
+			# back to the title (a Best of X left halfway stays saved, for RESUME)
+			skipping = 0
+			title_on = true
+			title_page = ""
+			get_tree().reload_current_scene()
 		elif k == KEY_L:
 			# the tall phone layout for Shorts, and back
 			shorts = not shorts
 			_apply_layout(true)
+			_save_settings()
 			sfx("click")
 		elif k == KEY_T:
 			header_hidden = not header_hidden
@@ -208,6 +239,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			banner_t = 1.8
 		elif k == KEY_TAB:
 			game_speed = posmod(game_speed + dir, SPEEDS.size())
+			_save_settings()
 			if not paused:
 				Engine.time_scale = _time_scale()
 		elif k == KEY_SPACE:
@@ -227,7 +259,7 @@ func _unhandled_input(e: InputEvent) -> void:
 ## 256x224), else 256x224. With resize_window the window also takes the biggest whole-number
 ## scale that fits the monitor (as it does whenever the size changes).
 func _apply_layout(resize_window: bool) -> void:
-	var tall := shorts and select_step == 0 and not stagesel_on
+	var tall := _is_tall()
 	var size := Vector2i(W, SHORTS_H if tall else H)
 	var win := get_window()
 	resize_window = resize_window or win.content_scale_size != size  # (also coming back from a select screen)
@@ -237,6 +269,11 @@ func _apply_layout(resize_window: bool) -> void:
 		var sc := maxi(1, mini(mini(room.x / size.x, room.y / size.y), 4))
 		win.size = size * sc
 		win.move_to_center()
+
+
+## The tall Shorts frame is up: Shorts layout, in a battle (not the title or a select screen).
+func _is_tall() -> bool:
+	return shorts and select_step == 0 and not stagesel_on and not title_on
 
 
 ## V: step through the looks this stage has, live. With a "mix" stage the list
@@ -276,7 +313,7 @@ func _process(delta: float) -> void:
 	flash = maxf(0.0, flash - delta * 3.5)
 	shake = maxf(0.0, shake - delta * 20.0)
 	position = Vector2(rng.randf_range(-shake, shake), rng.randf_range(-shake, shake)).round() if shake > 0.3 else Vector2.ZERO
-	if shorts and select_step == 0 and not stagesel_on:
+	if _is_tall():
 		position.y += SHORTS_TOP  # the fight keeps its own coordinates, moved down into the tall frame
 	banner_t = maxf(0.0, banner_t - delta)
 	_update_fx(delta)

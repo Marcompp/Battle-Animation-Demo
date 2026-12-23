@@ -3,12 +3,24 @@
 16-bit tactics-RPG style battle animations, drawn procedurally in Godot 4.4.
 Open the project and run `main.tscn`.
 
+**Title screen:** a normal launch opens it (any command-line option skips it; `-- --title` forces it). It starts Free battle
+(random battles from the fighter pool), Best of X, and the demo scenes, opens the fighter pool, the select screens and
+the records page, and sets speed, HP bar, layout and a seed to replay. Esc in a battle goes back to it. A Best of X left
+halfway (Esc, or closing the game) is saved after each round to `user://mode.json`, and RESUME picks it up exactly where
+it was (`-- --resume` does the same). Settings and the pool are kept in `user://settings.json`. `-- --records` and
+`-- --pool` open those pages.
+
+**Fighter pool:** the character select grid in green. Enter adds or drops a fighter, Shift+Enter adds every fighter the
+search shows and Ctrl+Enter drops them, Ctrl+Delete empties the pool. On RND, Enter makes the pool N of the shown fighters
+at random (Ctrl+Up/Down sets N). Random picks of fighter come from the pool, or anyone when it is empty. A seed replays
+the same fight only with the same pool.
+
 **Keys:** 1-9 pick a scene, 0 random-only mode, E/P cycle the foe/player,
 B the stage, V its look (dusk, night, rain, snow, fog), H the HP bar style (Shift goes backward), R replays
 (in a random battle the same fight, seed and all; Shift+R starts a new one), G shows the battle's seed and copies it,
 TAB normal/slow/fast speed, C the character select screen, S the stage select screen,
 M Best of X (off, 3, 5, 7; turns random battles on), Enter skips to the end of the battle (Shift+Enter: of the
-whole Best of X match), T hides the header strip, L the tall Shorts layout, Ctrl+Delete twice clears all records.
+whole Best of X match), T hides the header strip, L the tall Shorts layout, Esc the title screen, Ctrl+Delete twice clears all records.
 
 **Seeds:** every random battle (or Best of X match) has a seed, and the same seed gives the same fighters, stage, look
 and outcome. `godot --path . -- --seed 12345` replays one, and `-- --log` prints a `SEED ...` result line per battle
@@ -67,6 +79,7 @@ scripts/
     ui.gd                  HUD windows, HP bars, skill rows and SKILL_INFO on ui_layer; the Shorts layout
     roster.gd              the cast: stats, palettes and gear (_roster / _make)
     select.gd              the character and stage select screens: grid, search, panel and TAGS
+    title.gd               the title screen and the records page
     battle.gd              entry point: _ready, input, _process
 sfx/                       sound effects, made by tools/sfx_synth.py
 tools/preview/             pictures and checks of new characters' poses and criticals

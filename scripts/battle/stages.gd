@@ -53,8 +53,8 @@ const STAGE_NAMES := {"plains": "PLAINS", "desert": "DESERT", "snow": "SNOWY PEA
 
 
 func _draw() -> void:
-	if select_step > 0:
-		return  # the character select screen draws its own backdrop
+	if select_step > 0 or title_on:
+		return  # the character select screen and the title draw their own backdrop
 	match stage:
 		"desert": _bg_desert()
 		"snow": _bg_snow()

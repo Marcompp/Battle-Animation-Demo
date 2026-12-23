@@ -28,7 +28,7 @@ godot --headless --path . --quit-after 600
 
 `main.tscn` is one node running `battle.gd`, the end of a single inheritance chain:
 
-`base -> looks -> stages -> effects -> animations -> crits -> scenes -> ui -> roster -> select -> battle`
+`base -> looks -> stages -> effects -> animations -> crits -> scenes -> ui -> roster -> select -> title -> battle`
 
 - A file can only call functions from itself and the files before it in the chain. Put a shared
   helper in the earliest file that needs it.
@@ -37,6 +37,8 @@ godot --headless --path . --quit-after 600
   `scripts/characters/<class id>.gd` instead, found by name; draw new ones there.
 - Changing scene, fighter or stage reloads the whole scene. Choices that must survive that are
   `static var`s in `base.gd`.
+- Modes with several fights (Best of X so far) go through the mode runner, `_run_mode()` in `scenes.gd`, which saves
+  after each fight so the title screen can resume them. A new mode adds its kind to the four `_mode_*` steps there.
 - The battle rules (hit, crit, skill order) are in `scenes.gd`. The comment above `_turn()` is
   their spec: keep it up to date when a rule changes.
 

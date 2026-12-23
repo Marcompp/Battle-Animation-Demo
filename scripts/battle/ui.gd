@@ -86,6 +86,8 @@ func _draw_ui() -> void:
 			_text(L, lines[i], Vector2(roundf((W - bw) * 0.5), 60 + i * 14), 2, Color(1, 0.9, 0.4), true)
 	if fade > 0.0:
 		L.draw_rect(Rect2(-8, -8, W + 16, H + 16), Color(0, 0, 0, fade))
+	if not standings.is_empty():
+		_draw_standings(L, 0.0)
 
 
 ## Best of X: each side's round score just above its card, at the outer corner. One pip per
@@ -278,6 +280,8 @@ func _draw_shorts_ui(L: CanvasItem) -> void:
 			_text(L, lines[i], Vector2(roundf((W - bw) * 0.5), 54 + i * 20), sc, Color(1, 0.9, 0.4), true)
 	if fade > 0.0:
 		L.draw_rect(Rect2(-8, -SHORTS_TOP - 8, W + 16, SHORTS_H + 16), Color(0, 0, 0, fade))
+	if not standings.is_empty():
+		_draw_standings(L, 0.0)
 
 
 ## Shorts header: the stage, the round (Best of X) and the two classes, foe on the left as in the fight.
@@ -406,3 +410,34 @@ func _draw_shorts_skills(L: CanvasItem, top: float, bottom: float) -> void:
 			_text(L, k.to_upper(), Vector2(x + 4, y), 1, _skill_col(f, k, SKILL_COLORS.get(k, Color.WHITE)))
 			_text(L, SKILL_INFO.get(k, ""), Vector2(x, y + 7), 1, Color(0.75, 0.8, 0.95) if on else Color(0.4, 0.4, 0.45))
 			y += step
+
+## Between a mode's fights (_mode_standings): a box at y with the standings so far. Best of X: the
+## round just played, each side's class and wins, and every round so far as pips.
+func _draw_standings(L: CanvasItem, y: float) -> void:
+	var r := Rect2(24, y + 62, W - 48, 84)
+	L.draw_rect(r, Color(0.06, 0.06, 0.14))
+	L.draw_rect(r, Color(0.05, 0.03, 0.1), false, 1.0)
+	L.draw_rect(r.grow(-1), Color(0.75, 0.8, 0.95), false, 1.0)
+	var m := standings
+	if m["kind"] == "bestof":
+		var head := "AFTER ROUND %d" % int(m["done"])
+		_text(L, head, Vector2(roundf((W - (head.length() * 4 - 1)) * 0.5), r.position.y + 8), 1, Color(0.75, 0.8, 0.95))
+		var rows := [[enemy.class_title, int(m["e_wins"]), Color("#ff9090"), "e"], [player.class_title, int(m["p_wins"]), Color("#a0c0ff"), "p"]]
+		for i in 2:
+			var ry := r.position.y + 22 + i * 18
+			var title: String = rows[i][0]
+			var sc := 2 if title.length() * 8 - 2 <= 140 else 1
+			_text(L, title, Vector2(r.position.x + 8, ry + (0 if sc == 2 else 3)), sc, rows[i][2], true)
+			_text(L, str(rows[i][1]), Vector2(r.end.x - 16, ry), 2, Color.WHITE, true)
+		# every round so far: the winner's colour, gray for a draw
+		var rounds: Array = m["log"]
+		var px := roundf((W - (rounds.size() * 10 - 4)) * 0.5)
+		for i in rounds.size():
+			var col := Color(0.7, 0.73, 0.8)
+			if rounds[i] == "e":
+				col = Color("#e07070")
+			elif rounds[i] == "p":
+				col = Color("#80a8f0")
+			L.draw_rect(Rect2(px + i * 10, r.position.y + 64, 6, 6), col)
+		var need := "FIRST TO %d" % (int(m["len"]) / 2 + 1)
+		_text(L, need, Vector2(roundf((W - (need.length() * 4 - 1)) * 0.5), r.position.y + 74), 1, Color(0.5, 0.55, 0.7))

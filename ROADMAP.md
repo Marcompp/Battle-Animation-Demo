@@ -155,6 +155,22 @@ and reopening the game.
 
 ## Phase 3: Title screen and mode framework
 
+**Status: built, needs a look in a real window.** What was built:
+- `title.gd` (new, between `select.gd` and `battle.gd`). Up at a normal launch and on Esc from a battle. Entries: Resume
+  (with a save), Free battle, Best of X (3/5/7), King of the Hill, Round robin, Bracket and Teams (grayed, SOON), Fighter
+  pool, Character select, Stage select, Records, Demo scenes, then Speed, HP bar, Layout and Seed (digits typed in place).
+  Built now rather than with the second new mode, as asked.
+- Mode runner: `_run_mode()` in `scenes.gd`, with per-kind steps `_mode_begin`, `_mode_fight`, `_mode_over` and
+  `_mode_finish`. Best of X runs through it. After each fight but the last it saves `user://mode.json` with the
+  fighters, stage, look, seed, `battle_rng`'s state and `RULES_VERSION`; a save from other rules is ignored. Headless
+  runs use `mode_headless.json`. Checked: closing a Best of 7 after round 1 or 2 and resuming (`-- --resume`) gave the
+  same result lines as playing it straight through, for 3 seeds.
+- Between fights a standings box shows for 2 seconds: the classes, their wins and a pip per round.
+- Fighter pool: page 3 of the character select screen (`select_step` 3), so it reuses the grid and the search box.
+  `_pick_enemy()` draws from it. Saved, with the other settings, in `user://settings.json` (not in headless runs).
+- Records page: every class's W L D and score, best first. Tab swaps battles and matches.
+- Not done: the pool picker only feeds Free battle and Best of X for now. The later modes will pick N from it.
+
 **Goal:** one place to choose a mode and its settings, and one engine that all later modes share.
 
 ### Title screen

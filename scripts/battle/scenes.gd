@@ -9,6 +9,13 @@ func _main() -> void:
 	elif "--random" in OS.get_cmdline_user_args():
 		random_only = true
 	if random_only:
+		if not resume_mode.is_empty():
+			var m := resume_mode
+			resume_mode = {}
+			await _run_mode(m)
+			if "--once" in OS.get_cmdline_user_args():
+				get_tree().quit()
+				return
 		while true:
 			if match_len > 0:
 				await _run_match()
@@ -53,14 +60,15 @@ func _pick_enemy() -> void:
 		f.unmimic()
 	if not match_keep:  # a match's later rounds keep its two fighters
 		var mode := _enemy_mode()
+		var cast := _pool_ids()
 		if mode == "mix":
-			mode = CLASSES[battle_rng.randi_range(0, CLASSES.size() - 1)]
+			mode = cast[battle_rng.randi_range(0, cast.size() - 1)]
 		enemy = foes[mode]
 		for f in foes.values():
 			f.visible = f == enemy
 		mode = _player_mode()
 		if mode == "mix":
-			mode = CLASSES[battle_rng.randi_range(0, CLASSES.size() - 1)]
+			mode = cast[battle_rng.randi_range(0, cast.size() - 1)]
 		player = allies[mode]
 		for f in allies.values():
 			f.visible = f == player
@@ -70,6 +78,15 @@ func _pick_enemy() -> void:
 	enemy.pal = enemy.get_meta("base_pal").duplicate()
 	if enemy.display_name == player.display_name:
 		enemy.pal = _alt_colors(enemy.pal)
+
+
+## Who a random pick of fighter can land on: the fighter pool, in roster order, or the whole cast if it is empty.
+func _pool_ids() -> Array:
+	var out: Array = []
+	for id: String in CLASSES:
+		if id in fighter_pool:
+			out.append(id)
+	return out if not out.is_empty() else CLASSES
 
 
 func reset() -> void:
@@ -923,26 +940,160 @@ func run_scene(sc: String) -> void:
 ## Best of X: one match of match_len rounds (then Sudden Death rounds while it is tied),
 ## the same two fighters on the same stage throughout. Each round is a "random" battle
 ## (run_scene), which scores itself through _round_result() when it ends. The match is
-## over once match_done is set.
+## over once match_done is set. It runs through the mode runner, so it can be resumed.
 func _run_match() -> void:
-	match_on = true
-	match_keep = false
-	match_round = 0
-	match_p_wins = 0
-	match_e_wins = 0
-	match_draws = 0
-	match_log.clear()
-	match_done = false
-	while not match_done:
-		match_round += 1
-		round_over = false
-		round_winner = null
-		await run_scene("random")
-		match_keep = true  # every round after the first
-	var won := "d" if match_p_wins == match_e_wins else ("p" if match_p_wins > match_e_wins else "e")
-	_record_battle("matches", player, enemy, won)
-	match_on = false
-	match_keep = false
+	await _run_mode({"kind": "bestof", "len": match_len})
+
+
+## The mode runner, which every mode with several fights goes through. mode is a Dictionary:
+## "kind", the mode's settings, and once a fight is done its progress. After every fight but the
+## last it is saved to MODE_FILE (with RULES_VERSION), so the title screen can resume it; a
+## finished mode deletes the file. Between fights the standings show (_mode_standings).
+## Each kind supplies four steps, matched on "kind": _mode_begin (start or restore), _mode_fight
+## (one fight, then write its progress into mode), _mode_over, _mode_finish.
+## Kinds so far: "bestof" (settings: "len").
+func _run_mode(mode: Dictionary) -> void:
+	_mode_begin(mode)
+	while true:
+		await _mode_fight(mode)
+		if _mode_over(mode):
+			break
+		_mode_save(mode)
+		await _mode_standings(mode)
+	_mode_finish(mode)
+	_mode_clear_save()
+
+
+## Start a mode, or put back the state of a saved one (its "done" is above 0).
+func _mode_begin(mode: Dictionary) -> void:
+	match mode["kind"]:
+		"bestof":
+			match_len = int(mode["len"])
+			match_on = true
+			match_keep = false
+			match_round = 0
+			match_p_wins = 0
+			match_e_wins = 0
+			match_draws = 0
+			match_log.clear()
+			match_done = false
+			if int(mode.get("done", 0)) > 0:
+				match_round = int(mode["done"])
+				match_p_wins = int(mode["p_wins"])
+				match_e_wins = int(mode["e_wins"])
+				match_draws = int(mode["draws"])
+				match_log = (mode["log"] as Array).duplicate()
+				_mode_restore_battle(mode)
+
+
+## One fight of the mode, then its progress written into mode.
+func _mode_fight(mode: Dictionary) -> void:
+	match mode["kind"]:
+		"bestof":
+			match_round += 1
+			round_over = false
+			round_winner = null
+			await run_scene("random")
+			match_keep = true  # every round after the first
+			mode["done"] = match_round
+			mode["p_wins"] = match_p_wins
+			mode["e_wins"] = match_e_wins
+			mode["draws"] = match_draws
+			mode["log"] = match_log.duplicate()
+			_mode_keep_battle(mode)
+
+
+func _mode_over(mode: Dictionary) -> bool:
+	match mode["kind"]:
+		"bestof":
+			return match_done
+	return true
+
+
+func _mode_finish(mode: Dictionary) -> void:
+	match mode["kind"]:
+		"bestof":
+			var won := "d" if match_p_wins == match_e_wins else ("p" if match_p_wins > match_e_wins else "e")
+			_record_battle("matches", player, enemy, won)
+			match_on = false
+			match_keep = false
+
+
+## Into mode: what the next fight needs to go on exactly as if the game had stayed open: the two
+## fighters, the stage and look, the seed, and battle_rng's state.
+func _mode_keep_battle(mode: Dictionary) -> void:
+	mode["p"] = player.cls
+	mode["e"] = enemy.cls
+	mode["stage"] = stage
+	mode["look"] = look
+	mode["seed"] = battle_seed
+	mode["rng"] = str(battle_rng.state)  # (as text: JSON would round a 64-bit number)
+	mode["replayed"] = replayed
+
+
+## The other way: put the fighters, stage, look, seed and battle_rng back from mode.
+func _mode_restore_battle(mode: Dictionary) -> void:
+	enemy = foes[mode["e"]]
+	player = allies[mode["p"]]
+	for f in foes.values():
+		f.visible = f == enemy
+	for f in allies.values():
+		f.visible = f == player
+	stage = mode["stage"]
+	_set_look(mode["look"])
+	battle_seed = int(mode["seed"])
+	battle_rng.state = int(String(mode["rng"]))
+	replayed = bool(mode.get("replayed", false))
+	match_keep = true
+
+
+## The file a mode saves to (headless test runs use their own, so they never touch a real save).
+func _mode_file() -> String:
+	return MODE_FILE.replace(".json", "_headless.json") if DisplayServer.get_name() == "headless" else MODE_FILE
+
+
+func _mode_save(mode: Dictionary) -> void:
+	mode["rules"] = RULES_VERSION
+	var f := FileAccess.open(_mode_file(), FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify(mode))
+
+
+func _mode_clear_save() -> void:
+	if FileAccess.file_exists(_mode_file()):
+		DirAccess.remove_absolute(_mode_file())
+
+
+## The saved mode, or {} if there is none, it is unreadable, or it was saved under other rules.
+func _mode_load() -> Dictionary:
+	if not FileAccess.file_exists(_mode_file()):
+		return {}
+	var got = JSON.parse_string(FileAccess.get_file_as_string(_mode_file()))
+	if not got is Dictionary or int(got.get("rules", 0)) != RULES_VERSION or not got.has("kind"):
+		return {}
+	for k in ["p", "e"]:
+		if not got.get(k, "") in CLASSES:
+			return {}  # a class that is gone
+	if not got.get("stage", "") in STAGE_MODES:
+		return {}
+	return got
+
+
+## A saved mode in a few words, for the title's RESUME line.
+func _mode_label(mode: Dictionary) -> String:
+	match mode["kind"]:
+		"bestof":
+			return "BEST OF %d  %d-%d AFTER %d" % [int(mode["len"]), int(mode["e_wins"]), int(mode["p_wins"]), int(mode["done"])]
+	return String(mode["kind"]).to_upper()
+
+
+## Between a mode's fights: the standings on the black screen, for about 2 seconds (none while skipping).
+func _mode_standings(mode: Dictionary) -> void:
+	if skipping > 0:
+		return
+	standings = mode
+	await wait(120)
+	standings = {}
 
 
 ## Enter: run the battle (kind 1) or the rest of the Best of X match (kind 2) hidden, silent and
@@ -1004,6 +1155,39 @@ func _clear_records() -> void:
 	var f := FileAccess.open(RECORDS_FILE, FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(records))
+
+
+## The settings kept between runs (SETTINGS_FILE): speed, HP bar style, layout, the title's
+## Best of X length, the fighter pool and RANDOM N. Headless runs neither load nor save them, so
+## tests always see the defaults.
+func _load_settings() -> void:
+	if settings_loaded:
+		return
+	settings_loaded = true
+	if DisplayServer.get_name() == "headless" or not FileAccess.file_exists(SETTINGS_FILE):
+		return
+	var got = JSON.parse_string(FileAccess.get_file_as_string(SETTINGS_FILE))
+	if not got is Dictionary:
+		return
+	game_speed = clampi(int(got.get("speed", game_speed)), 0, SPEEDS.size() - 1)
+	hp_style = clampi(int(got.get("hp", hp_style)), 0, HP_STYLES.size() - 1)
+	shorts = bool(got.get("shorts", shorts))
+	if int(got.get("bo", title_bo)) in [3, 5, 7]:
+		title_bo = int(got.get("bo", title_bo))
+	pool_n = clampi(int(got.get("pool_n", pool_n)), 2, CLASSES.size())
+	fighter_pool.clear()
+	for id in got.get("pool", []):
+		if id in CLASSES:
+			fighter_pool.append(id)
+
+
+func _save_settings() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var f := FileAccess.open(SETTINGS_FILE, FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify({"speed": game_speed, "hp": hp_style, "shorts": shorts, "bo": title_bo,
+			"pool": fighter_pool, "pool_n": pool_n}))
 
 
 ## A class's record as "W12 L4 D1", or "" if it has no random battles yet.
