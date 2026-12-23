@@ -19,7 +19,7 @@ Some crits could have randomized elements (ie: Ninsun's tirade in Formal Complai
 
 The Sap skill could gain a more distinct animation (I'm thinking like a smoke cloud similar to that in one of the Plague Doctor's crits)
 
-Most close crits should probably get a bit more range than regular attacks (maybe add a constant or small multiplier to range)
+A lot of close crits should probably get a bit more range than regular attacks (maybe add a constant or small multiplier to range when the character has a low-range weapon, like a sword, dagger, fists, or things like horns, claws, etc)
 
 Several of the newer spear characters wrongly keep their spears when throwing for the ranged attack, making it look like the spear is cloned
 
