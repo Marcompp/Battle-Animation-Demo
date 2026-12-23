@@ -16,56 +16,6 @@ const SEL_STAT_PROPS := {"HP": "max_hp", "DMG": "dmg", "HIT": "hit", "CRT": "crt
 const SEL_TYPEABLE := "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 -.'"
 const SEL_PCT := "101001010100101"  # a % sign, drawn by hand: the pixel font has none
 
-## One line per skill, shown in the panel (at most 31 characters, font glyphs only).
-## Every key of SKILL_COLORS needs one; _check_lists() stops debug runs if not.
-const SKILL_INFO := {
-	"again": "SOMETIMES STRIKES TWICE", "astra": "5 STRIKES IN A ROW",
-	"luna": "BLOW IGNORES FOE DEF", "sol": "BLOW HEALS YOU BY ITS DAMAGE",
-	"aegis": "SOMETIMES BLOCKS A BLOW", "wrath": "HALF HP: EVERY HIT CRITS",
-	"grudge": "ADDS HALF YOUR MISSING HP", "parry": "SOMETIMES HALVES A BLOW",
-	"miracle": "A KILLING BLOW LEAVES 1 HP", "silencer": "THE BLOW IS SIMPLY FATAL",
-	"ignis": "ADDS YOUR DEF TO DAMAGE", "leech": "HEALS 1/4 OF DAMAGE DEALT",
-	"bane": "LEAVES THE FOE ON 1 HP", "triforce": "3 STRIKES IN A ROW",
-	"resolve": "HALF HP: DODGES HALF THE BLOWS", "cancel": "FOE LOSES THEIR NEXT TURN",
-	"ward": "HALVES MAGIC DAMAGE", "phase": "PHYSICAL BLOWS DO 1/3 LESS",
-	"sever": "BLOW TAKES HALF FOE MAX HP", "deadeye": "MISSES CAN STILL CONNECT",
-	"grace": "FULL HP: DODGES HALF THE BLOWS", "meteor": "BLOW DOES 1.5X DAMAGE",
-	"eclipse": "LUNA PLUS THE FOE'S DEF", "counter": "HURT: THE SAME DAMAGE BACK",
-	"lock-in": "HALF HP: 30 MORE HIT", "endure": "FULL HP: SURVIVES ON 1 HP",
-	"favor": "HALF HP: SKILLS ROLL DOUBLE", "luck": "FOUR SMALL LUCKY ROLLS",
-	"sidestep": "SOMETIMES DODGES A BLOW", "veteran": "HALVES CRITS AGAINST YOU",
-	"perfection": "FULL HP: 30 MORE HIT", "all-out": "FULL HP: EVERY HIT CRITS",
-	"echo": "AFTERSHOCK OF 1/4 DAMAGE", "topple": "ADDS THE GAP IN MAX HP",
-	"bravado": "FULL HP: SKILLS ROLL DOUBLE", "regen": "HURT: MAY HEAL TO FULL",
-	"bloodthirst": "FOE AT HALF: EVERY HIT CRITS", "headshot": "A SURE CRIT NO DODGE STOPS",
-	"pursuit": "FOE AT HALF: 30 MORE HIT", "grit": "HALF HP: BLOWS DO HALF",
-	"desperado": "HALF HP: BLOWS DO 1.5X", "aether": "2 STRIKES: SOL THEN LUNA",
-	"rally": "HURT: HEALS 1/4 OF IT", "momentum": "2 EXTRA DAMAGE PER BLOW HIT",
-	"petrify": "TURNS THE FOE TO STONE", "terra": "ADDS HALF YOUR CURRENT HP",
-	"reversal": "ADDS THE FOE'S OWN DMG", "absorb": "BLOCKS A BLOW AND HEALS",
-	"reflect": "BLOCKS AND SENDS IT BACK", "vantage": "YOU STRIKE FIRST",
-	"disarm": "FOE'S DAMAGE HALVED FOR GOOD", "hex": "FOE'S HIT CHANCE HALVED",
-	"dread": "FULL HP: BLOWS DO HALF", "impact": "FULL HP: BLOWS DO 1.5X",
-	"poise": "ONLY ATTACKS CAN HURT YOU", "equality": "HURT: HP EVENED WITH FOE",
-	"karma": "ADDS ALL YOUR MISSING HP", "nox": "ADDS YOUR CRT TO DAMAGE",
-	"freeze": "MAY FREEZE THE FOE SOLID", "thorn": "HURT: 1/4 OF IT GOES BACK",
-	"sap": "TAKES 1/4 OF THE FOE'S HP", "riposte": "A PARRY THAT SENDS HALF BACK",
-	"spite": "YOUR BLOWS DO DOUBLE", "focus": "YOUR HIT CHANCE DOUBLES",
-	"hype": "YOUR CRT BECOMES 100", "crush": "FOE AT HALF: BLOWS DO 1.5X",
-	"finisher": "FOE AT HALF: SKILLS DOUBLE", "shock": "FOE FULL HP: EVERY HIT CRITS",
-	"assay": "FOE FULL HP: 30 MORE HIT", "rattle": "FOE FULL HP: BLOWS DO 1.5X",
-	"awe": "FOE FULL HP: SKILLS DOUBLE", "mimic": "TAKES THE FOE'S SHAPE",
-	"pendulum": "EVERY 2ND BLOW DOES 1.5X", "zen": "FOE FULL HP: BLOWS DO HALF",
-	"alert": "FOE FULL HP: DODGES HALF", "predator": "FOE AT HALF: DODGES HALF",
-	"dominate": "FOE AT HALF: BLOWS DO HALF", "revive": "BACK AT 1/4 HP, ONCE",
-	"seal": "GRAYS OUT THE FOE'S SKILLS", "surge": "SKILLS ROLL AT TRIPLE CHANCE",
-	"deathmatch": "BOTH FIGHTERS GET SPITE", "encore": "A BLOW MAY LAND TWICE",
-	"hurrah": "ONE LAST ATTACK WHEN SLAIN", "roulette": "A 0-9 NUMBER DECIDES THE BLOW",
-	"abscond": "CORNERED: FLEES FOR A DRAW", "detonate": "CORNERED: 2X BLAST AND FALLS",
-	"chaos": "RANDOM BUFFS AND DEBUFFS", "dull": "FOE'S CRT HALVED FOR GOOD",
-	"omen": "TAKES 1/8 OF FOE'S MAX HP", "blight": "BOTH LOSE 1/8 MAX HP AT START",
-}
-
 ## Tags for the characters: each tag lists the classes it names directly. Tags overlap freely,
 ## and they nest: TAG_PARENTS says what a tag implies, so a GHOUL is also UNDEAD, GHOST, SPIRIT
 ## and UNDERWORLD, and search finds it by any of them. The panel shows only the direct tags.

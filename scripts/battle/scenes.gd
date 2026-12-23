@@ -14,6 +14,9 @@ func _main() -> void:
 				await _run_match()
 			else:
 				await run_scene("random")
+			if "--once" in OS.get_cmdline_user_args():
+				get_tree().quit()  # `-- --once`: one battle (or Best of X match), then quit (tools/record_short.py)
+				return
 	var idx := 0
 	if start_with != "":
 		idx = SCENES.find(start_with)

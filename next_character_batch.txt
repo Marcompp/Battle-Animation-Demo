@@ -408,7 +408,7 @@ Trapper - uses bows, plus traps in crits.
 (dagger)
 Thief - fights with dagger, skills include Abscond and Sidestep, maybe also Alert and Luck
 
-Batch 21 - World warriors: (more elaborate/characterist crits)
+Batch 21 - World warriors: (more elaborate/characteristic crits)
 Scissor (gladiator type) - has Deathmatch plus other things
 The Chef (flying pan + cleaver)
 The Seamstress - fights with giant scissors
@@ -480,18 +480,13 @@ The Gnome Knight - fights with a big hammer
 The Triton cultist - lovecraftian cultist (see: deepcaller nhala) tentacle mage, has Omen Surge Hex and Cancel, I think
 The Low Elf Guitarrist - probably has Echo, Encore and Hurrah
 The Fire Elf Mage - (see existing Fire Elf)
-
+The High Elf Magitek Archer - (bow fires lasers, magitek wpn type)
 
 Stages:
-The Psychic Lab (messed up place where human experimentation took place, dissecation table, stasis pods, brain diagrams, steel sterile corridors, bloodstains)
-The Ends of the earth
-Dripstone cave
-Geiser field
-Yomi
-Great Waterfall
-Windmill
-Dam
-Firefly meadow
-Kunlun Walled City
-Hobbiton
-Inside Train
+Supermarket
+Underworld Abyss
+Avalon
+Guerrilla Tunnel
+Caravan
+Igloo
+Void between worlds

@@ -1,10 +1,62 @@
 extends "res://scripts/battle/scenes.gd"
 ## The HUD: name/HP windows, skill rows, banners and captions on ui_layer.
 
+## One line per skill, shown in the panel (at most 31 characters, font glyphs only).
+## Every key of SKILL_COLORS needs one; _check_lists() stops debug runs if not.
+const SKILL_INFO := {
+	"again": "SOMETIMES STRIKES TWICE", "astra": "5 STRIKES IN A ROW",
+	"luna": "BLOW IGNORES FOE DEF", "sol": "BLOW HEALS YOU BY ITS DAMAGE",
+	"aegis": "SOMETIMES BLOCKS A BLOW", "wrath": "HALF HP: EVERY HIT CRITS",
+	"grudge": "ADDS HALF YOUR MISSING HP", "parry": "SOMETIMES HALVES A BLOW",
+	"miracle": "A KILLING BLOW LEAVES 1 HP", "silencer": "THE BLOW IS SIMPLY FATAL",
+	"ignis": "ADDS YOUR DEF TO DAMAGE", "leech": "HEALS 1/4 OF DAMAGE DEALT",
+	"bane": "LEAVES THE FOE ON 1 HP", "triforce": "3 STRIKES IN A ROW",
+	"resolve": "HALF HP: DODGES HALF THE BLOWS", "cancel": "FOE LOSES THEIR NEXT TURN",
+	"ward": "HALVES MAGIC DAMAGE", "phase": "PHYSICAL BLOWS DO 1/3 LESS",
+	"sever": "BLOW TAKES HALF FOE MAX HP", "deadeye": "MISSES CAN STILL CONNECT",
+	"grace": "FULL HP: DODGES HALF THE BLOWS", "meteor": "BLOW DOES 1.5X DAMAGE",
+	"eclipse": "LUNA PLUS THE FOE'S DEF", "counter": "HURT: THE SAME DAMAGE BACK",
+	"lock-in": "HALF HP: 30 MORE HIT", "endure": "FULL HP: SURVIVES ON 1 HP",
+	"favor": "HALF HP: SKILLS ROLL DOUBLE", "luck": "FOUR SMALL LUCKY ROLLS",
+	"sidestep": "SOMETIMES DODGES A BLOW", "veteran": "HALVES CRITS AGAINST YOU",
+	"perfection": "FULL HP: 30 MORE HIT", "all-out": "FULL HP: EVERY HIT CRITS",
+	"echo": "AFTERSHOCK OF 1/4 DAMAGE", "topple": "ADDS THE GAP IN MAX HP",
+	"bravado": "FULL HP: SKILLS ROLL DOUBLE", "regen": "HURT: MAY HEAL TO FULL",
+	"bloodthirst": "FOE AT HALF: EVERY HIT CRITS", "headshot": "A SURE CRIT NO DODGE STOPS",
+	"pursuit": "FOE AT HALF: 30 MORE HIT", "grit": "HALF HP: BLOWS DO HALF",
+	"desperado": "HALF HP: BLOWS DO 1.5X", "aether": "2 STRIKES: SOL THEN LUNA",
+	"rally": "HURT: HEALS 1/4 OF IT", "momentum": "2 EXTRA DAMAGE PER BLOW HIT",
+	"petrify": "TURNS THE FOE TO STONE", "terra": "ADDS HALF YOUR CURRENT HP",
+	"reversal": "ADDS THE FOE'S OWN DMG", "absorb": "BLOCKS A BLOW AND HEALS",
+	"reflect": "BLOCKS AND SENDS IT BACK", "vantage": "YOU STRIKE FIRST",
+	"disarm": "FOE'S DAMAGE HALVED FOR GOOD", "hex": "FOE'S HIT CHANCE HALVED",
+	"dread": "FULL HP: BLOWS DO HALF", "impact": "FULL HP: BLOWS DO 1.5X",
+	"poise": "ONLY ATTACKS CAN HURT YOU", "equality": "HURT: HP EVENED WITH FOE",
+	"karma": "ADDS ALL YOUR MISSING HP", "nox": "ADDS YOUR CRT TO DAMAGE",
+	"freeze": "MAY FREEZE THE FOE SOLID", "thorn": "HURT: 1/4 OF IT GOES BACK",
+	"sap": "TAKES 1/4 OF THE FOE'S HP", "riposte": "A PARRY THAT SENDS HALF BACK",
+	"spite": "YOUR BLOWS DO DOUBLE", "focus": "YOUR HIT CHANCE DOUBLES",
+	"hype": "YOUR CRT BECOMES 100", "crush": "FOE AT HALF: BLOWS DO 1.5X",
+	"finisher": "FOE AT HALF: SKILLS DOUBLE", "shock": "FOE FULL HP: EVERY HIT CRITS",
+	"assay": "FOE FULL HP: 30 MORE HIT", "rattle": "FOE FULL HP: BLOWS DO 1.5X",
+	"awe": "FOE FULL HP: SKILLS DOUBLE", "mimic": "TAKES THE FOE'S SHAPE",
+	"pendulum": "EVERY 2ND BLOW DOES 1.5X", "zen": "FOE FULL HP: BLOWS DO HALF",
+	"alert": "FOE FULL HP: DODGES HALF", "predator": "FOE AT HALF: DODGES HALF",
+	"dominate": "FOE AT HALF: BLOWS DO HALF", "revive": "BACK AT 1/4 HP, ONCE",
+	"seal": "GRAYS OUT THE FOE'S SKILLS", "surge": "SKILLS ROLL AT TRIPLE CHANCE",
+	"deathmatch": "BOTH FIGHTERS GET SPITE", "encore": "A BLOW MAY LAND TWICE",
+	"hurrah": "ONE LAST ATTACK WHEN SLAIN", "roulette": "A 0-9 NUMBER DECIDES THE BLOW",
+	"abscond": "CORNERED: FLEES FOR A DRAW", "detonate": "CORNERED: 2X BLAST AND FALLS",
+	"chaos": "RANDOM BUFFS AND DEBUFFS", "dull": "FOE'S CRT HALVED FOR GOOD",
+	"omen": "TAKES 1/8 OF FOE'S MAX HP", "blight": "BOTH LOSE 1/8 MAX HP AT START",
+}
 
 
 func _draw_ui() -> void:
 	var L := ui_layer
+	if shorts:
+		_draw_shorts_ui(L)
+		return
 	# caption + key help (T hides them)
 	if not header_hidden:
 		L.draw_rect(Rect2(0, 0, W, 20), Color(0, 0, 0.1, 0.45))
@@ -83,6 +135,11 @@ func _window(L: CanvasItem, f: Fighter, r: Rect2, fill: Color, edge: Color) -> v
 	_text(L, f.display_name, Vector2(x, y), 1, Color.WHITE)
 	_draw_skills(L, f, r, x, y)
 	_text(L, f.weapon, Vector2(x, y + 8), 1, Color(0.8, 0.8, 0.9))
+	_draw_hp_stats(L, f, x, y)
+
+
+## A card's HP number and bars (centred on row y + 24) and its HIT / DMG / CRT row (at y + 36).
+func _draw_hp_stats(L: CanvasItem, f: Fighter, x: float, y: float) -> void:
 	# HP bars: a fixed width per HP, `per` HP to a bar. The bottom bar holds
 	# the first `per`, bars above hold the rest; damage drains the top first.
 	# The stack is centred vertically on the HP row.
@@ -173,12 +230,156 @@ func _draw_skill_row(L: CanvasItem, f: Fighter, keys: Array, right: float, y: fl
 		var k: String = keys[i]
 		var label := k.to_upper()
 		sx -= label.length() * 4
-		var sc := Color(0.75, 0.8, 0.95)
-		if not f.skills.has(k):
-			sc = Color(0.4, 0.4, 0.45)  # grayed out: Sealed, or a spent Revive
-		elif f.surged and int(f.skills[k]) > 0:
-			sc = BUFF_COL
-		if f.proc_t > 0.0 and f.proc_name == k:
-			sc = SKILL_COLORS[k] if fmod(f.proc_t, 0.2) > 0.07 else Color.WHITE
-		_text(L, label, Vector2(sx, y), 1, sc)
+		_text(L, label, Vector2(sx, y), 1, _skill_col(f, k, Color(0.75, 0.8, 0.95)))
 		sx -= 4
+
+
+## A skill label's colour: plain, gray once Sealed or spent, green after a Surge (for %-chance
+## skills), and flashing in its SKILL_COLORS colour while it procs.
+func _skill_col(f: Fighter, k: String, plain: Color) -> Color:
+	var sc := plain
+	if not f.skills.has(k):
+		sc = Color(0.4, 0.4, 0.45)  # grayed out: Sealed, or a spent Revive
+	elif f.surged and int(f.skills[k]) > 0:
+		sc = BUFF_COL
+	if f.proc_t > 0.0 and f.proc_name == k:
+		sc = SKILL_COLORS[k] if fmod(f.proc_t, 0.2) > 0.07 else Color.WHITE
+	return sc
+
+
+## Shorts layout (L): the tall 256x455 frame. ui_layer moves with the fight, so y = 0 is the
+## fight's top edge: the match info sits above it (from -SHORTS_TOP), and the two fighter cards
+## and every skill's one-line description below it (from PANEL_Y, where the usual cards go).
+func _draw_shorts_ui(L: CanvasItem) -> void:
+	var bottom := SHORTS_H - SHORTS_TOP
+	var bg := Color(0.04, 0.04, 0.09)
+	L.draw_rect(Rect2(-8, -SHORTS_TOP - 8, W + 16, SHORTS_TOP + 8), bg)
+	# the stages are drawn for the usual cards, which cover them from PANEL_Y down
+	L.draw_rect(Rect2(-8, PANEL_Y, W + 16, bottom - PANEL_Y + 8), bg)
+	L.draw_rect(Rect2(0, -1, W, 1), Color(0.3, 0.3, 0.45))
+	L.draw_rect(Rect2(0, PANEL_Y, W, 1), Color(0.3, 0.3, 0.45))
+	if not header_hidden:
+		_draw_shorts_header(L)
+	var cy := PANEL_Y + 3.0
+	_shorts_card(L, enemy, Rect2(2, cy, 124, 56), Color("#702030"), Color("#e07070"))
+	_shorts_card(L, player, Rect2(130, cy, 124, 56), Color("#203a78"), Color("#80a8f0"))
+	_draw_shorts_skills(L, cy + 60, bottom - 2)
+	if skipping > 0:
+		L.draw_rect(Rect2(-8, -SHORTS_TOP - 8, W + 16, SHORTS_H + 16), Color(0.03, 0.03, 0.07))
+		var said := "SKIPPING MATCH" if skipping == 2 else "SKIPPING"
+		_text(L, said, Vector2(roundf((W - (said.length() * 8 - 2)) * 0.5), 100), 2, Color(1, 0.9, 0.4), true)
+		return
+	if banner_t > 0.0 and fmod(banner_t, 0.25) > 0.06:
+		var lines := banner.split("\n")
+		for i in lines.size():
+			var bw := lines[i].length() * 8 - 2
+			_text(L, lines[i], Vector2(roundf((W - bw) * 0.5), 60 + i * 14), 2, Color(1, 0.9, 0.4), true)
+	if fade > 0.0:
+		L.draw_rect(Rect2(-8, -SHORTS_TOP - 8, W + 16, SHORTS_H + 16), Color(0, 0, 0, fade))
+
+
+## Shorts header: the stage, the round (Best of X) and the two classes, foe on the left as in the fight.
+func _draw_shorts_header(L: CanvasItem) -> void:
+	var top := -SHORTS_TOP
+	var st: String = STAGE_NAMES[stage]
+	_text(L, st, Vector2(roundf((W - (st.length() * 4 - 1)) * 0.5), top + 6), 1, Color(0.6, 0.65, 0.8))
+	if match_on:
+		var rd := "SUDDEN DEATH" if match_round > match_len else "ROUND %d/%d" % [maxi(match_round, 1), match_len]
+		_text(L, rd, Vector2(roundf((W - (rd.length() * 8 - 2)) * 0.5), top + 16), 2, Color(1, 0.9, 0.4), true)
+		var bo := "BEST OF %d" % match_len
+		_text(L, bo, Vector2(roundf((W - (bo.length() * 4 - 1)) * 0.5), top + 30), 1, Color(0.75, 0.8, 0.95))
+	var ny := top + 44.0
+	# big names if both fit beside the VS (with 6px either side of it); else the longer goes small, then both
+	var titles: Array = [enemy.class_title, player.class_title]
+	var scs := [2, 2]
+	var big := 0 if titles[0].length() >= titles[1].length() else 1
+	for tries in 3:
+		var used := 8.0 + 26.0
+		for side in 2:
+			used += titles[side].length() * 4 * scs[side] - scs[side]
+		if used <= W:
+			break
+		scs[big if tries == 0 else 1 - big] = 1
+	var ends := [4.0, W - 4.0]  # the left name's right edge and the right name's left edge
+	for side in 2:
+		var title: String = titles[side]
+		var sc: int = scs[side]
+		var w := title.length() * 4 * sc - sc
+		var col := Color("#ff9090") if side == 0 else Color("#a0c0ff")
+		var x := 4.0 if side == 0 else W - 4.0 - w
+		var y := ny + 2.0 if sc == 2 else ny + 5.0
+		_text(L, title, Vector2(x, y), sc, col, true)
+		ends[side] = x + w if side == 0 else x
+	# the VS goes midway between the names, so a long name on one side borrows room from a short one
+	_text(L, "VS", Vector2(roundf((ends[0] + ends[1] - 14) * 0.5), ny + 2), 2, Color(1, 1, 1), true)
+	if match_on:
+		_draw_shorts_pips(L, ny + 16)
+
+
+## Shorts: each side's Best of X round score under its class name, as in _draw_match_score.
+func _draw_shorts_pips(L: CanvasItem, y: float) -> void:
+	var need := match_len / 2 + 1
+	for side in 2:
+		var foe_side := side == 0
+		var mine := "e" if foe_side else "p"
+		var pips: Array = []
+		for r: String in match_log:
+			if r == mine or r == "d":
+				pips.append(r)
+		for i in maxi(0, need - (match_e_wins if foe_side else match_p_wins)):
+			pips.append("")
+		var dir := 1.0 if foe_side else -1.0
+		var x := 4.0 if foe_side else W - 4.0 - 6.0
+		for i in mini(pips.size(), 14):
+			var r := Rect2(x + dir * i * 8.0, y, 6, 6)
+			L.draw_rect(r.grow(1), Color(0.05, 0.03, 0.1))
+			var col := Color(0.18, 0.15, 0.28)
+			if pips[i] == mine:
+				col = Color(1.0, 0.85, 0.3)
+			elif pips[i] == "d":
+				col = Color(0.7, 0.73, 0.8)
+			L.draw_rect(r, col)
+			if pips[i] != "":
+				L.draw_rect(Rect2(r.position, Vector2(6, 2)), col.lightened(0.5))
+
+
+## Shorts: one fighter's card, with a big name and no skill row (the skills are listed below).
+func _shorts_card(L: CanvasItem, f: Fighter, r: Rect2, fill: Color, edge: Color) -> void:
+	L.draw_rect(r, fill.darkened(0.35))
+	L.draw_rect(Rect2(r.position, Vector2(r.size.x, r.size.y * 0.5)), fill)
+	var e := edge
+	if active == f:
+		e = e.lerp(Color.WHITE, 0.5 + 0.5 * sin(t * 12.0))
+	L.draw_rect(r, Color(0.05, 0.03, 0.1), false, 1.0)
+	L.draw_rect(r.grow(-1), e, false, 1.0)
+	var x := r.position.x + 6
+	var y := r.position.y + 5
+	if f.display_name.length() * 8 - 2 <= r.size.x - 12:
+		_text(L, f.display_name, Vector2(x, y), 2, Color.WHITE, true)
+	else:
+		_text(L, f.display_name, Vector2(x, y + 3), 1, Color.WHITE)
+	_text(L, f.weapon, Vector2(x, y + 13), 1, Color(0.8, 0.8, 0.9))
+	_draw_hp_stats(L, f, x, y + 3)
+
+
+## Shorts: each fighter's skills in a column under its own card, two half lines per skill: its
+## name in its SKILL_COLORS colour (flashing as in the cards when it procs), then its SKILL_INFO
+## line. Grayed out once Sealed or spent. The rows close up when a fighter has many skills.
+func _draw_shorts_skills(L: CanvasItem, top: float, bottom: float) -> void:
+	for side in 2:
+		var f: Fighter = enemy if side == 0 else player
+		var keys: Array = f.skills.keys() if f.skill_row.is_empty() else f.skill_row
+		if keys.is_empty():
+			continue
+		var x := 3.0 if side == 0 else 131.0
+		var mark := Color("#e07070") if side == 0 else Color("#80a8f0")
+		var step := clampf(floorf((bottom - top) / keys.size()), 14.0, 20.0)  # one skill: 2 lines and a gap
+		var y := top
+		for k: String in keys:
+			if y + 13 > bottom:
+				break
+			var on := f.skills.has(k)
+			L.draw_rect(Rect2(x, y, 2, 5), mark if on else Color(0.4, 0.4, 0.45))
+			_text(L, k.to_upper(), Vector2(x + 4, y), 1, _skill_col(f, k, SKILL_COLORS.get(k, Color.WHITE)))
+			_text(L, SKILL_INFO.get(k, ""), Vector2(x, y + 7), 1, Color(0.75, 0.8, 0.95) if on else Color(0.4, 0.4, 0.45))
+			y += step

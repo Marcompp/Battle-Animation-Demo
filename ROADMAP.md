@@ -109,6 +109,21 @@ and reopening the game.
 
 ## Phase 2: Shorts layout and capture
 
+**Status: built, needs a look in a real window.** What was built:
+- L (or `-- --shorts`) switches the battle screen to 256x455, the window resized to the biggest whole scale that fits.
+  The select screens stay 256x224. The battle node is moved down by `SHORTS_TOP` (80); `ui.gd` draws the second
+  arrangement in `_draw_shorts_ui()`.
+- Above: stage name, `ROUND Y/X` and `BEST OF X` in a match, the class names (big, VS between them) and the round pips.
+- Below: the cards sit at `PANEL_Y` as usual, because every stage is drawn only down to about there. Under each card,
+  that fighter's skills, two half lines each: the name in its `SKILL_COLORS` colour (flashing on a proc, gray once
+  Sealed or spent), then its `SKILL_INFO` line. `SKILL_INFO` moved from `select.gd` to `ui.gd` so the HUD can use it.
+- `tools/record_short.py --seed N [--match 3] [--speed fast]` records with Movie Maker (`-- --once` quits after the battle
+  or match), then, if ffmpeg is there, makes a 1080x1920 mp4 (8x nearest neighbour, then area-scaled down). ffmpeg was
+  not installed here, so the mp4 step is untested; the recording itself was checked, with frames viewed.
+- Open questions, answered for now: the bottom ~70 px (15%) are kept free for YouTube's title and buttons. At normal speed a
+  Best of 3 that ended 2-0 took 28.5 s, so single battles and most Best of 3s fit under 60 s; a Best of 5 may need
+  `--speed fast`.
+
 **Goal:** a vertical video ready to upload.
 
 ### Vertical layout

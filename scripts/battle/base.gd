@@ -15,6 +15,9 @@ const W := 256
 const H := 224
 const GROUND := 150.0
 const PANEL_Y := 168.0
+const SHORTS_H := 455  # the phone layout's screen height: 256x455 is 9:16
+const SHORTS_TOP := 80.0  # where the fight sits in it: the match info above, the cards and skills from its PANEL_Y down,
+	# leaving the bottom ~70 px free for YouTube's title and buttons
 # health bar presets to compare: [HP in one full bar, bar pixels per HP]; H cycles
 const HP_STYLES := [[35, 2], [30, 3], [40, 2]]
 
@@ -797,6 +800,7 @@ static var hp_style := 0  # index into HP_STYLES
 static var battle_seed := 0  # the seed of the current random battle (or Best of X match); G shows it
 static var replay_seed := false  # the next random battle reuses battle_seed (R, or --seed N)
 static var header_hidden := false  # T hides the caption strip at the top
+static var shorts := false  # L (or `-- --shorts`): the tall 9:16 phone layout, the fight in the middle (ui.gd)
 static var records := {}  # random-battle records, saved in RECORDS_FILE (see _load_records in scenes.gd)
 static var records_loaded := false
 const RECORDS_FILE := "user://records.json"

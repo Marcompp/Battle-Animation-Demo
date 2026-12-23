@@ -22,6 +22,12 @@ func _ready() -> void:
 		if mi >= 0 and mi + 1 < args.size() and int(args[mi + 1]) in MATCH_LENS:
 			match_len = int(args[mi + 1])
 			random_override = 1
+		if "--shorts" in args:
+			shorts = true
+		var si := args.find("--speed")
+		if si >= 0 and si + 1 < args.size():
+			game_speed = maxi(0, SPEED_NAMES.find(args[si + 1].to_upper()))  # `-- --speed slow` or `fast`
+			Engine.time_scale = SPEEDS[game_speed]
 		for i in args.size():
 			if args[i].begins_with("--seed="):
 				battle_seed = int(args[i].get_slice("=", 1))
@@ -44,7 +50,9 @@ func _ready() -> void:
 		select_step = 1
 	if not select_booted and "--stages" in OS.get_cmdline_user_args():
 		stagesel_on = true
+	var first_boot := not select_booted
 	select_booted = true
+	_apply_layout(first_boot and shorts)
 	add_child(fx_layer)
 	add_child(ui_layer)
 	fx_layer.draw.connect(_draw_fx)
@@ -89,7 +97,7 @@ func _check_lists() -> void:
 	stages.sort()
 	assert(names == stages, "STAGE_NAMES must name exactly the stages in STAGE_MODES (and \"mix\")")
 	for k: String in SKILL_COLORS:
-		assert(SKILL_INFO.has(k), "SKILL_INFO (select.gd) needs a line for the skill " + k)
+		assert(SKILL_INFO.has(k), "SKILL_INFO (ui.gd) needs a line for the skill " + k)
 		assert(SKILL_INFO[k].length() <= 31, "SKILL_INFO line is too long for the select panel: " + k)
 	for tag: String in TAGS:
 		for id: String in TAGS[tag]:
@@ -179,6 +187,11 @@ func _unhandled_input(e: InputEvent) -> void:
 			var kind := 2 if e.shift_pressed and match_on else 1
 			if skipping < kind:
 				_start_skip(kind)
+		elif k == KEY_L:
+			# the tall phone layout for Shorts, and back
+			shorts = not shorts
+			_apply_layout(true)
+			sfx("click")
 		elif k == KEY_T:
 			header_hidden = not header_hidden
 			sfx("click")
@@ -208,6 +221,22 @@ func _unhandled_input(e: InputEvent) -> void:
 			else:
 				Engine.time_scale = _time_scale()
 				banner_t = 0.0
+
+
+## Size the screen for the layout: 256x455 in Shorts mode (battles only; the select screens keep
+## 256x224), else 256x224. With resize_window the window also takes the biggest whole-number
+## scale that fits the monitor (as it does whenever the size changes).
+func _apply_layout(resize_window: bool) -> void:
+	var tall := shorts and select_step == 0 and not stagesel_on
+	var size := Vector2i(W, SHORTS_H if tall else H)
+	var win := get_window()
+	resize_window = resize_window or win.content_scale_size != size  # (also coming back from a select screen)
+	win.content_scale_size = size
+	if resize_window and DisplayServer.get_name() != "headless":
+		var room := DisplayServer.screen_get_usable_rect(win.current_screen).size - Vector2i(16, 64)
+		var sc := maxi(1, mini(mini(room.x / size.x, room.y / size.y), 4))
+		win.size = size * sc
+		win.move_to_center()
 
 
 ## V: step through the looks this stage has, live. With a "mix" stage the list
@@ -247,6 +276,8 @@ func _process(delta: float) -> void:
 	flash = maxf(0.0, flash - delta * 3.5)
 	shake = maxf(0.0, shake - delta * 20.0)
 	position = Vector2(rng.randf_range(-shake, shake), rng.randf_range(-shake, shake)).round() if shake > 0.3 else Vector2.ZERO
+	if shorts and select_step == 0 and not stagesel_on:
+		position.y += SHORTS_TOP  # the fight keeps its own coordinates, moved down into the tall frame
 	banner_t = maxf(0.0, banner_t - delta)
 	_update_fx(delta)
 	# a skipped battle's huge steps could fling stage scenery about, and it is hidden anyway

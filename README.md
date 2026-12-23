@@ -8,13 +8,21 @@ B the stage, V its look (dusk, night, rain, snow, fog), H the HP bar style (Shif
 (in a random battle the same fight, seed and all; Shift+R starts a new one), G shows the battle's seed and copies it,
 TAB normal/slow/fast speed, C the character select screen, S the stage select screen,
 M Best of X (off, 3, 5, 7; turns random battles on), Enter skips to the end of the battle (Shift+Enter: of the
-whole Best of X match), T hides the header strip, Ctrl+Delete twice clears all records.
+whole Best of X match), T hides the header strip, L the tall Shorts layout, Ctrl+Delete twice clears all records.
 
 **Seeds:** every random battle (or Best of X match) has a seed, and the same seed gives the same fighters, stage, look
 and outcome. `godot --path . -- --seed 12345` replays one, and `-- --log` prints a `SEED ...` result line per battle
 (handy headless). A seed only replays under the same rules: any change to the battle rules breaks old seeds, and adding
 a class or stage changes which matchup a seed picks (the fight itself is seeded apart from the picks).
 `-- --match 3` starts a Best of 3, and `-- --skip` skips every battle.
+
+**Shorts layout (L, or `-- --shorts`):** a 256x455 (9:16) frame for YouTube Shorts. The stage, the round (Best of X)
+and the two class names go above the fight; below it, the two cards with big names and HP, and under each card that fighter's skills: the
+name, then its one-line description (`SKILL_INFO`). The bottom ~70 px are left empty for YouTube's title and buttons.
+The select screens stay 256x224. `python tools/record_short.py --seed 12345` records that battle in this layout with
+Godot's Movie Maker and quits (`--match 3` for a Best of 3, `--speed fast`). With ffmpeg on PATH it writes a sharp
+1080x1920 mp4 to `shorts/`, else an .avi. It needs a real window. `-- --once` (quit after one battle or match) and
+`-- --speed slow|fast` also work on their own.
 
 **Skipping (Enter):** the rest of the battle runs hidden, silent and at 120x speed, then stops on the final blow and shows
 the winner. The rolls are the same either way, so a skipped battle ends exactly as watching it would have.
@@ -56,9 +64,9 @@ scripts/
     animations.gd          shared melee/ranged/crit moves and the older specials
     crits.gd               the newer characters' criticals and basic attacks
     scenes.gd              scene scripts and battle rules (turns, rolls, skills)
-    ui.gd                  HUD windows, HP bars and skill rows on ui_layer
+    ui.gd                  HUD windows, HP bars, skill rows and SKILL_INFO on ui_layer; the Shorts layout
     roster.gd              the cast: stats, palettes and gear (_roster / _make)
-    select.gd              the character and stage select screens: grid, search, panel, SKILL_INFO and TAGS
+    select.gd              the character and stage select screens: grid, search, panel and TAGS
     battle.gd              entry point: _ready, input, _process
 sfx/                       sound effects, made by tools/sfx_synth.py
 tools/preview/             pictures and checks of new characters' poses and criticals
