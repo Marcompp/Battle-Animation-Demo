@@ -305,6 +305,8 @@ A few more keys are optional:
 
 - **`"melee"` and `"ranged"`** name your own basic attacks, `func(a, d, outcome)`, to use in place of
   the weapon type's. `_gourd_toss`, `_staff_reach` and `_eye_beams` in `crits.gd` are examples.
+  `_b19_long_lash` is a `whip` user's blow that reaches right across the field to the foe (the
+  imposter's tentacle, the giant frog's tongue).
 - **`"close_in"`**, `func(a, x)`, replaces the run up to the foe, and **`"dodge"`**, `func(d, away)`, the
   dodge. See `_vanish_in` and `_vanish_dodge` (the kensei). The kitsune's illusory dodge is
   `_fox_dodge` (the kyubi and the nekomata use it as it is); `_b13_leaf_dodge` is the tanuki's.

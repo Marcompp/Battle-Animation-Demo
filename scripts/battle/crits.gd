@@ -14366,7 +14366,8 @@ const B12_BLOW := {"giantrat": "bite", "shark": "bite", "hippo": "bite", "killer
 	"manticore": "sting", "giantscorpion": "sting", "jellyfish": "sting", "rhino": "gore", "boar": "gore",
 	"mammoth": "gore", "kangaroo": "punch", "tanuki": "bite", "nekomata": "claw",
 	"kaiju": "bite", "tarrasque": "bite", "sandworm": "bite", "dracolich": "bite", "behemoth": "gore", "fiend": "claw",
-	"mushroom": "gore", "lindworm": "bite", "eldritch": "claw", "sludge": "punch"}
+	"mushroom": "gore", "lindworm": "bite", "eldritch": "claw", "sludge": "punch",
+	"cactus": "punch", "seaserpent": "bite", "chimera": "claw"}
 
 
 ## Where the tip of a's weapon (its mouth, horn, sting or glove) is on screen.
@@ -17730,13 +17731,19 @@ func _b15_shift(m: Fighter, foe: Fighter) -> void:
 		colours = _goo_colors(colours)
 	elif kind == "apparition":
 		colours = _b18_ghost_colors(colours)
+	elif kind == "imposter":
+		colours = _b19_false_colors(colours)
 	else:
 		colours = _alt_colors(colours, true)
 	var at := Vector2(m.position.x, GROUND)
 	_proc_label(m, "mimic")
 	m.glint = 1.0
 	var pool := {}
+	var ts: Array = []
 	match kind:
+		"imposter":
+			sfx("dark", 0.9)
+			ts = _b19_tendrils(at, 9.0, 30.0)
 		"boogieman":
 			pool = _custom_back(_draw_shadowpool, at + Vector2(0, 2), {"r": 0.0})
 			sfx("dark", 0.8, 3.0)
@@ -17754,6 +17761,12 @@ func _b15_shift(m: Fighter, foe: Fighter) -> void:
 	for i in 16:
 		var f := (i + 1) / 16.0
 		match kind:
+			"imposter":
+				m.set_pose("crit_ready", {"spread": f, "unmask": f})
+				for t: Dictionary in ts:
+					t["k"] = f
+					t["grip"] = f
+				m.alpha = 1.0 - maxf(0.0, f - 0.5) * 2.0
 			"boogieman":
 				pool["r"] = 20.0 * f
 				m.set_pose("crouch_low", {"crouch": 4 + i * 0.5})
@@ -17787,6 +17800,10 @@ func _b15_shift(m: Fighter, foe: Fighter) -> void:
 		var f := (i + 1) / 16.0
 		var g := smoothstep(0.0, 1.0, f)
 		match kind:
+			"imposter":
+				m.alpha = f
+				for t: Dictionary in ts:
+					t["k"] = 1.0 - f
 			"boogieman":
 				m.alpha = f
 				m.size = full * lerpf(0.35, 1.0, g)
@@ -17811,6 +17828,8 @@ func _b15_shift(m: Fighter, foe: Fighter) -> void:
 	m.alpha = 1.0
 	if not pool.is_empty():
 		pool["fade"] = 3.0
+	for t: Dictionary in ts:
+		t["life"] = 0.0
 	m.disarm_t = 1.2
 	m.hex_t = 1.2
 	m.hype_t = 1.2
@@ -22011,4 +22030,1106 @@ func anim_plate_flare(a: Fighter, d: Fighter) -> void:
 	await _skid(d, dir * (8.0 if _hefty(d) else 20.0), 16, {"lean": -30, "crouch": 5})
 	a.set_pose("slash", {"flush": 0.5, "swing": 1.0})
 	await wait(4)
+	await _crit_end(a, d)
+
+
+# ---- batch 19 ----
+
+## A lasher's blow at range (the imposter's tentacle, the giant frog's tongue): it pays out
+## right across the field to the foe, strikes, and is drawn back in. The whips' _long_reach,
+## without the crack's caption.
+func _b19_long_lash(a: Fighter, d: Fighter, outcome: String) -> void:
+	var rising := a.stance == "low"
+	var aim := _aim_pt(a, d)
+	a.glint = 0.8
+	a.set_pose("lowwind" if rising else "windup")
+	await wait(10)
+	var pn := "slash_up" if rising else "slash"
+	sfx("whoosh", 1.4 if a.cls == "giantfrog" else 0.9)
+	for i in 9:
+		var f := float(i + 1) / 9.0
+		a.set_pose(pn, {"aim": aim, "lash": f * f * (3.0 - 2.0 * f)})
+		if outcome == "miss" and i == 5:
+			_dodge(d, _away(a, d))
+		await wait(1)
+	a.set_pose(pn, {"aim": aim, "lash": 1.0, "crack": true})
+	await wait(1)
+	_sparks(_whip_tip(a), a.facing, 4)
+	if outcome != "miss":
+		impact(a, d, outcome == "crit")
+	await wait(4)
+	for i in 7:
+		a.set_pose(pn, {"aim": aim, "lash": 1.0 - float(i + 1) / 7.0 * 0.9})
+		await wait(1)
+	a.set_pose("ready")
+	a.stance = "high" if rising else "low"
+	await wait(8)
+
+
+# ---- the imposter ----
+
+const B19_TENT := Color(0.6, 0.38, 0.66)
+const B19_TENT_DARK := Color(0.42, 0.25, 0.5)
+
+## Tentacles coming up out of the ground round e.p, "w" to each side and "h" tall, grown as far
+## as "k" (0 to 1); "grip" (0 to 1) curls their tips in over the middle. Only every other one
+## ("side" 0 or 1), so that one set can stand behind the foe and the other in front.
+func _draw_b19_tendrils(L: CanvasItem, e: Dictionary) -> void:
+	var a: float = clampf(e["life"], 0.0, 1.0)
+	var p: Vector2 = e["p"]
+	var k: float = e["k"]
+	var w: float = e["w"]
+	var hh: float = e["h"]
+	var grip: float = e["grip"]
+	var g: float = e["age"]
+	var side: int = e["side"]
+	if k <= 0.01:
+		return
+	if side == 0:
+		var pts := PackedVector2Array()
+		for i in 16:
+			var t := TAU * i / 16.0
+			pts.append(p + Vector2(cos(t) * (w + 6.0), sin(t) * 3.0))
+		L.draw_colored_polygon(pts, Color(0.12, 0.07, 0.12, 0.6 * a * minf(1.0, k * 3.0)))
+	for i in 6:
+		if i % 2 != side:
+			continue
+		var x0 := p.x + lerpf(-w, w, i / 5.0)
+		var inward := signf(p.x - x0)
+		var top := hh * k * (0.75 + 0.25 * sin(i * 2.3))
+		var pts: Array = []
+		for j in 9:
+			var u := j / 8.0
+			var curl := inward * grip * u * u * w * 1.1
+			var wr := sin(g * 7.0 + i * 1.7 - u * 5.0) * 2.0 * u * (1.0 - grip * 0.6)
+			pts.append(Vector2(x0 + curl + wr, p.y + 2.0 - top * u + grip * u * u * u * top * 0.25))
+		for j in 8:
+			L.draw_line(pts[j], pts[j + 1], Color(0.12, 0.06, 0.14, a), lerpf(4.4, 1.4, j / 7.0) + 1.6)
+		for j in 8:
+			L.draw_line(pts[j], pts[j + 1], Color(B19_TENT if side == 1 else B19_TENT_DARK, a), lerpf(4.4, 1.4, j / 7.0))
+		for j in range(1, 7):
+			L.draw_circle(Vector2(pts[j]) + Vector2(inward * 1.0, 0), 0.6, Color(0.9, 0.72, 0.86, a))
+
+
+## A pair of _draw_b19_tendrils, behind and in front, sharing their settings (set both).
+func _b19_tendrils(at: Vector2, w: float, hh: float) -> Array:
+	var bk := _custom_back(_draw_b19_tendrils, at, {"k": 0.0, "w": w, "h": hh, "grip": 0.0, "side": 0})
+	var fr := _custom(_draw_b19_tendrils, at, {"k": 0.0, "w": w, "h": hh, "grip": 0.0, "side": 1})
+	return [bk, fr]
+
+
+## Imposter far critical: its tentacles splay out, and it pours itself down into the ground
+## where it stands. The ground heaves under the foe, and tentacles come up all round them,
+## close over them and crush; then it rises out of the earth again at their side.
+func anim_from_below(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	sfx("dark", 0.8)
+	for i in 14:
+		a.set_pose("crit_ready", {"spread": 1.0})
+		_sink(a, (i + 1) / 14.0 * 64.0)
+		if i % 3 == 0:
+			_dirt_bits(Vector2(a.position.x, GROUND), 3, 80.0)
+		await wait(1)
+	var ts := _b19_tendrils(Vector2(d.position.x, GROUND), 13.0 + d.front_pad * 0.6, 36.0 + _tall(d))
+	sfx("dark", 1.2, 2.0)
+	_dirt_bits(Vector2(d.position.x, GROUND), 10, 130.0)
+	shake = 4.0
+	for i in 10:
+		for t: Dictionary in ts:
+			t["k"] = (i + 1) / 10.0
+		await wait(1)
+	_light_hit(a, d)
+	d.reacting = true
+	a.glint = 1.0
+	for i in 16:
+		for t: Dictionary in ts:
+			t["grip"] = minf(1.0, (i + 1) / 10.0)
+		d.set_pose("hurt", {"crouch": 2 + i * 0.3, "lean": 6})
+		await wait(1)
+	impact(a, d, true)
+	shake = 9.0
+	flash = 0.3
+	sfx("dark", 0.6, 4.0)
+	_burst(_mid(d), 14, B19_TENT, Color(0.95, 0.75, 1.0), 140.0)
+	for t: Dictionary in ts:
+		t["fade"] = 3.0
+	a.position.x = clampf(d.position.x - dir * (_reach(a, d) - 4.0), 16.0, W - 16.0)
+	a.facing = 1 if d.position.x > a.position.x else -1
+	_dirt_bits(Vector2(a.position.x, GROUND), 8, 110.0)
+	for i in 12:
+		a.set_pose("ready", {"spread": 1.0 - (i + 1) / 12.0})
+		_sink(a, 64.0 * (1.0 - (i + 1) / 12.0))
+		d.set_pose("hurt", {"crouch": 7, "lean": 10})
+		await wait(1)
+	_sink(a, 0.0)
+	await _crit_end(a, d)
+
+
+## Imposter close critical: it steps up close and lifts its mask away. What is under it looks
+## at the foe; the long tentacle whips round them, lifts them, and slams them down.
+func anim_unmasked(a: Fighter, d: Fighter) -> void:
+	await _crit_charge(a)
+	await _b8_step_in(a, d, 26.0, 10, "run")
+	sfx("dark", 1.4)
+	for i in 10:
+		a.set_pose("crit_ready", {"unmask": (i + 1) / 10.0, "spread": (i + 1) / 10.0 * 0.7})
+		await wait(1)
+	a.glint = 1.0
+	flash = 0.15
+	for i in 16:
+		a.set_pose("crit_ready", {"unmask": 1.0, "spread": 0.7 + sin(i * 0.5) * 0.1})
+		await wait(1)
+	sfx("whoosh", 0.8)
+	a.set_pose("slash", {"unmask": 1.0, "spread": 0.8, "wrap": _wrap_pt(a, d)})
+	_light_hit(a, d)
+	d.reacting = true
+	var big := _hefty(d)
+	var y0 := d.position.y
+	for i in 10:
+		var k := (i + 1) / 10.0
+		if not big:
+			d.position.y = y0 - sin(k * PI * 0.5) * 16.0
+		a.set_pose("crit_ready", {"unmask": 1.0, "spread": 0.9, "wrap": _wrap_pt(a, d), "lean": -8})
+		d.set_pose("hurt", {"lean": -12, "arm": 80})
+		await wait(1)
+	for i in 4:
+		if not big:
+			d.position.y = lerpf(y0 - 16.0, y0, ((i + 1) / 4.0) * ((i + 1) / 4.0))
+		a.set_pose("slash", {"unmask": 1.0, "spread": 1.0, "wrap": _wrap_pt(a, d), "lean": 26})
+		await wait(1)
+	d.position.y = y0
+	impact(a, d, true)
+	shake = 10.0
+	sfx("thud", 0.8, 3.0)
+	_dust(d.position)
+	_burst(_mid(d), 12, B19_TENT, Color(0.95, 0.75, 1.0), 130.0)
+	for i in 6:
+		a.set_pose("ready", {"unmask": 1.0 - (i + 1) / 6.0, "spread": 1.0 - (i + 1) / 6.0})
+		d.set_pose("hurt", {"crouch": 9, "lean": 10})
+		await wait(1)
+	await _stay_hurt(d, 10, {"crouch": 9, "lean": 10})
+	await _crit_end(a, d)
+
+
+## The colours a shape takes when the imposter wears it: the foe's own, near enough, but the
+## eyes give it away, lit violet.
+func _b19_false_colors(pal: Dictionary) -> Dictionary:
+	var out := pal.duplicate()
+	for k in out:
+		if out[k] is Color:
+			var c: Color = out[k]
+			out[k] = c.lerp(Color(0.55, 0.4, 0.7, c.a), 0.1)
+	if out.has("eye"):
+		out["eye"] = Color(0.8, 0.45, 1.0)
+	return out
+
+
+# ---- the ankylosaurus ----
+
+## Ankylosaurus far critical: it charges head-down like a ram, and as it reaches the foe it
+## plants its forefeet and skids round; the whole back end comes round with the club at the
+## end of it, and the foe is bowled away.
+func anim_full_swing(a: Fighter, d: Fighter) -> void:
+	var dir := _b18_toward(a, d)
+	if a.facing != dir:
+		await _b18_turn(a, dir, "ready")
+	await _crit_charge(a)
+	a.set_pose("crit_ready")
+	sfx("roar", 0.5)
+	shake = 3.0
+	await wait(8)
+	var skid := 18.75
+	var stop := clampf(d.position.x - dir * (_reach(a, d) - 4.0 + skid), 20.0, W - 20.0)
+	a.trail = true
+	var k := 0
+	while dir * (stop - a.position.x) > 0.5:
+		a.position.x = move_toward(a.position.x, stop, 5.0)
+		a.set_pose("charge")
+		if k % 3 == 0:
+			_dust(a.position + Vector2(-dir * 14, 0))
+			sfx("thud", 0.7, -6.0)
+			shake = maxf(shake, 2.5)
+		k += 1
+		await wait(1)
+	a.trail = false
+	sfx("swing", 0.6)
+	for i in 10:
+		a.position.x = clampf(a.position.x + dir * (3.0 - i * 0.25), 20.0, W - 20.0)
+		if i == 4:
+			a.facing = -dir
+		a.set_pose("windup" if i < 4 else "slash", {"swing": lerpf(-0.6, 1.0, i / 9.0), "sink": 2.0})
+		if i % 2 == 0:
+			_dirt_bits(a.position + Vector2(dir * 10, 0), 3, 100.0)
+			_dust(a.position + Vector2(-dir * 6, 0))
+		await wait(1)
+	_furrow(a.position, dir, 8)
+	a.set_pose("slash", {"swing": 1.0})
+	_arc(a, -40, 40, 40, Color(1.0, 0.9, 0.7))
+	impact(a, d, true)
+	shake = 11.0
+	sfx("thud", 0.6, 4.0)
+	_sparks(_whip_tip(a), dir, 10)
+	_burst(_mid(d), 12, Color(1.0, 0.95, 0.8), Color(0.85, 0.7, 0.45), 150.0)
+	if _hefty(d):
+		await _skid(d, dir * 12.0, 16, {"lean": -28, "crouch": 4})
+	else:
+		var x0 := d.position.x
+		var x1 := clampf(x0 + dir * 38.0, 20.0, W - 20.0)
+		for i in 18:
+			var f := (i + 1) / 18.0
+			d.reacting = true
+			d.position = Vector2(lerpf(x0, x1, f), GROUND - sin(f * PI) * 22.0)
+			d.set_pose("hurt", {"lean": -30, "rot": -200.0 * f})
+			await wait(1)
+		d.position.y = GROUND
+		d.set_pose("hurt", {"crouch": 8, "lean": -20})
+		_dust(d.position)
+		shake = 5.0
+	a.set_pose("slash", {"swing": 0.8})
+	await wait(6)
+	await _crit_end(a, d)
+
+
+## Ankylosaurus close critical: rump to the foe, it sweeps the club low through their legs;
+## it heaves the club up high behind it, holds it there, and brings it down on them like a
+## hammer.
+func anim_bone_breaker(a: Fighter, d: Fighter) -> void:
+	var dir := _b18_toward(a, d)
+	if a.facing == dir:
+		await _b18_turn(a, -dir, "windup")
+	await _crit_charge(a)
+	var stop := clampf(d.position.x - dir * (_reach(a, d) - 2.0), 20.0, W - 20.0)
+	while dir * (stop - a.position.x) > 0.5:
+		a.position.x = move_toward(a.position.x, stop, 3.0)
+		a.set_pose("ready")
+		await wait(1)
+	a.set_pose("lowwind", {"swing": -0.4})
+	await wait(6)
+	a.set_pose("slash", {"swing": 1.0, "sink": 3.0})
+	sfx("swing", 0.8)
+	_arc(a, 20, 70, 34, Color(1.0, 0.95, 0.8))
+	_light_hit(a, d)
+	d.reacting = true
+	if _hefty(d):
+		await _stay_hurt(d, 8, {"lean": 14, "crouch": 3})
+	else:
+		d.set_pose("hurt", {"lean": 20, "crouch": 0})
+		await _toss_up(d, 8.0, 8)
+	a.set_pose("windup", {"swing": -1.0})
+	a.glint = 1.0
+	sfx("roar", 0.6, -4.0)
+	for i in 14:
+		d.set_pose("hurt", {"lean": 10, "crouch": 2})
+		await wait(1)
+	a.set_pose("slash", {"swing": 1.0})
+	sfx("swing3", 0.6)
+	_arc(a, -160, 20, 38, Color(1.0, 0.85, 0.6))
+	impact(a, d, true)
+	shake = 11.0
+	sfx("thud", 0.6, 4.0)
+	_furrow(d.position, dir, 8)
+	_dust(d.position)
+	_sparks(_whip_tip(a), dir, 10)
+	await _stay_hurt(d, 18, {"crouch": 9, "lean": 12})
+	await _crit_end(a, d)
+
+
+# ---- the cactus monster ----
+
+## A volley of spines in flight from e.p to e.q (each to its own spot near it, e.offs), as far
+## as "k" (0 to 1); they leave one after another.
+func _draw_b19_volley(L: CanvasItem, e: Dictionary) -> void:
+	var a: float = clampf(e["life"], 0.0, 1.0)
+	var p0: Vector2 = e["p"]
+	var p1: Vector2 = e["q"]
+	var offs: Array = e["offs"]
+	var n := offs.size()
+	for i in n:
+		var ki := clampf(float(e["k"]) * 1.3 - i * 0.3 / maxf(1.0, n - 1.0), 0.0, 1.0)
+		if ki <= 0.0 or ki >= 1.0:
+			continue
+		var to: Vector2 = p1 + offs[i]
+		var pos := p0.lerp(to, ki) + Vector2(0, -sin(ki * PI) * 3.0)
+		var hd := (to - p0).normalized()
+		L.draw_line(pos - hd * 5.0, pos, Color(0.1, 0.12, 0.06, a), 2.2)
+		L.draw_line(pos - hd * 5.0, pos, Color(0.96, 0.93, 0.78, a), 1.0)
+
+
+## Spines stuck in the foe, e.who: short pale lines standing out of them, wherever they go.
+func _draw_b19_stuck(L: CanvasItem, e: Dictionary) -> void:
+	var a: float = clampf(e["life"], 0.0, 1.0)
+	var p: Vector2 = _mid(e["who"])
+	for v: Vector3 in e["spines"]:
+		var at := p + Vector2(v.x, v.y)
+		var dv := Vector2.from_angle(v.z)
+		L.draw_line(at, at + dv * 3.5, Color(0.1, 0.12, 0.06, a), 1.8)
+		L.draw_line(at, at + dv * 3.5, Color(0.96, 0.93, 0.78, a), 0.8)
+
+
+## Shoots n spines from a's middle at tp over "frames".
+func _b19_shoot_needles(a: Fighter, tp: Vector2, n: int, frames: int, spread := 6.0) -> void:
+	var offs: Array = []
+	for i in n:
+		offs.append(Vector2(rng.randf_range(-spread * 0.5, spread * 0.5), rng.randf_range(-spread, spread)))
+	var e := _custom(_draw_b19_volley, a.position + Vector2(a.facing * 8.0, -26.0), {"q": tp, "offs": offs, "k": 0.0})
+	sfx("arrow", 1.5, -2.0)
+	for i in frames:
+		e["k"] = (i + 1.0) / frames
+		await wait(1)
+	e["life"] = 0.0
+
+
+## Leaves a few spines stuck in d, pointing back towards dir.
+func _b19_stick(d: Fighter, dir: int, n: int) -> void:
+	var sp: Array = []
+	for i in n:
+		sp.append(Vector3(rng.randf_range(-4, 4) - dir * 2.0, rng.randf_range(-9, 9), (PI if dir > 0 else 0.0) + rng.randf_range(-0.6, 0.6)))
+	_custom(_draw_b19_stuck, _mid(d), {"spines": sp, "who": d, "fade": 1.5})
+
+
+## The cactus monster's shot: it puffs up, and fires a spray of spines at the foe.
+func _b19_needles(a: Fighter, d: Fighter, outcome: String) -> void:
+	a.set_pose("thrust_wind", {"swell": 0.6})
+	await wait(10)
+	a.set_pose("thrust", {"swell": 0.2})
+	if outcome == "miss":
+		_dodge(d, _away(a, d))
+	await _b19_shoot_needles(a, _mid(d), 5, 10)
+	if outcome != "miss":
+		impact(a, d, outcome == "crit")
+		_b19_stick(d, a.facing, 3)
+	await wait(12)
+	a.set_pose("ready")
+	await wait(4)
+
+
+## Cactus monster far critical: it swells up with every spine on end, and lets fly: one
+## volley, a second, and a third that is all of them at once.
+func anim_needle_storm(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	sfx("charge", 1.2)
+	for i in 10:
+		a.set_pose("crit_ready", {"swell": (i + 1) / 10.0})
+		await wait(1)
+	a.glint = 1.0
+	await wait(10)
+	for v in 2:
+		a.set_pose("thrust" if v == 0 else "slash_up", {"swell": 0.8})
+		await _b19_shoot_needles(a, _mid(d) + Vector2(0, -4 + v * 8), 6, 7)
+		_light_hit(a, d)
+		d.reacting = true
+		d.set_pose("hurt", {"lean": -10 - v * 6})
+		_b19_stick(d, dir, 3)
+		await wait(2)
+	a.set_pose("crit_ready", {"swell": 1.0, "maw": 1.0})
+	await wait(4)
+	a.set_pose("thrust", {"swell": 0.0, "maw": 1.0})
+	await _b19_shoot_needles(a, _mid(d), 14, 8, 12.0)
+	impact(a, d, true)
+	shake = 9.0
+	_b19_stick(d, dir, 8)
+	_burst(_mid(d), 12, Color(0.96, 0.93, 0.78), Color(0.5, 0.8, 0.4), 140.0)
+	await _skid(d, dir * (6.0 if _hefty(d) else 16.0), 14, {"lean": -26})
+	a.set_pose("ready")
+	await wait(4)
+	await _crit_end(a, d)
+
+
+## Cactus monster close critical: it opens its arms wide, steps in, and hugs the foe tight,
+## every spine in; it squeezes once more, and lets them go.
+func anim_prickly_hug(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	await _b8_step_in(a, d, 20.0, 10, "run")
+	a.set_pose("crit_ready", {"swell": 0.4, "arm": -150, "arm2": -40, "maw": 0.4})
+	await wait(8)
+	for i in 4:
+		a.set_pose("ready", {"hug": (i + 1) / 4.0, "lean": 14, "swell": 0.4})
+		await wait(1)
+	_light_hit(a, d)
+	d.reacting = true
+	for k in 2:
+		for i in 8:
+			var f := sin((i + 1) / 8.0 * PI)
+			a.set_pose("ready", {"hug": 1.0, "lean": 14, "swell": 0.4 + f * 0.6, "maw": f})
+			d.set_pose("hurt", {"lean": -4, "crouch": 2 + f * 2.0})
+			await wait(1)
+		if k == 0:
+			_light_hit(a, d)
+			_sparks(_mid(d), dir, 4)
+	impact(a, d, true)
+	shake = 8.0
+	sfx("thud", 1.1)
+	_b19_stick(d, dir, 9)
+	_burst(_mid(d), 10, Color(0.96, 0.93, 0.78), Color(0.95, 0.4, 0.5), 120.0)
+	a.set_pose("ready", {"swell": 0.2})
+	await _skid(d, dir * (5.0 if _hefty(d) else 12.0), 14, {"lean": -22, "crouch": 3})
+	await wait(4)
+	await _crit_end(a, d)
+
+
+# ---- the mandrake ----
+
+const B19_SHRIEK := Color(0.8, 1.0, 0.65)
+
+## The mandrake's cast: it throws its arms out and screams, and rings of sound roll out of its
+## mouth onto the foe; its critical for a crit (the charge-up has already played).
+func _b19_shriek(a: Fighter, d: Fighter, outcome: String) -> void:
+	if outcome == "crit":
+		await _ranged_crit(a, d)
+		return
+	a.set_pose("cast")
+	fx.append({"type": "circle", "p": a.position, "col": B19_SHRIEK, "life": 1.0, "age": 0.0})
+	sfx("cast")
+	a.glint = 0.8
+	await wait(14)
+	a.set_pose("cast_up")
+	if outcome == "miss":
+		_dodge(d, _away(a, d))
+	var from := _whip_tip(a)
+	sfx("song", 2.0, -2.0)
+	for i in 14:
+		if i % 3 == 0:
+			_sound_ring(from, a.facing, 80.0, B19_SHRIEK)
+		await wait(1)
+	if outcome != "miss":
+		impact(a, d, false)
+		_sound_ring(_mid(d), 0, 60.0, B19_SHRIEK)
+	await wait(12)
+	a.set_pose("ready")
+	await wait(4)
+
+
+## Mandrake far critical: it digs itself into the ground till only its leaves show; then it
+## tears itself up out of the earth, and lets out the scream a mandrake screams when it is
+## pulled up.
+func anim_uprooted(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	a.set_pose("crouch_low")
+	for i in 10:
+		_sink(a, (i + 1) / 10.0 * 15.0)
+		if i % 3 == 0:
+			_dirt_bits(Vector2(a.position.x, GROUND), 3, 70.0)
+		await wait(1)
+	await wait(10)
+	sfx("thud", 1.3)
+	_dirt_bits(Vector2(a.position.x, GROUND), 14, 140.0)
+	for i in 5:
+		_sink(a, 15.0 * (1.0 - (i + 1) / 5.0))
+		a.set_pose("jump", {"scream": 1.0})
+		await wait(1)
+	_sink(a, 0.0)
+	for i in 8:
+		a.position.y = GROUND - sin((i + 1) / 8.0 * PI) * 10.0
+		await wait(1)
+	a.position.y = GROUND
+	a.set_pose("cast_up", {"scream": 1.0})
+	a.glint = 1.0
+	_text_pop("SKREEEEE!", Vector2(clampf(a.position.x - 26.0, 4.0, W - 70.0), a.position.y - 50.0), B19_SHRIEK)
+	sfx("song", 2.4, 4.0)
+	var mouth := _whip_tip(a)
+	for i in 18:
+		if i % 3 == 0:
+			_sound_ring(mouth, dir, 110.0, B19_SHRIEK if i % 2 == 0 else Color.WHITE)
+		if i == 9:
+			_light_hit(a, d)
+			d.reacting = true
+		if i > 9:
+			d.set_pose("hurt", {"lean": -8 - (i % 3) * 3})
+		shake = maxf(shake, 1.5)
+		await wait(1)
+	impact(a, d, true)
+	flash = 0.4
+	shake = 7.0
+	_sound_ring(_mid(d), 0, 90.0, Color.WHITE)
+	_sound_ring(_mid(d), 0, 60.0, B19_SHRIEK)
+	await _skid(d, dir * (6.0 if _hefty(d) else 14.0), 14, {"lean": -26})
+	a.set_pose("ready")
+	await wait(4)
+	await _crit_end(a, d)
+
+
+## Mandrake close critical: it runs in and jumps up onto the foe, clings on by their head and
+## screams straight into their ear; then it kicks off them back to the ground.
+func anim_earful(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _b8_step_in(a, d, 12.0, 10, "run")
+	var perch := Vector2(d.position.x - dir * (5.0 + d.front_pad * 0.5), d.position.y - 30.0 - _tall(d))
+	var x0 := a.position
+	for i in 10:
+		var k := (i + 1) / 10.0
+		a.position = x0.lerp(perch, k) + Vector2(0, -sin(k * PI) * 12.0)
+		a.set_pose("jump")
+		await wait(1)
+	a.position = perch
+	sfx("thud", 1.6, -4.0)
+	_light_hit(a, d)
+	d.reacting = true
+	a.set_pose("cast_up", {"scream": 1.0, "lean": 18, "arm": -10, "arm2": -30})
+	a.glint = 1.0
+	sfx("song", 2.6, 4.0)
+	for i in 22:
+		if i % 3 == 0:
+			_sound_ring(_whip_tip(a), 0, 70.0, B19_SHRIEK if i % 2 == 0 else Color.WHITE)
+		d.set_pose("hurt", {"lean": -10 - (i % 2) * 6, "nod": -20})
+		shake = maxf(shake, 1.2)
+		if i == 11:
+			_light_hit(a, d)
+		await wait(1)
+	impact(a, d, true)
+	flash = 0.3
+	shake = 6.0
+	var land := Vector2(clampf(d.position.x - dir * (26.0 + d.front_pad), 16.0, W - 16.0), GROUND)
+	var p0 := a.position
+	for i in 10:
+		var k := (i + 1) / 10.0
+		a.position = p0.lerp(land, k) + Vector2(0, -sin(k * PI) * 10.0)
+		a.set_pose("jump", {"scream": 0.4})
+		d.set_pose("hurt", {"lean": -20, "crouch": 4})
+		await wait(1)
+	a.position = land
+	_dust(a.position)
+	a.set_pose("ready")
+	await _stay_hurt(d, 6, {"lean": -20, "crouch": 4})
+	await _crit_end(a, d)
+
+
+## The mandrake's Silencer: whoever hears a mandrake's scream dies. It opens its mouth, and for
+## a moment there is no sound at all; then there is.
+func anim_death_scream(a: Fighter, d: Fighter) -> void:
+	await _tween_dim(0.9, 14)
+	a.set_pose("crit_ready")
+	a.glint = 1.0
+	await wait(10)
+	a.set_pose("cast_up", {"scream": 1.0})
+	await wait(16)
+	sfx("dark", 0.5, 4.0)
+	sfx("song", 2.8, 6.0)
+	flash = 1.0
+	shake = 6.0
+	var mouth := _whip_tip(a)
+	for i in 3:
+		_sound_ring(mouth, 0, 140.0 - i * 30.0, Color.WHITE if i % 2 == 0 else B19_SHRIEK)
+	await wait(8)
+	impact(a, d, true)
+	d.shown_hp = d.hp  # no countdown: the bar simply empties
+	await wait(24)
+	a.set_pose("ready")
+	await _tween_dim(0.0, 12)
+
+
+# ---- the sea serpent ----
+
+## The sea serpent's run-up: under the water, the patch of sea sliding along the ground with
+## it, and up again at x.
+func _b19_swim_in(a: Fighter, x: float) -> void:
+	for i in 8:
+		a.set_pose("crouch_low", {"dive": (i + 1) / 8.0})
+		await wait(1)
+	_splash(a.position + Vector2(0, -2), 6, 0)
+	sfx("water", 0.9)
+	var k := 0
+	while absf(x - a.position.x) > 0.5:
+		a.position.x = move_toward(a.position.x, x, 5.0)
+		a.set_pose("crouch_low", {"dive": 1.0})
+		if k % 3 == 0:
+			_splash(a.position + Vector2(0, -2), 2, a.facing)
+		k += 1
+		await wait(1)
+	_splash(a.position + Vector2(0, -2), 10, 0)
+	sfx("water", 0.8)
+	for i in 8:
+		a.set_pose("ready", {"dive": 1.0 - (i + 1) / 8.0})
+		await wait(1)
+	a.set_pose("ready")
+
+
+## The sea serpent's dodge: down under the water and up again where it was.
+func _b19_dive_dodge(d: Fighter, _away_dir: int) -> void:
+	for i in 6:
+		d.set_pose("dodge", {"dive": 0.3 + (i + 1) / 6.0 * 0.6})
+		await wait(1)
+	_splash(d.position + Vector2(0, -2), 6, 0)
+	await wait(10)
+	for i in 8:
+		d.set_pose("ready", {"dive": 0.9 - (i + 1) / 8.0 * 0.9})
+		await wait(1)
+	d.set_pose("ready")
+
+
+## Sea serpent far critical: it rears up and the sea rises behind it into a great wave (the
+## nereid's, _draw_b9_wave); the wave carries it across the field, and as it breaks over the foe
+## the serpent comes down on them jaws first.
+func anim_rogue_wave(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	a.set_pose("crit_ready")
+	sfx("roar", 0.7)
+	var top := 60.0 + _tall(d) * 0.6
+	var wave := _custom_back(_draw_b9_wave, Vector2.ZERO, {"x": a.position.x + dir * 4.0, "dir": float(dir), "h": 0.0, "back": 34.0})
+	sfx("water", 0.6, 4.0)
+	for i in 14:
+		wave["h"] = top * smoothstep(0.0, 1.0, (i + 1) / 14.0)
+		if i % 4 == 0:
+			_splash(Vector2(a.position.x, GROUND - 2.0), 3, dir)
+		await wait(1)
+	a.glint = 1.0
+	await wait(4)
+	var stop := clampf(d.position.x - dir * (_reach(a, d) - 6.0), 20.0, W - 20.0)
+	var x0 := a.position.x
+	sfx("water", 0.5, 6.0)
+	var n := 0
+	while dir * (stop - a.position.x) > 0.5 and n < 60:
+		a.position.x = move_toward(a.position.x, stop, 6.0)
+		wave["x"] = a.position.x + dir * 4.0
+		wave["back"] = minf(70.0, 34.0 + absf(a.position.x - x0))
+		a.set_pose("windup", {"dive": 0.1})
+		if n % 3 == 0:
+			_splash(Vector2(a.position.x + dir * 6.0, GROUND - 2.0), 2, dir)
+		n += 1
+		await wait(1)
+	a.set_pose("plunge")
+	wave["x"] = d.position.x
+	_bite_fx(d)
+	impact(a, d, true)
+	d.reacting = true
+	sfx("boom", 0.8)
+	shake = 10.0
+	for i in 3:
+		_splash(_mid(d) + Vector2(0, -i * 10.0), 12, dir)
+	for i in 12:
+		var f := (i + 1) / 12.0
+		wave["x"] = float(wave["x"]) + dir * 4.0
+		wave["h"] = top * (1.0 - f)
+		d.set_pose("hurt", {"lean": -24, "crouch": 3})
+		await wait(1)
+	wave["life"] = 0.0
+	await _skid(d, dir * (6.0 if _hefty(d) else 16.0), 12, {"lean": -24, "crouch": 3})
+	a.set_pose("ready")
+	await wait(4)
+	await _crit_end(a, d)
+
+
+## The coils of the serpent's body round the foe at e.p: three loops "w" wide, as high as "h",
+## climbing as "k" goes from 0 to 1 and drawn tighter by "sq"; the back half of each loop for
+## "side" 0, the front half for 1. "from" is where the body comes from along the ground.
+func _draw_b19_coils(L: CanvasItem, e: Dictionary) -> void:
+	var a: float = clampf(e["life"], 0.0, 1.0)
+	var p: Vector2 = e["p"]
+	var k: float = e["k"]
+	var w: float = float(e["w"]) * (1.0 - float(e["sq"]) * 0.18)
+	var hh: float = e["h"]
+	var side: int = e["side"]
+	var body := Color(0.18, 0.48, 0.54, a)
+	var dark := Color(0.06, 0.16, 0.2, a)
+	var belly := Color(0.78, 0.88, 0.75, a)
+	if side == 1 and k > 0.0:
+		var fx0: float = e["from"]
+		var x1 := p.x - signf(p.x - fx0) * w
+		L.draw_line(Vector2(fx0, p.y - 3.0), Vector2(x1, p.y - 3.0), dark, 8.0)
+		L.draw_line(Vector2(fx0, p.y - 3.0), Vector2(x1, p.y - 3.0), body, 6.0)
+	for r in 3:
+		if (0.15 + r * 0.3) > k + 0.05:
+			continue
+		var y := p.y - 4.0 - hh * (0.15 + r * 0.3)
+		var pts := PackedVector2Array()
+		for i in 13:
+			var t := PI * i / 12.0 * (1.0 if side == 1 else -1.0)
+			pts.append(Vector2(p.x + cos(t) * w, y + sin(t) * w * 0.3))
+		L.draw_polyline(pts, dark, 6.0)
+		L.draw_polyline(pts, body if side == 1 else body.darkened(0.25), 4.4)
+		if side == 1:
+			L.draw_polyline(pts, belly, 1.2)
+
+
+## Sea serpent close critical: its body rises out of the ground round the foe in coils, one
+## above another, and squeezes; then it strikes down at them out of the coils.
+func anim_coiled(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	var stop := clampf(d.position.x - dir * (_reach(a, d) - 6.0), 20.0, W - 20.0)
+	if absf(stop - a.position.x) > 14.0:
+		await _b19_swim_in(a, stop)
+	a.set_pose("windup")
+	await wait(5)
+	var cfg := {"k": 0.0, "w": 11.0 + d.front_pad * 0.6 + (5.0 if _hefty(d) else 0.0), "h": 30.0 + _tall(d), "sq": 0.0, "from": a.position.x + dir * 6.0}
+	var bk := _custom_back(_draw_b19_coils, Vector2(d.position.x, GROUND), cfg.merged({"side": 0}))
+	var fr := _custom(_draw_b19_coils, Vector2(d.position.x, GROUND), cfg.merged({"side": 1}))
+	sfx("water", 0.9)
+	_splash(Vector2(d.position.x, GROUND - 2.0), 8, 0)
+	for i in 12:
+		bk["k"] = (i + 1) / 12.0
+		fr["k"] = bk["k"]
+		a.set_pose("crit_ready")
+		await wait(1)
+	_light_hit(a, d)
+	d.reacting = true
+	a.glint = 1.0
+	for i in 16:
+		var s := sin((i + 1) / 16.0 * PI * 2.0) * 0.5 + 0.5
+		bk["sq"] = s
+		fr["sq"] = s
+		d.set_pose("hurt", {"crouch": 2 + s * 2.0, "lean": 4})
+		if i == 8:
+			_light_hit(a, d)
+		await wait(1)
+	a.set_pose("slash")
+	sfx("swing", 0.9)
+	_bite_fx(d)
+	impact(a, d, true)
+	shake = 9.0
+	_splash(_mid(d), 10, dir)
+	bk["fade"] = 4.0
+	fr["fade"] = 4.0
+	await _stay_hurt(d, 16, {"crouch": 8, "lean": 12})
+	a.set_pose("ready")
+	await _crit_end(a, d)
+
+
+# ---- the giant frog ----
+
+## A round shadow on the ground at e.p, "r" across: something coming down from above.
+func _draw_b19_shadow(L: CanvasItem, e: Dictionary) -> void:
+	var a: float = clampf(e["life"], 0.0, 1.0)
+	var r: float = e["r"]
+	if r < 1.0:
+		return
+	var pts := PackedVector2Array()
+	for i in 16:
+		var t := TAU * i / 16.0
+		pts.append(Vector2(e["p"]) + Vector2(cos(t) * r, sin(t) * r * 0.25))
+	L.draw_colored_polygon(pts, Color(0.0, 0.0, 0.05, 0.4 * a))
+
+
+## Giant frog far critical: its throat swells with a croak, and it leaps, high; its shadow grows
+## on the ground under the foe, and it comes down on them belly first. It bounds off again.
+func anim_belly_flop(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	a.set_pose("crit_ready")
+	sfx("roar", 1.6, -4.0)
+	await wait(10)
+	a.set_pose("crouch_low")
+	await wait(4)
+	var x0 := a.position.x
+	var x1 := clampf(d.position.x - dir * (6.0 + d.front_pad * 0.4), 16.0, W - 16.0)
+	var sh := _custom_back(_draw_b19_shadow, Vector2(x1, GROUND + 1.0), {"r": 0.0})
+	sfx("whoosh", 1.0)
+	_dust(a.position)
+	var n := 22
+	for i in n:
+		var k := (i + 1.0) / n
+		a.position = Vector2(lerpf(x0, x1, k), GROUND - sin(k * PI) * 70.0)
+		a.set_pose("jump" if k < 0.5 else "plunge", {"tilt": lerpf(24.0, -8.0, k), "hop": 1.0})
+		sh["r"] = 18.0 * k
+		await wait(1)
+	a.position.y = GROUND
+	a.set_pose("crouch_low", {"squash": 1.0, "hop": 0.6})
+	impact(a, d, true)
+	shake = 12.0
+	flash = 0.2
+	sfx("thud", 0.6, 4.0)
+	_dust(a.position + Vector2(-8, 0))
+	_dust(a.position + Vector2(8, 0))
+	_burst(_mid(d), 12, Color(0.6, 0.9, 0.4), Color(1.0, 0.95, 0.6), 140.0)
+	sh["life"] = 0.0
+	await _stay_hurt(d, 12, {"crouch": 10, "lean": 8})
+	var xb := clampf(d.position.x - dir * _reach(a, d), 16.0, W - 16.0)
+	var xs := a.position.x
+	for i in 10:
+		var k := (i + 1) / 10.0
+		a.position = Vector2(lerpf(xs, xb, k), GROUND - sin(k * PI) * 12.0)
+		a.set_pose("jump", {"tilt": -10.0})
+		d.set_pose("hurt", {"crouch": 9, "lean": 8})
+		await wait(1)
+	a.position.y = GROUND
+	_dust(a.position)
+	a.set_pose("ready")
+	await _crit_end(a, d)
+
+
+## Giant frog close critical: its tongue shoots out and winds round the foe and reels them in,
+## and it swallows them whole; its throat bulges; then it spits them out across the field.
+## Someone too big to swallow is hauled in and lashed instead.
+func anim_gulp(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	var stop := clampf(d.position.x - dir * (_reach(a, d) - 4.0), 16.0, W - 16.0)
+	if absf(stop - a.position.x) > 4.0:
+		await _b12_hop_in(a, stop)
+	var aim := _aim_pt(a, d)
+	sfx("whoosh", 1.5)
+	for i in 4:
+		a.set_pose("thrust", {"lash": (i + 1) / 4.0, "aim": aim})
+		await wait(1)
+	a.set_pose("thrust", {"wrap": _wrap_pt(a, d)})
+	_light_hit(a, d)
+	d.reacting = true
+	await wait(4)
+	if _hefty(d):
+		var hx0 := d.position.x
+		var hx1 := hx0 - dir * 8.0
+		for i in 10:
+			d.position.x = lerpf(hx0, hx1, (i + 1) / 10.0)
+			a.set_pose("ready", {"wrap": _wrap_pt(a, d), "tilt": -10.0, "squash": 0.4})
+			d.set_pose("hurt", {"lean": 16, "crouch": 2})
+			if i % 3 == 0:
+				_dust(d.position)
+			await wait(1)
+		a.set_pose("windup")
+		a.glint = 1.0
+		await wait(8)
+		for i in 4:
+			a.set_pose("slash", {"lash": (i + 1) / 4.0, "aim": _aim_pt(a, d)})
+			await wait(1)
+		a.set_pose("slash", {"lash": 1.0, "aim": _aim_pt(a, d), "crack": true})
+		impact(a, d, true)
+		shake = 9.0
+		sfx("thud", 1.0)
+		await _stay_hurt(d, 14, {"crouch": 8, "lean": 12})
+		a.set_pose("ready")
+		await _crit_end(a, d)
+		return
+	# reeled in, into the mouth
+	var p0 := d.position
+	var mouth := a.position + Vector2(dir * 16.0, 0.0)
+	for i in 8:
+		var k := (i + 1) / 8.0
+		d.position = p0.lerp(mouth, k * k) + Vector2(0, -sin(k * PI) * 8.0)
+		d.alpha = 1.0 if k < 0.7 else 1.0 - (k - 0.7) / 0.3
+		a.set_pose("thrust", {"wrap": _wrap_pt(a, d)})
+		d.set_pose("hurt", {"lean": 20})
+		await wait(1)
+	d.alpha = 0.0
+	sfx("water", 0.6)
+	for i in 18:
+		a.set_pose("ready", {"puff": 1.0, "squash": 0.2 + sin(i * 0.9) * 0.15, "tilt": 6.0})
+		if i == 6:
+			a.glint = 1.0
+		await wait(1)
+	# and spat out
+	var land := Vector2(clampf(a.position.x + dir * (_reach(a, d) + 14.0), 20.0, W - 20.0), GROUND)
+	d.position = a.position + Vector2(dir * 14.0, -14.0)
+	d.alpha = 1.0
+	a.set_pose("slash_up", {"lash": 0.0, "maw": 1.0})
+	impact(a, d, true)
+	shake = 8.0
+	sfx("thud", 1.2)
+	_splash(d.position, 8, dir)
+	var p1 := d.position
+	for i in 14:
+		var k := (i + 1) / 14.0
+		d.position = p1.lerp(land, k) + Vector2(0, -sin(k * PI) * 18.0)
+		d.set_pose("hurt", {"lean": -30, "rot": -220.0 * k})
+		await wait(1)
+	d.position = land
+	d.set_pose("hurt", {"crouch": 8, "lean": -16})
+	_dust(d.position)
+	a.set_pose("ready")
+	await _stay_hurt(d, 10, {"crouch": 8, "lean": -16})
+	await _crit_end(a, d)
+
+
+# ---- the chimera ----
+
+## Chimera far critical: the goat's head comes forward and breathes fire, a long stream of it
+## across the field onto the foe, and a second; and through the flames the lion springs.
+func anim_chimera_flame(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	a.set_pose("crit_ready", {"goat": 1.0})
+	sfx("roar", 0.9)
+	await wait(8)
+	a.set_pose("ready", {"goat": 1.0, "maw": 0.4})
+	await wait(1)
+	await _b9_flamestream(a, _mid(d))
+	_light_hit(a, d)
+	d.reacting = true
+	d.set_pose("hurt", {"lean": -14})
+	for k in 3:
+		fx.append({"type": "hellfire", "x": d.position.x + (k - 1) * 10.0, "h": 24.0 + _tall(d) * 0.5, "w": 5.0, "life": 0.9, "age": 0.0})
+	await _b9_flamestream(a, _mid(d) + Vector2(0, 4))
+	var stop := clampf(d.position.x - dir * (_reach(a, d) - 6.0), 20.0, W - 20.0)
+	var xs := a.position.x
+	a.trail = true
+	sfx("roar", 1.1, -2.0)
+	for i in 12:
+		var f := (i + 1) / 12.0
+		a.position = Vector2(lerpf(xs, stop, f), GROUND - sin(f * PI) * 18.0)
+		a.set_pose("jump" if i < 6 else "windup", {"goat": 0.4})
+		d.set_pose("hurt", {"lean": -14})
+		await wait(1)
+	a.trail = false
+	a.position.y = GROUND
+	a.set_pose("slash", {"goat": 0.4})
+	_arc(a, -110, 70, 26, Color(1.0, 0.7, 0.3))
+	fx.append({"type": "claw", "p": _mid(d), "d": Vector2(dir * 0.4, 1.0).normalized(), "life": 1.0, "age": 0.0})
+	impact(a, d, true)
+	shake = 10.0
+	_embers(_mid(d), 10, 10.0)
+	await _skid(d, dir * (6.0 if _hefty(d) else 16.0), 14, {"lean": -28, "crouch": 4})
+	await wait(4)
+	await _crit_end(a, d)
+
+
+## Chimera close critical: it rears up with all three heads at once, and they strike in turn:
+## the lion bites, the goat breathes a burst of fire in the foe's face, the snake sinks its fangs.
+func anim_threefold(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	var stop := clampf(d.position.x - dir * (_reach(a, d) - 4.0), 20.0, W - 20.0)
+	if absf(stop - a.position.x) > 2.0:
+		await _run_to(a, stop, 5.0)
+	a.set_pose("crit_ready")
+	sfx("roar", 0.8)
+	a.glint = 1.0
+	await wait(14)
+	# the lion
+	a.set_pose("windup", {"snake": 0.0, "goat": 0.0})
+	await wait(4)
+	a.set_pose("thrust", {"maw": 1.0, "snake": 0.0})
+	_bite_fx(d)
+	_light_hit(a, d)
+	d.reacting = true
+	d.set_pose("hurt", {"lean": -12})
+	await wait(6)
+	# the goat
+	a.set_pose("ready", {"goat": 1.0, "lunge": 3})
+	await wait(2)
+	sfx("fire", 1.3)
+	_embers(_whip_tip(a) + Vector2(dir * 6, 0), 10, 6.0)
+	_burst(_mid(d) + Vector2(0, -6), 8, B9_FIRE[0], B9_FIRE[1], 110.0)
+	_light_hit(a, d)
+	d.set_pose("hurt", {"lean": -18, "nod": -16})
+	await wait(6)
+	# the snake
+	a.set_pose("thrust_wind", {"snake": 0.3})
+	await wait(4)
+	a.set_pose("thrust", {"snake": 1.0, "maw": 0.2})
+	sfx("swing", 1.3)
+	_venom(_mid(d), 8)
+	impact(a, d, true)
+	shake = 9.0
+	await _stay_hurt(d, 16, {"crouch": 8, "lean": -16})
+	a.set_pose("ready")
+	await _crit_end(a, d)
+
+
+# ---- the bugbear ----
+
+## The bugbear's run-up: it creeps, low, in long soft strides.
+func _b19_sneak_in(a: Fighter, x: float) -> void:
+	var k := 0
+	while absf(x - a.position.x) > 0.5:
+		a.position.x = move_toward(a.position.x, x, 4.5)
+		a.set_pose("crouch_low", {"stance": 10 if (k / 5) % 2 == 0 else 4})
+		k += 1
+		await wait(1)
+	a.set_pose("ready")
+
+
+## Bugbear far critical: it crouches into the shadows and is gone; a moment later it is behind
+## the foe, rearing up to its full height with the morningstar raised, and brings it down.
+func anim_ambush(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	a.set_pose("crouch_low")
+	sfx("dark", 1.3, -4.0)
+	for i in 10:
+		a.alpha = 1.0 - (i + 1) / 10.0
+		await wait(1)
+	await wait(8)
+	a.position.x = _far_side(d, dir, _reach(a, d) - 8.0)
+	a.facing = 1 if d.position.x > a.position.x else -1
+	a.set_pose("crit_ready")
+	sfx("roar", 0.9)
+	for i in 4:
+		a.alpha = (i + 1) / 4.0
+		await wait(1)
+	a.glint = 1.0
+	await wait(14)
+	a.set_pose("windup")
+	await wait(4)
+	a.set_pose("slash", {"echo": 2})
+	sfx("swing3", 0.8)
+	_arc(a, -130, 80, 30, Color(1.0, 0.9, 0.7))
+	impact(a, d, true)
+	shake = 11.0
+	_sparks(_mid(d), a.facing, 10)
+	_dust(d.position)
+	await _skid(d, a.facing * (6.0 if _hefty(d) else 16.0), 16, {"lean": 24, "crouch": 5})
+	await wait(4)
+	await _crit_end(a, d)
+
+
+## A sack pulled down over someone's head at e.p, as far as "k" (0 to 1), "s" its size.
+func _draw_b19_sack(L: CanvasItem, e: Dictionary) -> void:
+	var a: float = clampf(e["life"], 0.0, 1.0)
+	var p: Vector2 = e["p"]
+	var s: float = e["s"]
+	var k: float = e["k"]
+	var top := p.y - 8.0 * s
+	var bot := lerpf(top + 3.0 * s, p.y + 7.0 * s, k)
+	var w := 6.0 * s
+	var mid := Vector2(p.x, (top + bot) * 0.5)
+	var pts := PackedVector2Array([Vector2(p.x - w * 0.6, top), Vector2(p.x, top - 2.0 * s), Vector2(p.x + w * 0.6, top),
+		Vector2(p.x + w, mid.y), Vector2(p.x + w * 0.8, bot), Vector2(p.x - w * 0.8, bot), Vector2(p.x - w, mid.y)])
+	var out := PackedVector2Array()
+	for q in pts:
+		out.append(q + (q - mid).normalized() * 1.0)
+	L.draw_colored_polygon(out, Color(0.15, 0.1, 0.06, a))
+	L.draw_colored_polygon(pts, Color(0.72, 0.6, 0.41, a))
+	L.draw_line(Vector2(p.x - w * 0.8, bot - 1.5), Vector2(p.x + w * 0.8, bot - 1.5), Color(0.45, 0.32, 0.18, a), 1.2)
+	L.draw_line(Vector2(p.x - w * 0.3, top + 3.0 * s), Vector2(p.x + w * 0.2, top + 6.0 * s), Color(0.55, 0.44, 0.28, a), 1.0)
+
+
+## Bugbear close critical: it steps in and jams its sack down over the foe's head, and while
+## they flail it raises the morningstar and wallops them, twice; the sack flies off.
+func anim_sacked(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	await _b8_step_in(a, d, 24.0, 8, "run")
+	var s := 1.0 + _tall(d) / 30.0
+	var hp := d.position + Vector2(0, (-32.0 if d.mounted else -24.0) - _tall(d))
+	a.set_pose("windup", {"nosack": true, "arm2": -70})
+	await wait(4)
+	var sack := _custom(_draw_b19_sack, hp + Vector2(0, -10.0), {"k": 0.0, "s": s})
+	sfx("whoosh", 1.3)
+	a.set_pose("ready", {"nosack": true, "arm2": 10, "lean": 26})
+	for i in 5:
+		sack["k"] = (i + 1) / 5.0
+		sack["p"] = hp + Vector2(0, -10.0 * (1.0 - (i + 1) / 5.0))
+		await wait(1)
+	_light_hit(a, d)
+	d.reacting = true
+	a.set_pose("windup", {"nosack": true, "roar": 1.0})
+	a.glint = 1.0
+	for i in 14:
+		d.set_pose("hurt", {"lean": -6 + (i % 4) * 4, "arm": -60 + (i % 3) * 40})
+		sack["p"] = hp + Vector2((i % 2) * 1.0, 0)
+		await wait(1)
+	a.set_pose("slash", {"nosack": true, "echo": 1})
+	sfx("swing", 1.0)
+	_light_hit(a, d)
+	d.set_pose("hurt", {"lean": -16})
+	await wait(6)
+	a.set_pose("lowwind", {"nosack": true})
+	await wait(4)
+	a.set_pose("slash_up", {"nosack": true, "echo": 2})
+	sfx("swing3", 0.9)
+	_arc(a, 80, -90, 28, Color(1.0, 0.9, 0.7))
+	impact(a, d, true)
+	shake = 10.0
+	_sparks(hp, dir, 8)
+	var p0: Vector2 = sack["p"]
+	for i in 8:
+		sack["p"] = p0 + Vector2(dir * i * 2.0, -i * 4.0)
+		sack["k"] = 1.0 - (i + 1) / 10.0
+		d.set_pose("hurt", {"lean": -26, "nod": -20})
+		await wait(1)
+	sack["fade"] = 5.0
+	await _skid(d, dir * (6.0 if _hefty(d) else 14.0), 12, {"lean": -26, "crouch": 4})
+	a.set_pose("ready")
 	await _crit_end(a, d)
