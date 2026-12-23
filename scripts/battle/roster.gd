@@ -873,7 +873,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	brannock.skills = {"triforce": 20, "grudge": 15, "bravado": 0}
 	brannock.def = 5
 	brannock.eva = 1
-	var liora := _make("LIORA", "THUNDER TOME", 30, 17, 82, 10, x, fc, Color(0.85, 0.75, 1.0), {
+	var liora := _make("LIORA", "THUNDER TOME", 31, 17, 82, 10, x, fc, Color(0.85, 0.75, 1.0), {
 		"hair": Color("#e8d49a"), "skin": Color("#f0c8a8"), "tunic": Color("#5a3a8a"),
 		"tunic2": Color("#3e2864"), "coat": Color("#ece6f4"), "pants": Color("#3a2a4a"),
 		"boots": Color("#2a2030"), "belt": Color("#e0c060"), "blade": Color("#f0ead0"),
@@ -887,7 +887,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	liora.reach = 47.0
 	liora.front_pad = 12.0
 	liora.spells = ["thunder", "fire", "wind"]
-	liora.skills = {"sol": 12, "eclipse": 10}
+	liora.skills = {"sol": 12, "eclipse": 10, "surge": 35}
 	liora.def = 3
 	liora.eva = 3
 	var draven := _make("DRAVEN", "WYRM LANCE", 38, 18, 78, 12, x, fc, Color(0.6, 0.75, 1.0), {
@@ -6488,7 +6488,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	elwyn.def = 5
 	elwyn.eva = 8
 	# batch 18
-	var lenore := _make("LENORE", "COLD TOUCH", 32, 15, 82, 10, x, fc, Color(0.75, 0.92, 1.0), {
+	var lenore := _make("LENORE", "COLD TOUCH", 33, 15, 82, 10, x, fc, Color(0.75, 0.92, 1.0), {
 		"hair": Color("#14141c"), "skin": Color("#dce8f0"), "tunic": Color("#e4ecf2"), "tunic2": Color("#b8c8d4"), "coat": Color("#e4ecf2"),
 		"pants": Color("#b8c8d4"), "boots": Color("#b8c8d4"), "belt": Color("#b8c8d4"), "gold": Color("#c8e8f0"), "grip": Color("#b8c8d4"),
 		"blade": Color("#e0f4ff"), "blade_hi": Color("#ffffff"), "band": Color("#b8c8d4"), "eye": Color("#a8f4ff"), "shroud": Color("#e4ecf2"),
@@ -6497,8 +6497,8 @@ func _roster(x: float, fc: int) -> Dictionary:
 	lenore.long_hair = false
 	lenore.cape = false
 	lenore.reach = 32.0
-	lenore.skills = {"phase": 0, "mimic": 0}
-	lenore.def = 1
+	lenore.skills = {"phase": 0, "mimic": 0, "dread": 0}
+	lenore.def = 0
 	lenore.eva = 12
 	var borak := _make("BORAK", "GREATSWORD", 40, 18, 76, 12, x, fc, Color(1.0, 0.6, 0.35), {
 		"hair": Color("#1a1412"), "skin": Color("#c8865a"), "tunic": Color("#c8865a"), "tunic2": Color("#a06a44"), "coat": Color("#c8865a"),
@@ -6512,7 +6512,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	borak.skills = {"crush": 0, "deathmatch": 25}
 	borak.def = 3
 	borak.eva = 0
-	var colette := _make("COLETTE", "MAGIC BRUSH", 28, 15, 82, 8, x, fc, Color(1.0, 0.75, 0.9), {
+	var colette := _make("COLETTE", "MAGIC BRUSH", 29, 15, 82, 16, x, fc, Color(1.0, 0.75, 0.9), {
 		"hair": Color("#c0602a"), "skin": Color("#f0c8a8"), "tunic": Color("#ece2cc"), "tunic2": Color("#c8bca0"), "coat": Color("#ece2cc"),
 		"pants": Color("#4a5a7a"), "boots": Color("#5a3a2a"), "belt": Color("#5a3a2a"), "gold": Color("#f0c838"), "grip": Color("#6a4a2a"),
 		"blade": Color("#ffffff"), "blade_hi": Color("#ffffff"), "band": Color("#3a78e0"), "eye": Color("#2a1a10"), "beret": Color("#2a2630"),
@@ -6520,8 +6520,8 @@ func _roster(x: float, fc: int) -> Dictionary:
 	colette.weapon_type = "tome"
 	colette.long_hair = false
 	colette.cape = false
-	colette.skills = {"chaos": 20, "seal": 12, "perfection": 0}
-	colette.def = 2
+	colette.skills = {"chaos": 50, "seal": 12, "perfection": 0}
+	colette.def = 4
 	colette.eva = 6
 	var haskett := _make("HASKETT", "IRON CHAIN", 36, 16, 82, 8, x, fc, Color(0.75, 0.8, 0.9), {
 		"hair": Color("#b8b8b0"), "skin": Color("#d8a888"), "tunic": Color("#4a5260"), "tunic2": Color("#363c48"), "coat": Color("#4a5260"),
@@ -6537,7 +6537,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	haskett.skills = {"cancel": 15, "dominate": 0, "disarm": 12}
 	haskett.def = 6
 	haskett.eva = 0
-	var clara := _make("CLARA", "HALO", 28, 15, 84, 6, x, fc, Color(1.0, 0.92, 0.6), {
+	var clara := _make("CLARA", "HALO", 27, 14, 84, 6, x, fc, Color(1.0, 0.92, 0.6), {
 		"hair": Color("#d8b070"), "skin": Color("#f4d8c0"), "tunic": Color("#f4f0e8"), "tunic2": Color("#d8d0c0"), "coat": Color("#3a68b8"),
 		"pants": Color("#f4f0e8"), "boots": Color("#f4d8c0"), "belt": Color("#e8c050"), "gold": Color("#e8c050"), "grip": Color("#e8c050"),
 		"blade": Color("#fff4c0"), "blade_hi": Color("#ffffff"), "band": Color("#3a68b8"), "eye": Color("#3a2a1a"), "mantle": Color("#3a68b8"),
@@ -6548,7 +6548,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	clara.skills = {"miracle": 20, "favor": 0, "revive": 0}
 	clara.def = 2
 	clara.eva = 6
-	var gus := _make("GUS", "FISHING ROD", 32, 15, 82, 10, x, fc, Color(1.0, 0.9, 0.4), {
+	var gus := _make("GUS", "FISHING ROD", 33, 15, 82, 10, x, fc, Color(1.0, 0.9, 0.4), {
 		"hair": Color("#c8c8c0"), "skin": Color("#d89a78"), "tunic": Color("#3a4a6a"), "tunic2": Color("#2a3650"), "coat": Color("#e8c030"),
 		"pants": Color("#3a4458"), "boots": Color("#2a4a3a"), "belt": Color("#2a2420"), "gold": Color("#c8a040"), "grip": Color("#5a3a22"),
 		"blade": Color("#a8acb0"), "blade_hi": Color("#ffffff"), "band": Color("#d83030"), "eye": Color("#1a1010"), "rod": Color("#c8a860"),
@@ -6557,10 +6557,10 @@ func _roster(x: float, fc: int) -> Dictionary:
 	gus.long_hair = false
 	gus.cape = false
 	gus.reach = 46.0
-	gus.skills = {"luck": 6, "finisher": 0, "grit": 0}
+	gus.skills = {"luck": 6, "finisher": 0, "grit": 0, "roulette": 30}
 	gus.def = 3
 	gus.eva = 4
-	var khekka := _make("KHEKKA", "BONE AXE", 30, 15, 80, 8, x, fc, Color(1.0, 0.85, 0.4), {
+	var khekka := _make("KHEKKA", "BONE AXE", 30, 17, 80, 10, x, fc, Color(1.0, 0.85, 0.4), {
 		"hair": Color("#2a2018"), "skin": Color("#c8a468"), "tunic": Color("#7a5a3a"), "tunic2": Color("#5a4028"), "coat": Color("#7a5a3a"),
 		"pants": Color("#c8a468"), "boots": Color("#5a4026"), "belt": Color("#4a3020"), "gold": Color("#c8a040"), "grip": Color("#e8dcc0"),
 		"blade": Color("#8e9088"), "blade_hi": Color("#e8e8e0"), "band": Color("#7a5a3a"), "eye": Color("#f0d030"), "fur": Color("#c8a468"),

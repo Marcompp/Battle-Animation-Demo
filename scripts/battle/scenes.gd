@@ -535,12 +535,14 @@ func run_scene(sc: String) -> void:
 				[player, enemy, "melee", "hit", {"skill": "abscond"}]]
 		"skills38":
 			# Corin carries Dull + Chaos, the foe Hype: the foe Hypes up, Corin's Dull
-			# cancels it, then Chaos raises his DMG and CRT and lowers the foe's DMG and HIT
+			# cancels it, then Corin survives a blow and Chaos raises his DMG and CRT
+			# and lowers the foe's DMG and HIT
 			player.skills = {"dull": 20, "chaos": 20}
 			enemy.skills = {"hype": 30}
 			plan = [[player, enemy, "melee", "hit", {"hype": true}],
 				[enemy, player, "melee", "miss"],
-				[player, enemy, "melee", "hit", {"dull": true, "chaos": true, "chaos_rolls": [0, 2, 0, 1, 1, 2]}]]
+				[player, enemy, "melee", "hit", {"dull": true}],
+				[enemy, player, "melee", "hit", {"chaos": true, "chaos_rolls": [0, 2, 0, 1, 1, 2]}]]
 		"skills39":
 			# Corin carries Omen, the foe Blight and Endure: Omen and Blight strike before
 			# a blow is struck, and the foe is no longer at full HP for Endure to work
@@ -1065,6 +1067,13 @@ func run_scene(sc: String) -> void:
 ##    DEATHMATCH: gives Spite to both fighters (one who is Disarmed just loses the
 ##    Disarm; one with Spite already gains nothing). It does not roll if both
 ##    have Spite. The foe's Poise does not stop it.
+##    CHAOS, last: for each fighter, Spite/Disarm, Focus/Hex and Hype/Dull each
+##    roll one of three results: the buff, the debuff, or nothing. For the Chaos
+##    owner these are 2/5, 1/5 and 2/5; for the foe, 1/5, 2/5 and 2/5. A result
+##    goes on as the skill would put it on: the opposite one cancels it out, one
+##    already there stays, and one that could not proc (Hype at a shown CRT of
+##    100 and the like) does nothing. A fighter with Poise rolls nothing. It can
+##    proc any number of times in a battle.
 ##    FROZEN units (see Freeze) skip their turns and cannot dodge: no Resolve,
 ##    Grace, Alert, Predator or Sidestep, and no evasion in the hit roll. Every blow that
 ##    lands on them (not a miss), after all the procs above, thaws them
@@ -1078,12 +1087,6 @@ func run_scene(sc: String) -> void:
 ##    still add their +30 on top), and DULL their CRT (not the sure criticals of
 ##    Wrath and the like; it does not proc at a shown CRT of 0). Each sticks once
 ##    and never rolls again.
-##    Then CHAOS: for each fighter, Spite/Disarm, Focus/Hex and Hype/Dull each
-##    roll one of three results, equally likely: the buff, the debuff, or
-##    nothing. A result goes on as the skill would put it on: the opposite one
-##    cancels it out, one already there stays, and one that could not proc
-##    (Hype at a shown CRT of 100 and the like) does nothing. A fighter with
-##    Poise rolls nothing. It can proc any number of times in a battle.
 ##    Then FREEZE may freeze the defender (not one already frozen), and SAP
 ##    may take a quarter of the HP they have left (never below 4 HP, so it
 ##    never kills). Last, SEAL may gray out every skill the defender has left;
@@ -1125,7 +1128,8 @@ func run_scene(sc: String) -> void:
 ##   {"encore": true}, {"leech": true}, {"skill": "roulette", "roulette": number},
 ##   {"skill": "abscond"} / {"skill": "detonate"} (still need the attacker cornered),
 ##   {"dull": true}, {"chaos": true} (its results are rolled, unless "chaos_rolls" gives six:
-##   0 buff, 1 debuff, 2 nothing, the attacker's Spite/Focus/Hype pairs then the defender's). A scripted Hurrah needs no forcing, and is a plain hit (Wrath applies).
+##   0 buff, 1 debuff, 2 nothing, the owner's Spite/Focus/Hype pairs then the foe's; put it on
+##   the foe's turn, as Chaos procs when its owner survives a blow). A scripted Hurrah needs no forcing, and is a plain hit (Wrath applies).
 func _turn(s: Array) -> bool:
 	var a: Fighter = s[0]
 	var d: Fighter = s[1]
@@ -1262,9 +1266,11 @@ func _turn(s: Array) -> bool:
 		var mods := {skill: true} if skill != "" else {}
 		if skill == "roulette":
 			mods["roulette"] = spin
-		for k in ["aegis", "absorb", "reflect", "parry", "miracle", "resolve", "grace", "alert", "predator", "sidestep", "deadeye", "counter", "echo", "encore", "leech", "regen", "momentum", "rally", "thorn", "riposte", "equality", "spite", "focus", "hype", "surge", "deathmatch", "thaw"]:
+		for k in ["aegis", "absorb", "reflect", "parry", "miracle", "resolve", "grace", "alert", "predator", "sidestep", "deadeye", "counter", "echo", "encore", "leech", "regen", "momentum", "rally", "thorn", "riposte", "equality", "spite", "focus", "hype", "surge", "deathmatch", "chaos", "thaw"]:
 			if opts.get(k, false):
 				mods[k] = true
+		if opts.has("chaos_rolls"):
+			mods["chaos_rolls"] = opts["chaos_rolls"]
 		died = await exchange(a, d, kind, outcome, mods)
 	if died:
 		return true
@@ -1303,8 +1309,6 @@ func _turn(s: Array) -> bool:
 			d.dulled = not d.hyped  # Dull and Hype cancel out
 			d.hyped = false
 			await _debuff(a, d, "dull")
-	if landed and a.skills.has("chaos") and (opts.get("chaos", false) or _proc(a, "chaos")):
-		await _chaos(a, d, opts.get("chaos_rolls", []))
 	if landed and a.skills.has("freeze") and not d.frozen and (opts.get("freeze", false)
 			or _proc(a, "freeze")):
 		if not await _poised(a, d, "freeze"):
@@ -1507,12 +1511,13 @@ func _seal(a: Fighter, d: Fighter) -> void:
 	await wait(30)
 
 
-## Chaos: a swirl of colour rings both fighters, and for each one (not one with Poise)
-## Spite/Disarm, Focus/Hex and Hype/Dull each roll the buff, the debuff or nothing, a
-## third each. A result goes on as its skill would put it on: the opposite one cancels it
+## Chaos (a is its owner, who just survived a blow from d): a swirl of colour rings both
+## fighters, and for each one (not one with Poise) Spite/Disarm, Focus/Hex and Hype/Dull
+## each roll the buff, the debuff or nothing: 2/5, 1/5, 2/5 for the owner, 1/5, 2/5, 2/5
+## for the foe. A result goes on as its skill would put it on: the opposite one cancels it
 ## out, one already there stays, one that could not proc does nothing. Only what changed
 ## pops up, green for up and red for down. A scripted scene can fix the rolls: six of
-## 0 (buff), 1 (debuff) or 2 (nothing), the attacker's three pairs then the defender's.
+## 0 (buff), 1 (debuff) or 2 (nothing), the owner's three pairs then the foe's.
 func _chaos(a: Fighter, d: Fighter, rolls: Array = []) -> void:
 	_proc_label(a, "chaos")
 	a.glint = 1.0
@@ -1532,7 +1537,7 @@ func _chaos(a: Fighter, d: Fighter, rolls: Array = []) -> void:
 		var o: Fighter = d if x == a else a
 		var pops: Array = []  # [label, raised]
 		var base := 0 if x == a else 3
-		var roll := func(i: int) -> int: return int(rolls[base + i]) if base + i < rolls.size() else rng.randi_range(0, 2)
+		var roll := func(i: int) -> int: return int(rolls[base + i]) if base + i < rolls.size() else _chaos_odds(x == a)
 		match roll.call(0):
 			0:
 				if not x.spited:
@@ -1580,6 +1585,15 @@ func _chaos(a: Fighter, d: Fighter, rolls: Array = []) -> void:
 		x.flash = 0.5
 		await wait(24)
 	await wait(6)
+
+
+## One Chaos roll: 0 (buff), 1 (debuff) or 2 (nothing), weighted 2/5, 1/5, 2/5 for the
+## Chaos owner and 1/5, 2/5, 2/5 for their foe.
+func _chaos_odds(owner: bool) -> int:
+	var r := rng.randi_range(0, 4)
+	if r < (2 if owner else 1):
+		return 0
+	return 1 if r < 3 else 2
 
 
 ## Demo setup for Abscond and Detonate: f at half HP or less and below the foe's shown DMG
@@ -3707,7 +3721,8 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 
 
 ## A survivor's procs after the blow that hurt them: Equality (when they have
-## less HP than the attacker), then the Spite / Focus / Hype / Surge / Deathmatch buffs.
+## less HP than the attacker), then the Spite / Focus / Hype / Surge / Deathmatch buffs,
+## then Chaos.
 func _survive_procs(d: Fighter, a: Fighter, mods: Dictionary) -> void:
 	if d.hp < a.hp and d.skills.has("equality") and (mods.has("equality") or _proc(d, "equality")):
 		await _equality(d, a)
@@ -3728,6 +3743,8 @@ func _survive_procs(d: Fighter, a: Fighter, mods: Dictionary) -> void:
 		await _buff(d, "surge")
 	if not (d.spited and a.spited) and d.skills.has("deathmatch") and (mods.has("deathmatch") or _proc(d, "deathmatch")):
 		await _deathmatch(d, a)
+	if d.skills.has("chaos") and (mods.has("chaos") or _proc(d, "chaos")):
+		await _chaos(d, a, mods.get("chaos_rolls", []))
 
 
 ## True if a fighter has a %-chance skill for Surge to work on, besides Surge itself.

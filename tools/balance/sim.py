@@ -257,6 +257,22 @@ class Fight:
             if "deathmatch" in d.skills and not (d.spited and a.spited) and s.ch(d, "deathmatch"):
                 s.proc(d, "deathmatch")
                 for u in (d, a): u.spited = u.spited or not u.disarmed; u.disarmed = False
+            # Chaos, last: for each fighter (not one with Poise), each pair rolls buff / debuff / nothing,
+            # 2/5, 1/5, 2/5 for the owner (d) and 1/5, 2/5, 2/5 for the foe
+            if "chaos" in d.skills and s.ch(d, "chaos"):
+                s.proc(d, "chaos")
+                for u in (d, a):
+                    if "poise" in u.skills: s.proc(u, "poise"); continue
+                    o = s.foe(u); up = 40 if u is d else 20
+                    r = s.ri()
+                    if r < up and not u.spited: u.spited = not u.disarmed; u.disarmed = False
+                    elif up <= r < 60 and not u.disarmed and s.shown_dmg(u, o) > 1: u.disarmed = not u.spited; u.spited = False
+                    r = s.ri()
+                    if r < up and not u.focused and s.shown_hit(u, o) < 100: u.focused = not u.hexed; u.hexed = False
+                    elif up <= r < 60 and not u.hexed and s.shown_hit(u, o) > 0: u.hexed = not u.focused; u.focused = False
+                    r = s.ri(); crt = 100 if u.hyped else u.crt // 2 if u.dulled else u.crt
+                    if r < up and not u.hyped and crt < 100: u.hyped = not u.dulled; u.dulled = False
+                    elif up <= r < 60 and not u.dulled and crt > 0: u.dulled = not u.hyped; u.hyped = False
         # Freeze: every blow that lands may thaw
         if d.frozen and d.hp > 0 and s.ri() < 50: d.frozen = False
         if "hurrah" in d.skills and d.hp <= 0 and "silencer" not in mods: return s.hurrah(d, a)
@@ -345,20 +361,6 @@ class Fight:
             s.proc(a, "dull")
             if "poise" in d.skills: s.proc(d, "poise")
             else: d.dulled = not d.hyped; d.hyped = False
-        # Chaos: for each fighter (not one with Poise), each pair rolls buff / debuff / nothing
-        if s.landed and "chaos" in a.skills and s.ch(a, "chaos"):
-            s.proc(a, "chaos")
-            for u in (a, d):
-                if "poise" in u.skills: s.proc(u, "poise"); continue
-                o = s.foe(u); r = s.R.randrange(3)
-                if r == 0 and not u.spited: u.spited = not u.disarmed; u.disarmed = False
-                elif r == 1 and not u.disarmed and s.shown_dmg(u, o) > 1: u.disarmed = not u.spited; u.spited = False
-                r = s.R.randrange(3)
-                if r == 0 and not u.focused and s.shown_hit(u, o) < 100: u.focused = not u.hexed; u.hexed = False
-                elif r == 1 and not u.hexed and s.shown_hit(u, o) > 0: u.hexed = not u.focused; u.focused = False
-                r = s.R.randrange(3); crt = 100 if u.hyped else u.crt // 2 if u.dulled else u.crt
-                if r == 0 and not u.hyped and crt < 100: u.hyped = not u.dulled; u.dulled = False
-                elif r == 1 and not u.dulled and crt > 0: u.dulled = not u.hyped; u.hyped = False
         if s.landed and "freeze" in a.skills and not d.frozen and s.ch(a, "freeze"):
             s.proc(a, "freeze")
             if "poise" in d.skills: s.proc(d, "poise")

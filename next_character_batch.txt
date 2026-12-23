@@ -386,6 +386,10 @@ Fisherman
 Gnoll
 Stegosaur - in the same style as the existing triceratops and t-rex
 
+Batch 19:
+Imposter - an eldritch being who has Mimic, Omen and Chaos, fights with tentacles otherwise
+
+
 Stages:
 Underworld blood swamp
 Treehouse
