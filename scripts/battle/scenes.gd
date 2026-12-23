@@ -18,6 +18,8 @@ func _main() -> void:
 				return
 			if m["kind"] != "bestof":
 				title_on = true  # a mode that is not a match goes back to the title when it ends
+				if m["kind"] == "replay" and m.get("back", "") != "":
+					title_page = "archive_view"  # a replay goes back to its tournament
 				get_tree().reload_current_scene()
 				return
 		while true:
@@ -56,7 +58,12 @@ func _pick_stage() -> void:
 
 
 ## The stage and look for a battle: the chosen ones, or rolled (battle_rng) where they are "mix".
-func _roll_stage() -> void:
+## stages, if not empty, is the list to roll from instead (a mode's stage rule, see stage_rule).
+func _roll_stage(stages: Array = []) -> void:
+	if not stages.is_empty():
+		stage = stages[battle_rng.randi_range(0, stages.size() - 1)]
+		_pick_look(true)
+		return
 	stage = _stage_mode()
 	if stage == "mix":
 		stage = STAGE_MODES[battle_rng.randi_range(0, STAGE_MODES.size() - 2)]
@@ -185,6 +192,8 @@ func run_scene(sc: String) -> void:
 	caption = "0 RANDOM BATTLES ONLY" if random_only else TITLES[sc]
 	if run_mode.get("kind", "") == "koth":
 		caption = "KING OF THE HILL - FIGHT %d/%d" % [int(run_mode["done"]) + 1, int(run_mode["fights"])]
+	elif run_mode.get("kind", "") in ["robin", "bracket"]:
+		caption = _tourney_caption(run_mode)
 	if match_on:
 		caption = "BEST OF %d - %s" % [match_len, "SUDDEN DEATH" if match_round > match_len else "ROUND %d" % match_round]
 	await _tween_fade(0.0, 20)
@@ -962,16 +971,24 @@ func _run_match() -> void:
 ## finished mode deletes the file. Between fights the standings show (_mode_standings).
 ## Each kind supplies four steps, matched on "kind": _mode_begin (start or restore), _mode_fight
 ## (one fight, then write its progress into mode), _mode_over, _mode_finish.
-## Kinds so far: "bestof" (settings: "len") and "koth" (King of the Hill; settings: "size", the
-## number of fighters, 0 = the whole pool).
+## Kinds: "bestof" (settings: "len"), "koth" (King of the Hill; "size", the number of fighters, 0 =
+## the whole pool), "robin" and "bracket" (tournaments, see _robin_start and _bracket_start), and
+## "replay" (one archived tournament fight again). The mode modes also take "stages" (stage_rule).
 func _run_mode(mode: Dictionary) -> void:
 	run_mode = mode
 	_mode_begin(mode)
+	var args := OS.get_cmdline_user_args()
+	var stop_i := args.find("--stop-after")  # `-- --stop-after N`: quit once N fights are saved, as if closed (tests)
+	var fought := 0
 	while true:
 		await _mode_fight(mode)
 		if _mode_over(mode):
 			break
 		_mode_save(mode)
+		fought += 1
+		if stop_i >= 0 and stop_i + 1 < args.size() and fought >= int(args[stop_i + 1]):
+			get_tree().quit()
+			return
 		await _mode_standings(mode)
 	_mode_clear_save()
 	await _mode_finish(mode)
@@ -998,6 +1015,12 @@ func _mode_begin(mode: Dictionary) -> void:
 				match_draws = int(mode["draws"])
 				match_log = (mode["log"] as Array).duplicate()
 				_mode_restore_battle(mode)
+		"robin":
+			if not mode.has("fights"):
+				_robin_start(mode)
+		"bracket":
+			if not mode.has("rounds"):
+				_bracket_start(mode)
 		"koth":
 			if int(mode.get("done", 0)) == 0:
 				_koth_start(mode)
@@ -1024,13 +1047,26 @@ func _mode_fight(mode: Dictionary) -> void:
 			_mode_keep_battle(mode)
 		"koth":
 			await _koth_fight(mode)
+		"robin":
+			await _robin_fight(mode)
+		"bracket":
+			await _bracket_fight(mode)
+		"replay":
+			replayed = true  # a replay is not added to the records
+			var r := await _play_pairing(mode["p"], mode["e"], int(mode["len"]), int(mode["seed"]), mode.get("stages", []), bool(mode.get("decisive", false)))
+			banner = "SAME RESULT" if r == mode.get("r", "") else "A DIFFERENT RESULT"
+			if "--log" in OS.get_cmdline_user_args():
+				print("REPLAY ", "SAME" if r == mode.get("r", "") else "DIFFERENT", " ", r)
+			banner_t = 2.0
+			await wait(90)
+			mode["over"] = true
 
 
 func _mode_over(mode: Dictionary) -> bool:
 	match mode["kind"]:
 		"bestof":
 			return match_done
-		"koth":
+		"koth", "robin", "bracket", "replay":
 			return bool(mode["over"])
 	return true
 
@@ -1042,6 +1078,13 @@ func _mode_finish(mode: Dictionary) -> void:
 			_record_battle("matches", player, enemy, won)
 			match_on = false
 			match_keep = false
+		"robin", "bracket":
+			banner = "%s\nWINS" % (foes[mode["champ"]] as Fighter).class_title
+			banner_t = 2.5
+			_archive_mode(mode)
+			standings = mode
+			await wait(300)
+			standings = {}
 		"koth":
 			banner = "%s\nIS KING" % (foes[mode["champ"]] as Fighter).class_title
 			banner_t = 2.5
@@ -1102,8 +1145,8 @@ func _mode_load() -> Dictionary:
 	var got = JSON.parse_string(FileAccess.get_file_as_string(_mode_file()))
 	if not got is Dictionary or int(got.get("rules", 0)) != RULES_VERSION or not got.has("kind"):
 		return {}
-	for id in [got.get("p", ""), got.get("e", "")] + got.get("order", []):
-		if not id in CLASSES:
+	for id in [got.get("p", ""), got.get("e", "")] + got.get("order", []) + got.get("fighters", []):
+		if id != "" and not id in CLASSES:
 			return {}  # a class that is gone
 	if got["kind"] == "bestof" and not got.get("stage", "") in STAGE_MODES:
 		return {}
@@ -1117,6 +1160,10 @@ func _mode_label(mode: Dictionary) -> String:
 			return "BEST OF %d  %d-%d AFTER %d" % [int(mode["len"]), int(mode["e_wins"]), int(mode["p_wins"]), int(mode["done"])]
 		"koth":
 			return "KING OF THE HILL  FIGHT %d/%d" % [int(mode["done"]) + 1, int(mode["fights"])]
+		"robin":
+			return "ROUND ROBIN %d  FIGHT %d/%d" % [(mode["fighters"] as Array).size(), int(mode["next"]) + 1, (mode["fights"] as Array).size()]
+		"bracket":
+			return "BRACKET %d  %s" % [(mode["fighters"] as Array).size(), _bracket_round_name(mode, (mode["rounds"] as Array).size() - 1)]
 	return String(mode["kind"]).to_upper()
 
 
@@ -1163,7 +1210,7 @@ func _koth_fight(mode: Dictionary) -> void:
 	var champ: String = mode["champ"]
 	first_striker = null if champ == "" else (player if champ == p else enemy)
 	match_keep = true  # run_scene keeps these two and does not reseed
-	_roll_stage()
+	_roll_stage(mode.get("stages", []))
 	await run_scene("random")
 	match_keep = false
 	first_striker = null
@@ -1193,12 +1240,454 @@ func _koth_fight(mode: Dictionary) -> void:
 	mode["replayed"] = replayed
 
 
-## Between a mode's fights: the standings on the black screen, for about 2 seconds (none while skipping).
-func _mode_standings(mode: Dictionary) -> void:
-	if skipping > 0:
+## A tournament fight's own seed, from the tournament's seed and the fight's place in it, so any
+## fight can be replayed alone (the archive) and nothing depends on the order fights were played in.
+func _fight_seed(mode: Dictionary, where: String) -> int:
+	return _mix_seed("%d %s %s" % [int(mode["seed"]), mode["kind"], where])
+
+
+## A well-spread 31-bit seed from any text (Godot's own string hash gives near neighbours for texts
+## that differ only at the end, like "fight 1" and "fight 2").
+func _mix_seed(text: String) -> int:
+	return text.sha256_text().left(8).hex_to_int() & 0x7fffffff
+
+
+## The fighters a tournament draws: the pool (or everyone), shuffled with battle_rng, then the first n
+## (n < 2 or past the pool means all of them).
+func _draw_fighters(n: int) -> Array:
+	var cast: Array = _pool_ids().duplicate()
+	for i in range(cast.size() - 1, 0, -1):
+		var j := battle_rng.randi_range(0, i)
+		var tmp = cast[i]
+		cast[i] = cast[j]
+		cast[j] = tmp
+	if n < 2 or n > cast.size():
+		n = cast.size()
+	return cast.slice(0, n)
+
+
+## One tournament pairing (or a replay of one): p on the player side, e on the foe side, from its
+## own seed, on a stage rolled from stages: a single battle (len 0) or a Best of len match. With
+## decisive, a drawn single battle is fought again (new seeds from the same one) until someone wins,
+## up to 9 times; then it stays a draw. Returns "p", "e" or "d".
+func _play_pairing(p: String, e: String, len: int, seed: int, stages: Array, decisive: bool) -> String:
+	for f: Fighter in foes.values() + allies.values():
+		f.unmimic()
+	player = allies[p]
+	enemy = foes[e]
+	for f in foes.values():
+		f.visible = f == enemy
+	for f in allies.values():
+		f.visible = f == player
+	var keep_len := match_len
+	var r := "d"
+	for tries in 10 if decisive and len <= 0 else 1:
+		battle_seed = seed if tries == 0 else _mix_seed("%d again %d" % [seed, tries])
+		battle_rng.seed = battle_seed
+		_roll_stage(stages)
+		match_keep = true  # run_scene keeps these two and does not reseed
+		if len <= 0:
+			await run_scene("random")
+			r = battle_result
+		else:
+			match_len = len
+			match_on = true
+			match_round = 0
+			match_p_wins = 0
+			match_e_wins = 0
+			match_draws = 0
+			match_log.clear()
+			match_done = false
+			while not match_done:
+				match_round += 1
+				round_over = false
+				round_winner = null
+				await run_scene("random")
+			r = "d" if match_p_wins == match_e_wins else ("p" if match_p_wins > match_e_wins else "e")
+			_record_battle("matches", player, enemy, r)
+			match_on = false
+		match_keep = false
+		if r != "d":
+			break
+	match_len = keep_len
+	return r
+
+
+## Round robin, at the start (settings: "size", "legs", "len", "stages"): draw the fighters, then
+## every pairing "legs" times, in rounds made with the circle method so nobody waits long (the
+## second leg swaps sides). Each fight is {"p", "e", "seed", "r"}; "r" is "" until it is fought.
+func _robin_start(mode: Dictionary) -> void:
+	_seed_battle()
+	mode["seed"] = battle_seed
+	mode["replayed"] = replayed
+	var ids := _draw_fighters(int(mode.get("size", 8)))
+	mode["fighters"] = ids
+	var ring: Array = ids.duplicate()
+	if ring.size() % 2 == 1:
+		ring.append("")  # a bye: whoever meets it sits that round out
+	var fights: Array = []
+	for leg in maxi(1, int(mode.get("legs", 1))):
+		var arr: Array = ring.duplicate()
+		for rnd in arr.size() - 1:
+			for i in arr.size() / 2:
+				var a: String = arr[i]
+				var b: String = arr[arr.size() - 1 - i]
+				if a == "" or b == "":
+					continue
+				if (rnd + i + leg) % 2 == 1:
+					var tmp := a
+					a = b
+					b = tmp
+				fights.append({"p": a, "e": b, "r": ""})
+			arr.insert(1, arr.pop_back())  # the circle turns; the first stays put
+	for i in fights.size():
+		fights[i]["seed"] = _fight_seed(mode, "fight %d" % i)
+	mode["fights"] = fights
+	mode["next"] = 0
+	mode["over"] = ids.size() < 2
+	mode["champ"] = ""
+
+
+## One round robin fight. After the last, the table decides: if first place is still tied after
+## head-to-head and wins, sudden-death fights (decisive single battles) settle it: the first two
+## tied, then the winner against the next tied, and so on.
+func _robin_fight(mode: Dictionary) -> void:
+	var fights: Array = mode["fights"]
+	var f: Dictionary = fights[int(mode["next"])]
+	replayed = bool(mode.get("replayed", false))
+	var playoff := bool(f.get("playoff", false))
+	f["r"] = await _play_pairing(f["p"], f["e"], 0 if playoff else int(mode.get("len", 0)), int(f["seed"]), mode.get("stages", []), playoff)
+	mode["next"] = int(mode["next"]) + 1
+	if int(mode["next"]) < fights.size():
 		return
+	if playoff:
+		var w: String = f["p"] if f["r"] != "e" else f["e"]  # (a draw even after re-fights: the player side goes on)
+		var left: Array = mode.get("playoff_left", [])
+		if left.is_empty():
+			mode["champ"] = w
+			mode["over"] = true
+		else:
+			_robin_add_playoff(mode, w, left.pop_front())
+			mode["playoff_left"] = left
+		return
+	var tied := _robin_tied_first(mode)
+	if tied.size() < 2:
+		mode["champ"] = _robin_table(mode)[0][0]
+		mode["over"] = true
+	else:
+		mode["playoff_left"] = tied.slice(2)
+		_robin_add_playoff(mode, tied[0], tied[1])
+
+
+func _robin_add_playoff(mode: Dictionary, a: String, b: String) -> void:
+	var fights: Array = mode["fights"]
+	fights.append({"p": a, "e": b, "r": "", "playoff": true, "seed": _fight_seed(mode, "playoff %d" % fights.size())})
+
+
+## The round robin table, best first: rows [class id, played, wins, draws, losses, points]. 3 points
+## for a win, 1 for a draw. Ties: points between the tied fighters only (head-to-head), then wins,
+## then the draw order. Playoff fights do not count here.
+func _robin_table(mode: Dictionary) -> Array:
+	var rows := {}
+	for id: String in mode["fighters"]:
+		rows[id] = [id, 0, 0, 0, 0, 0]
+	for f: Dictionary in mode["fights"]:
+		if f["r"] == "" or f.get("playoff", false):
+			continue
+		for side in [["p", f["p"]], ["e", f["e"]]]:
+			var row: Array = rows[side[1]]
+			row[1] += 1
+			if f["r"] == "d":
+				row[3] += 1
+				row[5] += 1
+			elif f["r"] == side[0]:
+				row[2] += 1
+				row[5] += 3
+			else:
+				row[4] += 1
+	var order: Array = mode["fighters"]
+	var out: Array = rows.values()
+	out.sort_custom(func(a: Array, b: Array) -> bool:
+		if a[5] != b[5]:
+			return a[5] > b[5]
+		var ha := _robin_h2h(mode, a[0], a[5])
+		var hb := _robin_h2h(mode, b[0], b[5])
+		if ha != hb:
+			return ha > hb
+		if a[2] != b[2]:
+			return a[2] > b[2]
+		return order.find(a[0]) < order.find(b[0]))
+	return out
+
+
+## Head-to-head: the points id took from fights against the others on the same points (pts).
+func _robin_h2h(mode: Dictionary, id: String, pts: int) -> int:
+	var same := {}
+	var table := {}
+	for f: Dictionary in mode["fights"]:
+		if f["r"] == "" or f.get("playoff", false):
+			continue
+		for side in [["p", f["p"]], ["e", f["e"]]]:
+			table[side[1]] = int(table.get(side[1], 0)) + (1 if f["r"] == "d" else (3 if f["r"] == side[0] else 0))
+	for k in table:
+		if table[k] == pts:
+			same[k] = true
+	var got := 0
+	for f: Dictionary in mode["fights"]:
+		if f["r"] == "" or f.get("playoff", false):
+			continue
+		var other := ""
+		var mine := ""
+		if f["p"] == id:
+			other = f["e"]
+			mine = "p"
+		elif f["e"] == id:
+			other = f["p"]
+			mine = "e"
+		if other == "" or not same.has(other):
+			continue
+		got += 1 if f["r"] == "d" else (3 if f["r"] == mine else 0)
+	return got
+
+
+## Everyone level with the leader on points, head-to-head and wins (a tie the table cannot break).
+func _robin_tied_first(mode: Dictionary) -> Array:
+	var table := _robin_table(mode)
+	var top: Array = table[0]
+	var key := [top[5], _robin_h2h(mode, top[0], top[5]), top[2]]
+	var out: Array = []
+	for row: Array in table:
+		if [row[5], _robin_h2h(mode, row[0], row[5]), row[2]] == key:
+			out.append(row[0])
+	return out
+
+
+## Bracket, at the start (settings: "size", "len", "seeding", "stages"): order the fighters by the
+## seeding ("random": shuffled; "sim": by tools/balance win rate; "pool": the pool's own order), place
+## them in the usual seeded slots (1 meets the last, and 1 and 2 can only meet in the final), and fill
+## the rest with byes, which go to the top seeds. "rounds" holds each round's matches,
+## {"a", "b", "w", "r", "seed"}: a is the better seed and fights on the player side.
+func _bracket_start(mode: Dictionary) -> void:
+	_seed_battle()
+	mode["seed"] = battle_seed
+	mode["replayed"] = replayed
+	var ids := _draw_fighters(int(mode.get("size", 16)))
+	match String(mode.get("seeding", "random")):
+		"sim":
+			var rates := _sim_rates()
+			var cast := _pool_ids()
+			ids.sort_custom(func(a: String, b: String) -> bool:
+				var x := float(rates.get(a, 50.0))
+				var y := float(rates.get(b, 50.0))
+				return x > y or (x == y and cast.find(a) < cast.find(b)))
+		"pool":
+			var cast := _pool_ids()
+			var by_pool: Array = fighter_pool.filter(func(id: String) -> bool: return id in ids)
+			for id: String in cast:
+				if id in ids and not id in by_pool:
+					by_pool.append(id)
+			ids = by_pool
+	mode["fighters"] = ids
+	var slots := 2
+	while slots < ids.size():
+		slots *= 2
+	mode["slots"] = slots
+	var order := _bracket_order(slots)
+	var first: Array = []
+	for k in slots / 2:
+		var sa: int = order[2 * k]
+		var sb: int = order[2 * k + 1]
+		var a: String = ids[sa - 1] if sa <= ids.size() else ""
+		var b: String = ids[sb - 1] if sb <= ids.size() else ""
+		if sb < sa:
+			var tmp := a
+			a = b
+			b = tmp
+		var m := {"a": a, "b": b, "w": "", "r": "", "seed": _fight_seed(mode, "r0 m%d" % k)}
+		if a == "" or b == "":
+			m["w"] = a if b == "" else b  # a bye
+		first.append(m)
+	mode["rounds"] = [first]
+	mode["over"] = ids.size() < 2
+	mode["champ"] = ids[0] if ids.size() == 1 else ""
+	mode["round_done"] = false
+	_bracket_advance(mode)
+
+
+## The seed in each slot of a bracket of n (a power of two), top to bottom: 1, n, n/2+1, n/2...
+func _bracket_order(n: int) -> Array:
+	var order := [1, 2]
+	while order.size() < n:
+		var next: Array = []
+		var m: int = order.size() * 2 + 1
+		for s: int in order:
+			next.append(s)
+			next.append(m - s)
+		order = next
+	return order
+
+
+## Once every match of the last round has a winner, the next round is drawn from them (or the
+## champion is crowned). Byes pass straight through.
+func _bracket_advance(mode: Dictionary) -> void:
+	var rounds: Array = mode["rounds"]
+	while true:
+		var last: Array = rounds[rounds.size() - 1]
+		for m: Dictionary in last:
+			if m["w"] == "":
+				return
+		if last.size() == 1:
+			mode["champ"] = last[0]["w"]
+			mode["over"] = true
+			return
+		var next: Array = []
+		for k in last.size() / 2:
+			var m := {"a": last[2 * k]["w"], "b": last[2 * k + 1]["w"], "w": "", "r": "",
+				"seed": _fight_seed(mode, "r%d m%d" % [rounds.size(), k])}
+			if m["a"] == "" or m["b"] == "":
+				m["w"] = m["a"] if m["b"] == "" else m["b"]
+			next.append(m)
+		rounds.append(next)
+
+
+## One bracket match: the first unplayed match of the current round. Decisive: a drawn single battle
+## is fought again, and a draw that still stands sends the better seed (a) through.
+func _bracket_fight(mode: Dictionary) -> void:
+	var rounds: Array = mode["rounds"]
+	var cur: Array = rounds[rounds.size() - 1]
+	replayed = bool(mode.get("replayed", false))
+	for m: Dictionary in cur:
+		if m["w"] != "":
+			continue
+		m["r"] = await _play_pairing(m["a"], m["b"], int(mode.get("len", 0)), int(m["seed"]), mode.get("stages", []), true)
+		m["w"] = m["b"] if m["r"] == "e" else m["a"]  # a is on the player side; a draw that stands sends a through
+		mode["last"] = m.duplicate()
+		break
+	var before := rounds.size()
+	_bracket_advance(mode)
+	mode["round_done"] = rounds.size() != before or bool(mode["over"])
+
+
+## A round's name: FINAL, SEMIFINALS, QUARTERFINALS, else ROUND N.
+func _bracket_round_name(mode: Dictionary, r: int) -> String:
+	var left: int = int(mode["slots"]) >> r  # fighters at the start of round r
+	match left:
+		2: return "FINAL"
+		4: return "SEMIFINALS"
+		8: return "QUARTERFINALS"
+	return "ROUND %d" % (r + 1)
+
+
+## Point the bracket view at the next match: the latest round that fits, scrolled to it.
+func _bracket_focus(mode: Dictionary) -> void:
+	var rounds: Array = mode["rounds"]
+	var cols := 0
+	var n: int = mode["slots"]
+	while n > 1:
+		n /= 2
+		cols += 1
+	cols += 1  # (the champion's column)
+	bracket_col = maxi(0, mini(rounds.size() - 1, cols - 5))
+	bracket_top = 0
+	var cur: Array = rounds[rounds.size() - 1]
+	for k in cur.size():
+		if cur[k]["w"] == "":
+			# entries of the shown round that lead to this match
+			var span := 1 << (rounds.size() - 1 - bracket_col)
+			bracket_top = maxi(0, k * 2 * span - 6)
+			break
+	var entries: int = int(mode["slots"]) >> bracket_col
+	bracket_top = clampi(bracket_top, 0, maxi(0, entries - 16))
+
+
+## Every fight a tournament has played, in order, each ready to replay as a "replay" mode:
+## {"kind", "p", "e", "len", "seed", "stages", "decisive", "r", "label"}.
+func _tourney_fights(mode: Dictionary) -> Array:
+	var out: Array = []
+	var base := {"kind": "replay", "stages": mode.get("stages", []), "len": int(mode.get("len", 0))}
+	if mode["kind"] == "robin":
+		var fights: Array = mode["fights"]
+		for i in fights.size():
+			var f: Dictionary = fights[i]
+			if f["r"] == "":
+				continue
+			var po := bool(f.get("playoff", false))
+			var one := base.duplicate()
+			one.merge({"p": f["p"], "e": f["e"], "seed": int(f["seed"]), "decisive": po, "r": f["r"],
+				"label": ("PLAYOFF" if po else "FIGHT %d" % (i + 1))})
+			if po:
+				one["len"] = 0
+			out.append(one)
+	elif mode["kind"] == "bracket":
+		var rounds: Array = mode["rounds"]
+		for r in rounds.size():
+			for m: Dictionary in rounds[r]:
+				if m["r"] == "":
+					continue  # unplayed, or a bye
+				var one := base.duplicate()
+				one.merge({"p": m["a"], "e": m["b"], "seed": int(m["seed"]), "decisive": true, "r": m["r"],
+					"label": _bracket_round_name(mode, r)})
+				out.append(one)
+	return out
+
+
+## A tournament's header line: ROUND ROBIN - FIGHT 5/28 (or PLAYOFF), BRACKET - QUARTERFINALS.
+func _tourney_caption(mode: Dictionary) -> String:
+	if mode["kind"] == "robin":
+		var fights: Array = mode["fights"]
+		var i := mini(int(mode["next"]), fights.size() - 1)
+		if fights[i].get("playoff", false):
+			return "ROUND ROBIN - PLAYOFF"
+		return "ROUND ROBIN - FIGHT %d/%d" % [i + 1, fights.size()]
+	return "BRACKET - " + _bracket_round_name(mode, (mode["rounds"] as Array).size() - 1)
+
+
+## The sim's win % for each class (SIM_RATES_FILE), for "sim" seeding; {} if the file is missing.
+func _sim_rates() -> Dictionary:
+	if not FileAccess.file_exists(SIM_RATES_FILE):
+		return {}
+	var got = JSON.parse_string(FileAccess.get_file_as_string(SIM_RATES_FILE))
+	return got if got is Dictionary else {}
+
+
+## Keep a finished tournament in ARCHIVE_DIR (headless runs: ARCHIVE_DIR + "_headless"), named by
+## when it ended, so the title's archive page can show it and replay its fights.
+func _archive_mode(mode: Dictionary) -> void:
+	var dir := ARCHIVE_DIR + ("_headless" if DisplayServer.get_name() == "headless" else "")
+	DirAccess.make_dir_recursive_absolute(dir)
+	mode["rules"] = RULES_VERSION
+	mode["ended"] = Time.get_datetime_string_from_system()
+	var path := "%s/%d_%s.json" % [dir, int(Time.get_unix_time_from_system()), mode["kind"]]
+	var n := 1
+	while FileAccess.file_exists(path):
+		path = "%s/%d_%s_%d.json" % [dir, int(Time.get_unix_time_from_system()), mode["kind"], n]
+		n += 1
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify(mode))
+	if "--log" in OS.get_cmdline_user_args():
+		print("ARCHIVED ", path)
+
+
+## Between a mode's fights: the standings on the black screen, for about 2 seconds (none while skipping).
+## Tournaments stay up longer (a bracket round's end longest), and there the arrow keys pan the
+## view and hold it up until Enter (see battle.gd). `-- --skip` runs show none.
+func _mode_standings(mode: Dictionary) -> void:
+	if skipping > 0 or "--skip" in OS.get_cmdline_user_args():
+		return
+	var frames := 120
+	if mode["kind"] == "robin":
+		frames = 210
+	elif mode["kind"] == "bracket":
+		frames = 300 if mode.get("round_done", false) else 120
+		_bracket_focus(mode)
 	standings = mode
-	await wait(120)
+	standings_hold = false
+	standings_go = false
+	var el := 0
+	while not standings_go and (standings_hold or el < frames):
+		await wait(1)
+		el += 1
 	standings = {}
 
 
@@ -1294,6 +1783,12 @@ func _load_settings() -> void:
 	hp_style = clampi(int(got.get("hp", hp_style)), 0, HP_STYLES.size() - 1)
 	shorts = bool(got.get("shorts", shorts))
 	title_koth = maxi(0, int(got.get("koth", title_koth)))
+	title_robin = clampi(int(got.get("robin", title_robin)), 2, 64)
+	title_bracket = maxi(0, int(got.get("bracket", title_bracket)))
+	tourney_len = int(got.get("tlen", tourney_len)) if int(got.get("tlen", tourney_len)) in [0, 3, 5, 7] else 0
+	robin_legs = clampi(int(got.get("legs", robin_legs)), 1, 2)
+	bracket_seeding = String(got.get("seeding", bracket_seeding)) if got.get("seeding", "") in ["random", "sim", "pool"] else bracket_seeding
+	stage_rule = String(got.get("stagerule", stage_rule))
 	if int(got.get("bo", title_bo)) in [3, 5, 7]:
 		title_bo = int(got.get("bo", title_bo))
 	pool_n = clampi(int(got.get("pool_n", pool_n)), 2, CLASSES.size())
@@ -1308,7 +1803,8 @@ func _save_settings() -> void:
 		return
 	var f := FileAccess.open(SETTINGS_FILE, FileAccess.WRITE)
 	if f:
-		f.store_string(JSON.stringify({"speed": game_speed, "hp": hp_style, "shorts": shorts, "bo": title_bo, "koth": title_koth,
+		f.store_string(JSON.stringify({"speed": game_speed, "hp": hp_style, "shorts": shorts, "bo": title_bo, "koth": title_koth, "robin": title_robin,
+			"bracket": title_bracket, "tlen": tourney_len, "legs": robin_legs, "seeding": bracket_seeding, "stagerule": stage_rule,
 			"pool": fighter_pool, "pool_n": pool_n}))
 
 

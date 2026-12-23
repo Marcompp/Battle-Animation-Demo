@@ -225,6 +225,30 @@ The winner of a battle stays and the loser is replaced. Characters don't repeat.
 
 ## Phase 5: Tournaments
 
+**Status: built, needs a look in a real window.** What was built:
+- Both tournaments on the title, through the mode runner (`_robin_start`/`_robin_fight`, `_bracket_start`/
+  `_bracket_fight` in `scenes.gd`). Each fight is one `_play_pairing()`: a single battle or a Best of X, from **its own
+  seed** (`_fight_seed`, from the tournament seed and the fight's place), on a stage rolled from the mode's stage list.
+  So a resumed tournament goes on identically, and any fight replays alone.
+- Round robin: 4 to 16 fighters, once or twice (sides swapped), circle-method order. 3 points a win, 1 a draw.
+  Tiebreak as guessed below: head-to-head points, then wins; a tie for first that is still left plays sudden-death
+  fights (decisive single battles, re-fought on a draw). Table and matchups grid after every fight.
+- Bracket: 4 to 256 or the whole pool, standard seeded slots, byes to the top seeds. Seeding random, sim (from
+  `data/sim_winrates.json`, which `tools/balance/export_winrates.py` makes from `analyze_out.txt`; the sim is not
+  re-run) or the pool's order (seeding by hand: add fighters to the pool in seed order). A draw is fought again (up to 9
+  times; then the better seed goes through). A short box after each fight, the bracket after each round: arrows pan
+  and zoom it and hold it up until Enter. The better seed fights on the player side.
+- Settings: TOURNEY FIGHTS (one battle or Best of 3/5/7), ROBIN MEETINGS, BRACKET SEEDS, MODE STAGES (as chosen, any,
+  or a stage tag; also used by King of the Hill). Bulk include/exclude by tag was already there: search a tag on the
+  pool page, then Shift+Enter or Ctrl+Enter. **Teams are left for phase 6.**
+- Save, export, history: the tournament JSON holds its settings, fighters, and every fight's seed and result, plus
+  `RULES_VERSION`. Resume from the title. X copies it (clipboard and `user://exports`), IMPORT reads it from the
+  clipboard. Finished ones go to `user://archive`; the ARCHIVE page shows the table or bracket and replays any fight.
+- Checked headless: a 16-fighter bracket closed in round 2 (`--stop-after 10`), resumed, finished, gave the same
+  result lines as one played straight through, and replays (`--replay`) of 5 of its fights, the final included, gave
+  the same winner. Also a 6-fighter bracket with byes, sim seeding and Best of 3, a 3-fighter double round robin, and a
+  32-fighter bracket.
+
 ### Round robin
 - The chosen fighters meet in every pairing, once or N times.
 - Points for a win and a draw. A score table and a matchup table between rounds.

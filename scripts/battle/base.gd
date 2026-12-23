@@ -808,6 +808,13 @@ static var title_bo := 3  # the Best of X length the title starts
 static var title_seed := ""  # a seed typed on the title: the next battle or match uses it ("" = a fresh one)
 static var next_mode: Dictionary = {}  # the mode _main() starts next: a new one from the title, or a saved one (RESUME)
 static var title_koth := 10  # King of the Hill: how many fighters (0 = the whole pool)
+static var title_robin := 8  # round robin: how many fighters
+static var title_bracket := 16  # bracket: how many fighters (0 = the whole pool)
+static var tourney_len := 0  # tournament fights: 0 = single battles, else Best of 3, 5 or 7
+static var robin_legs := 1  # round robin: how many times each pairing meets
+static var bracket_seeding := "random"  # bracket seeds: "random", "sim" (tools/balance results) or "pool" (the pool's order)
+static var stage_rule := ""  # the stages modes roll from: "" = as chosen (stage select), "random" = any, else a STAGE_TAGS tag
+static var archive_file := ""  # the archived tournament the title's archive page has open
 ## The fighter pool (the select screen's POOL page): random picks of fighter come from it. Empty = the whole cast.
 static var fighter_pool: Array = []
 static var pool_n := 8  # how many fighters RANDOM N puts in the pool
@@ -816,6 +823,8 @@ static var records := {}  # random-battle records, saved in RECORDS_FILE (see _l
 static var records_loaded := false
 const RECORDS_FILE := "user://records.json"
 const SETTINGS_FILE := "user://settings.json"  # speed, HP bar, layout, Best of X length, the fighter pool
+const ARCHIVE_DIR := "user://archive"  # finished tournaments, one JSON file each (see _archive_mode in scenes.gd)
+const SIM_RATES_FILE := "res://data/sim_winrates.json"  # class id -> sim win %, from tools/balance/export_winrates.py
 const MODE_FILE := "user://mode.json"  # the mode in progress, saved after every fight (see _run_mode in scenes.gd)
 const RULES_VERSION := 1  # raise when the battle rules change: saved modes and seeds from older rules will not replay
 static var match_len := 0 # Best of X: 0 = single battles, else 3, 5 or 7 rounds (the M key)
@@ -864,6 +873,10 @@ var match_log: Array = []  # each finished round, in order: "p" (player won), "e
 var match_done := false  # this round decided the match
 var standings: Dictionary = {}  # while not empty: the mode between fights, shown by _draw_standings (ui.gd)
 var run_mode: Dictionary = {}  # the mode _run_mode() is playing ({} = none); the HUD reads it
+var standings_hold := false  # an arrow key was pressed over the standings: they stay up until Enter
+var standings_go := false  # Enter: the standings close now
+var bracket_col := 0  # the bracket view: the first round shown (Left/Right zoom out and in)
+var bracket_top := 0  # the bracket view: the first entry shown of that round (Up/Down pan)
 var first_striker: Fighter = null  # opens the next random battle unless Vantage decides (King of the Hill's champion)
 var round_over := false  # the round reported its result (_round_result)
 var round_winner: Fighter = null  # null = a draw

@@ -37,7 +37,7 @@ godot --headless --path . --quit-after 600
   `scripts/characters/<class id>.gd` instead, found by name; draw new ones there.
 - Changing scene, fighter or stage reloads the whole scene. Choices that must survive that are
   `static var`s in `base.gd`.
-- Modes with several fights (Best of X, King of the Hill) go through the mode runner, `_run_mode()` in `scenes.gd`, which saves
+- Modes with several fights (Best of X, King of the Hill, round robin, bracket) go through the mode runner, `_run_mode()` in `scenes.gd`, which saves
   after each fight so the title screen can resume them. A new mode adds its kind to the four `_mode_*` steps there.
 - The battle rules (hit, crit, skill order) are in `scenes.gd`. The comment above `_turn()` is
   their spec: keep it up to date when a rule changes.
@@ -69,6 +69,8 @@ function names and read only the part you need.
   as it is, and only re-run `sim.py` when asked: it is slow. `sim.py` reads stats from
   `roster.gd` as text but has its own copy of the battle rules, so a rule or skill changed in
   `scenes.gd` must be changed there too.
+  `export_winrates.py` turns `analyze_out.txt` into `data/sim_winrates.json` for bracket seeding: re-run it after a new
+  simulation.
   It caches finished pairings in `sim_cache.pickle` and only re-fights changed ones: a new or
   changed skill re-fights just the pairings that have it (`rules_key.py` works that out), a rule
   everyone uses re-fights everything, and `--fresh` ignores the cache. `sim_digests.pickle` keeps

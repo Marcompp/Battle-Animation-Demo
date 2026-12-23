@@ -30,6 +30,31 @@ func _ready() -> void:
 		if ki >= 0 and ki + 1 < args.size():
 			next_mode = {"kind": "koth", "size": int(args[ki + 1])}
 			random_override = 1
+		# `-- --robin N` / `-- --bracket N`: a tournament of N fighters; `--tlen 3` makes its fights Best of 3,
+		# `--legs 2` meets every pairing twice, `--seeding sim` (or pool) seeds a bracket
+		for kind in ["robin", "bracket"]:
+			var ti := args.find("--" + kind)
+			if ti >= 0 and ti + 1 < args.size():
+				next_mode = _tourney_mode(kind, int(args[ti + 1]))
+				random_override = 1
+				var li := args.find("--tlen")
+				if li >= 0 and li + 1 < args.size():
+					next_mode["len"] = int(args[li + 1])
+				var gi := args.find("--legs")
+				if gi >= 0 and gi + 1 < args.size():
+					next_mode["legs"] = int(args[gi + 1])
+				var si2 := args.find("--seeding")
+				if si2 >= 0 and si2 + 1 < args.size():
+					next_mode["seeding"] = args[si2 + 1]
+		# `-- --replay FILE N`: fight N (from 0) of an archived tournament again
+		var ri := args.find("--replay")
+		if ri >= 0 and ri + 2 < args.size():
+			var got = JSON.parse_string(FileAccess.get_file_as_string(args[ri + 1]))
+			if got is Dictionary:
+				var fights := _tourney_fights(got)
+				if int(args[ri + 2]) < fights.size():
+					next_mode = fights[int(args[ri + 2])]
+					random_override = 1
 		if "--resume" in args:
 			# `-- --resume`: pick up the saved mode, as the title's RESUME does
 			next_mode = _mode_load()
@@ -70,6 +95,14 @@ func _ready() -> void:
 	if not select_booted and "--records" in OS.get_cmdline_user_args():
 		title_on = true
 		title_page = "records"
+	var ai := OS.get_cmdline_user_args().find("--archive")
+	if not select_booted and ai >= 0:
+		# `-- --archive`: the archive page; `-- --archive FILE`: that tournament on it
+		title_on = true
+		title_page = "archive"
+		if ai + 1 < OS.get_cmdline_user_args().size():
+			archive_file = OS.get_cmdline_user_args()[ai + 1]
+			title_page = "archive_view"
 	var first_boot := not select_booted
 	select_booted = true
 	_apply_layout(first_boot and shorts)
@@ -146,6 +179,14 @@ func _unhandled_input(e: InputEvent) -> void:
 	if stagesel_on:
 		_stagesel_input(e)
 		return
+	if e is InputEventKey and e.pressed and not standings.is_empty():
+		# over a mode's standings: Enter goes on, and the arrows pan a bracket (and hold it up until Enter)
+		if e.keycode in [KEY_ENTER, KEY_KP_ENTER]:
+			standings_go = true
+			return
+		if standings["kind"] == "bracket" and _bracket_pan(standings, e.keycode):
+			standings_hold = true
+			return
 	if e is InputEventKey and e.pressed and not e.echo:
 		var k: int = e.keycode
 		# Shift + a cycling key steps backward

@@ -291,6 +291,12 @@ func _draw_shorts_header(L: CanvasItem) -> void:
 	var top := -SHORTS_TOP
 	var st: String = STAGE_NAMES[stage]
 	_text(L, st, Vector2(roundf((W - (st.length() * 4 - 1)) * 0.5), top + 6), 1, Color(0.6, 0.65, 0.8))
+	if run_mode.get("kind", "") in ["robin", "bracket"]:
+		var cap := _tourney_caption(run_mode)
+		var head := "ROUND ROBIN" if run_mode["kind"] == "robin" else "BRACKET"
+		var sub := cap.substr(cap.find(" - ") + 3)
+		_text(L, head, Vector2(roundf((W - (head.length() * 8 - 2)) * 0.5), top + 16), 2, Color(1, 0.9, 0.4), true)
+		_text(L, sub, Vector2(roundf((W - (sub.length() * 4 - 1)) * 0.5), top + 30), 1, Color(0.75, 0.8, 0.95))
 	if run_mode.get("kind", "") == "koth":
 		var kh := "KING OF THE HILL"
 		_text(L, kh, Vector2(roundf((W - (kh.length() * 8 - 2)) * 0.5), top + 16), 2, Color(1, 0.9, 0.4), true)
@@ -434,6 +440,13 @@ func _draw_reign(L: CanvasItem, y: float) -> void:
 ## Between a mode's fights (_mode_standings): a box at y with the standings so far. Best of X: the
 ## round just played, each side's class and wins, and every round so far as pips.
 func _draw_standings(L: CanvasItem, y: float) -> void:
+	var kind: String = standings["kind"]
+	if kind == "robin" or (kind == "bracket" and (standings.get("round_done", false) or standings.get("over", false))):
+		if kind == "robin":
+			_draw_robin_table(L, standings)
+		else:
+			_draw_bracket(L, standings)
+		return
 	var r := Rect2(24, y + 62, W - 48, 84)
 	L.draw_rect(r, Color(0.06, 0.06, 0.14))
 	L.draw_rect(r, Color(0.05, 0.03, 0.1), false, 1.0)
@@ -461,6 +474,21 @@ func _draw_standings(L: CanvasItem, y: float) -> void:
 			L.draw_rect(Rect2(px + i * 10, r.position.y + 64, 6, 6), col)
 		var need := "FIRST TO %d" % (int(m["len"]) / 2 + 1)
 		_text(L, need, Vector2(roundf((W - (need.length() * 4 - 1)) * 0.5), r.position.y + 74), 1, Color(0.5, 0.55, 0.7))
+	elif m["kind"] == "bracket":
+		var last: Dictionary = m.get("last", {})
+		var head := _bracket_round_name(m, (m["rounds"] as Array).size() - 1)
+		_text(L, head, Vector2(roundf((W - (head.length() * 4 - 1)) * 0.5), r.position.y + 8), 1, Color(0.75, 0.8, 0.95))
+		if not last.is_empty():
+			var wt: String = (foes[last["w"]] as Fighter).class_title
+			var lt: String = (foes[last["b"] if last["w"] == last["a"] else last["a"]] as Fighter).class_title
+			var sc := 2 if wt.length() * 8 - 2 <= r.size.x - 16 else 1
+			_text(L, wt, Vector2(r.position.x + 8, r.position.y + 20), sc, Color.WHITE, true)
+			_text(L, "GOES THROUGH. OUT: " + lt.left(28), Vector2(r.position.x + 8, r.position.y + 34), 1, Color(0.75, 0.8, 0.95))
+		var nxt := _bracket_next(m)
+		if not nxt.is_empty():
+			_text(L, "NEXT", Vector2(r.position.x + 8, r.position.y + 52), 1, Color(0.5, 0.55, 0.7))
+			_text(L, (foes[nxt["a"]] as Fighter).class_title.left(40), Vector2(r.position.x + 8, r.position.y + 61), 1, Color("#a0c0ff"))
+			_text(L, "VS " + (foes[nxt["b"]] as Fighter).class_title.left(37), Vector2(r.position.x + 8, r.position.y + 70), 1, Color("#ff9090"))
 	elif m["kind"] == "koth":
 		var over := bool(m["over"])
 		var head := "THE HILL IS DONE" if over else "AFTER FIGHT %d/%d" % [int(m["done"]), int(m["fights"])]
@@ -482,3 +510,157 @@ func _draw_standings(L: CanvasItem, y: float) -> void:
 			_text(L, nl.left(52), Vector2(r.position.x + 8, r.position.y + 63), 1, Color(0.6, 0.65, 0.8))
 			var left := "%d STILL TO FIGHT" % ((m["order"] as Array).size() - int(m["next"]) + 1)
 			_text(L, left, Vector2(r.position.x + 8, r.position.y + 73), 1, Color(0.5, 0.55, 0.7))
+
+
+
+## The round robin table, filling the fight area: rank, class, played, W D L and points (the leader
+## gold), and beside it the matchups grid: row fighter's result against each column fighter, green a
+## win, red a loss, gray a draw (with two meetings, the latest).
+func _draw_robin_table(L: CanvasItem, m: Dictionary) -> void:
+	L.draw_rect(Rect2(-8, -8, W + 16, H + 16), Color(0.04, 0.04, 0.09))
+	var rows := _robin_table(m)
+	var fights: Array = m["fights"]
+	var played := fights.filter(func(f: Dictionary) -> bool: return f["r"] != "").size()
+	var head := "ROUND ROBIN - %d OF %d FOUGHT" % [played, fights.size()]
+	if m.get("over", false):
+		head = "ROUND ROBIN - FINAL TABLE"
+	_text(L, head, Vector2(4, 4), 1, Color.WHITE)
+	var n := rows.size()
+	var rh := clampf(floorf(190.0 / maxf(1, n)), 7.0, 11.0)
+	var y := 16.0
+	for c in [["P", 104], ["W", 118], ["D", 132], ["L", 146], ["PTS", 158]]:
+		_text(L, c[0], Vector2(c[1], y), 1, Color(0.5, 0.55, 0.7))
+	y += 9.0
+	var champ: String = m.get("champ", "")
+	for i in n:
+		var r: Array = rows[i]
+		var col := Color(1, 0.9, 0.4) if (r[0] == champ or (champ == "" and i == 0)) else Color(0.85, 0.9, 1.0)
+		_text(L, "%2d" % (i + 1), Vector2(2, y), 1, Color(0.5, 0.55, 0.7))
+		_text(L, (foes[r[0]] as Fighter).class_title.left(21), Vector2(14, y), 1, col)
+		for j in 4:
+			_text(L, "%2d" % r[j + 1], Vector2(102 + j * 14, y), 1, col)
+		_text(L, "%3d" % r[5], Vector2(160, y), 1, col)
+		y += rh
+	# the grid, in table order
+	var cell := clampf(floorf(76.0 / maxf(1, n)), 4.0, 9.0)
+	var gx := W - 4 - cell * n
+	var gy := 25.0
+	var at := {}
+	for i in n:
+		at[rows[i][0]] = i
+	L.draw_rect(Rect2(gx - 1, gy - 1, cell * n + 1, cell * n + 1), Color(0.1, 0.1, 0.18))
+	for f: Dictionary in fights:
+		if f["r"] == "" or f.get("playoff", false):
+			continue
+		for side in [["p", f["p"], f["e"]], ["e", f["e"], f["p"]]]:
+			var col := Color(0.6, 0.62, 0.7)
+			if f["r"] == side[0]:
+				col = Color("#58e070")
+			elif f["r"] != "d":
+				col = Color("#e05050")
+			L.draw_rect(Rect2(gx + at[side[2]] * cell, gy + at[side[1]] * cell, cell - 1, cell - 1), col)
+	for i in n:
+		L.draw_rect(Rect2(gx + i * cell, gy + i * cell, cell - 1, cell - 1), Color(0.2, 0.2, 0.3))
+	_text(L, "MATCHUPS", Vector2(gx, gy + cell * n + 3), 1, Color(0.5, 0.55, 0.7))
+
+
+## The next unplayed bracket match, or {} once the bracket is done.
+func _bracket_next(m: Dictionary) -> Dictionary:
+	var rounds: Array = m["rounds"]
+	for x: Dictionary in rounds[rounds.size() - 1]:
+		if x["w"] == "":
+			return x
+	return {}
+
+
+## The bracket, filling the fight area: one column per round from bracket_col, up to 16 entries of
+## that round from bracket_top, each later column at double spacing, with lines from each pair to
+## the winner. Winners bright, losers dim, the next match framed, the champion in gold at the end.
+func _draw_bracket(L: CanvasItem, m: Dictionary) -> void:
+	L.draw_rect(Rect2(-8, -8, W + 16, H + 16), Color(0.04, 0.04, 0.09))
+	var rounds: Array = m["rounds"]
+	var slots: int = m["slots"]
+	var cols := 1
+	var n := slots
+	while n > 1:
+		n /= 2
+		cols += 1
+	var head := "BRACKET - " + ("CHAMPION" if m.get("over", false) else _bracket_round_name(m, rounds.size() - 1))
+	_text(L, head, Vector2(4, 3), 1, Color.WHITE)
+	var entries0 := slots >> bracket_col
+	var hint := "%d FIGHTERS" % (m["fighters"] as Array).size()
+	if bracket_top > 0 or bracket_top + 16 < entries0:
+		hint = ("UP " if bracket_top > 0 else "") + ("DOWN " if bracket_top + 16 < entries0 else "") + "FOR MORE"
+	_text(L, hint, Vector2(W - 4 - hint.length() * 4, 3), 1, Color(0.5, 0.55, 0.7))
+	var nxt := _bracket_next(m)
+	var rh := 12.0
+	var cw := 50.0
+	var y0 := 18.0
+	for ci in range(0, cols - bracket_col):
+		var c := bracket_col + ci
+		var x := 2.0 + ci * cw
+		if x + 44 > W:
+			break  # (a column that would be cut off: Right zooms in to it)
+		var entries := slots >> c
+		var span := 1 << ci  # this column's spacing, in rows of the first column shown
+		for k in entries:
+			var u := (k + 0.5) * span - 0.5 - bracket_top
+			if u < -0.5 or u > 15.5:
+				continue
+			var y := y0 + u * rh
+			var id := ""
+			var known := false
+			var won := false
+			if c < rounds.size():
+				var mt: Dictionary = rounds[c][k / 2]
+				id = mt["a"] if k % 2 == 0 else mt["b"]
+				known = true
+				won = mt["w"] != "" and mt["w"] == id
+				if mt == nxt:
+					L.draw_rect(Rect2(x - 1, y - 2, cw - 4, 9), Color("#203a78"))
+			elif c == cols - 1 and m.get("over", false):
+				id = m["champ"]
+				known = true
+				won = true
+			var label := "..." if not known else ("BYE" if id == "" else (foes[id] as Fighter).class_title.left(11))
+			var col := Color(0.45, 0.45, 0.55)
+			if known and id != "":
+				col = Color(1, 0.9, 0.4) if (c == cols - 1) else (Color.WHITE if won or (c < rounds.size() and rounds[c][k / 2]["w"] == "") else Color(0.5, 0.5, 0.6))
+			_text(L, label, Vector2(x, y), 1, col)
+			# the line from this pair to the next column
+			if c < cols - 1 and k % 2 == 0 and x + cw < W + cw:
+				var y2 := y + span * rh
+				var lx := x + cw - 5
+				var lc := Color(0.3, 0.3, 0.45)
+				L.draw_rect(Rect2(lx, y + 2, 1, y2 - y + 1), lc)
+				L.draw_rect(Rect2(lx - 3, y + 2, 3, 1), lc)
+				L.draw_rect(Rect2(lx - 3, y2 + 2, 3, 1), lc)
+				L.draw_rect(Rect2(lx, (y + y2) * 0.5 + 2, 4, 1), lc)
+
+
+## Arrow keys on the bracket view: Up/Down pan (4 entries), Left/Right zoom out to earlier rounds
+## or in to later ones. Returns whether the key was one of them.
+func _bracket_pan(m: Dictionary, k: int) -> bool:
+	var slots: int = m["slots"]
+	var cols := 1
+	var n := slots
+	while n > 1:
+		n /= 2
+		cols += 1
+	match k:
+		KEY_UP:
+			bracket_top -= 4
+		KEY_DOWN:
+			bracket_top += 4
+		KEY_LEFT:
+			if bracket_col > 0:
+				bracket_col -= 1
+				bracket_top *= 2
+		KEY_RIGHT:
+			if bracket_col < cols - 2:
+				bracket_col += 1
+				bracket_top /= 2
+		_:
+			return false
+	bracket_top = clampi(bracket_top, 0, maxi(0, (slots >> bracket_col) - 16))
+	return true

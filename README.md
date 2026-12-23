@@ -17,6 +17,20 @@ challenger out. KING and the reign show beside the champion, standings between f
 goes in the records (the third table on the records page). It is saved after every fight, like Best of X, and the seed
 replays the whole hill. `-- --koth 10` starts one from the command line.
 
+**Tournaments (title screen):** a round robin (4 to 16 fighters; every pairing once or twice; 3 points a win, 1 a
+draw; ties go to head-to-head, then wins, then sudden-death playoff fights) or a single-elimination bracket (4 to 256
+fighters, or the whole pool; byes go to the top seeds; a draw is fought again). TOURNEY FIGHTS makes each fight one
+battle or a Best of X, BRACKET SEEDS orders a bracket at random, by the sim's win rates (`data/sim_winrates.json`, made
+from `tools/balance/analyze_out.txt` by `python -I tools/balance/export_winrates.py`) or by the pool's order (the
+order you added them: seeding by hand), and MODE STAGES limits the stages of tournaments and King of the Hill to all
+stages or one tag. Between fights the table (with a matchups grid) or the bracket shows; on the bracket the arrows pan
+(Up/Down) and zoom (Left/Right) and hold it up until Enter. Every fight has its own seed, so the ARCHIVE page keeps
+each finished tournament with its table or bracket and replays any fight (Tab for the list, Enter). X there (or on the
+title's RESUME line) copies a tournament to the clipboard and `user://exports`; IMPORT reads one back from the
+clipboard. A tournament from other rules (`RULES_VERSION`) is refused, since its seeds would not replay.
+Command line: `-- --robin 8`, `-- --bracket 16` (with `--tlen 3`, `--legs 2`, `--seeding sim`), `-- --archive [FILE]`,
+`-- --replay FILE N` (fight N of an archived tournament), and `--stop-after N` (quit after N saved fights, for tests).
+
 **Fighter pool:** the character select grid in green. Enter adds or drops a fighter, Shift+Enter adds every fighter the
 search shows and Ctrl+Enter drops them, Ctrl+Delete empties the pool. On RND, Enter makes the pool N of the shown fighters
 at random (Ctrl+Up/Down sets N). Random picks of fighter come from the pool, or anyone when it is empty. A seed replays
@@ -86,8 +100,9 @@ scripts/
     ui.gd                  HUD windows, HP bars, skill rows and SKILL_INFO on ui_layer; the Shorts layout
     roster.gd              the cast: stats, palettes and gear (_roster / _make)
     select.gd              the character and stage select screens: grid, search, panel and TAGS
-    title.gd               the title screen and the records page
+    title.gd               the title screen, the records and archive pages
     battle.gd              entry point: _ready, input, _process
+data/sim_winrates.json     each class's sim win %, for bracket seeding (tools/balance/export_winrates.py)
 sfx/                       sound effects, made by tools/sfx_synth.py
 tools/preview/             pictures and checks of new characters' poses and criticals
 tools/balance/stats_page.py
