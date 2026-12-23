@@ -121,6 +121,11 @@ func _unhandled_input(e: InputEvent) -> void:
 			stage_override = _cycle(STAGE_MODES, cur, dir)
 			start_with = current
 			get_tree().reload_current_scene()
+		elif k == KEY_M:
+			# Best of X: off / 3 / 5 / 7 rounds (random battles only, so this turns them on)
+			match_len = MATCH_LENS[posmod(MATCH_LENS.find(match_len) + dir, MATCH_LENS.size())]
+			random_override = 1
+			get_tree().reload_current_scene()
 		elif k == KEY_V:
 			_cycle_look(dir)
 		elif k == KEY_S:

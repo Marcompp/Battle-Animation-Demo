@@ -18,6 +18,8 @@ func _draw_ui() -> void:
 	# stat windows
 	_window(L, enemy, Rect2(2, PANEL_Y + 2, 124, 52), Color("#702030"), Color("#e07070"))
 	_window(L, player, Rect2(130, PANEL_Y + 2, 124, 52), Color("#203a78"), Color("#80a8f0"))
+	if match_on:
+		_draw_match_score(L)
 	if banner_t > 0.0 and fmod(banner_t, 0.25) > 0.06:
 		var lines := banner.split("\n")
 		for i in lines.size():
@@ -25,6 +27,40 @@ func _draw_ui() -> void:
 			_text(L, lines[i], Vector2(roundf((W - bw) * 0.5), 60 + i * 14), 2, Color(1, 0.9, 0.4), true)
 	if fade > 0.0:
 		L.draw_rect(Rect2(-8, -8, W + 16, H + 16), Color(0, 0, 0, fade))
+
+
+## Best of X: each side's round score just above its card, at the outer corner. One pip per
+## round that side has not lost, in the order they were played: gold for a win, silver for a
+## draw (both sides get one). Empty slots follow for the wins still needed.
+func _draw_match_score(L: CanvasItem) -> void:
+	var need := match_len / 2 + 1
+	var y := PANEL_Y - 7.0
+	var dark := Color(0.05, 0.03, 0.1)
+	for side in 2:
+		var foe_side := side == 0  # the foe's score is over the left card, the player's over the right
+		var mine := "e" if foe_side else "p"
+		var pips: Array = []
+		for r: String in match_log:
+			if r == mine or r == "d":
+				pips.append(r)
+		for i in maxi(0, need - (match_e_wins if foe_side else match_p_wins)):
+			pips.append("")
+		var dir := 1.0 if foe_side else -1.0
+		var x := 3.0 if foe_side else W - 3.0 - 6.0
+		for i in mini(pips.size(), 14):
+			var r := Rect2(x + dir * i * 8.0, y, 6, 6)
+			L.draw_rect(r.grow(1), dark)
+			var col := Color(0.18, 0.15, 0.28)
+			var shine := Color(0, 0, 0, 0)
+			if pips[i] == mine:
+				col = Color(1.0, 0.85, 0.3)
+				shine = Color(1.0, 0.97, 0.7)
+			elif pips[i] == "d":
+				col = Color(0.7, 0.73, 0.8)
+				shine = Color(0.95, 0.97, 1.0)
+			L.draw_rect(r, col)
+			if shine.a > 0.0:
+				L.draw_rect(Rect2(r.position, Vector2(6, 2)), shine)
 
 
 func _window(L: CanvasItem, f: Fighter, r: Rect2, fill: Color, edge: Color) -> void:

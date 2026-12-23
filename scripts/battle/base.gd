@@ -776,6 +776,8 @@ static var stage_override := ""
 @export_enum("auto", "day", "dusk", "night", "rain", "snow", "fog") var look_choice := "auto"
 static var look_override := ""
 static var hp_style := 0  # index into HP_STYLES
+static var match_len := 0  # Best of X: 0 = single battles, else 3, 5 or 7 rounds (the M key)
+const MATCH_LENS := [0, 3, 5, 7]
 ## The character select screen (select.gd). select_step: 0 = not up, 1 = choosing YOU, 2 = choosing the FOE.
 ## All of it lives in statics so it survives the scene reload that opens and closes the screen.
 static var select_step := 0
@@ -809,6 +811,17 @@ var caption := ""
 var current := "chain"
 var banner := ""
 var banner_t := 0.0
+# Best of X (see _run_match): one match is many rounds inside a single _main(), so these are not static
+var match_on := false  # a match is being fought
+var match_keep := false  # the next round keeps the same fighters and stage
+var match_round := 0  # 1-based; past match_len it is Sudden Death
+var match_p_wins := 0
+var match_e_wins := 0
+var match_draws := 0
+var match_log: Array = []  # each finished round, in order: "p" (player won), "e" (foe won) or "d" (draw)
+var match_done := false  # this round decided the match
+var round_over := false  # the round reported its result (_round_result)
+var round_winner: Fighter = null  # null = a draw
 var active: Object = null
 var rng := RandomNumberGenerator.new()
 var cancelled := {}  # Fighter -> true: their next attack is cancelled (Cancel)

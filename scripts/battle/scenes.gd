@@ -10,7 +10,10 @@ func _main() -> void:
 		random_only = true
 	if random_only:
 		while true:
-			await run_scene("random")
+			if match_len > 0:
+				await _run_match()
+			else:
+				await run_scene("random")
 	var idx := 0
 	if start_with != "":
 		idx = SCENES.find(start_with)
@@ -33,6 +36,8 @@ func _stage_mode() -> String:
 
 
 func _pick_stage() -> void:
+	if match_keep:
+		return  # a match's later rounds stay on its stage and look
 	stage = _stage_mode()
 	if stage == "mix":
 		stage = STAGE_MODES[rng.randi_range(0, STAGE_MODES.size() - 2)]
@@ -43,18 +48,19 @@ func _pick_enemy() -> void:
 	# anyone who Mimicked someone last battle goes back to their own shape first
 	for f: Fighter in foes.values() + allies.values():
 		f.unmimic()
-	var mode := _enemy_mode()
-	if mode == "mix":
-		mode = CLASSES[rng.randi_range(0, CLASSES.size() - 1)]
-	enemy = foes[mode]
-	for f in foes.values():
-		f.visible = f == enemy
-	mode = _player_mode()
-	if mode == "mix":
-		mode = CLASSES[rng.randi_range(0, CLASSES.size() - 1)]
-	player = allies[mode]
-	for f in allies.values():
-		f.visible = f == player
+	if not match_keep:  # a match's later rounds keep its two fighters
+		var mode := _enemy_mode()
+		if mode == "mix":
+			mode = CLASSES[rng.randi_range(0, CLASSES.size() - 1)]
+		enemy = foes[mode]
+		for f in foes.values():
+			f.visible = f == enemy
+		mode = _player_mode()
+		if mode == "mix":
+			mode = CLASSES[rng.randi_range(0, CLASSES.size() - 1)]
+		player = allies[mode]
+		for f in allies.values():
+			f.visible = f == player
 	# mirror match: the foe's copy wears alternate colors so the two read apart
 	if not enemy.has_meta("base_pal"):
 		enemy.set_meta("base_pal", enemy.pal.duplicate())
@@ -138,8 +144,12 @@ func run_scene(sc: String) -> void:
 		enemy.position.x = 56.0
 		player.position.x = 200.0
 	caption = "0 RANDOM BATTLES ONLY" if random_only else TITLES[sc]
+	if match_on:
+		caption = "BEST OF %d - %s" % [match_len, "SUDDEN DEATH" if match_round > match_len else "ROUND %d" % match_round]
 	await _tween_fade(0.0, 20)
 	await wait(30)
+	if match_on:
+		await _round_intro()
 	var plan: Array = []
 	match sc:
 		"chain":
@@ -876,9 +886,59 @@ func run_scene(sc: String) -> void:
 		if await _turn(s):
 			break
 	active = null
+	if match_on:
+		await _round_end()
 	await wait(70)
 	await _tween_fade(1.0, 24)
 	await wait(10)
+
+
+## Best of X: one match of match_len rounds (then Sudden Death rounds while it is tied),
+## the same two fighters on the same stage throughout. Each round is a "random" battle
+## (run_scene), which scores itself through _round_result() when it ends. The match is
+## over once match_done is set.
+func _run_match() -> void:
+	match_on = true
+	match_keep = false
+	match_round = 0
+	match_p_wins = 0
+	match_e_wins = 0
+	match_draws = 0
+	match_log.clear()
+	match_done = false
+	while not match_done:
+		match_round += 1
+		round_over = false
+		round_winner = null
+		await run_scene("random")
+		match_keep = true  # every round after the first
+	match_on = false
+	match_keep = false
+
+
+## The ROUND Y/X and FIGHT! flashes that open a round (SUDDEN DEATH once the rounds run out).
+func _round_intro() -> void:
+	sfx("click", 0.8)
+	banner = "SUDDEN DEATH" if match_round > match_len else "ROUND %d/%d" % [match_round, match_len]
+	banner_t = 1.0
+	await wait(60)
+	sfx("click", 1.3)
+	banner = "FIGHT!"
+	banner_t = 0.7
+	await wait(40)
+
+
+## After a round's last blow: a round that never reported (the turn limit ran out) is a
+## draw, and a match that this round decided is named.
+func _round_end() -> void:
+	if not round_over:
+		banner = _round_result(null)
+		banner_t = 2.2
+	await wait(60)
+	if match_done and match_round <= match_len:
+		banner = _match_banner(round_winner)
+		banner_t = 2.2
+		await wait(60)
 
 
 ## One attack turn.
@@ -1098,6 +1158,12 @@ func run_scene(sc: String) -> void:
 ## triggers, the player's first, so two Blights take 2/8 from each. Poise blocks both.
 ## VANTAGE (passive) is not part of a turn: in a random battle its owner
 ## opens, unless the foe has Vantage too (then the player does, as usual).
+## BEST OF X (the M key: 3, 5 or 7, random battles only): the same two fighters and stage
+## fight round after round, each round a full random battle from full HP. ROUND Y/X and
+## FIGHT! open each one. The player opens round 1, the foe round 2, and so on (Vantage, if
+## only one has it, opens every round). A draw (both out, Abscond, stone) scores nobody.
+## The match ends once one side leads by more than the rounds left. If the X rounds end
+## tied, Sudden Death rounds follow and the first outright round win takes the match.
 ## MIMIC (passive) is not part of a turn either: as a random battle starts,
 ## before Vantage, its owner takes the foe's shape: their look, poses, weapon,
 ## basic attacks and criticals, and their DMG, HIT, CRT, DEF and EVA. HP, max
@@ -1650,7 +1716,7 @@ func _abscond(a: Fighter, d: Fighter) -> void:
 		await Callable(self, CRITS[a.cls]["abscond"]).call(a, d)
 	else:
 		await anim_abscond(a, d)
-	banner = "DRAW!"
+	banner = _round_result(null)
 	banner_t = 2.2
 	await wait(40)
 
@@ -1837,8 +1903,14 @@ func _mimic_start() -> void:
 		await _b15_shift(enemy, player)
 
 
+## Who opens a random battle: the one with Vantage if only one has it, else the player,
+## except that in a Best of X match the rounds alternate (the foe opens the even ones).
 func _vantage_first() -> Fighter:
-	if enemy.skills.has("vantage") and not player.skills.has("vantage"):
+	var ev: bool = enemy.skills.has("vantage")
+	var pv: bool = player.skills.has("vantage")
+	if ev != pv:
+		return enemy if ev else player
+	if match_on and match_round % 2 == 0:
 		return enemy
 	return player
 

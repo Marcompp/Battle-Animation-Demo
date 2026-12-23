@@ -21368,15 +21368,55 @@ func anim_dog_rope(a: Fighter, d: Fighter) -> void:
 func _end_banner(w: Fighter) -> void:
 	if w.hp <= 0 and w.alpha > 0.0:
 		return
-	banner = "DRAW!" if w.hp <= 0 or w.stone > 0.0 else _win_banner(w)
+	banner = _round_result(null if w.hp <= 0 or w.stone > 0.0 else w)
 	banner_t = 2.2
 	await wait(40)
+
+
+## How a battle ended, for the banner (w is null for a draw). Outside a match that is
+## "DRAW!" or the winner's banner. In a Best of X match it also scores the round (once),
+## works out whether that decides the match (match_done: one side leads by more than the
+## rounds left, and Sudden Death has no rounds left), and says so in round words: the
+## match is only named here when Sudden Death ends it, else _round_end() names it after.
+func _round_result(w: Fighter) -> String:
+	if not match_on:
+		return "DRAW!" if w == null else _win_banner(w)
+	if round_over:
+		return banner
+	round_over = true
+	round_winner = w
+	if w == null:
+		match_draws += 1
+		match_log.append("d")
+	elif w == player:
+		match_p_wins += 1
+		match_log.append("p")
+	else:
+		match_e_wins += 1
+		match_log.append("e")
+	var sudden := match_round > match_len
+	match_done = absi(match_p_wins - match_e_wins) > maxi(0, match_len - match_round)
+	if w == null:
+		return "DRAW!\nSUDDEN DEATH GOES ON" if sudden else "ROUND %d DRAW!" % match_round
+	if match_done and sudden:
+		return _match_banner(w)
+	return _wrap_banner("%s TAKES ROUND %d!" % [w.display_name, match_round])
+
+
+## "NAME THE CLASS WINS THE MATCH!", wrapped.
+func _match_banner(f: Fighter) -> String:
+	return _wrap_banner(f.display_name + " THE " + f.class_title + " WINS THE MATCH!")
 
 
 ## "NAME THE CLASS WINS!", word-wrapped so no line is wider than the screen
 ## at scale 2 (8px a glyph).
 func _win_banner(f: Fighter) -> String:
-	var words := (f.display_name + " THE " + f.class_title + " WINS!").split(" ")
+	return _wrap_banner(f.display_name + " THE " + f.class_title + " WINS!")
+
+
+## Word-wraps banner text so no line is wider than the screen at scale 2.
+func _wrap_banner(s: String) -> String:
+	var words := s.split(" ")
 	var lines: Array[String] = []
 	var cur := ""
 	for wd in words:

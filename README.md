@@ -5,7 +5,13 @@ Open the project and run `main.tscn`.
 
 **Keys:** 1-9 pick a scene, 0 random-only mode, E/P cycle the foe/player,
 B the stage, V its look (dusk, night, rain, snow, fog), H the HP bar style (Shift goes backward), R replays,
-TAB normal/slow/fast speed, C the character select screen, S the stage select screen.
+TAB normal/slow/fast speed, C the character select screen, S the stage select screen,
+M Best of X (off, 3, 5, 7; turns random battles on).
+
+**Best of X (M):** the same two fighters and stage fight round after round. Each round opens with
+ROUND Y/X and FIGHT!, and pips above the cards count each side's round wins (gold) and the drawn rounds (gray). The player
+opens round 1, the foe round 2, and so on (a lone Vantage opens every round). The match ends once one side leads by more than
+the rounds left. If the X rounds end tied, Sudden Death rounds follow until one has an outright winner.
 
 **Character select (C):** a grid of the whole cast. Arrows and PageUp/PageDown move, typing searches
 (name, class, weapon, skill or a tag such as UNDEAD, ELF, RANGED, MOUNTED; several words must all match;
