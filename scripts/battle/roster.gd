@@ -6509,7 +6509,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	borak.cape = false
 	borak.bulk = 0.6
 	borak.reach = 42.0
-	borak.skills = {"crush": 0, "deathmatch": 25}
+	borak.skills = {"crush": 0, "wrath": 0, "deathmatch": 25}
 	borak.def = 3
 	borak.eva = 0
 	var colette := _make("COLETTE", "MAGIC BRUSH", 29, 15, 82, 16, x, fc, Color(1.0, 0.75, 0.9), {

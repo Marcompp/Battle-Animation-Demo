@@ -45,7 +45,10 @@ const STAGE_NAMES := {"plains": "PLAINS", "desert": "DESERT", "snow": "SNOWY PEA
 	"winecellar": "WINE CELLAR", "attic": "ATTIC", "skyscraper": "SKYSCRAPER ROOF", "underisle": "UNDERISLE TOWN", "icewall": "GREAT ICE WALL", "frozenkingdom": "FROZEN KINGDOM", "giantskeleton": "GIANT'S SKELETON", "punishment": "FIELDS OF PUNISHMENT", "magitekundercity": "MAGITEK UNDERCITY",
 	"terracotta": "TERRACOTTA ARMY", "ufocornfield": "UFO CORNFIELD", "prisoncell": "PRISON CELL", "stands": "THE STANDS", "shadyundercity": "SHADY UNDERCITY",
 	"bloodswamp": "UNDERWORLD BLOOD SWAMP", "treehouse": "TREEHOUSE", "playground": "PLAYGROUND", "hideout": "SUPERHERO HIDEOUT", "wonderland": "WONDERLAND", "firearena": "FIRE ARENA", "beachresort": "BEACH RESORT", "hive": "THE HIVE",
-	"watermirror": "WATER MIRROR", "iceberg": "ICEBERG", "giantstatue": "GIANT STATUE", "castlesiege": "CASTLE SIEGE", "funhouse": "FUNHOUSE", "stonehenge": "STONEHENGE", "easterisland": "EASTER ISLAND", "dinolands": "DINOSAUR LANDS", "canvas": "CANVAS", "fishingdocks": "FISHING DOCKS", "mix": "MIX"}
+	"watermirror": "WATER MIRROR", "iceberg": "ICEBERG", "giantstatue": "GIANT STATUE", "castlesiege": "CASTLE SIEGE", "funhouse": "FUNHOUSE", "stonehenge": "STONEHENGE", "easterisland": "EASTER ISLAND", "dinolands": "DINOSAUR LANDS", "canvas": "CANVAS", "fishingdocks": "FISHING DOCKS",
+	"bladefield": "BLADE FIELD", "maelstrom": "MAELSTROM", "karstriver": "KARST RIVER", "lavender": "LAVENDER FIELDS", "fairychimneys": "FAIRY CHIMNEYS", "glowshore": "BIOLUMINESCENT SHORE", "meteorcrater": "METEOR CRATER", "tornadoeye": "TORNADO'S EYE",
+	"junkyard": "JUNKYARD", "oilrig": "OIL RIG", "cloudterraces": "CLOUD TERRACES", "hanggardens": "HANGING GARDENS", "saltcathedral": "SALT CATHEDRAL", "rosefacade": "ROSE-RED FACADE", "arcade": "ARCADE", "diner": "DINER AT NIGHT", "hospital": "ABANDONED HOSPITAL",
+	"witchhut": "WITCH'S WALKING HUT", "banquet": "GIANT'S BANQUET TABLE", "musicbox": "MUSIC BOX", "lilypond": "LILY PAD POND", "heavensgate": "HEAVEN'S GATE", "asteroids": "ASTEROID FIELD", "eventhorizon": "EVENT HORIZON", "mix": "MIX"}
 
 
 func _draw() -> void:
@@ -294,6 +297,30 @@ func _draw() -> void:
 		"dinolands": _bg_dinolands()
 		"canvas": _bg_canvas()
 		"fishingdocks": _bg_fishingdocks()
+		"bladefield": _bg_bladefield()
+		"maelstrom": _bg_maelstrom()
+		"karstriver": _bg_karstriver()
+		"lavender": _bg_lavender()
+		"fairychimneys": _bg_fairychimneys()
+		"glowshore": _bg_glowshore()
+		"meteorcrater": _bg_meteorcrater()
+		"tornadoeye": _bg_tornadoeye()
+		"junkyard": _bg_junkyard()
+		"oilrig": _bg_oilrig()
+		"cloudterraces": _bg_cloudterraces()
+		"hanggardens": _bg_hanggardens()
+		"saltcathedral": _bg_saltcathedral()
+		"rosefacade": _bg_rosefacade()
+		"arcade": _bg_arcade()
+		"diner": _bg_diner()
+		"hospital": _bg_hospital()
+		"witchhut": _bg_witchhut()
+		"banquet": _bg_banquet()
+		"musicbox": _bg_musicbox()
+		"lilypond": _bg_lilypond()
+		"heavensgate": _bg_heavensgate()
+		"asteroids": _bg_asteroids()
+		"eventhorizon": _bg_eventhorizon()
 		_: _bg_plains()
 	if dim > 0.0:
 		draw_rect(Rect2(-8, -8, W + 16, H + 16), _em(Color(DIM_COLOR, dim)))
@@ -13468,6 +13495,22 @@ func _mirror_shape(m: Array, grow: float = 0.0) -> PackedVector2Array:
 	return pts
 
 
+## Makes a reflection's stand-in match its fighter this frame: every variable copied but the
+## drawing of a newer character ("look"), which knows which fighter it draws on. Shared, it
+## would draw the original and leave the reflection empty, so the stand-in keeps its own,
+## loaded again whenever the class changes (a new fighter, or a Mimic).
+func _twin_copy(twin: Fighter, src: Fighter, props: Array[StringName]) -> void:
+	for k in props:
+		if k != &"look":
+			twin.set(k, src.get(k))
+	var want: String = "" if src.look == null else str(src.look.get_script().resource_path)
+	var have: String = "" if twin.look == null else str(twin.look.get_script().resource_path)
+	if want != have:
+		twin.look = null
+		if want != "":
+			twin.load_look()
+
+
 ## The reflections are real: a stand-in for each fighter copies every variable of
 ## the original each frame, so it strikes the same poses. Drawing a figure is slow,
 ## so the pair is drawn once, into a small offscreen view, and every mirror shows
@@ -13528,8 +13571,7 @@ func _update_mirrors() -> void:
 		var pair: Array = _mirror_twins[i]
 		var twin: Fighter = pair[0]
 		var src: Fighter = player if pair[1] == "player" else enemy
-		for k in _mirror_props:
-			twin.set(k, src.get(k))
+		_twin_copy(twin, src, _mirror_props)
 		twin.position = src.position
 		twin.scale = src.scale
 		twin.rotation = src.rotation
@@ -28057,8 +28099,7 @@ func _update_lake() -> void:
 		var pair: Array = _lake_twins[i]
 		var twin: Fighter = pair[0]
 		var src: Fighter = player if pair[1] == "player" else enemy
-		for k in _lake_props:
-			twin.set(k, src.get(k))
+		_twin_copy(twin, src, _lake_props)
 		twin.position = src.position
 		twin.scale = src.scale
 		twin.rotation = src.rotation
@@ -29334,3 +29375,2549 @@ func _bg_fishingdocks() -> void:
 			draw_rect(Rect2(gp.x, gp.y - 3, 2, 1), Color("#8c949c"))
 			draw_rect(Rect2(gp.x + 5, gp.y - 4, 1, 1), Color("#e8a83c"))
 	draw_rect(Rect2(-8, GROUND - 3, W + 16, 7), Color(0, 0, 0, 0.12))
+
+
+# ---- bladefield: a hill of old swords stuck in the earth under a red evening sky, banners torn, crows
+
+## A sword stuck point-down at (x, base), blade h long, leaning by tilt radians; glint lights the blade.
+func _bf_sword(x: float, base: float, h: float, tilt: float, glint: float) -> void:
+	draw_set_transform(Vector2(x, base), tilt)
+	var bw := 2.0 if h > 14.0 else 1.0
+	draw_rect(Rect2(-bw * 0.5, -h, bw, h), Color("#7c7c86"))
+	draw_rect(Rect2(-bw * 0.5, -h, 1, h), _snowy(Color("#aaaab4"), 0.4))
+	var gw := roundf(h * 0.3) + 2.0
+	var grip := roundf(h * 0.25) + 1.0
+	draw_rect(Rect2(-roundf(gw * 0.5), -h - 2, gw, 2), Color("#5c4c3c"))
+	draw_rect(Rect2(-1, -h - 2 - grip, 2, grip), Color("#3c2a20"))
+	draw_rect(Rect2(-1, -h - 4 - grip, 2, 2), Color("#8c7c5c"))
+	if glint > 0.0:
+		draw_rect(Rect2(-bw * 0.5 - 1, -h, bw + 2, h), _em(Color(1, 0.92, 0.75, glint * 0.5)))
+		draw_rect(Rect2(-bw * 0.5, -h, bw, h), _em(Color(1, 0.97, 0.88, glint)))
+	draw_set_transform(Vector2.ZERO)
+
+
+## A torn banner hanging from a crossbar, the pole's foot at (x, base), h tall; the cloth flaps.
+func _bf_banner(x: float, base: float, h: float, col: Color, ph: float) -> void:
+	draw_rect(Rect2(x, base - h, 1, h), Color("#24161a"))
+	draw_rect(Rect2(x, base - h, 14, 1), Color("#24161a"))
+	for k in 4:
+		var w0 := sin(t * 3.0 + ph + k * 0.9) * 1.0
+		var w1 := sin(t * 3.0 + ph + (k + 1) * 0.9) * 1.0
+		var x0 := x + 1.0 + k * 3.0
+		var ln := maxf(h * 0.5 - k * 1.5 - (3.0 if k % 2 else 0.0), 5.0)
+		_poly([Vector2(x0, base - h + 1), Vector2(x0 + 3, base - h + 1), Vector2(x0 + 3 + w1, base - h + ln - 2), Vector2(x0 + w0, base - h + ln)], col)
+
+
+func _bg_bladefield() -> void:
+	var sc := _since_crit()
+	var wave := sc * 150.0 if sc < 2.2 else -999.0
+	_sky(["#2c1020", "#4a1424", "#6c1c24", "#8c2824", "#ac3c28", "#c8582c", "#dc7834", "#e89a44"])
+	if look == "day":
+		draw_circle(Vector2(176, 70), 26.0, Color(1, 0.75, 0.4, 0.18))
+		draw_circle(Vector2(176, 70), 17.0, Color(1, 0.8, 0.5, 0.3))
+		draw_circle(Vector2(176, 70), 12.0, Color("#ffd890"))
+		for k in 3:
+			draw_rect(Rect2(150, 64 + k * 5, 52, 1), Color("#dc7834"))
+	_clouds(Color("#e88c5c"), Color("#9c3c3c"))
+	# the far ridge, bristling with blades in silhouette
+	_poly([Vector2(-8, 100), Vector2(-8, 78), Vector2(36, 72), Vector2(80, 80), Vector2(124, 76), Vector2(200, 82), Vector2(264, 74), Vector2(264, 100)], _snowy(Color("#3c1c24"), 0.45))
+	for k in 46:
+		var sx := -6.0 + k * 6.0 + float((k * 7) % 4)
+		var ridge := 78.0 - sin(sx * 0.03) * 3.0
+		draw_rect(Rect2(sx, ridge - 5 - (k % 3), 1, 5 + (k % 3)), Color("#2c1218"))
+		draw_rect(Rect2(sx - 1, ridge - 4 - (k % 3), 3, 1), Color("#2c1218"))
+	# the hill of the fallen, its crest crowded with swords and torn banners
+	_poly([Vector2(-8, 100), Vector2(-8, 90), Vector2(40, 82), Vector2(96, 66), Vector2(132, 60), Vector2(164, 64), Vector2(220, 80), Vector2(264, 86), Vector2(264, 100)], _snowy(Color("#4c2a24"), 0.55))
+	for k in 60:
+		var hx := 20.0 + fmod(k * 37.0, 220.0)
+		var crest := 60.0 + absf(hx - 132.0) * 0.2 + float((k * 13) % 26)
+		var sh := 5.0 + float(k % 4)
+		var g := clampf(1.0 - absf(wave - absf(hx - 128.0)) / 24.0, 0.0, 1.0)
+		var tl := (float(k % 5) - 2.0) * 0.08
+		draw_set_transform(Vector2(hx, crest + sh), tl)
+		draw_rect(Rect2(0, -sh, 1, sh), Color("#2c1418"))
+		draw_rect(Rect2(-1, -sh + 1, 3, 1), Color("#2c1418"))
+		if g > 0.0:
+			draw_rect(Rect2(0, -sh, 1, sh), _em(Color(1, 0.9, 0.7, g)))
+		draw_set_transform(Vector2.ZERO)
+	_bf_banner(108, 68, 24, Color("#6c1c1c"), 0.0)
+	_bf_banner(146, 64, 28, Color("#2c3c5c"), 1.7)
+	_bf_banner(186, 74, 20, Color("#5c4c2c"), 3.1)
+	_ledge_snow(96, 66, 70)
+	# crows wheeling over the field
+	if _fair():
+		for k in 5:
+			var a := t * 0.35 + k * 1.3
+			var cp := Vector2(132 + cos(a) * (40.0 + k * 12.0), 30 + sin(a) * 9.0).round()
+			var wv := 1.0 if sin(t * 8.0 + k) > 0.0 else -1.0
+			draw_rect(Rect2(cp.x - 2, cp.y - wv, 2, 1), Color("#1c1014"))
+			draw_rect(Rect2(cp.x, cp.y, 1, 1), Color("#1c1014"))
+			draw_rect(Rect2(cp.x + 1, cp.y - wv, 2, 1), Color("#1c1014"))
+	# the trampled earth we fight on, dry grass in tufts
+	_floor([[_snowy(Color("#5c3a2c")), 6], [_snowy(Color("#64402e")), 8], [_snowy(Color("#6c4630")), 10], [_snowy(Color("#744c34")), 12], [_snowy(Color("#7c5236")), 14], [_snowy(Color("#84583a")), 30]])
+	_snowfield(100.0)
+	for k in 46:
+		var gx := fmod(k * 53.0, 262.0) - 4.0
+		var gy := 103.0 + fmod(k * 31.7, 76.0)
+		var sw := sin(t * 2.0 + gx * 0.05) * 1.0
+		_pxline(Vector2(gx, gy), Vector2(gx - 1 + sw, gy - 3), _snowy(Color("#a08048"), 0.5))
+		_pxline(Vector2(gx + 2, gy), Vector2(gx + 3 + sw, gy - 4), _snowy(Color("#8c6c3c"), 0.5))
+	# the nearer swords: small ones scattered behind the fighters, big ones at the edges in front
+	var near := [Vector3(14, 104, -0.1), Vector3(40, 106, 0.15), Vector3(62, 103, 0.0), Vector3(96, 105, -0.2), Vector3(118, 102, 0.1),
+		Vector3(146, 104, 0.05), Vector3(170, 103, -0.15), Vector3(198, 106, 0.2), Vector3(224, 104, 0.0), Vector3(248, 103, -0.1),
+		Vector3(28, 116, 0.2), Vector3(84, 114, -0.1), Vector3(160, 115, 0.12), Vector3(232, 117, -0.2)]
+	for s: Vector3 in near:
+		var h := 9.0 + (s.y - 100.0) * 0.8
+		var g := clampf(1.0 - absf(wave - absf(s.x - 128.0)) / 24.0, 0.0, 1.0)
+		_bf_sword(s.x, s.y, h, s.z, g)
+	for s: Vector3 in [Vector3(10, 170, -0.18), Vector3(32, 178, 0.12), Vector3(224, 177, 0.2), Vector3(248, 168, -0.08)]:
+		var g := clampf(1.0 - absf(wave - absf(s.x - 128.0)) / 24.0, 0.0, 1.0)
+		_ellipse(Vector2(s.x, s.y), 6.0, 1.5, Color(0, 0, 0, 0.2))
+		_bf_sword(s.x, s.y, 26.0 + (s.y - 170.0) * 0.4, s.z, g)
+	# a dented helm and a broken shield lying in the dirt
+	_ellipse(Vector2(54, 176), 7.0, 5.0, Color("#6c6c74"))
+	draw_rect(Rect2(48, 176, 13, 2), Color("#4c4c54"))
+	draw_rect(Rect2(51, 172, 7, 1), Color("#8c8c94"))
+	_poly([Vector2(196, 168), Vector2(212, 164), Vector2(214, 176), Vector2(200, 180)], Color("#6c3c24"))
+	_poly([Vector2(198, 169), Vector2(211, 166), Vector2(212, 169), Vector2(199, 172)], Color("#a88c3c"))
+	# dust and ash drifting on the wind
+	for k in 18:
+		var dx := fmod(k * 61.0 + t * (14.0 + k % 4 * 3.0), W + 20.0) - 10.0
+		var dy := 40.0 + fmod(k * 37.0, 130.0) + sin(t * 1.5 + k) * 3.0
+		draw_rect(Rect2(roundf(dx), roundf(dy), 1, 1), _em(Color(1, 0.7, 0.45, 0.5)) if k % 3 == 0 else Color(0.85, 0.7, 0.6, 0.4))
+	# a critical: the light runs out across the field, every blade flashing as it passes
+	if sc < 2.2:
+		var u := sc / 2.2
+		_ring(Vector2(128, 150), 20.0 + u * 160.0, 4.0 + u * 30.0, _em(Color(1, 0.9, 0.7, 0.5 * (1.0 - u))))
+		for k in 24:
+			var lx := fmod(k * 43.0, 256.0) + u * 120.0
+			var ly := 120.0 + fmod(k * 23.0, 70.0) - u * 40.0 + sin(k + sc * 4.0) * 4.0
+			draw_rect(Rect2(roundf(fmod(lx, 270.0) - 6.0), roundf(ly), 2, 1), Color(0.6, 0.12, 0.12, 0.9 * (1.0 - u)))
+	draw_rect(Rect2(-8, GROUND - 3, W + 16, 7), Color(0, 0, 0, 0.12))
+
+
+# ---- maelstrom: the wreck of a ship's deck circling a great whirlpool in a storm
+
+func _bg_maelstrom() -> void:
+	var sc := _since_crit()
+	var strike := clampf(1.0 - sc / 1.8, 0.0, 1.0) if sc < 1.8 else 0.0
+	_sky(["#161c22", "#1c242a", "#222c32", "#28343a", "#2e3c42", "#36464a", "#3e4e52", "#46585a"])
+	# low storm clouds churning
+	for k in 12:
+		var cx := fmod(k * 29.0 + t * (6.0 + k % 3 * 2.0), W + 60.0) - 30.0
+		var cy := 4.0 + float((k * 7) % 22)
+		draw_circle(Vector2(cx, cy + 2), 14.0, Color("#1a2026"))
+		draw_circle(Vector2(cx + 4, cy), 11.0, Color("#2c363c"))
+		draw_circle(Vector2(cx - 5, cy - 2), 7.0, Color("#3a464c"))
+	# lightning now and then far off, and a bolt into the vortex on a critical
+	var lt := fmod(t + 1.0, 5.3)
+	var la := 0.0
+	if lt < 0.08 or (lt > 0.16 and lt < 0.24):
+		la = 1.0
+	if la > 0.0:
+		var bx := 30.0 + fmod(floorf(t / 5.3) * 97.0, 200.0)
+		_lightningbolt(Vector2(bx, 0), Vector2(bx + 12, 54), la, floorf(t / 5.3))
+		draw_rect(Rect2(-8, -8, W + 16, 64), Color(0.8, 0.9, 1.0, 0.12))
+	if strike > 0.0 and fmod(sc, 0.2) < 0.13:
+		_lightningbolt(Vector2(118, -4), Vector2(128, 74), strike, 7.0)
+		_lightningbolt(Vector2(140, -4), Vector2(128, 74), strike * 0.6, 3.0)
+	# the open sea to a black horizon
+	var sea := ["#1c3438", "#203a3e", "#244044", "#28464a", "#2c4c50", "#305256", "#34585a"]
+	for k in 7:
+		draw_rect(Rect2(-8, 54 + k * 7, W + 16, 7), Color(sea[k]))
+	for k in 30:
+		var wx := fmod(k * 47.0 - t * (8.0 + k % 4), W + 20.0) - 10.0
+		draw_rect(Rect2(roundf(wx), 56.0 + fmod(k * 13.0, 40.0), 3 + k % 4, 1), Color(0.7, 0.85, 0.85, 0.25))
+	# the whirlpool: rings of water stepping down into a black eye
+	var c := Vector2(128, 80)
+	for k in 9:
+		var rx := 140.0 - k * 15.0
+		_ovalfill(c + Vector2(0, k * 0.8), rx, rx * 0.15, Color("#2a4a4e").darkened(k * 0.07) if k % 2 == 0 else Color("#3a5c5e").darkened(k * 0.07))
+	_ovalfill(c + Vector2(0, 7), 14.0, 3.0, Color("#081014"))
+	_ovalfill(c + Vector2(0, 6), 12.0, 2.0, Color("#020608"))
+	for arm in 3:
+		for i in 46:
+			var r := 140.0 - i * 2.9
+			var a := arm * TAU / 3.0 + i * 0.3 + t * (0.4 + 30.0 / r)
+			var p := c + Vector2(cos(a) * r, sin(a) * r * 0.15 + (140.0 - r) * 0.05)
+			draw_rect(Rect2(roundf(p.x), roundf(p.y), 3 if r > 60.0 else 2, 1), Color(0.85, 0.95, 0.95, 0.55 * (r / 140.0) + 0.15))
+	# flotsam going round: planks, barrels, a broken mast
+	for k in 7:
+		var r := fmod(130.0 - t * 5.0 + k * 19.0, 120.0) + 14.0
+		var a := k * 2.1 + t * (0.35 + 26.0 / r)
+		var p := (c + Vector2(cos(a) * r, sin(a) * r * 0.15 + (140.0 - r) * 0.05)).round()
+		var s := clampf(r / 100.0, 0.4, 1.2)
+		draw_set_transform(p, a * 1.3)
+		if k % 3 == 0:
+			draw_rect(Rect2(-5 * s, -1, 10 * s, 2), Color("#6c4c34"))
+		elif k % 3 == 1:
+			draw_rect(Rect2(-2 * s, -2 * s, 4 * s, 4 * s), Color("#7c5c3c"))
+			draw_rect(Rect2(-2 * s, -0.5, 4 * s, 1), Color("#3c3434"))
+		else:
+			draw_rect(Rect2(-9 * s, -1, 18 * s, 2), Color("#5c4430"))
+			draw_rect(Rect2(-9 * s, -1, 3, 1), Color("#d8d0b8"))
+		draw_set_transform(Vector2.ZERO)
+	# a critical: a waterspout climbs out of the eye
+	if strike > 0.0:
+		var hgt := 76.0 * minf(sc / 0.5, 1.0)
+		_poly([Vector2(116, 80), Vector2(140, 80), Vector2(134 + sin(t * 9.0) * 2.0, 80 - hgt), Vector2(122 + sin(t * 9.0) * 2.0, 80 - hgt)], Color(0.6, 0.78, 0.8, 0.55 * strike))
+		for k in 6:
+			var yy := 78.0 - fmod(k * 13.0 + sc * 90.0, maxf(hgt, 1.0))
+			draw_rect(Rect2(120 + sin(t * 12.0 + k) * 5.0, yy, 16, 1), Color(1, 1, 1, 0.6 * strike))
+		draw_rect(Rect2(-8, -8, W + 16, H + 16), Color(0.8, 0.9, 1.0, 0.3 * strike * strike))
+	# the churning water under the wreck
+	var near := ["#2c4c50", "#28464a", "#244044", "#203a3e", "#1c3438"]
+	for k in 5:
+		draw_rect(Rect2(-8, 100 + k * 6, W + 16, 6), Color(near[k]))
+	draw_rect(Rect2(-8, 130, W + 16, 100), Color("#1a3034"))
+	# the deck we fight on: planks, a broken rail at the back, its front edge splintered
+	_poly([Vector2(-8, 114), Vector2(264, 112), Vector2(264, 186), Vector2(236, 190), Vector2(220, 184), Vector2(190, 192), Vector2(150, 186), Vector2(110, 194), Vector2(70, 186), Vector2(40, 192), Vector2(14, 186), Vector2(-8, 190)], Color("#5c4430"))
+	for k in 12:
+		var py := 116.0 + k * 6.0
+		draw_rect(Rect2(-8, py, W + 16, 1), Color("#3c2c20"))
+		draw_rect(Rect2(-8, py + 1, W + 16, 1), Color("#7c5c40"))
+		var off := fmod(k * 41.0, 60.0)
+		for j in 6:
+			draw_rect(Rect2(roundf(off + j * 60.0 - 20.0), py + 1, 1, 5), Color("#3c2c20"))
+	for k in 8:
+		draw_rect(Rect2(6 + k * 34.0, 104, 3, 10), Color("#4c3424"))
+		draw_rect(Rect2(5 + k * 34.0, 103, 5, 2), Color("#6c5038"))
+	draw_rect(Rect2(-8, 104, 100, 2), Color("#6c5038"))
+	draw_rect(Rect2(140, 104, 124, 2), Color("#6c5038"))
+	_poly([Vector2(92, 104), Vector2(98, 103), Vector2(96, 106), Vector2(92, 106)], Color("#6c5038"))
+	# the stump of the mast, its torn sail cracking in the wind
+	draw_rect(Rect2(22, 20, 6, 96), Color("#5c4030"))
+	draw_rect(Rect2(22, 20, 2, 96), Color("#7c5c40"))
+	draw_rect(Rect2(10, 30, 32, 3), Color("#5c4030"))
+	for k in 5:
+		var f0 := sin(t * 6.0 + k * 0.8) * 3.0
+		var f1 := sin(t * 6.0 + (k + 1) * 0.8) * 3.0
+		_poly([Vector2(28 + k * 6.0, 33 + f0 * 0.3), Vector2(34 + k * 6.0, 33 + f1 * 0.3), Vector2(36 + k * 6.0 + f1, 60.0 - k * 4.0), Vector2(30 + k * 6.0 + f0, 64.0 - k * 4.0)], Color("#c8bca0") if k % 2 else Color("#b4a88c"))
+	_pxline(Vector2(25, 20), Vector2(4, 104), Color("#2c2420"))
+	_pxline(Vector2(25, 20), Vector2(60, 104), Color("#2c2420"))
+	# lashed crates and a coil of rope, a lantern swinging
+	for b: Vector2 in [Vector2(214, 124), Vector2(232, 124), Vector2(223, 112)]:
+		draw_rect(Rect2(b.x - 8, b.y - 10, 16, 12), Color("#8c6c48"))
+		draw_rect(Rect2(b.x - 8, b.y - 10, 16, 2), Color("#a88c64"))
+		draw_rect(Rect2(b.x - 1, b.y - 10, 2, 12), Color("#5c4430"))
+	_ring(Vector2(52, 176), 8.0, 3.0, Color("#b0a07c"))
+	_ring(Vector2(52, 176), 5.0, 2.0, Color("#8c7c5c"))
+	_lantern(200, 92, 6)
+	# waves slapping over the edge, spray, and the rain driving across
+	for k in 10:
+		var sx := fmod(k * 29.0 + t * 20.0, W + 20.0) - 10.0
+		var up := absf(sin(t * 2.4 + k * 1.7))
+		if up > 0.7:
+			for j in 4:
+				draw_rect(Rect2(roundf(sx + j * 3.0 - 4.0), roundf(110.0 - (up - 0.7) * 30.0 * (1.0 + j % 2)), 2, 2), Color(0.85, 0.95, 0.95, 0.7))
+	for k in 12:
+		var fx := fmod(k * 23.0 + t * 30.0, W + 20.0) - 10.0
+		draw_rect(Rect2(roundf(fx), 188.0 + float((k * 7) % 12) + sin(t * 3.0 + k) * 2.0, 6 + k % 4, 1), Color(0.8, 0.9, 0.9, 0.5))
+	for k in 60:
+		var rx := fmod(k * 37.0 + t * 90.0, W + 60.0) - 30.0
+		var ry := fmod(k * 53.0 + t * 260.0, H + 20.0) - 10.0
+		_pxline(Vector2(roundf(rx), roundf(ry)), Vector2(roundf(rx) - 3, roundf(ry) + 6), Color(0.75, 0.85, 0.9, 0.3))
+	draw_rect(Rect2(-8, GROUND - 3, W + 16, 7), Color(0, 0, 0, 0.12))
+
+
+# ---- karstriver: a wide bamboo raft drifting between tall misty limestone peaks, a cormorant fisher
+
+## A limestone tower: steep sides, a rounded top, w wide and h tall from base; green clings to it.
+func _kr_peak(x: float, base: float, w: float, h: float, col: Color, green: Color) -> void:
+	var pts := [Vector2(x - w * 0.5, base), Vector2(x - w * 0.46, base - h * 0.55), Vector2(x - w * 0.38, base - h * 0.85), Vector2(x - w * 0.18, base - h), Vector2(x + w * 0.16, base - h), Vector2(x + w * 0.36, base - h * 0.88), Vector2(x + w * 0.44, base - h * 0.6), Vector2(x + w * 0.5, base)]
+	_poly(pts, col)
+	_poly([Vector2(x - w * 0.46, base - h * 0.55), Vector2(x - w * 0.38, base - h * 0.85), Vector2(x - w * 0.18, base - h), Vector2(x - w * 0.1, base - h), Vector2(x - w * 0.28, base - h * 0.6), Vector2(x - w * 0.34, base)], col.lightened(0.12))
+	if green.a > 0.0:
+		for k in 6:
+			var gy := base - h * (0.92 - k * 0.14)
+			var gx := x + sin(k * 2.3 + x) * w * 0.22
+			_ellipse(Vector2(gx, gy), w * 0.16, 2.5, green)
+
+
+func _bg_karstriver() -> void:
+	var sc := _since_crit()
+	_sky(["#6c9cc0", "#78a6c4", "#86b0c8", "#94bacc", "#a2c2ce", "#b0cad0", "#bed2d2", "#cad8d4"])
+	if look == "day":
+		draw_circle(Vector2(196, 22), 11.0, Color(1, 1, 0.92, 0.25))
+		draw_circle(Vector2(196, 22), 7.0, Color("#fffcec"))
+	_clouds(Color("#f4f8f8"), Color("#cad8dc"))
+	# three ranks of towers, the far ones lost in haze, mist drifting between
+	for k in 9:
+		_kr_peak(-10.0 + k * 34.0, 80, 26.0 + (k % 3) * 6.0, 34.0 + float((k * 11) % 18), Color("#a4bcc8"), Color(0, 0, 0, 0))
+	for k in 6:
+		var mx := fmod(k * 70.0 + t * 3.0, W + 80.0) - 40.0
+		_ellipse(Vector2(mx, 62.0 + (k % 2) * 6.0), 40.0, 3.0, Color(1, 1, 1, 0.3))
+	for k in 7:
+		_kr_peak(10.0 + k * 40.0, 80, 30.0 + (k % 2) * 8.0, 46.0 + float((k * 7) % 20), Color("#7c9caa"), Color("#6c8c88"))
+	draw_rect(Rect2(-8, 66, W + 16, 14), Color(1, 1, 1, 0.12))
+	for p: Vector3 in [Vector3(22, 64, 44), Vector3(70, 54, 36), Vector3(196, 60, 40), Vector3(244, 70, 50)]:
+		_kr_peak(p.x, 82, p.z, p.y, Color("#4c7466"), Color("#3c6450"))
+	for k in 5:
+		var mx := fmod(k * 90.0 - t * 4.0, W + 100.0) - 50.0
+		_ellipse(Vector2(mx, 74.0 + (k % 2) * 3.0), 50.0, 3.0, Color(1, 1, 1, 0.35))
+	# the river, the near towers mirrored in it
+	var river := ["#86aab0", "#7ca2a8", "#729aa0", "#689298", "#5e8a90"]
+	for k in 5:
+		draw_rect(Rect2(-8, 80 + k * 5, W + 16, 5), Color(river[k]))
+	for p: Vector3 in [Vector3(22, 64, 44), Vector3(70, 54, 36), Vector3(196, 60, 40), Vector3(244, 70, 50)]:
+		var hh := p.y * 0.3
+		_poly([Vector2(p.x - p.z * 0.5, 82), Vector2(p.x + p.z * 0.5, 82), Vector2(p.x + p.z * 0.2, 82 + hh), Vector2(p.x - p.z * 0.2, 82 + hh)], Color(0.2, 0.36, 0.3, 0.35))
+	_light_path(81.0, 14)
+	for k in 20:
+		draw_rect(Rect2(roundf(fmod(k * 43.0 + t * (2.0 + k % 3), W + 20.0) - 10.0), 82.0 + fmod(k * 7.0, 22.0), 4 + k % 3, 1), Color(1, 1, 1, 0.3))
+	if sc < 2.0:
+		var u := sc / 2.0
+		for k in 3:
+			var f := u - k * 0.15
+			if f > 0.0:
+				_ring(Vector2(128, 92), 6.0 + f * 70.0, 1.0 + f * 7.0, Color(1, 1, 1, 0.6 * (1.0 - f)))
+	# the fisherman on his narrow raft, two cormorants, a lantern at the prow
+	var bob := roundf(sin(t * 1.3) * 1.0)
+	var fp := Vector2(60, 92 + bob)
+	draw_rect(Rect2(fp.x - 18, fp.y, 36, 2), Color("#a89458"))
+	draw_rect(Rect2(fp.x - 18, fp.y + 2, 36, 1), Color("#6c5c34"))
+	draw_rect(Rect2(fp.x - 2, fp.y - 9, 4, 9), Color("#3c4c5c"))
+	_poly([Vector2(fp.x - 5, fp.y - 9), Vector2(fp.x, fp.y - 13), Vector2(fp.x + 5, fp.y - 9)], Color("#c8b47c"))
+	_pxline(Vector2(fp.x + 2, fp.y - 7), Vector2(fp.x + 12, fp.y - 22), Color("#5c4c30"))
+	for cx: float in [fp.x - 12, fp.x + 10]:
+		draw_rect(Rect2(cx, fp.y - 5, 3, 5), Color("#1c2024"))
+		draw_rect(Rect2(cx + 2, fp.y - 7, 2, 2), Color("#1c2024"))
+		draw_rect(Rect2(cx + 4, fp.y - 6, 2, 1), Color("#d8a83c"))
+	draw_rect(Rect2(fp.x + 17, fp.y - 10, 1, 10), Color("#3c3428"))
+	draw_circle(Vector2(fp.x + 18, fp.y - 9), 5.0, _em(Color(1, 0.75, 0.35, 0.15)))
+	draw_rect(Rect2(fp.x + 16, fp.y - 11, 4, 4), _em(Color("#ffc860")))
+	# a critical: egrets burst up off the near peaks
+	if sc < 2.4:
+		var u := sc / 2.4
+		for k in 7:
+			var sp := Vector2(40.0 + k * 28.0, 70.0 + float((k * 9) % 12))
+			var p := (sp + Vector2((k - 3) * 30.0 * u, -90.0 * u + sin(u * 9.0 + k) * 3.0)).round()
+			var wv := 2.0 if sin(t * 14.0 + k) > 0.0 else -2.0
+			draw_rect(Rect2(p.x - 1, p.y, 3, 2), Color("#f4f4f0"))
+			_pxline(p, p + Vector2(-4, -wv), Color("#f4f4f0"))
+			_pxline(p + Vector2(2, 0), p + Vector2(6, -wv), Color("#f4f4f0"))
+			draw_rect(Rect2(p.x + 2, p.y - 1, 1, 1), Color("#d8a83c"))
+	# the wide raft we fight on: bamboo poles lashed side by side, the river under its front edge
+	draw_rect(Rect2(-8, 100, W + 16, 6), Color("#567e84"))
+	var y := 104.0
+	var row := 0
+	for hgt: float in [4.0, 5.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0]:
+		draw_rect(Rect2(-8, y, W + 16, hgt), _snowy(Color("#b8a45c") if row % 2 else Color("#c4b066"), 0.6))
+		draw_rect(Rect2(-8, y, W + 16, 1), _snowy(Color("#dccc84"), 0.5))
+		draw_rect(Rect2(-8, y + hgt - 1, W + 16, 1), Color("#7c6c38"))
+		var step := 22.0 + row * 4.0
+		var nx := fmod(row * 13.0, step) - 8.0
+		while nx < W + 8:
+			draw_rect(Rect2(roundf(nx), y, 1, hgt), Color("#8c7c40"))
+			nx += step
+		y += hgt
+		row += 1
+	_snowfield(104.0)
+	for lx: float in [20.0, 96.0, 168.0, 238.0]:
+		draw_rect(Rect2(lx, 104, 2, y - 104), Color("#9c8450"))
+		draw_rect(Rect2(lx + 1, 104, 1, y - 104), Color("#7c6438"))
+	var wy := y
+	for k in 5:
+		draw_rect(Rect2(-8, wy + k * 7, W + 16, 7), Color("#4c767c").darkened(k * 0.06))
+	for k in 16:
+		draw_rect(Rect2(roundf(fmod(k * 37.0 + t * 6.0, W + 20.0) - 10.0), wy + 2.0 + fmod(k * 11.0, 30.0), 5, 1), Color(1, 1, 1, 0.3))
+	# a little canopy at the left, a basket and a paper lantern on its pole at the right
+	draw_rect(Rect2(0, 72, 2, 34), Color("#7c6034"))
+	draw_rect(Rect2(36, 72, 2, 34), Color("#7c6034"))
+	_poly([Vector2(-6, 76), Vector2(19, 64), Vector2(44, 76), Vector2(44, 79), Vector2(-6, 79)], Color("#8c7848"))
+	for k in 8:
+		_pxline(Vector2(-4 + k * 6.0, 78), Vector2(19, 65), Color("#6c5c34"))
+	_ledge_snow(-6, 76, 50)
+	draw_rect(Rect2(8, 98, 14, 8), Color("#a08850"))
+	draw_rect(Rect2(8, 98, 14, 1), Color("#c4ac70"))
+	draw_rect(Rect2(232, 60, 2, 46), Color("#5c4428"))
+	draw_rect(Rect2(232, 60, 10, 1), Color("#5c4428"))
+	var sw := sin(t * 1.4) * 1.5
+	draw_circle(Vector2(241 + sw, 70), 12.0, _em(Color(1, 0.5, 0.3, 0.12)))
+	_ellipse(Vector2(241 + sw, 70), 4.0, 5.0, _em(Color("#e8503c")))
+	draw_rect(Rect2(238 + sw, 64, 6, 1), Color("#2c2420"))
+	draw_rect(Rect2(238 + sw, 75, 6, 1), Color("#2c2420"))
+	draw_rect(Rect2(-8, GROUND - 3, W + 16, 7), Color(0, 0, 0, 0.1))
+
+
+# ---- lavender: purple rows running to a stone farmhouse, cypresses, bees, a dirt track across
+
+func _bg_lavender() -> void:
+	var sc := _since_crit()
+	var gust := sc * 170.0 - 20.0 if sc < 2.0 else -999.0
+	_sky(["#3c78c8", "#4884cc", "#5890d0", "#6a9cd4", "#7ea8d8", "#94b6dc", "#aac4e0", "#c0d2e2"])
+	if look == "day":
+		draw_circle(Vector2(60, 24), 13.0, Color(1, 1, 0.9, 0.25))
+		draw_circle(Vector2(60, 24), 8.0, Color("#fffae8"))
+	_clouds(Color("#ffffff"), Color("#d6dcec"))
+	# blue hills far off, a hill village, olive slopes nearer
+	_poly([Vector2(-8, 84), Vector2(-8, 70), Vector2(50, 62), Vector2(110, 70), Vector2(170, 60), Vector2(230, 66), Vector2(264, 62), Vector2(264, 84)], Color("#8c9cc0"))
+	for k in 7:
+		var hx := 150.0 + k * 6.0
+		var hy := 61.0 + float((k * 3) % 4)
+		draw_rect(Rect2(hx, hy, 5, 8), Color("#e8dcc4"))
+		draw_rect(Rect2(hx, hy - 1, 5, 1), Color("#c47c5c"))
+	draw_rect(Rect2(160, 52, 3, 10), Color("#e8dcc4"))
+	_poly([Vector2(-8, 86), Vector2(-8, 76), Vector2(60, 72), Vector2(140, 78), Vector2(210, 72), Vector2(264, 76), Vector2(264, 86)], Color("#7c8c5c"))
+	for k in 14:
+		_ellipse(Vector2(fmod(k * 41.0, 260.0), 76.0 + float((k * 5) % 6)), 3.0, 2.0, Color("#6c7c4c"))
+	# the farmhouse: stone walls, a tiled roof, blue shutters, a dovecote
+	draw_rect(Rect2(172, 62, 54, 24), Color("#d8c8a4"))
+	draw_rect(Rect2(172, 62, 54, 1), Color("#e8dcbc"))
+	_poly([Vector2(168, 63), Vector2(199, 52), Vector2(230, 63)], Color("#c06844"))
+	_poly([Vector2(168, 63), Vector2(199, 52), Vector2(199, 54), Vector2(171, 64)], Color("#d8845c"))
+	draw_rect(Rect2(206, 50, 12, 14), Color("#d0bc98"))
+	_poly([Vector2(204, 51), Vector2(212, 45), Vector2(220, 51)], Color("#b05c3c"))
+	for k in 3:
+		_window_pane(Rect2(178 + k * 14, 68, 4, 5), Color("#3c4c5c"), k)
+		draw_rect(Rect2(176 + k * 14, 68, 2, 5), Color("#6c8cb0"))
+		draw_rect(Rect2(182 + k * 14, 68, 2, 5), Color("#6c8cb0"))
+	draw_rect(Rect2(216, 74, 6, 12), Color("#7c5c3c"))
+	# tall cypresses, swaying a touch
+	for c: Vector3 in [Vector3(30, 86, 34), Vector3(42, 86, 28), Vector3(158, 86, 30), Vector3(240, 86, 36)]:
+		var sw := sin(t * 1.1 + c.x) * 1.0
+		_poly([Vector2(c.x - 4, c.y), Vector2(c.x - 5, c.y - c.z * 0.4), Vector2(c.x + sw, c.y - c.z), Vector2(c.x + 5, c.y - c.z * 0.4), Vector2(c.x + 4, c.y)], Color("#2c4c30"))
+		_pxline(Vector2(c.x - 2, c.y - 4), Vector2(c.x - 1 + sw * 0.6, c.y - c.z + 4), Color("#3c6440"))
+	# the field: purple rows running toward the farm, cut by a dirt track
+	draw_rect(Rect2(-8, 84, W + 16, 150), _snowy(Color("#6c6c3c"), 0.6))
+	var vp := Vector2(128, 40)
+	for k in range(-12, 13):
+		var bx0 := 128.0 + (k - 0.32) * 26.0
+		var bx1 := 128.0 + (k + 0.32) * 26.0
+		var f := (84.0 - vp.y) / (232.0 - vp.y)
+		var tx0 := vp.x + (bx0 - vp.x) * f
+		var tx1 := vp.x + (bx1 - vp.x) * f
+		_poly([Vector2(tx0, 84), Vector2(tx1, 84), Vector2(bx1, 232), Vector2(bx0, 232)], _snowy(Color("#7c5ca8"), 0.6))
+		var mx0 := vp.x + (bx0 - vp.x) * 0.55
+		_poly([Vector2(tx0, 84), Vector2(tx0 + (tx1 - tx0) * 0.4, 84), Vector2(mx0 + 3, 40 + 192 * 0.55), Vector2(mx0, 40 + 192 * 0.55)], _snowy(Color("#9474c4"), 0.6))
+	draw_rect(Rect2(-8, 84, W + 16, 3), Color(0.55, 0.45, 0.75, 0.6))
+	# blooms: lilac flecks on the rows, nodding, thrown aside as a gust goes through
+	if look != "snow":
+		for k in 160:
+			var row := (k % 25) - 12
+			var d := 0.05 + fmod(k * 0.6180339, 1.0) * 0.95
+			var yy := 84.0 + d * 148.0
+			if yy > 134.0 and yy < 166.0:
+				continue
+			var bx := vp.x + (128.0 + row * 26.0 - vp.x) * ((yy - vp.y) / 192.0)
+			var push := clampf(1.0 - absf(gust - bx) / 30.0, 0.0, 1.0) * 3.0
+			var sw := sin(t * 2.0 + bx * 0.05 + yy * 0.1) * (0.5 + d) + push
+			var off := (fmod(k * 0.37, 1.0) - 0.5) * 14.0 * d
+			draw_rect(Rect2(roundf(bx + off + sw), roundf(yy), 1 + int(d * 2.0), 1 + int(d * 1.5)), Color("#c4a4ec") if k % 3 else Color("#a888dc"))
+	# the track across the field, where we fight
+	_poly([Vector2(-8, 136), Vector2(264, 134), Vector2(264, 166), Vector2(-8, 168)], _snowy(Color("#c8b088"), 0.7))
+	draw_rect(Rect2(-8, 135, W + 16, 1), _snowy(Color("#9c8860"), 0.5))
+	draw_rect(Rect2(-8, 166, W + 16, 1), _snowy(Color("#9c8860"), 0.5))
+	for k in 30:
+		draw_rect(Rect2(fmod(k * 47.0, 262.0) - 4.0, 138.0 + fmod(k * 13.0, 26.0), 2, 1), _snowy(Color("#e0cca4"), 0.5))
+	_snowfield(134.0)
+	# bees and white butterflies working the rows
+	if _fair():
+		for k in 6:
+			var bp := Vector2(fmod(k * 47.0 + t * 9.0, 270.0) - 8.0, 120.0 + float((k * 17) % 70) + sin(t * 7.0 + k) * 3.0).round()
+			if bp.y > 132.0 and bp.y < 168.0:
+				bp.y += 40.0
+			draw_rect(Rect2(bp.x, bp.y, 2, 1), Color("#e8c030"))
+			draw_rect(Rect2(bp.x + 1, bp.y, 1, 1), Color("#2c2420"))
+		for k in 3:
+			var p := Vector2(60.0 + k * 70.0 + sin(t * 0.7 + k) * 20.0, 112.0 + sin(t * 1.3 + k * 2.0) * 8.0).round()
+			var wv := 1.0 if sin(t * 12.0 + k) > 0.0 else 0.0
+			draw_rect(Rect2(p.x - 2, p.y - wv, 2, 1 + wv), Color("#f8f8f0"))
+			draw_rect(Rect2(p.x + 1, p.y - wv, 2, 1 + wv), Color("#f8f8f0"))
+	# a critical: a gust tears through, purple flowers streaming off on the wind
+	if sc < 2.0:
+		var u := sc / 2.0
+		for k in 44:
+			var px := gust - fmod(k * 13.0, 90.0) + sin(k * 3.0) * 6.0
+			var py := 96.0 + fmod(k * 29.0, 110.0) - (gust - px) * 0.3 + sin(t * 6.0 + k) * 2.0
+			if px > -8.0 and px < W + 8.0:
+				draw_rect(Rect2(roundf(px), roundf(py), 2, 1), Color(0.75, 0.6, 0.92, 1.0 - u))
+	draw_rect(Rect2(-8, GROUND - 3, W + 16, 7), Color(0, 0, 0, 0.1))
+
+
+# ---- fairychimneys: rock cones with cave homes cut in them, hot-air balloons rising at dawn
+
+## A tuff cone w wide and h tall from base, a dark cap stone on top when cap, doors cut in it.
+func _fc_cone(x: float, base: float, w: float, h: float, cap: bool, doors: int, haze: float) -> void:
+	var col := Color("#d8b894").lerp(Color("#c8a4a0"), haze)
+	var lit := Color("#ecd0ac").lerp(Color("#d4b0aa"), haze)
+	var sh := Color("#b4947a").lerp(Color("#b4949a"), haze)
+	var top := base - h
+	_poly([Vector2(x - w * 0.5, base), Vector2(x - w * 0.36, base - h * 0.4), Vector2(x - w * 0.18, top + 4), Vector2(x - w * 0.08, top), Vector2(x + w * 0.08, top), Vector2(x + w * 0.18, top + 4), Vector2(x + w * 0.36, base - h * 0.4), Vector2(x + w * 0.5, base)], col)
+	_poly([Vector2(x - w * 0.5, base), Vector2(x - w * 0.36, base - h * 0.4), Vector2(x - w * 0.18, top + 4), Vector2(x - w * 0.08, top), Vector2(x - w * 0.02, top + 4), Vector2(x - w * 0.2, base)], lit)
+	_poly([Vector2(x + w * 0.22, base), Vector2(x + w * 0.2, base - h * 0.3), Vector2(x + w * 0.18, top + 4), Vector2(x + w * 0.36, base - h * 0.4), Vector2(x + w * 0.5, base)], sh)
+	for k in 3:
+		_pxline(Vector2(x - w * 0.4 + k * 2, base - h * 0.25 - k * 3), Vector2(x + w * 0.4, base - h * 0.28 - k * 3), sh)
+	if cap:
+		var cw := maxf(w * 0.3, 5.0)
+		draw_rect(Rect2(x - 2, top - 3, 4, 4), sh)
+		_ellipse(Vector2(x, top - 5), cw, cw * 0.4, Color("#5c4840").lerp(Color("#8c7480"), haze))
+		_ellipse(Vector2(x - 1, top - 6), cw * 0.8, cw * 0.25, Color("#7c6458").lerp(Color("#9c8890"), haze))
+		_ledge_snow(x - cw * 0.8, top - 7, cw * 1.6)
+	for k in doors:
+		var dy := base - h * (0.18 + k * 0.22)
+		var dx := x + (k % 2 * 2 - 1) * w * 0.1
+		var dw := maxf(roundf(w * 0.08), 2.0)
+		draw_rect(Rect2(roundf(dx - dw * 0.5), roundf(dy - dw * 1.5), dw, roundf(dw * 1.5)), Color("#4c3830").lerp(Color("#8c7484"), haze))
+		if haze < 0.5:
+			_window_pane(Rect2(roundf(dx - dw * 0.5), roundf(dy - dw * 1.5), dw, roundf(dw * 1.5)), Color("#4c3830"), int(x) + k)
+
+
+## A hot-air balloon of radius r at (x, y): striped envelope, ropes, basket; burn is its burner flaring.
+func _fc_balloon(x: float, y: float, r: float, c1: Color, c2: Color, burn: float) -> void:
+	_poly([Vector2(x - r * 0.85, y + r * 0.45), Vector2(x + r * 0.85, y + r * 0.45), Vector2(x + r * 0.28, y + r * 1.35), Vector2(x - r * 0.28, y + r * 1.35)], c1)
+	draw_circle(Vector2(x, y), r, c1)
+	_ellipse(Vector2(x, y + r * 0.1), r * 0.62, r * 1.05, c2)
+	_ellipse(Vector2(x, y + r * 0.2), r * 0.26, r * 1.1, c1)
+	draw_circle(Vector2(x - r * 0.4, y - r * 0.4), r * 0.25, Color(1, 1, 1, 0.2))
+	var bt := y + r * 1.35
+	_pxline(Vector2(x - r * 0.28, bt), Vector2(x - r * 0.2, bt + r * 0.5), Color("#3c3028"))
+	_pxline(Vector2(x + r * 0.28, bt), Vector2(x + r * 0.2, bt + r * 0.5), Color("#3c3028"))
+	draw_rect(Rect2(x - r * 0.22, bt + r * 0.5, r * 0.44 + 1, maxf(r * 0.3, 2.0)), Color("#8c6c44"))
+	var fl := burn
+	if look == "night" or look == "fog":
+		fl = maxf(fl, 0.35 + 0.15 * sin(t * 8.0 + x))
+	if fl > 0.0:
+		draw_circle(Vector2(x, bt), r * (0.4 + fl * 0.6), _em(Color(1, 0.6, 0.25, 0.25 * fl)))
+		draw_rect(Rect2(x - 1, bt - r * 0.3 * fl, 2, r * 0.3 * fl + 1), _em(Color("#ffd060")))
+
+
+func _bg_fairychimneys() -> void:
+	var sc := _since_crit()
+	var burn := clampf(1.0 - sc / 1.6, 0.0, 1.0) if sc < 1.6 else 0.0
+	_sky(["#5a6cb0", "#7a7cb8", "#9c88b8", "#c094b0", "#dca4a4", "#eab498", "#f2c494", "#f6d4a0"])
+	if look == "day":
+		draw_circle(Vector2(60, 78), 22.0, Color(1, 0.85, 0.6, 0.2))
+		draw_circle(Vector2(60, 78), 11.0, Color("#fff0c8"))
+	_clouds(Color("#fcd8c0"), Color("#d8a0a8"))
+	# the far mesas, flat-topped and hazy
+	_poly([Vector2(-8, 100), Vector2(-8, 76), Vector2(30, 76), Vector2(36, 72), Vector2(110, 72), Vector2(118, 78), Vector2(170, 78), Vector2(176, 70), Vector2(240, 70), Vector2(248, 76), Vector2(264, 76), Vector2(264, 100)], _snowy(Color("#c09c98"), 0.5))
+	# balloons rising over the valley, the nearer ones bigger and faster
+	var cols := [[Color("#d84c3c"), Color("#f4c040")], [Color("#3c7cc8"), Color("#f4f0e8")], [Color("#5ca84c"), Color("#f4d048")], [Color("#c84c9c"), Color("#4c4cb8")], [Color("#e8883c"), Color("#c83c3c")], [Color("#4cb8b0"), Color("#f4f0e8")], [Color("#f4d048"), Color("#3c7cc8")]]
+	for k in 7:
+		var r := 4.0 + (k % 3) * 3.0
+		var spd := 2.0 + r * 0.5
+		var by := 100.0 - fmod(t * spd + k * 37.0, 150.0)
+		var bx := 20.0 + fmod(k * 71.0, 230.0) + sin(t * 0.2 + k) * 6.0
+		var c: Array = cols[k]
+		_fc_balloon(roundf(bx), roundf(by), r, c[0], c[1], burn if k % 2 == 0 else burn * 0.8)
+	# the cones: a hazy back rank, then the near cluster with homes cut in it
+	for k in 9:
+		_fc_cone(8.0 + k * 31.0, 92.0, 14.0 + (k % 3) * 4.0, 22.0 + float((k * 7) % 12), k % 2 == 0, 0, 0.55)
+	for p: Vector4 in [Vector4(46, 100, 24, 46), Vector4(80, 100, 20, 34), Vector4(118, 100, 28, 52), Vector4(150, 100, 18, 30), Vector4(184, 100, 26, 44), Vector4(214, 100, 20, 36)]:
+		_fc_cone(p.x, p.y, p.z, p.w, int(p.x) % 3 != 0, 2 if p.w > 40.0 else 1, 0.0)
+	# the valley floor: pale tuff, scrub, a worn path
+	_floor([[_snowy(Color("#d4b890")), 6], [_snowy(Color("#d8bc94")), 8], [_snowy(Color("#dcc098")), 10], [_snowy(Color("#e0c49c")), 12], [_snowy(Color("#e4c8a0")), 14], [_snowy(Color("#e8cca4")), 30]])
+	_snowfield(100.0)
+	_poly([Vector2(120, 100), Vector2(136, 100), Vector2(160, 180), Vector2(96, 180)], _snowy(Color("#ecd8b8"), 0.4))
+	for k in 18:
+		var sx := fmod(k * 59.0, 262.0) - 4.0
+		var sy := 104.0 + fmod(k * 31.0, 90.0)
+		if absf(sx - 128.0) < 20.0 + (sy - 100.0) * 0.4:
+			continue
+		_ellipse(Vector2(sx, sy), 3.0 + k % 3, 2.0, _snowy(Color("#8c9454"), 0.7))
+		_ellipse(Vector2(sx - 1, sy - 1), 2.0, 1.0, _snowy(Color("#a4ac64"), 0.7))
+	for k in 24:
+		draw_rect(Rect2(fmod(k * 43.0, 262.0) - 4.0, 108.0 + fmod(k * 19.0, 90.0), 2, 1), _snowy(Color("#b49c78"), 0.5))
+	# big cones close by at the edges
+	_fc_cone(-2, 168, 48, 110, true, 3, 0.0)
+	_fc_cone(254, 172, 52, 118, true, 3, 0.0)
+	# a balloon low and near, just lifting off behind the right cone
+	var lb := 70.0 - minf(fmod(t * 4.0, 200.0), 120.0)
+	_fc_balloon(222, roundf(lb), 14.0, Color("#d84c3c"), Color("#f4f0e8"), burn)
+	if burn > 0.0:
+		draw_rect(Rect2(-8, -8, W + 16, H + 16), _em(Color(1, 0.7, 0.4, 0.12 * burn)))
+	draw_rect(Rect2(-8, GROUND - 3, W + 16, 7), Color(0, 0, 0, 0.1))
+
+
+# ---- glowshore: a night beach where every breaking wave and every footfall glows blue
+
+func _bg_glowshore() -> void:
+	var sc := _since_crit()
+	var flare := clampf(1.0 - sc / 2.4, 0.0, 1.0) if sc < 2.4 else 0.0
+	_sky(["#060a1c", "#0a1024", "#0e162c", "#121c34", "#16223c", "#1a2844", "#1e2e4a", "#22344e"])
+	_stars(70, 60)
+	for k in 40:
+		var mx := k * 7.0 - 8.0
+		var my := 6.0 + k * 1.1 + sin(k * 1.7) * 4.0
+		draw_rect(Rect2(mx, my, 2, 1), Color(0.75, 0.8, 1.0, 0.18))
+	draw_circle(Vector2(206, 22), 6.0, Color("#e8ecf8"))
+	draw_circle(Vector2(209, 20), 5.0, Color("#0e162c"))
+	# a dark headland on the left, a rock stack out in the bay
+	_poly([Vector2(-8, 62), Vector2(-8, 40), Vector2(10, 38), Vector2(30, 46), Vector2(54, 54), Vector2(72, 62)], Color("#0a0e1a"))
+	_poly([Vector2(176, 62), Vector2(180, 50), Vector2(188, 46), Vector2(194, 52), Vector2(196, 62)], Color("#0a0e1a"))
+	# the sea: dark rows, each crest lighting up blue as it curls over
+	var sea := ["#0c1830", "#0e1c36", "#10203a", "#12243e", "#142842", "#162c46"]
+	for k in 6:
+		draw_rect(Rect2(-8, 62 + k * 7, W + 16, 7), Color(sea[k]))
+	for k in 30:
+		var sx := fmod(k * 37.0 + t * 2.0, W + 10.0) - 5.0
+		draw_rect(Rect2(sx, 63.0 + fmod(k * 11.0, 40.0), 1, 1), Color(0.6, 0.7, 0.9, 0.3))
+	for row in 5:
+		var wy := 66.0 + row * 8.0
+		var bx := fmod(t * (30.0 + row * 6.0) + row * 83.0, W + 120.0) - 60.0
+		for x in range(-8, W + 8, 2):
+			var a := clampf(1.0 - absf(x - bx) / 50.0, 0.0, 1.0)
+			a = maxf(a, flare * clampf(1.0 - absf(absf(x - 128.0) - sc * 90.0) / 30.0, 0.0, 1.0))
+			var bump := sin(x * 0.08 + row * 2.0 + t * 0.6) * 1.0
+			if a > 0.02:
+				draw_rect(Rect2(x, roundf(wy + bump), 2, 1), _em(Color(0.35, 1.0, 0.9, 0.9 * a)))
+				draw_rect(Rect2(x, roundf(wy + bump) + 1, 2, 1), _em(Color(0.2, 0.6, 0.9, 0.5 * a)))
+			else:
+				draw_rect(Rect2(x, roundf(wy + bump), 2, 1), Color(0.3, 0.4, 0.6, 0.35))
+	# wet sand, glinting with what the last wave left behind
+	_floor([["#141c2c", 6], ["#161e2e", 8], ["#182030", 10], ["#1a2232", 12], ["#1c2434", 14], ["#1e2636", 30]])
+	for k in 60:
+		var gx := fmod(k * 41.0, 260.0) - 2.0
+		var gy := 104.0 + fmod(k * 23.0, 110.0)
+		var tw := 0.5 + 0.5 * sin(t * (2.0 + k % 5) + k * 1.3)
+		draw_rect(Rect2(gx, gy, 1, 1), _em(Color(0.3, 0.95, 0.9, tw * 0.6 + flare * 0.4)))
+	# the wash running up the sand and back, its leading edge blazing
+	var run := 0.5 + 0.5 * sin(t * 0.9)
+	var edge := 100.0 + run * 16.0
+	draw_rect(Rect2(-8, 100, W + 16, edge - 100.0), Color(0.08, 0.2, 0.32, 0.7))
+	for x in range(-8, W + 8, 2):
+		var ey := roundf(edge + sin(x * 0.11 + t) * 2.0)
+		draw_rect(Rect2(x, ey, 2, 1), _em(Color(0.4, 1.0, 0.95, 0.5 + run * 0.5)))
+		draw_rect(Rect2(x, ey - 1, 2, 1), _em(Color(0.2, 0.7, 0.9, 0.4)))
+	# a critical: the whole shore flashes and a ring of light runs out over the sand
+	if flare > 0.0:
+		var u := 1.0 - flare
+		_ring(Vector2(128, 150), 10.0 + u * 150.0, 3.0 + u * 30.0, _em(Color(0.4, 1.0, 0.95, 0.8 * flare)))
+		_ring(Vector2(128, 150), u * 110.0, 1.0 + u * 22.0, _em(Color(0.3, 0.8, 1.0, 0.5 * flare)))
+		draw_rect(Rect2(-8, 60, W + 16, 170), _em(Color(0.2, 0.8, 0.9, 0.08 * flare)))
+	# rocks at the water's edge on the left, a leaning palm on the right, both in silhouette
+	_poly([Vector2(-8, 124), Vector2(-8, 96), Vector2(6, 90), Vector2(22, 98), Vector2(32, 112), Vector2(28, 124)], Color("#0a0e18"))
+	_poly([Vector2(20, 128), Vector2(26, 116), Vector2(40, 114), Vector2(46, 128)], Color("#0c101c"))
+	var sp := absf(sin(t * 0.9 + 1.0))
+	if sp > 0.85:
+		for j in 6:
+			draw_rect(Rect2(10 + j * 4, 96.0 - (sp - 0.85) * 120.0 * (1.0 + j % 2), 2, 2), _em(Color(0.4, 1.0, 0.95, 0.8)))
+	for k in 9:
+		var a := Vector2(236, 200).lerp(Vector2(214, 64), k / 9.0) + Vector2(sin(PI * k / 9.0) * 8.0, 0)
+		draw_rect(Rect2(a.x - 3, a.y - 16, 6, 16), Color("#080c14"))
+	var top := Vector2(214, 62)
+	var sw := sin(t * 1.2) * 2.0
+	for k in 7:
+		var a := -PI * 1.05 + k * PI * 1.1 / 6.0
+		var sway := sw * (1.0 if k % 2 == 0 else -1.0)
+		var mid := top + Vector2(cos(a) * 16.0, sin(a) * 9.0 - 3.0)
+		var tip := top + Vector2(cos(a) * 32.0, sin(a) * 4.0 + 18.0 + sway)
+		draw_polyline(PackedVector2Array([top, mid, tip]), Color("#080c14"), 2.0)
+		for j in 6:
+			var f := 0.2 + j * 0.14
+			var p := (top.lerp(mid, f * 2.0) if f < 0.5 else mid.lerp(tip, f * 2.0 - 1.0)).round()
+			var side := 1.0 if cos(a) > 0.0 else -1.0
+			_pxline(p, p + Vector2(side * 2.0, 4.0 + j * 0.4), Color("#080c14"))
+			_pxline(p, p + Vector2(-side * 1.0, 4.0 + j * 0.4), Color("#080c14"))
+	draw_circle(top, 3.0, Color("#080c14"))
+	# glowing ripples where the sea touches anything, plankton motes in the air off the surf
+	for k in 10:
+		var mp := Vector2(fmod(k * 53.0 + t * 5.0, W + 10.0) - 5.0, 92.0 + sin(t * 1.4 + k) * 10.0 - fmod(t * 4.0 + k * 9.0, 20.0)).round()
+		draw_rect(Rect2(mp.x, mp.y, 1, 1), _em(Color(0.5, 1.0, 0.95, 0.5)))
+	draw_rect(Rect2(-8, GROUND - 3, W + 16, 7), Color(0, 0, 0, 0.18))
+
+
+# ---- meteorcrater: inside a scorched crater, a fallen star split open and glowing in the middle
+
+func _bg_meteorcrater() -> void:
+	var sc := _since_crit()
+	var shock := sc / 1.8 if sc < 1.8 else -1.0
+	var pulse := 0.5 + 0.5 * sin(t * 2.2)
+	_sky(["#5c7cb0", "#6a88b4", "#7a94b6", "#8aa0b8", "#9cacb8", "#acb6b6", "#bcbeb2", "#c8c4ac"])
+	if look == "day":
+		draw_circle(Vector2(210, 24), 12.0, Color(1, 1, 0.9, 0.25))
+		draw_circle(Vector2(210, 24), 8.0, Color("#fffae8"))
+	_clouds(Color("#f4f0e8"), Color("#ccc4bc"))
+	# the crater wall around us, higher at the sides, banded with strata
+	var wall := [Vector2(-8, 100), Vector2(-8, 38)]
+	for k in 18:
+		var wx := -8.0 + k * 16.0
+		var dx := (wx - 128.0) / 136.0
+		wall.append(Vector2(wx, 66.0 - dx * dx * 26.0 + float((k * 7) % 5) - 2.0))
+	wall.append(Vector2(264, 40))
+	wall.append(Vector2(264, 100))
+	_poly(wall, _snowy(Color("#8c7460"), 0.5))
+	for b in 5:
+		var pts := PackedVector2Array()
+		for k in 34:
+			var wx := -8.0 + k * 8.0
+			var dx := (wx - 128.0) / 136.0
+			pts.append(Vector2(wx, roundf(70.0 + b * 6.0 - dx * dx * (24.0 - b * 4.0))))
+		draw_polyline(pts, Color("#76604e") if b % 2 else Color("#a08870"), 1.0)
+	for k in 18:
+		var wx := -8.0 + k * 16.0
+		var dx := (wx - 128.0) / 136.0
+		draw_rect(Rect2(wx, 66.0 - dx * dx * 26.0 + float((k * 7) % 5) - 2.0, 16, 1), _snowy(Color("#b49c80"), 0.8))
+	# the crater floor
+	_floor([[_snowy(Color("#5c4c44")), 6], [_snowy(Color("#64544a")), 8], [_snowy(Color("#6c5c50")), 10], [_snowy(Color("#746454")), 12], [_snowy(Color("#7c6c5a")), 14], [_snowy(Color("#84745e")), 30]])
+	_snowfield(100.0)
+	# scorch marks raying out from the impact
+	for k in 16:
+		var a := PI * 0.05 + PI * 0.9 * k / 15.0
+		var ln := 80.0 + float((k * 37) % 70)
+		var a0 := Vector2(128, 92)
+		var a1 := a0 + Vector2(cos(a) * ln * 1.6, sin(a) * ln * 0.55)
+		draw_line(a0, a1, Color(0.15, 0.1, 0.08, 0.35), 2.0)
+	_ovalfill(Vector2(128, 98), 44.0, 8.0, Color(0.1, 0.07, 0.06, 0.5))
+	# smoke rising off it in slow puffs
+	for k in 10:
+		var f := fmod(t * 0.12 + k * 0.1, 1.0)
+		var sp := Vector2(124.0 + k % 3 * 5.0 + f * 40.0 + sin(t + k) * 3.0, 84.0 - f * 92.0)
+		draw_circle(sp, 4.0 + f * 12.0, Color(0.35, 0.33, 0.32, 0.4 * (1.0 - f)))
+	# the fallen star: a charred shell split open on a white-gold heart
+	var c := Vector2(128, 90)
+	var heat := 0.6 + pulse * 0.4
+	if shock >= 0.0 and shock < 0.4:
+		heat = 1.6
+	draw_circle(c + Vector2(0, -6), 34.0, _em(Color(1, 0.85, 0.5, 0.08 * heat)))
+	draw_circle(c + Vector2(0, -6), 20.0, _em(Color(1, 0.9, 0.6, 0.14 * heat)))
+	_poly([c + Vector2(-22, 6), c + Vector2(-24, -6), c + Vector2(-16, -16), c + Vector2(-4, -20), c + Vector2(-2, -8), c + Vector2(-6, 6)], Color("#2c2424"))
+	_poly([c + Vector2(22, 6), c + Vector2(24, -4), c + Vector2(18, -15), c + Vector2(6, -20), c + Vector2(3, -8), c + Vector2(6, 6)], Color("#241e20"))
+	_poly([c + Vector2(-6, 6), c + Vector2(-3, -10), c + Vector2(0, -18), c + Vector2(3, -10), c + Vector2(6, 6)], _em(Color(1, 0.88, 0.55, 0.85)))
+	_poly([c + Vector2(-3, 6), c + Vector2(-1, -8), c + Vector2(1, -8), c + Vector2(3, 6)], _em(Color(1, 1, 0.92)))
+	for e: Array in [[Vector2(-18, -6), Vector2(-10, -2)], [Vector2(-14, -12), Vector2(-8, -14)], [Vector2(16, -8), Vector2(10, 0)], [Vector2(12, -14), Vector2(18, -12)]]:
+		_pxline(c + e[0], c + e[1], _em(Color(1, 0.75, 0.35, 0.6 + pulse * 0.4)))
+	draw_rect(Rect2(c.x - 16, c.y - 15, 8, 1), Color("#4c4040"))
+	draw_rect(Rect2(c.x + 8, c.y - 15, 8, 1), Color("#4c4040"))
+	# shards of it strewn over the floor, twinkling; on a critical they lift and fall
+	for k in 14:
+		var sx := fmod(k * 67.0, 250.0) + 3.0
+		var sy := 104.0 + fmod(k * 41.0, 70.0)
+		if absf(sx - 128.0) < 20.0 and sy < 120.0:
+			continue
+		var lift := 0.0
+		if shock >= 0.0:
+			lift = sin(minf(shock * 1.4, 1.0) * PI) * (10.0 + k % 4 * 4.0)
+		var tw := 0.5 + 0.5 * sin(t * 3.0 + k * 1.9)
+		var p := Vector2(sx, roundf(sy - lift))
+		if lift > 0.0:
+			_ellipse(Vector2(sx, sy + 1), 3.0, 1.0, Color(0, 0, 0, 0.2))
+		_poly([p + Vector2(0, -3), p + Vector2(2, 0), p + Vector2(0, 2), p + Vector2(-2, 0)], _em(Color(1, 0.85, 0.5, 0.6 + tw * 0.4)))
+		draw_rect(Rect2(p.x, p.y - 1, 1, 1), _em(Color(1, 1, 0.9)))
+	# little fires still burning in the scorched grass at the edges
+	for f: Vector2 in [Vector2(30, 112), Vector2(226, 114), Vector2(14, 168), Vector2(244, 172)]:
+		draw_rect(Rect2(f.x - 6, f.y, 12, 1), Color(0.1, 0.07, 0.05, 0.5))
+		_fire(f.x, f.y, 7.0)
+	# rocks thrown out of the crater, half buried
+	for r: Vector3 in [Vector3(56, 124, 6), Vector3(204, 128, 7), Vector3(36, 172, 9), Vector3(220, 174, 8)]:
+		_ellipse(Vector2(r.x, r.y), r.z, r.z * 0.55, Color("#4c403c"))
+		_ellipse(Vector2(r.x - 1, r.y - 1), r.z * 0.6, r.z * 0.3, Color("#6c5c54"))
+	# a critical: the star pulses and a shockwave rolls out over the floor
+	if shock >= 0.0:
+		var u := shock
+		_ring(Vector2(128, 98), 10.0 + u * 170.0, 3.0 + u * 40.0, _em(Color(1, 0.9, 0.6, 0.8 * (1.0 - u))))
+		_ring(Vector2(128, 98), u * 140.0, 2.0 + u * 30.0, Color(0.6, 0.5, 0.4, 0.5 * (1.0 - u)))
+		if u < 0.25:
+			draw_rect(Rect2(-8, -8, W + 16, H + 16), _em(Color(1, 0.95, 0.8, 0.4 * (1.0 - u * 4.0))))
+	draw_rect(Rect2(-8, GROUND - 3, W + 16, 7), Color(0, 0, 0, 0.12))
+
+
+# ---- tornadoeye: the calm floor inside a twister, its wall spinning round with a farm in it
+
+## Something carried round in the twister's wall at p, s its size, turned by a: a board, a
+## cartwheel, a cow, a roof, a tree or a hay bale, by kind.
+func _te_debris(p: Vector2, s: float, a: float, kind: int) -> void:
+	draw_set_transform(p, a)
+	match kind:
+		0:
+			draw_rect(Rect2(-7 * s, -1 * s, 14 * s, 2 * s), Color("#8c6c48"))
+			draw_rect(Rect2(-7 * s, -1 * s, 14 * s, 1), Color("#a8885c"))
+		1:
+			draw_arc(Vector2.ZERO, 5.0 * s, 0.0, TAU, 12, Color("#6c4c30"), 2.0)
+			for k in 4:
+				var sa := k * PI / 4.0
+				draw_line(Vector2(cos(sa), sin(sa)) * -5.0 * s, Vector2(cos(sa), sin(sa)) * 5.0 * s, Color("#7c5c3c"), 1.0)
+		2:
+			draw_rect(Rect2(-6 * s, -3 * s, 12 * s, 6 * s), Color("#f0ece4"))
+			draw_rect(Rect2(-3 * s, -3 * s, 3 * s, 3 * s), Color("#2c2420"))
+			draw_rect(Rect2(2 * s, 0, 3 * s, 2 * s), Color("#2c2420"))
+			draw_rect(Rect2(6 * s, -4 * s, 4 * s, 4 * s), Color("#f0ece4"))
+			draw_rect(Rect2(9 * s, -2 * s, 2 * s, 2 * s), Color("#e8a8a0"))
+			for k in 4:
+				draw_rect(Rect2((-5 + k * 3) * s, 3 * s, 1 * s + 1, 4 * s), Color("#e0dcd4"))
+		3:
+			_poly([Vector2(-10 * s, 4 * s), Vector2(0, -5 * s), Vector2(10 * s, 4 * s)], Color("#a83c30"))
+			_poly([Vector2(-10 * s, 4 * s), Vector2(0, -5 * s), Vector2(0, -3 * s), Vector2(-8 * s, 4 * s)], Color("#c4584a"))
+		4:
+			draw_rect(Rect2(-1 * s, -2 * s, 2 * s, 10 * s), Color("#5c4030"))
+			draw_circle(Vector2(0, -5 * s), 6.0 * s, Color("#4c7c3c"))
+			draw_circle(Vector2(-2 * s, -6 * s), 3.0 * s, Color("#5c9048"))
+		_:
+			_ellipse(Vector2.ZERO, 6.0 * s, 4.0 * s, Color("#d8b860"))
+			draw_rect(Rect2(-6 * s, -0.5, 12 * s, 1), Color("#a88c3c"))
+	draw_set_transform(Vector2.ZERO)
+
+
+## The height on screen of the twister wall's band at y0, at x: the wall bends up toward the sides.
+func _te_curve(x: float, y0: float) -> float:
+	var dx := (x - 128.0) / 140.0
+	return y0 - dx * dx * (98.0 - y0) * 0.7
+
+
+func _bg_tornadoeye() -> void:
+	var sc := _since_crit()
+	var strike := clampf(1.0 - sc / 1.6, 0.0, 1.0) if sc < 1.6 else 0.0
+	var spin := t * (1.0 + strike * 1.5)
+	# the wall of the funnel all round us, grey-green and streaming
+	var band := ["#3c4644", "#424c48", "#48524c", "#4e5850", "#545e54", "#5a6458", "#606a5c", "#66705e", "#6c7460"]
+	for k in 9:
+		var y0 := 10.0 + k * 10.0
+		var pts := [Vector2(-8, 104)]
+		for j in 18:
+			var x := -8.0 + j * 16.0
+			pts.append(Vector2(x, _te_curve(x, y0) - 10.0 if k > 0 else -10.0))
+		pts.append(Vector2(264, 104))
+		_poly(pts, Color(band[k]))
+	# the eye's mouth overhead: open sky, sun pouring down through it
+	_ovalfill(Vector2(128, -6), 86.0, 24.0, Color("#dce4dc"))
+	_ovalfill(Vector2(128, -8), 80.0, 20.0, Color("#78a4d4"))
+	_ovalfill(Vector2(128, -10), 60.0, 14.0, Color("#8cb4dc"))
+	for k in 30:
+		var a := spin * 0.6 + k * TAU / 30.0
+		var p := Vector2(128 + cos(a) * 84.0, -6 + sin(a) * 23.0).round()
+		draw_rect(Rect2(p.x, p.y, 4, 1), Color(0.95, 0.97, 0.95, 0.6))
+	_poly([Vector2(100, 10), Vector2(156, 10), Vector2(200, 170), Vector2(56, 170)], Color(1, 0.95, 0.75, 0.08 + strike * 0.12))
+	_poly([Vector2(114, 10), Vector2(142, 10), Vector2(164, 170), Vector2(92, 170)], Color(1, 0.95, 0.8, 0.07 + strike * 0.1))
+	# streaks racing round the wall
+	for k in 70:
+		var y0 := 16.0 + fmod(k * 13.0, 80.0)
+		var x := fmod(k * 37.0 + spin * (40.0 + y0 * 0.5), W + 40.0) - 20.0
+		var y := _te_curve(x, y0)
+		draw_rect(Rect2(roundf(x), roundf(y), 6 + k % 6, 1), Color(0.8, 0.85, 0.8, 0.25) if k % 3 else Color(0.2, 0.24, 0.22, 0.4))
+	# lightning flickering inside the wall
+	var lt := fmod(t + 2.0, 4.7)
+	if lt < 0.1 or (lt > 0.18 and lt < 0.24) or (strike > 0.0 and fmod(sc, 0.25) < 0.12):
+		var lx := 30.0 + fmod(floorf(t / 4.7) * 83.0, 196.0)
+		if strike > 0.0:
+			lx = 200.0
+		draw_circle(Vector2(lx, _te_curve(lx, 50.0)), 30.0, Color(0.85, 0.9, 1.0, 0.3))
+		_lightningbolt(Vector2(lx - 10, _te_curve(lx, 20.0)), Vector2(lx + 6, _te_curve(lx, 80.0)), 1.0, floorf(t / 4.7))
+	# the farm going round: boards, a wheel, a cow, a roof, a tree, bales
+	for k in 9:
+		var y0 := 24.0 + float((k * 23) % 60)
+		var spd := 30.0 + y0 * 0.6
+		var x := fmod(k * 53.0 + spin * spd, W + 80.0) - 40.0
+		var s := 0.6 + (y0 - 24.0) / 60.0 * 0.6
+		_te_debris(Vector2(roundf(x), roundf(_te_curve(x, y0))), s, spin * (1.5 + k % 3) + k, k % 6)
+	# the dust skirt where the funnel meets the ground
+	draw_rect(Rect2(-8, 92, W + 16, 10), Color("#7c7058"))
+	for k in 40:
+		var x := fmod(k * 29.0 + spin * 70.0, W + 30.0) - 15.0
+		draw_circle(Vector2(x, 94.0 + float((k * 5) % 6)), 4.0 + k % 3, Color("#8c7c60") if k % 2 else Color("#6c6450"))
+	# the calm floor: wheat laid flat in a swirl, a snapped fence, a lone mailbox
+	_floor([["#a08c50", 6], ["#a89454", 8], ["#b09c58", 10], ["#b8a45c", 12], ["#c0ac60", 14], ["#c8b464", 30]])
+	for k in 70:
+		var gx := fmod(k * 41.0, 262.0) - 4.0
+		var gy := 104.0 + fmod(k * 23.0, 76.0)
+		var a := atan2(gy - 150.0, gx - 128.0) + PI * 0.5
+		var ln := 3.0 + (gy - 100.0) * 0.04
+		_pxline(Vector2(gx, gy), Vector2(gx + cos(a) * ln, gy + sin(a) * ln * 0.5), Color("#8c7840"))
+	for k in 5:
+		var fx := 14.0 + k * 12.0
+		var lean := (k - 2) * 0.15
+		draw_set_transform(Vector2(fx, 116), lean)
+		draw_rect(Rect2(-1, -12, 3, 12), Color("#6c5038"))
+		draw_set_transform(Vector2.ZERO)
+	_pxline(Vector2(14, 108), Vector2(38, 110), Color("#7c5c40"))
+	_pxline(Vector2(38, 112), Vector2(62, 106), Color("#7c5c40"))
+	draw_rect(Rect2(232, 104, 2, 16), Color("#5c4430"))
+	draw_rect(Rect2(227, 98, 12, 7), Color("#8c949c"))
+	_ellipse(Vector2(233, 98), 6.0, 2.0, Color("#8c949c"))
+	draw_rect(Rect2(238, 99, 1, 4), Color("#c83c34"))
+	for d: Vector3 in [Vector3(30, 166, 0.3), Vector3(200, 172, -0.5), Vector3(96, 176, 0.1)]:
+		draw_set_transform(Vector2(d.x, d.y), d.z)
+		draw_rect(Rect2(-9, -1, 18, 3), Color("#8c6c48"))
+		draw_rect(Rect2(-9, -1, 18, 1), Color("#a8885c"))
+		draw_set_transform(Vector2.ZERO)
+	_ellipse(Vector2(214, 132), 10.0, 7.0, Color("#d8b860"))
+	_ellipse(Vector2(214, 130), 8.0, 4.0, Color("#e8c870"))
+	draw_rect(Rect2(204, 131, 20, 1), Color("#a88c3c"))
+	# straw and grit blowing round in front
+	for k in 26:
+		var x := fmod(k * 47.0 + spin * (60.0 + k % 4 * 10.0), W + 20.0) - 10.0
+		var y := 104.0 + fmod(k * 37.0, 74.0) + sin(t * 3.0 + k) * 4.0
+		draw_rect(Rect2(roundf(x), roundf(y), 3, 1), Color("#d8c47c") if k % 2 else Color("#8c7c60"))
+	if strike > 0.0:
+		draw_rect(Rect2(-8, -8, W + 16, H + 16), Color(0.85, 0.9, 1.0, 0.25 * strike * strike))
+	draw_rect(Rect2(-8, GROUND - 3, W + 16, 7), Color(0, 0, 0, 0.1))
+
+
+# ---- junkyard: scrap heaps, stacks of crushed cars, a crane magnet swinging, the yard dog's kennel
+
+## A heap of scrap from base, w wide and h tall at x: a mound with tyres, pipes and panels sticking out.
+func _jy_heap(x: float, base: float, w: float, h: float, seed_: int) -> void:
+	_poly([Vector2(x - w * 0.5, base), Vector2(x - w * 0.3, base - h * 0.6), Vector2(x - w * 0.1, base - h), Vector2(x + w * 0.15, base - h * 0.9), Vector2(x + w * 0.35, base - h * 0.5), Vector2(x + w * 0.5, base)], _snowy(Color("#6c5c50"), 0.5))
+	_poly([Vector2(x - w * 0.5, base), Vector2(x - w * 0.3, base - h * 0.6), Vector2(x - w * 0.1, base - h), Vector2(x - w * 0.05, base - h * 0.7), Vector2(x - w * 0.2, base)], _snowy(Color("#7c6c5c"), 0.5))
+	for k in 7:
+		var u := fmod(seed_ * 0.37 + k * 0.618, 1.0)
+		var px := x + (u - 0.5) * w * 0.7
+		var py := base - h * (0.15 + fmod(k * 0.41 + seed_ * 0.13, 0.6))
+		match (k + seed_) % 4:
+			0:
+				_ring(Vector2(px, py), 4.0, 2.5, Color("#24201e"))
+				_ring(Vector2(px, py), 3.0, 1.5, Color("#3c3634"))
+			1:
+				draw_rect(Rect2(px - 6, py, 12, 2), Color("#8c8c94"))
+				draw_rect(Rect2(px - 6, py, 12, 1), Color("#acacb4"))
+			2:
+				draw_rect(Rect2(px - 4, py - 3, 8, 5), [Color("#3c6c9c"), Color("#b84c3c"), Color("#d8c048")][seed_ % 3])
+				draw_rect(Rect2(px - 3, py - 2, 3, 2), Color("#9cb4c4"))
+			_:
+				draw_rect(Rect2(px - 3, py - 4, 5, 6), Color("#a85c34"))
+				draw_rect(Rect2(px - 3, py - 4, 5, 1), Color("#c87c4c"))
+	_ledge_snow(x - w * 0.2, base - h * 0.95, w * 0.3)
+
+
+## A crushed car cube at (x, base), w wide; col is its paint, dents shown as dark streaks.
+func _jy_cube(x: float, base: float, w: float, col: Color) -> void:
+	draw_rect(Rect2(x, base - 10, w, 10), col)
+	draw_rect(Rect2(x, base - 10, w, 2), col.lightened(0.25))
+	for k in 3:
+		_pxline(Vector2(x + 1, base - 7 + k * 3), Vector2(x + w - 1, base - 8 + k * 3 + (k % 2)), col.darkened(0.35))
+	draw_rect(Rect2(x + w * 0.3, base - 6, 4, 2), Color("#9cb4c4"))
+	_ledge_snow(x, base - 10, w)
+
+
+func _bg_junkyard() -> void:
+	var sc := _since_crit()
+	var zap := clampf(1.0 - sc / 1.6, 0.0, 1.0) if sc < 1.6 else 0.0
+	_sky(["#5c84c0", "#6890c4", "#749cc8", "#82a6cc", "#92b0ce", "#a2bad0", "#b2c4d0", "#c2cccc"])
+	if look == "day":
+		draw_circle(Vector2(44, 26), 12.0, Color(1, 1, 0.9, 0.25))
+		draw_circle(Vector2(44, 26), 8.0, Color("#fffae8"))
+	_clouds(Color("#f4f4f0"), Color("#ccd0d8"))
+	# a water tower and factory roofs beyond the yard
+	draw_rect(Rect2(-8, 72, W + 16, 14), Color("#8c8c94"))
+	for k in 6:
+		_poly([Vector2(-8 + k * 46.0, 72), Vector2(15 + k * 46.0, 62), Vector2(38 + k * 46.0, 72)], Color("#7c7c84"))
+	draw_rect(Rect2(196, 30, 2, 42), Color("#5c5c64"))
+	draw_rect(Rect2(214, 30, 2, 42), Color("#5c5c64"))
+	_pxline(Vector2(197, 40), Vector2(215, 60), Color("#5c5c64"))
+	_pxline(Vector2(215, 40), Vector2(197, 60), Color("#5c5c64"))
+	draw_rect(Rect2(192, 18, 28, 14), Color("#8c7c6c"))
+	_poly([Vector2(190, 18), Vector2(206, 10), Vector2(222, 18)], Color("#6c5c50"))
+	for k in 3:
+		_window_pane(Rect2(20 + k * 60.0, 76, 6, 4), Color("#4c5c6c"), k)
+	# the scrap heaps
+	_jy_heap(40, 100, 100, 34, 1)
+	_jy_heap(132, 100, 90, 26, 2)
+	_jy_heap(236, 100, 80, 40, 3)
+	# the chain-link fence along the back, barbed wire on top
+	for k in 9:
+		draw_rect(Rect2(-6 + k * 34.0, 70, 2, 32), Color("#6c6c74"))
+	for k in 40:
+		var fx := -12.0 + k * 8.0
+		_pxline(Vector2(fx, 74), Vector2(fx + 26, 100), Color(0.55, 0.57, 0.6, 0.5))
+		_pxline(Vector2(fx + 26, 74), Vector2(fx, 100), Color(0.55, 0.57, 0.6, 0.5))
+	draw_rect(Rect2(-8, 73, W + 16, 1), Color("#6c6c74"))
+	for k in 33:
+		_pxline(Vector2(-8 + k * 8.0, 70), Vector2(-4 + k * 8.0, 68), Color("#4c4c54"))
+		_pxline(Vector2(-4 + k * 8.0, 68), Vector2(k * 8.0, 70), Color("#4c4c54"))
+	# the crane: a lattice boom, its cab, the magnet swinging on its cable
+	draw_rect(Rect2(150, 70, 22, 18), Color("#d8a83c"))
+	draw_rect(Rect2(152, 72, 8, 7), Color("#9cb4c4"))
+	draw_rect(Rect2(146, 88, 30, 8), Color("#3c3c44"))
+	var boom0 := Vector2(164, 72)
+	var boom1 := Vector2(100, 14)
+	for k in 10:
+		var a := boom0.lerp(boom1, k / 10.0)
+		var b := boom0.lerp(boom1, (k + 1) / 10.0)
+		_pxline(a, b, Color("#c8982c"))
+		_pxline(a + Vector2(4, 3), b + Vector2(4, 3), Color("#c8982c"))
+		_pxline(a, b + Vector2(4, 3), Color("#a8801c"))
+	var sw := sin(t * 0.9) * 0.25
+	if zap > 0.0:
+		sw *= 1.0 - zap
+	var mag := boom1 + Vector2(sin(sw) * 50.0, cos(sw) * 50.0)
+	_pxline(boom1 + Vector2(2, 1), mag, Color("#2c2c34"))
+	_ovalfill(mag + Vector2(0, 3), 9.0, 3.0, Color("#3c3c44"))
+	draw_rect(Rect2(mag.x - 9, mag.y + 3, 18, 3), Color("#2c2c34"))
+	draw_rect(Rect2(mag.x - 2, mag.y - 1, 4, 3), Color("#5c5c64"))
+	# a critical: the magnet crackles and scraps leap up to it
+	if zap > 0.0:
+		for k in 5:
+			var a := k * 1.3 + t * 30.0
+			_pxline(mag + Vector2(cos(a) * 6.0, 5), mag + Vector2(cos(a) * 12.0, 10 + sin(a) * 4.0), _em(Color(0.6, 0.85, 1.0, zap)))
+		draw_circle(mag + Vector2(0, 5), 14.0, _em(Color(0.5, 0.8, 1.0, 0.25 * zap)))
+		for k in 7:
+			var u := clampf(sc / 0.6 - k * 0.08, 0.0, 1.0)
+			var sp := Vector2(mag.x - 30 + k * 10.0, 100.0)
+			var p := sp.lerp(mag + Vector2(-6 + k * 2.0, 7), u).round()
+			draw_rect(Rect2(p.x - 1, p.y - 1, 3, 2), Color("#8c8c94") if k % 2 else Color("#a85c34"))
+	# stacked crushed cars on the left
+	var cc := [Color("#3c6c9c"), Color("#b84c3c"), Color("#d8c048"), Color("#4c8c5c"), Color("#8c8c94"), Color("#6c3c7c")]
+	for k in 3:
+		_jy_cube(-6.0 + k * 19.0, 104, 18, cc[k])
+	for k in 2:
+		_jy_cube(3.0 + k * 19.0, 94, 18, cc[3 + k])
+	_jy_cube(12, 84, 18, cc[5])
+	# the yard floor: packed dirt, oil stains, nuts and bolts
+	_floor([[_snowy(Color("#7c6c5c")), 6], [_snowy(Color("#847462")), 8], [_snowy(Color("#8c7c68")), 10], [_snowy(Color("#94846c")), 12], [_snowy(Color("#9c8c72")), 14], [_snowy(Color("#a49478")), 30]])
+	_snowfield(100.0)
+	for o: Vector3 in [Vector3(60, 124, 14), Vector3(170, 132, 10), Vector3(110, 170, 18), Vector3(220, 166, 12)]:
+		_ovalfill(Vector2(o.x, o.y), o.z, o.z * 0.25, Color(0.15, 0.13, 0.15, 0.45))
+		draw_rect(Rect2(o.x - o.z * 0.3, o.y - 1, 3, 1), Color(0.5, 0.4, 0.7, 0.4))
+	for k in 30:
+		draw_rect(Rect2(fmod(k * 47.0, 262.0) - 4.0, 104.0 + fmod(k * 29.0, 74.0), 2, 1), Color("#5c5c64") if k % 2 else Color("#6c4c34"))
+	# tyres stacked, an oil drum, a car door leaning on it
+	for k in 3:
+		_ovalfill(Vector2(30, 176 - k * 6.0), 11.0, 4.0, Color("#24201e"))
+		_ovalfill(Vector2(30, 175 - k * 6.0), 5.0, 1.5, Color("#4c4644"))
+	draw_rect(Rect2(232, 150, 14, 24), Color("#3c6c4c"))
+	draw_rect(Rect2(232, 156, 14, 2), Color("#2c4c3c"))
+	draw_rect(Rect2(232, 166, 14, 2), Color("#2c4c3c"))
+	_ovalfill(Vector2(239, 150), 7.0, 2.0, Color("#4c7c5c"))
+	_poly([Vector2(220, 174), Vector2(228, 148), Vector2(236, 150), Vector2(230, 176)], Color("#b84c3c"))
+	draw_rect(Rect2(226, 154, 5, 4), Color("#9cb4c4"))
+	# the kennel by the fence, and its dog, who wakes for a critical
+	var kx := 196.0
+	draw_rect(Rect2(kx, 104, 20, 14), Color("#8c5c3c"))
+	_poly([Vector2(kx - 3, 105), Vector2(kx + 10, 96), Vector2(kx + 23, 105)], Color("#6c3c2c"))
+	_ellipse(Vector2(kx + 10, 113), 4.0, 5.0, Color("#2c1c18"))
+	_ledge_snow(kx - 3, 104, 26)
+	var up := zap > 0.0 or (sc < 3.0 and sc >= 1.6)
+	var dp := Vector2(kx + 30, 116)
+	_ellipse(dp, 7.0, 3.0, Color("#a87c4c"))
+	if up:
+		draw_rect(Rect2(dp.x + 4, dp.y - 9, 5, 6), Color("#a87c4c"))
+		draw_rect(Rect2(dp.x + 8, dp.y - 7, 3, 2), Color("#8c643c"))
+		draw_rect(Rect2(dp.x + 4, dp.y - 11, 2, 2), Color("#6c4c2c"))
+		draw_rect(Rect2(dp.x + 6, dp.y - 8, 1, 1), Color("#1c1c1c"))
+	else:
+		draw_rect(Rect2(dp.x + 4, dp.y - 3, 6, 4), Color("#a87c4c"))
+		draw_rect(Rect2(dp.x + 5, dp.y - 4, 2, 2), Color("#6c4c2c"))
+	var wag := sin(t * (14.0 if up else 3.0)) * 2.0
+	_pxline(dp + Vector2(-7, 0), dp + Vector2(-10, -3 + wag), Color("#a87c4c"))
+	_gulls(Color("#3c3c48"))
+	draw_rect(Rect2(-8, GROUND - 3, W + 16, 7), Color(0, 0, 0, 0.12))
+
+
+# ---- oilrig: a steel deck at night in a storm, the gas flare roaring, waves breaking over the rail
+
+func _bg_oilrig() -> void:
+	var sc := _since_crit()
+	var roar := clampf(1.0 - sc / 1.8, 0.0, 1.0) if sc < 1.8 else 0.0
+	_sky(["#0c1018", "#10161e", "#141c24", "#18222a", "#1c2830", "#202e34", "#243238", "#28363a"])
+	for k in 10:
+		var cx := fmod(k * 31.0 + t * (5.0 + k % 3 * 2.0), W + 60.0) - 30.0
+		draw_circle(Vector2(cx, 4.0 + float((k * 7) % 18)), 13.0, Color("#1a2026"))
+		draw_circle(Vector2(cx + 4, 2.0 + float((k * 7) % 18)), 9.0, Color("#222a30"))
+	var lt := fmod(t + 2.5, 6.1)
+	if lt < 0.08 or (lt > 0.15 and lt < 0.22) or (roar > 0.0 and sc < 0.25):
+		var bx := 140.0 + fmod(floorf(t / 6.1) * 61.0, 110.0)
+		_lightningbolt(Vector2(bx, 0), Vector2(bx + 10, 64), 1.0, floorf(t / 6.1))
+		draw_rect(Rect2(-8, -8, W + 16, 76), Color(0.8, 0.9, 1.0, 0.1))
+	# the heaving sea, another rig's lights far off
+	var sea := ["#141e26", "#18242c", "#1c2a32", "#203038", "#24363c"]
+	for k in 5:
+		draw_rect(Rect2(-8, 64 + k * 8, W + 16, 8), Color(sea[k]))
+	for k in 7:
+		var wx := fmod(k * 47.0 - t * 12.0, W + 60.0) - 30.0
+		var wy := 66.0 + (k % 4) * 9.0
+		_poly([Vector2(wx - 16, wy + 3), Vector2(wx, wy - 2 - absf(sin(t + k)) * 2.0), Vector2(wx + 18, wy + 3)], Color("#2c4048"))
+		draw_rect(Rect2(wx - 3, wy - 2, 6, 1), Color(0.8, 0.9, 0.9, 0.5))
+	draw_rect(Rect2(226, 56, 10, 8), Color("#1c2228"))
+	draw_rect(Rect2(230, 46, 1, 10), Color("#1c2228"))
+	draw_rect(Rect2(228, 58, 1, 1), _em(Color("#ffc860")))
+	draw_rect(Rect2(233, 59, 1, 1), _em(Color("#ffc860")))
+	if int(t * 1.5) % 2 == 0:
+		draw_rect(Rect2(230, 45, 1, 1), _em(Color("#ff4c3c")))
+	# the derrick: a lattice tower with warning lights
+	var dx := 150.0
+	_pxline(Vector2(dx - 22, 100), Vector2(dx - 4, 8), Color("#5c6068"))
+	_pxline(Vector2(dx + 22, 100), Vector2(dx + 4, 8), Color("#5c6068"))
+	for k in 8:
+		var y0 := 100.0 - k * 11.5
+		var y1 := y0 - 11.5
+		var w0 := 22.0 - k * 2.25
+		var w1 := w0 - 2.25
+		draw_rect(Rect2(dx - w0, y0, w0 * 2.0, 1), Color("#5c6068"))
+		_pxline(Vector2(dx - w0, y0), Vector2(dx + w1, y1), Color("#4c5058"))
+		_pxline(Vector2(dx + w0, y0), Vector2(dx - w1, y1), Color("#4c5058"))
+	draw_rect(Rect2(dx - 6, 4, 12, 4), Color("#5c6068"))
+	if int(t * 1.2) % 2 == 0:
+		draw_circle(Vector2(dx, 3), 4.0, _em(Color(1, 0.3, 0.2, 0.3)))
+		draw_rect(Rect2(dx - 1, 2, 2, 2), _em(Color("#ff4c3c")))
+	for k in 4:
+		draw_rect(Rect2(dx - 18 + k * 2.0, 90 - k * 22.0, 1, 1), _em(Color("#ffd070")))
+	# the flare boom on the left, burning off gas
+	_pxline(Vector2(-8, 60), Vector2(34, 26), Color("#6c7078"))
+	_pxline(Vector2(-8, 66), Vector2(36, 30), Color("#6c7078"))
+	for k in 6:
+		_pxline(Vector2(-8 + k * 7.0, 60 - k * 5.7), Vector2(-4 + k * 7.0, 63 - k * 5.7), Color("#5c6068"))
+	var fh := 16.0 + sin(t * 7.0) * 2.0 + roar * 26.0
+	_fire(36 + sin(t * 1.5) * 1.0, 28, fh)
+	draw_circle(Vector2(40, 18), 30.0 + roar * 30.0, _em(Color(1, 0.55, 0.2, 0.1 + roar * 0.12)))
+	# the main deck: steel plates, a hazard stripe at the edge, railing, pipes
+	draw_rect(Rect2(-8, 96, W + 16, 6), Color("#3c4046"))
+	for k in 34:
+		draw_rect(Rect2(-8 + k * 8.0, 96, 4, 2), Color("#d8b030") if k % 2 else Color("#1c1c20"))
+	_floor([["#4c5056", 6], ["#50545a", 8], ["#54585e", 10], ["#585c62", 12], ["#5c6066", 14], ["#60646a", 30]])
+	var y := 100.0
+	for hgt: float in [6.0, 8.0, 10.0, 12.0, 14.0, 30.0]:
+		draw_rect(Rect2(-8, y, W + 16, 1), Color("#3c4046"))
+		var step := 30.0 + hgt * 2.0
+		var px := fmod(hgt * 7.0, step) - 8.0
+		while px < W + 8:
+			draw_rect(Rect2(roundf(px), y, 1, hgt), Color("#3c4046"))
+			for j in 3:
+				draw_rect(Rect2(roundf(px) + 3 + j * 4, y + roundf(hgt * 0.5), 2, 1), Color("#6c7076"))
+			px += step
+		y += hgt
+	for k in 8:
+		draw_rect(Rect2(-4 + k * 36.0, 76, 2, 22), Color("#d8b030"))
+	draw_rect(Rect2(-8, 76, W + 16, 2), Color("#d8b030"))
+	draw_rect(Rect2(-8, 86, W + 16, 1), Color("#b89020"))
+	# pipes running along the deck, valves, a lamp
+	draw_rect(Rect2(-8, 104, 100, 4), Color("#8c5c3c"))
+	draw_rect(Rect2(-8, 104, 100, 1), Color("#ac7c5c"))
+	draw_rect(Rect2(88, 102, 4, 8), Color("#6c4c30"))
+	draw_circle(Vector2(52, 102), 3.0, Color("#c83c34"))
+	draw_rect(Rect2(184, 104, 80, 4), Color("#5c7c8c"))
+	draw_rect(Rect2(184, 104, 80, 1), Color("#7c9cac"))
+	draw_circle(Vector2(214, 102), 3.0, Color("#c83c34"))
+	draw_rect(Rect2(232, 48, 3, 50), Color("#3c4046"))
+	draw_rect(Rect2(226, 48, 9, 2), Color("#3c4046"))
+	draw_circle(Vector2(227, 52), 10.0, _em(Color(1, 0.85, 0.5, 0.15)))
+	draw_rect(Rect2(224, 50, 6, 3), _em(Color("#fff0c0")))
+	_light_pool(227, 150, 40)
+	# a helipad's edge in the front corner, drums lashed down
+	_poly([Vector2(160, 180), Vector2(190, 166), Vector2(264, 166), Vector2(264, 180)], Color("#3c4c3c"))
+	draw_rect(Rect2(190, 166, 74, 1), Color("#d8d8d0"))
+	_pxline(Vector2(160, 180), Vector2(190, 166), Color("#d8d8d0"))
+	draw_rect(Rect2(222, 170, 2, 8), Color("#d8d8d0"))
+	draw_rect(Rect2(232, 170, 2, 8), Color("#d8d8d0"))
+	draw_rect(Rect2(222, 173, 12, 2), Color("#d8d8d0"))
+	for k in 3:
+		draw_rect(Rect2(8 + k * 12.0, 160, 10, 16), Color("#c84c34") if k != 1 else Color("#3c6c9c"))
+		draw_rect(Rect2(8 + k * 12.0, 164, 10, 1), Color(0, 0, 0, 0.3))
+		_ellipse(Vector2(13 + k * 12.0, 160), 5.0, 1.5, Color("#e8684c") if k != 1 else Color("#5c8cbc"))
+	# waves breaking up over the rail now and then, the rain driving across
+	var brk := fmod(t, 4.0)
+	if brk < 1.2:
+		var f := brk / 1.2
+		for k in 20:
+			var sx := 60.0 + k * 7.0 + sin(k * 2.3) * 4.0
+			var sy := 92.0 - sin(f * PI) * (16.0 + (k * 7) % 12)
+			draw_rect(Rect2(roundf(sx), roundf(sy), 2, 2), Color(0.85, 0.95, 0.95, 0.7 * (1.0 - f)))
+	for k in 70:
+		var rx := fmod(k * 37.0 + t * 100.0, W + 60.0) - 30.0
+		var ry := fmod(k * 53.0 + t * 280.0, H + 20.0) - 10.0
+		_pxline(Vector2(roundf(rx), roundf(ry)), Vector2(roundf(rx) - 3, roundf(ry) + 6), Color(0.7, 0.8, 0.9, 0.3))
+	if roar > 0.0:
+		draw_rect(Rect2(-8, -8, W + 16, H + 16), _em(Color(1, 0.6, 0.3, 0.15 * roar)))
+	draw_rect(Rect2(-8, GROUND - 3, W + 16, 7), Color(0, 0, 0, 0.12))
+
+
+# ---- cloudterraces: green stone terraces of a mountain city above the clouds, llamas grazing
+
+## A llama at (x, base) facing dir, grazing when graze is near 1.
+func _ct_llama(x: float, base: float, dir: float, graze: float, col: Color) -> void:
+	_ellipse(Vector2(x, base - 7), 6.0, 3.5, col)
+	for k in 4:
+		draw_rect(Rect2(x - 5 + k * 3, base - 5, 1, 5), col.darkened(0.2))
+	var neck := Vector2(x + dir * 5, base - 9)
+	var head := neck + Vector2(dir * 2.0, lerpf(-9.0, 4.0, graze))
+	draw_line(neck, head, col, 2.0)
+	draw_rect(Rect2(head.x - 1 + dir, head.y - 1, 3, 2), col)
+	draw_rect(Rect2(head.x - 1, head.y - 3, 1, 2), col)
+	draw_rect(Rect2(head.x + 1, head.y - 3, 1, 2), col)
+	draw_rect(Rect2(x - dir * 6, base - 9, 2, 2), col)
+
+
+func _bg_cloudterraces() -> void:
+	var sc := _since_crit()
+	_sky(["#3c74c4", "#4880c8", "#568ccc", "#6698d0", "#78a4d4", "#8cb0d8", "#a0bedc", "#b4cae0"])
+	if look == "day":
+		draw_circle(Vector2(52, 24), 12.0, Color(1, 1, 0.9, 0.25))
+		draw_circle(Vector2(52, 24), 8.0, Color("#fffae8"))
+	_clouds(Color("#ffffff"), Color("#d4dcea"))
+	# far blue ranges, the sea of cloud filling the valleys
+	_poly([Vector2(-8, 80), Vector2(-8, 56), Vector2(30, 46), Vector2(70, 58), Vector2(110, 50), Vector2(150, 60), Vector2(264, 50), Vector2(264, 80)], _snowy(Color("#7c8cb8"), 0.4))
+	for k in 4:
+		_poly([Vector2(20 + k * 64.0, 52), Vector2(28 + k * 64.0, 46), Vector2(36 + k * 64.0, 52)], Color("#f0f4fa"))
+	# the green sugarloaf peak standing over the city
+	_poly([Vector2(150, 80), Vector2(166, 40), Vector2(176, 16), Vector2(186, 10), Vector2(196, 14), Vector2(206, 34), Vector2(222, 80)], _snowy(Color("#3c6c3c"), 0.5))
+	_poly([Vector2(150, 80), Vector2(166, 40), Vector2(176, 16), Vector2(186, 10), Vector2(180, 30), Vector2(170, 80)], _snowy(Color("#4c7c48"), 0.5))
+	for k in 5:
+		_pxline(Vector2(170 + k * 5.0, 22 + k * 10.0), Vector2(180 + k * 6.0, 26 + k * 10.0), Color("#6c7c5c"))
+	for k in 6:
+		var cx := fmod(k * 60.0 + t * 3.0, W + 100.0) - 50.0
+		_ovalfill(Vector2(cx, 80.0 + (k % 2) * 3.0), 40.0, 7.0, Color("#eef2f8"))
+		_ovalfill(Vector2(cx + 10, 82.0 + (k % 2) * 3.0), 30.0, 5.0, Color("#d8e0ec"))
+	# the city on its ridge: stone houses with steep thatch, stepped terraces falling away
+	_poly([Vector2(-8, 100), Vector2(-8, 70), Vector2(60, 64), Vector2(140, 74), Vector2(150, 100)], _snowy(Color("#5c8c48"), 0.6))
+	for k in 6:
+		var ty := 70.0 + k * 5.0
+		_pxline(Vector2(-8, ty), Vector2(140.0 + k * 2.0, ty + 6.0 - k * 0.5), Color("#8c8c80"))
+		_pxline(Vector2(-8, ty + 1), Vector2(140.0 + k * 2.0, ty + 7.0 - k * 0.5), Color("#4c7c3c"))
+	for k in 8:
+		var hx := 4.0 + k * 15.0
+		var hy := 64.0 + float((k * 5) % 4) + absf(k - 4.0) * 0.5
+		_poly([Vector2(hx, hy), Vector2(hx + 1, hy - 7), Vector2(hx + 10, hy - 7), Vector2(hx + 11, hy)], Color("#a8a49c"))
+		_poly([Vector2(hx - 1, hy - 7), Vector2(hx + 5.5, hy - 14), Vector2(hx + 12, hy - 7)], _snowy(Color("#b4944c"), 0.7))
+		draw_rect(Rect2(hx + 4, hy - 5, 3, 5), Color("#3c3830"))
+		_ledge_snow(hx, hy - 8, 11)
+	# terraces of our own: two steps up behind us, a stone retaining wall on each
+	for k in 2:
+		var ty := 86.0 + k * 7.0
+		draw_rect(Rect2(150 - k * 30.0, ty, 130 + k * 30.0, 7), _snowy(Color("#5c8c48"), 0.7))
+		draw_rect(Rect2(150 - k * 30.0, ty + 4, 130 + k * 30.0, 3), Color("#8c8a80"))
+		for j in 22:
+			draw_rect(Rect2(150 - k * 30.0 + j * 7.0 + (k * 3), ty + 4, 1, 3), Color("#6c6a62"))
+	# the grass terrace we fight on, the wall dropping away at its front
+	_floor([[_snowy(Color("#5c9448")), 6], [_snowy(Color("#62984c")), 8], [_snowy(Color("#689c50")), 10], [_snowy(Color("#6ea054")), 12], [_snowy(Color("#74a458")), 14], [_snowy(Color("#7aa85c")), 30]])
+	_snowfield(100.0)
+	draw_rect(Rect2(-8, 168, W + 16, 12), Color("#8c8a80"))
+	draw_rect(Rect2(-8, 168, W + 16, 1), _snowy(Color("#aca89c"), 0.8))
+	for k in 30:
+		draw_rect(Rect2(-8 + k * 10.0 + (5 if k % 2 else 0), 172, 1, 8), Color("#6c6a62"))
+	draw_rect(Rect2(-8, 174, W + 16, 1), Color("#6c6a62"))
+	for k in 36:
+		var gx := fmod(k * 47.0, 262.0) - 4.0
+		var gy := 103.0 + fmod(k * 31.7, 62.0)
+		_pxline(Vector2(gx, gy), Vector2(gx, gy - 2), _snowy(Color("#4c7c3c"), 0.5))
+		_pxline(Vector2(gx + 2, gy), Vector2(gx + 3, gy - 2), _snowy(Color("#8cbc68"), 0.5))
+	# llamas on the terraces
+	_ct_llama(186, 92, -1.0, 0.5 + 0.5 * sin(t * 0.6), Color("#f0e8dc"))
+	_ct_llama(222, 92, 1.0, 0.5 + 0.5 * sin(t * 0.5 + 2.0), Color("#8c5c3c"))
+	_ct_llama(24, 120, 1.0, 0.5 + 0.5 * sin(t * 0.7 + 1.0), Color("#d8c8b0"))
+	# a critical: a condor sweeps low across the terraces, its shadow racing under it
+	if sc < 2.2:
+		var u := sc / 2.2
+		var cp := Vector2(lerpf(-30, 290, u), 40.0 + sin(u * PI) * 30.0).round()
+		var wv := sin(t * 3.0) * 2.0
+		_poly([cp + Vector2(-18, wv), cp + Vector2(-4, -2), cp + Vector2(4, -2), cp + Vector2(18, wv), cp + Vector2(4, 2), cp + Vector2(-4, 2)], Color("#1c1c20"))
+		draw_rect(Rect2(cp.x - 14, cp.y + wv - 1, 5, 1), Color("#e8e8e8"))
+		draw_rect(Rect2(cp.x + 9, cp.y + wv - 1, 5, 1), Color("#e8e8e8"))
+		draw_rect(Rect2(cp.x + 3, cp.y - 3, 3, 2), Color("#e8e0d8"))
+		_ellipse(Vector2(cp.x, 150), 16.0, 2.5, Color(0, 0, 0, 0.18))
+	draw_rect(Rect2(-8, GROUND - 3, W + 16, 7), Color(0, 0, 0, 0.1))
+
+
+# ---- hanggardens: a stepped ziggurat spilling palms, vines and waterfalls over the city by its river
+
+func _bg_hanggardens() -> void:
+	var sc := _since_crit()
+	var surge := clampf(1.0 - sc / 2.0, 0.0, 1.0) if sc < 2.0 else 0.0
+	_sky(["#3c7cc8", "#4888cc", "#5894d0", "#6aa0d4", "#80acd6", "#96b8d6", "#acc4d4", "#c4d0cc"])
+	if look == "day":
+		draw_circle(Vector2(214, 22), 13.0, Color(1, 1, 0.9, 0.25))
+		draw_circle(Vector2(214, 22), 8.0, Color("#fffae8"))
+	_clouds(Color("#ffffff"), Color("#dcdcd8"))
+	# the plain, the river, a walled city low on the horizon
+	draw_rect(Rect2(-8, 76, W + 16, 24), Color("#c8b484"))
+	_poly([Vector2(-8, 84), Vector2(80, 80), Vector2(180, 86), Vector2(264, 82), Vector2(264, 87), Vector2(180, 90), Vector2(80, 84), Vector2(-8, 88)], Color("#5c8cb0"))
+	for k in 14:
+		var hx := -4.0 + k * 20.0
+		if hx > 60.0 and hx < 196.0:
+			continue
+		draw_rect(Rect2(hx, 70, 16, 8), Color("#d8c49c"))
+		draw_rect(Rect2(hx + 4, 72, 3, 3), Color("#6c5c44"))
+	# the ziggurat: four tiers of glazed brick, each crowned with palms and hung with vines
+	var tiers := [Vector4(40, 98, 176, 14), Vector4(56, 84, 144, 14), Vector4(72, 70, 112, 14), Vector4(90, 56, 76, 14)]
+	for k in 4:
+		var tr: Vector4 = tiers[k]
+		draw_rect(Rect2(tr.x, tr.y - tr.w, tr.z, tr.w), Color("#c4a474"))
+		draw_rect(Rect2(tr.x, tr.y - tr.w, tr.z, 2), Color("#3c5ca8"))
+		draw_rect(Rect2(tr.x, tr.y - tr.w + 2, tr.z, 1), Color("#d8b030"))
+		for j in int(tr.z / 12.0):
+			draw_rect(Rect2(tr.x + 4 + j * 12.0, tr.y - tr.w + 6, 5, 8), Color("#4c3c2c"))
+			draw_rect(Rect2(tr.x + 4 + j * 12.0, tr.y - tr.w + 5, 5, 1), Color("#a8885c"))
+		for j in int(tr.z / 5.0):
+			var vx := tr.x + 1 + j * 5.0
+			var ln := 4.0 + float((j * 7 + k * 3) % 9) + sin(t * 0.8 + j) * 0.5
+			draw_rect(Rect2(vx, tr.y - tr.w, 2, ln), Color("#3c7c3c") if j % 2 else Color("#4c943c"))
+			if (j + k) % 5 == 0:
+				draw_rect(Rect2(vx, tr.y - tr.w + ln - 1, 2, 2), Color("#e85c8c"))
+		for j in int(tr.z / 9.0):
+			_ellipse(Vector2(tr.x + 4 + j * 9.0, tr.y - tr.w - 1), 5.0, 2.5, Color("#3c843c"))
+	for p: Vector2 in [Vector2(48, 84), Vector2(206, 84), Vector2(66, 70), Vector2(190, 70), Vector2(96, 42), Vector2(160, 42)]:
+		draw_rect(Rect2(p.x - 1, p.y - 12, 2, 12), Color("#7c5c3c"))
+		for f in 5:
+			var a := -PI + f * PI / 4.0
+			draw_line(p + Vector2(0, -12), p + Vector2(cos(a) * 8.0, -12.0 + sin(a) * 3.0 + 3.0), Color("#3c8c3c"), 2.0)
+	# the shrine on top
+	draw_rect(Rect2(112, 30, 32, 12), Color("#3c5ca8"))
+	draw_rect(Rect2(112, 30, 32, 2), Color("#d8b030"))
+	draw_rect(Rect2(124, 34, 8, 8), Color("#2c3c6c"))
+	# waterfalls pouring from tier to tier, more of them in a critical
+	for wf: Vector3 in [Vector3(84, 44, 98), Vector3(172, 44, 98), Vector3(128, 42, 98)]:
+		var wdt := 4.0 + surge * 4.0
+		draw_rect(Rect2(wf.x - wdt * 0.5, wf.y, wdt, wf.z - wf.y), Color(0.75, 0.88, 0.95, 0.75))
+		for j in 6:
+			var yy := wf.y + fmod(j * 9.0 + t * 40.0, wf.z - wf.y)
+			draw_rect(Rect2(wf.x - wdt * 0.5, roundf(yy), wdt, 2), Color(1, 1, 1, 0.6))
+		_ellipse(Vector2(wf.x, wf.z), 6.0 + surge * 6.0, 2.0, Color(1, 1, 1, 0.5))
+	# the terrace we fight on: blue glazed tiles, a water channel along the back
+	draw_rect(Rect2(-8, 98, W + 16, 4), Color("#5c8cb0"))
+	for k in 20:
+		draw_rect(Rect2(roundf(fmod(k * 23.0 + t * 12.0, W + 20.0) - 10.0), 99, 4, 1), Color(1, 1, 1, 0.5))
+	draw_rect(Rect2(-8, 102, W + 16, 2), Color("#c4a474"))
+	_floor([[Color("#d4b884"), 6], [Color("#d8bc88"), 8], [Color("#dcc08c"), 10], [Color("#e0c490"), 12], [Color("#e4c894"), 14], [Color("#e8cc98"), 30]])
+	draw_rect(Rect2(-8, 102, W + 16, 2), Color("#c4a474"))
+	var y := 104.0
+	var row := 0
+	for hgt: float in [6.0, 8.0, 10.0, 12.0, 14.0, 26.0]:
+		draw_rect(Rect2(-8, y, W + 16, 1), Color("#b49864"))
+		var step := 16.0 + row * 4.0
+		var px := fmod(row * 7.0, step) - 8.0
+		while px < W + 8:
+			draw_rect(Rect2(roundf(px), y, 1, hgt), Color("#b49864"))
+			if row == 2:
+				draw_rect(Rect2(roundf(px) + 2, y + 2, step - 4, hgt - 4), Color("#3c6cb8"))
+				draw_rect(Rect2(roundf(px) + 2, y + 2, step - 4, 1), Color("#5c8cd8"))
+				draw_rect(Rect2(roundf(px + step * 0.5) - 1, y + 4, 3, 2), Color("#e8c84c"))
+				draw_rect(Rect2(roundf(px + step * 0.5), y + 3, 1, 4), Color("#e8c84c"))
+			px += step
+		y += hgt
+		row += 1
+	# potted palms and a lion relief at the edges
+	for pp: Vector2 in [Vector2(14, 160), Vector2(242, 160)]:
+		_poly([Vector2(pp.x - 8, pp.y), Vector2(pp.x + 8, pp.y), Vector2(pp.x + 6, pp.y + 12), Vector2(pp.x - 6, pp.y + 12)], Color("#3c5ca8"))
+		draw_rect(Rect2(pp.x - 8, pp.y, 16, 2), Color("#d8b030"))
+		draw_rect(Rect2(pp.x - 1, pp.y - 30, 3, 30), Color("#7c5c3c"))
+		for f in 7:
+			var a := -PI + f * PI / 6.0
+			var sw := sin(t * 1.3 + f) * 1.5
+			draw_line(Vector2(pp.x, pp.y - 30), Vector2(pp.x + cos(a) * 16.0, pp.y - 30 + sin(a) * 6.0 + 8.0 + sw), Color("#3c8c3c"), 3.0)
+	# birds over the gardens, scattering when the water surges
+	if _fair():
+		for k in 5:
+			var bx := fmod(k * 61.0 + t * (10.0 + surge * 40.0), W + 40.0) - 20.0
+			var by := 20.0 + k * 6.0 + sin(t * 2.0 + k) * 3.0 - surge * 10.0
+			var wv := 1.0 if sin(t * 10.0 + k) > 0.0 else -1.0
+			draw_rect(Rect2(roundf(bx) - 2, roundf(by - wv), 2, 1), Color("#f4f4f0"))
+			draw_rect(Rect2(roundf(bx), roundf(by), 1, 1), Color("#f4f4f0"))
+			draw_rect(Rect2(roundf(bx) + 1, roundf(by - wv), 2, 1), Color("#f4f4f0"))
+	if surge > 0.0:
+		for k in 30:
+			var u := 1.0 - surge
+			var p := Vector2(84.0 + (k % 3) * 44.0 + sin(k * 2.0) * u * 20.0, 98.0 - sin(u * PI) * (6.0 + (k * 7) % 14))
+			draw_rect(Rect2(roundf(p.x), roundf(p.y), 1, 1), Color(1, 1, 1, surge))
+	draw_rect(Rect2(-8, GROUND - 3, W + 16, 7), Color(0, 0, 0, 0.1))
+
+
+# ---- saltcathedral: a chapel carved from rock salt deep in a mine, crystal chandeliers, coloured lights
+
+func _bg_saltcathedral() -> void:
+	var sc := _since_crit()
+	var flare := clampf(1.0 - sc / 1.8, 0.0, 1.0) if sc < 1.8 else 0.0
+	var pulse := 0.5 + 0.5 * sin(t * 1.4)
+	# the vault: banded salt, darker toward the top
+	var bands := ["#2c2c38", "#34343e", "#3c3c46", "#46464e", "#504e56", "#5c5a60", "#68666a", "#747274", "#7c7a7a"]
+	for k in 9:
+		draw_rect(Rect2(-8, -8 + k * 12.0, W + 16, 12), Color(bands[k]))
+	for k in 12:
+		var pts := PackedVector2Array()
+		for j in 18:
+			pts.append(Vector2(-8 + j * 16.0, roundf(10.0 + k * 8.0 + sin(j * 0.7 + k) * 2.0)))
+		draw_polyline(pts, Color(1, 1, 1, 0.06 + (k % 3) * 0.03), 1.0)
+	# the great cross cut into the far wall, lit from behind
+	draw_rect(Rect2(96, 4, 64, 92), Color("#24242c"))
+	draw_circle(Vector2(128, 40), 40.0, _em(Color(0.5, 0.6, 1.0, 0.08 + flare * 0.1)))
+	draw_rect(Rect2(122, 12, 12, 78), _em(Color(0.75, 0.82, 1.0, 0.65 + pulse * 0.2 + flare * 0.15)))
+	draw_rect(Rect2(106, 30, 44, 10), _em(Color(0.75, 0.82, 1.0, 0.65 + pulse * 0.2 + flare * 0.15)))
+	draw_rect(Rect2(124, 14, 8, 74), _em(Color(0.9, 0.94, 1.0, 0.8)))
+	draw_rect(Rect2(108, 32, 40, 6), _em(Color(0.9, 0.94, 1.0, 0.8)))
+	# salt pillars, rough and glittering, lit purple and blue from their feet
+	for p: Vector3 in [Vector3(30, 18, 0), Vector3(74, 14, 1), Vector3(182, 14, 1), Vector3(226, 18, 0)]:
+		var w := p.y
+		var lc := Color(0.6, 0.3, 0.9) if p.z == 0.0 else Color(0.3, 0.5, 1.0)
+		draw_rect(Rect2(p.x - w * 0.5, -8, w, 110), Color("#8c8a8a"))
+		draw_rect(Rect2(p.x - w * 0.5, -8, 3, 110), Color("#a8a6a4"))
+		draw_rect(Rect2(p.x + w * 0.5 - 3, -8, 3, 110), Color("#6c6a6c"))
+		for j in 8:
+			draw_rect(Rect2(p.x - w * 0.5 + fmod(j * 5.0, w - 2.0), 6.0 + j * 12.0, 2, 1), Color(1, 1, 1, 0.3 + 0.3 * sin(t * 3.0 + j + p.x)))
+		_poly([Vector2(p.x - w * 0.5, 102), Vector2(p.x + w * 0.5, 102), Vector2(p.x + w * 0.3, 40), Vector2(p.x - w * 0.3, 40)], _em(Color(lc, 0.22 + flare * 0.15)))
+		draw_rect(Rect2(p.x - w * 0.5 - 2, 98, w + 4, 4), Color("#6c6a6c"))
+	# crystal chandeliers hanging on long chains
+	for cx: float in [52.0, 204.0]:
+		var sw := sin(t * 0.7 + cx) * 1.0
+		_pxline(Vector2(cx, -8), Vector2(cx + sw, 30), Color("#3c3c44"))
+		var cp := Vector2(cx + sw, 34)
+		draw_circle(cp, 16.0 + flare * 8.0, _em(Color(1, 0.9, 0.7, 0.12 + flare * 0.15)))
+		_ovalfill(cp, 10.0, 3.0, Color("#c8b47c"))
+		for j in 7:
+			var dx := -9.0 + j * 3.0
+			var ln := 4.0 + float((j * 3) % 5)
+			draw_rect(Rect2(cp.x + dx, cp.y + 2, 1, ln), _em(Color(0.9, 0.95, 1.0, 0.8)))
+			var tw := 0.5 + 0.5 * sin(t * 4.0 + j * 1.7)
+			draw_rect(Rect2(cp.x + dx, cp.y + 1 + ln, 1, 1), _em(Color(1, 1, 1, tw)))
+		for j in 4:
+			draw_rect(Rect2(cp.x - 8 + j * 5.0, cp.y - 4, 2, 3), _em(Color("#ffe8a0")))
+	# the floor: polished salt, the cross and lamps mirrored in it
+	_floor([["#5c5a62", 6], ["#64626a", 8], ["#6c6a70", 10], ["#747278", 12], ["#7c7a80", 14], ["#848288", 30]])
+	draw_rect(Rect2(122, 102, 12, 40), _em(Color(0.75, 0.82, 1.0, 0.18 + flare * 0.1)))
+	draw_rect(Rect2(106, 112, 44, 6), _em(Color(0.75, 0.82, 1.0, 0.14 + flare * 0.1)))
+	for k in 8:
+		var yy := 104.0 + k * 9.0
+		draw_rect(Rect2(-8, yy, W + 16, 1), Color(1, 1, 1, 0.05))
+	for k in 40:
+		var tw := 0.5 + 0.5 * sin(t * (2.0 + k % 4) + k)
+		draw_rect(Rect2(fmod(k * 41.0, 262.0) - 4.0, 104.0 + fmod(k * 23.0, 74.0), 1, 1), _em(Color(1, 1, 1, tw * 0.5 + flare * 0.5)))
+	# salt blocks for pews at the sides
+	for k in 3:
+		for side: float in [0.0, 1.0]:
+			var bx := 4.0 + k * 10.0 if side == 0.0 else 228.0 - k * 10.0
+			var by := 120.0 + k * 18.0
+			draw_rect(Rect2(bx, by, 22, 8), Color("#9c9a98"))
+			draw_rect(Rect2(bx, by, 22, 2), Color("#bcbab6"))
+	# a critical: the crystals all blaze and a wash of light runs out from the cross
+	if flare > 0.0:
+		var u := 1.0 - flare
+		_ring(Vector2(128, 140), 10.0 + u * 150.0, 3.0 + u * 30.0, _em(Color(0.8, 0.85, 1.0, 0.7 * flare)))
+		draw_rect(Rect2(-8, -8, W + 16, H + 16), _em(Color(0.7, 0.75, 1.0, 0.12 * flare)))
+	draw_rect(Rect2(-8, GROUND - 3, W + 16, 7), Color(0, 0, 0, 0.15))
+
+
+# ---- rosefacade: a temple front carved into a rose-red cliff at the end of a narrow gorge
+
+func _bg_rosefacade() -> void:
+	var sc := _since_crit()
+	var beam := clampf(1.0 - sc / 2.2, 0.0, 1.0) if sc < 2.2 else 0.0
+	_sky(["#4c84c8", "#5890cc", "#669cd0", "#76a6d2", "#88b0d4", "#9cbad4", "#b0c4d2", "#c4ccd0"])
+	# the cliff face with the facade carved into it
+	draw_rect(Rect2(40, -8, 176, 110), _snowy(Color("#c07c64"), 0.4))
+	for k in 10:
+		var pts := PackedVector2Array()
+		for j in 12:
+			pts.append(Vector2(40 + j * 16.0, roundf(4.0 + k * 10.0 + sin(j * 0.9 + k * 1.3) * 3.0)))
+		draw_polyline(pts, Color("#d8947c") if k % 2 else Color("#a86450"), 1.0)
+	var fc := Color("#d89c80")
+	var fs := Color("#a8705c")
+	var fd := Color("#5c3428")
+	# upper storey: broken pediment, a round kiosk in the middle under its urn
+	draw_rect(Rect2(76, 10, 104, 34), fc)
+	draw_rect(Rect2(76, 10, 104, 2), fs)
+	draw_rect(Rect2(76, 42, 104, 3), fs)
+	_poly([Vector2(76, 14), Vector2(96, 4), Vector2(104, 8), Vector2(104, 14)], fc)
+	_poly([Vector2(152, 14), Vector2(152, 8), Vector2(160, 4), Vector2(180, 14)], fc)
+	draw_rect(Rect2(116, 12, 24, 30), fs)
+	draw_rect(Rect2(118, 12, 20, 30), fc)
+	_poly([Vector2(114, 13), Vector2(128, 4), Vector2(142, 13)], fs)
+	_ellipse(Vector2(128, 2), 3.0, 4.0, fc)
+	for k in 6:
+		var px := 80.0 + k * 18.0 + (12.0 if k >= 3 else 0.0)
+		if k == 3:
+			px = 120.0
+		draw_rect(Rect2(px, 16, 3, 26), fs)
+		draw_rect(Rect2(px, 16, 1, 26), fc.lightened(0.15))
+	draw_rect(Rect2(122, 20, 12, 18), fd)
+	# lower storey: six columns under a pediment, the dark doorway between
+	draw_rect(Rect2(68, 46, 120, 4), fs)
+	_poly([Vector2(84, 50), Vector2(128, 40), Vector2(172, 50)], fc)
+	_poly([Vector2(92, 49), Vector2(128, 42), Vector2(164, 49)], fs)
+	draw_rect(Rect2(72, 50, 112, 50), fc)
+	for k in 6:
+		var px := 76.0 + k * 20.0
+		draw_rect(Rect2(px, 52, 5, 46), fs)
+		draw_rect(Rect2(px + 1, 52, 2, 46), fc.lightened(0.18))
+		draw_rect(Rect2(px - 1, 50, 7, 3), fs)
+	draw_rect(Rect2(118, 64, 20, 36), fd)
+	draw_rect(Rect2(118, 64, 20, 2), Color("#3c2018"))
+	draw_rect(Rect2(98, 70, 10, 20), Color("#8c5444"))
+	draw_rect(Rect2(148, 70, 10, 20), Color("#8c5444"))
+	draw_rect(Rect2(68, 98, 120, 4), fs)
+	# a critical: a shaft of sun drops into the gorge and turns the facade to gold
+	if beam > 0.0:
+		_poly([Vector2(90, -8), Vector2(166, -8), Vector2(176, 102), Vector2(80, 102)], _em(Color(1, 0.85, 0.5, 0.3 * beam)))
+		draw_rect(Rect2(118, 64, 20, 36), _em(Color(1, 0.8, 0.45, 0.3 * beam)))
+	# the gorge walls close in on both sides, towering and dark
+	_poly([Vector2(-8, -8), Vector2(52, -8), Vector2(44, 30), Vector2(56, 60), Vector2(46, 104), Vector2(-8, 104)], _snowy(Color("#8c4c3c"), 0.3))
+	_poly([Vector2(264, -8), Vector2(204, -8), Vector2(212, 26), Vector2(200, 64), Vector2(212, 104), Vector2(264, 104)], _snowy(Color("#7c4434"), 0.3))
+	for k in 9:
+		var y0 := -4.0 + k * 12.0
+		_pxline(Vector2(-8, y0), Vector2(46, y0 + 6), Color("#a85c48") if k % 2 else Color("#6c3428"))
+		_pxline(Vector2(208, y0 + 4), Vector2(264, y0), Color("#9c5440") if k % 2 else Color("#5c2c20"))
+	_ledge_snow(-8, -8, 60)
+	# the sandy floor of the gorge
+	_floor([[_snowy(Color("#c8987c")), 6], [_snowy(Color("#cc9c80")), 8], [_snowy(Color("#d0a084")), 10], [_snowy(Color("#d4a488")), 12], [_snowy(Color("#d8a88c")), 14], [_snowy(Color("#dcac90")), 30]])
+	_snowfield(100.0)
+	for k in 30:
+		draw_rect(Rect2(fmod(k * 47.0, 262.0) - 4.0, 104.0 + fmod(k * 31.7, 74.0), 2, 1), _snowy(Color("#b48468"), 0.5))
+	# candles in paper bags lining the way, lit when it gets dark
+	if look == "night" or look == "dusk":
+		for k in 26:
+			var side := k % 2
+			var row := k / 2
+			var cx := 112.0 - row * 9.0 if side == 0 else 144.0 + row * 9.0
+			var cy := 104.0 + row * 6.0
+			if cy > 178.0:
+				continue
+			draw_rect(Rect2(cx - 1, cy - 3, 3, 3), Color("#e8d8b0"))
+			draw_circle(Vector2(cx, cy - 2), 4.0, _em(Color(1, 0.75, 0.35, 0.25)))
+			draw_rect(Rect2(cx - 1, cy - 3, 3, 3), _em(Color("#ffd890")))
+	# a camel resting by the right wall, a rock fallen from the cliff on the left
+	var cxp := Vector2(222, 132)
+	_ovalfill(cxp, 14.0, 6.0, Color("#9c7448"))
+	_ellipse(cxp + Vector2(0, -6), 6.0, 4.0, Color("#9c7448"))
+	var nod := sin(t * 0.8) * 1.0
+	draw_line(cxp + Vector2(-12, -2), cxp + Vector2(-18, -14 + nod), Color("#9c7448"), 3.0)
+	draw_rect(Rect2(cxp.x - 23, cxp.y - 17 + nod, 7, 4), Color("#9c7448"))
+	draw_rect(Rect2(cxp.x - 20, cxp.y - 16 + nod, 1, 1), Color("#2c2018"))
+	_poly([Vector2(cxp.x - 4, cxp.y - 9), Vector2(cxp.x + 6, cxp.y - 9), Vector2(cxp.x + 8, cxp.y - 4), Vector2(cxp.x - 6, cxp.y - 4)], Color("#b8443c"))
+	_ellipse(Vector2(26, 170), 12.0, 6.0, Color("#8c4c3c"))
+	_ellipse(Vector2(24, 168), 7.0, 3.0, Color("#a85c48"))
+	# sand trickling down the gorge walls
+	for k in 2:
+		var tx := 50.0 if k == 0 else 206.0
+		for j in 8:
+			var yy := fmod(j * 13.0 + t * 30.0, 100.0)
+			draw_rect(Rect2(tx + sin(yy * 0.1) * 1.0, yy, 1, 2), Color(0.85, 0.65, 0.5, 0.5))
+	draw_rect(Rect2(-8, GROUND - 3, W + 16, 7), Color(0, 0, 0, 0.12))
+
+
+# ---- arcade: rows of game cabinets glowing in the dark, a loud carpet, a prize counter
+
+## A game cabinet at (x, base): marquee, screen playing, a joystick and buttons; ph picks its game.
+func _ar_cab(x: float, base: float, body: Color, ph: float, flash: float) -> void:
+	_poly([Vector2(x, base), Vector2(x, base - 46), Vector2(x + 22, base - 46), Vector2(x + 22, base - 26), Vector2(x + 18, base - 18), Vector2(x + 22, base - 14), Vector2(x + 22, base)], body)
+	draw_rect(Rect2(x, base - 46, 2, 46), body.lightened(0.2))
+	draw_rect(Rect2(x + 2, base - 45, 18, 6), _em(body.lightened(0.5)))
+	for k in 4:
+		draw_rect(Rect2(x + 4 + k * 4, base - 43, 2, 2), _em(Color(1, 1, 1, 0.8)))
+	draw_rect(Rect2(x + 3, base - 37, 16, 13), Color("#0c0c14"))
+	var g := int(ph * 3.0) % 3
+	var scr := Rect2(x + 4, base - 36, 14, 11)
+	draw_rect(scr, _em(Color(0.05, 0.05, 0.2)))
+	match g:
+		0:
+			for k in 4:
+				draw_rect(Rect2(scr.position.x + 1 + k * 3, scr.position.y + 2 + int(t * 2.0 + k) % 3, 2, 1), _em(Color("#7cff7c")))
+			draw_rect(Rect2(scr.position.x + 5 + sin(t * 3.0 + ph) * 4.0, scr.position.y + 9, 3, 1), _em(Color("#ffffff")))
+		1:
+			var bx := scr.position.x + 7 + sin(t * 2.6 + ph) * 6.0
+			var by := scr.position.y + 5 + cos(t * 3.4 + ph) * 4.0
+			draw_rect(Rect2(roundf(bx), roundf(by), 1, 1), _em(Color("#ffffff")))
+			draw_rect(Rect2(scr.position.x, scr.position.y + 3 + sin(t * 2.6 + ph) * 3.0, 1, 3), _em(Color("#ffffff")))
+			draw_rect(Rect2(scr.position.x + 13, scr.position.y + 3 + cos(t * 2.6 + ph) * 3.0, 1, 3), _em(Color("#ffffff")))
+		_:
+			for k in 3:
+				draw_rect(Rect2(scr.position.x + 1, scr.position.y + 7 + k, 12 - (k * 3 + int(t)) % 7, 1), _em(Color("#ff7cd8") if k % 2 else Color("#7cd8ff")))
+			draw_rect(Rect2(scr.position.x + 5, scr.position.y + 1 + int(t * 4.0 + ph) % 6, 3, 2), _em(Color("#ffd83c")))
+	if flash > 0.0:
+		draw_rect(scr, _em(Color(1, 1, 1, flash)))
+	draw_circle(Vector2(x + 11, base - 30), 14.0, _em(Color(body.lightened(0.3), 0.06)))
+	draw_rect(Rect2(x + 1, base - 22, 20, 4), body.darkened(0.3))
+	draw_rect(Rect2(x + 6, base - 25, 1, 3), Color("#2c2c2c"))
+	draw_rect(Rect2(x + 5, base - 26, 3, 2), Color("#e83c3c"))
+	draw_rect(Rect2(x + 12, base - 21, 2, 1), _em(Color("#ffd83c")))
+	draw_rect(Rect2(x + 15, base - 21, 2, 1), _em(Color("#3cd8ff")))
+	draw_rect(Rect2(x + 8, base - 10, 6, 4), Color("#1c1c1c"))
+	draw_rect(Rect2(x + 9, base - 9, 4, 1), _em(Color("#ff5c3c")))
+
+
+func _bg_arcade() -> void:
+	var sc := _since_crit()
+	var jack := clampf(1.0 - sc / 2.0, 0.0, 1.0) if sc < 2.0 else 0.0
+	# the dark room, neon strips along the ceiling
+	draw_rect(Rect2(-8, -8, W + 16, 110), Color("#120c1c"))
+	for k in 3:
+		draw_rect(Rect2(-8, 6 + k * 3, W + 16, 1), Color("#1c1428"))
+	draw_rect(Rect2(-8, 4, W + 16, 2), _em(Color("#ff3cc8")))
+	draw_rect(Rect2(-8, 1, W + 16, 6), _em(Color(1, 0.24, 0.78, 0.15)))
+	draw_rect(Rect2(-8, 22, W + 16, 1), _em(Color("#3cd8ff")))
+	# chasing bulbs round a big sign shape on the back wall
+	_poly([Vector2(96, 28), Vector2(160, 28), Vector2(168, 40), Vector2(160, 52), Vector2(96, 52), Vector2(88, 40)], Color("#2c1c40"))
+	for k in 24:
+		var a := k / 24.0
+		var p: Vector2
+		if a < 0.5:
+			p = Vector2(96 + a * 2.0 * 64.0, 27)
+		else:
+			p = Vector2(160 - (a - 0.5) * 2.0 * 64.0, 53)
+		var on := (k + int(t * 8.0)) % 4 == 0 or jack > 0.0 and (k + int(t * 20.0)) % 2 == 0
+		draw_rect(Rect2(roundf(p.x), p.y, 1, 1), _em(Color("#ffd83c")) if on else Color("#5c4c2c"))
+	var star: Array = []
+	for k in 10:
+		var a := -PI * 0.5 + k * PI / 5.0 + sin(t * 2.0) * 0.1
+		var rr := 8.0 if k % 2 == 0 else 3.5
+		star.append(Vector2(112, 40) + Vector2(cos(a), sin(a)) * rr)
+	_poly(star, _em(Color("#ffd83c")))
+	draw_rect(Rect2(128, 44, 16, 4), _em(Color("#3cd8ff")))
+	var tilt := sin(t * 3.0) * 3.0
+	_pxline(Vector2(136, 44), Vector2(136 + tilt, 35), _em(Color("#ffffff")))
+	draw_circle(Vector2(136 + tilt, 34), 2.5, _em(Color("#ff5c5c")))
+	draw_rect(Rect2(148, 38, 4, 4), _em(Color("#7cff7c")))
+	draw_rect(Rect2(154, 38, 4, 4), _em(Color("#ff7cd8")))
+	# the row of cabinets along the back
+	var bodies := [Color("#c83c3c"), Color("#3c5cc8"), Color("#3c9c5c"), Color("#c8a83c"), Color("#8c3cc8"), Color("#3c9cc8"), Color("#c85c9c"), Color("#5c5c6c"), Color("#c87c3c"), Color("#3cc8a8")]
+	for k in 10:
+		var x := -10.0 + k * 27.0
+		if x > 82.0 and x < 150.0:
+			continue
+		var fl := jack * (0.5 + 0.5 * sin(t * 30.0 + k))
+		_ar_cab(x, 102, bodies[k], k * 0.7, fl)
+	# the claw machine and the prize counter
+	draw_rect(Rect2(90, 58, 24, 44), Color("#e85ca8"))
+	draw_rect(Rect2(92, 60, 20, 26), Color(0.6, 0.8, 1.0, 0.25))
+	for k in 6:
+		draw_circle(Vector2(95 + k * 3.2, 84 - (k % 2) * 2.0), 2.0, [Color("#ffd83c"), Color("#7cd8ff"), Color("#ff7c7c"), Color("#9cff7c")][k % 4])
+	var cl := Vector2(102 + sin(t * 0.8) * 6.0, 66)
+	_pxline(Vector2(cl.x, 60), cl, Color("#c8c8d0"))
+	_pxline(cl, cl + Vector2(-2, 3), Color("#c8c8d0"))
+	_pxline(cl, cl + Vector2(2, 3), Color("#c8c8d0"))
+	draw_rect(Rect2(90, 56, 24, 3), _em(Color("#ff9cd8")))
+	draw_rect(Rect2(118, 70, 34, 32), Color("#3c2c54"))
+	draw_rect(Rect2(118, 70, 34, 2), _em(Color("#3cd8ff")))
+	for k in 5:
+		var px := 121.0 + k * 6.0
+		draw_circle(Vector2(px, 66), 3.0, [Color("#e8a85c"), Color("#7cd8ff"), Color("#ff7cb8"), Color("#9cff7c"), Color("#ffd83c")][k])
+		draw_rect(Rect2(px - 1, 65, 1, 1), Color("#1c1c1c"))
+		draw_rect(Rect2(px + 1, 65, 1, 1), Color("#1c1c1c"))
+	# the carpet: dark with neon squiggles and stars
+	_floor([["#1c1430", 6], ["#1e1634", 8], ["#201838", 10], ["#221a3c", 12], ["#241c40", 14], ["#261e44", 30]])
+	var cols := [Color("#ff3cc8"), Color("#3cd8ff"), Color("#ffd83c"), Color("#7cff7c")]
+	for k in 46:
+		var cx := fmod(k * 53.0, 262.0) - 4.0
+		var cy := 106.0 + fmod(k * 29.0, 70.0)
+		var c: Color = cols[k % 4]
+		match k % 3:
+			0:
+				_pxline(Vector2(cx, cy), Vector2(cx + 3, cy - 2), c.darkened(0.3))
+				_pxline(Vector2(cx + 3, cy - 2), Vector2(cx + 6, cy), c.darkened(0.3))
+			1:
+				draw_rect(Rect2(cx, cy, 3, 1), c.darkened(0.3))
+				draw_rect(Rect2(cx + 1, cy - 1, 1, 3), c.darkened(0.3))
+			_:
+				_ring(Vector2(cx, cy), 2.0, 1.0, c.darkened(0.3))
+	# screen glow lying on the carpet, stools in front of the cabinets
+	for k in 10:
+		var x := -10.0 + k * 27.0
+		if x > 82.0 and x < 150.0:
+			continue
+		_ellipse(Vector2(x + 11, 106), 14.0, 3.0, _em(Color(bodies[k].lightened(0.3), 0.15 + jack * 0.2)))
+	# a critical: jackpot, tickets streaming out and lights going wild
+	if jack > 0.0:
+		var u := 1.0 - jack
+		for k in 20:
+			var tx := 30.0 + (k % 10) * 22.0
+			var ty := 90.0 + u * 60.0 + sin(k * 3.0 + u * 8.0) * 6.0 - (k % 3) * 8.0
+			draw_rect(Rect2(roundf(tx + sin(t * 6.0 + k) * 3.0), roundf(ty), 3, 2), Color("#f8d8a0"))
+			draw_rect(Rect2(roundf(tx + sin(t * 6.0 + k) * 3.0) + 1, roundf(ty), 1, 2), Color("#c85c3c"))
+		draw_rect(Rect2(-8, -8, W + 16, H + 16), _em(Color(1, 0.4, 0.9, 0.08 * jack * (0.5 + 0.5 * sin(t * 20.0)))))
+	draw_rect(Rect2(-8, GROUND - 3, W + 16, 7), Color(0, 0, 0, 0.2))
+
+
+# ---- diner: a chrome counter and red booths at night, a jukebox glowing, rain on the windows
+
+func _bg_diner() -> void:
+	var sc := _since_crit()
+	var beat := clampf(1.0 - sc / 2.0, 0.0, 1.0) if sc < 2.0 else 0.0
+	# the walls: cream above, a red stripe, chrome trim
+	draw_rect(Rect2(-8, -8, W + 16, 110), Color("#e8dcc4"))
+	draw_rect(Rect2(-8, -8, W + 16, 12), Color("#d8ccb4"))
+	# the windows along the back, rainy night and a neon sign outside
+	for k in 4:
+		var wx := 8.0 + k * 62.0
+		var r := Rect2(wx, 12, 54, 40)
+		draw_rect(r, Color("#141c2c"))
+		draw_rect(Rect2(wx, 40, 54, 12), Color("#1c2434"))
+		for j in 3:
+			var lx := wx + 6 + j * 18.0
+			draw_rect(Rect2(lx, 44, 2, 8), Color("#2c3444"))
+			draw_circle(Vector2(lx + 1, 43), 2.0, _em(Color(1, 0.85, 0.5, 0.6)))
+		for j in 12:
+			var ry := fmod(j * 7.0 + t * 40.0 + k * 13.0, 40.0)
+			draw_rect(Rect2(wx + fmod(j * 11.0 + k * 5.0, 52.0), 12 + ry, 1, 3), Color(0.6, 0.7, 0.85, 0.35))
+		for j in 4:
+			var dy := fmod(t * (4.0 + j) + j * 9.0 + k * 3.0, 40.0)
+			draw_rect(Rect2(wx + 6 + j * 13.0, 12 + dy, 1, 2), Color(0.8, 0.9, 1.0, 0.5))
+		draw_rect(Rect2(wx - 1, 11, 56, 1), Color("#a8acb4"))
+		draw_rect(Rect2(wx - 1, 52, 56, 2), Color("#c8ccd4"))
+		draw_rect(Rect2(wx + 26, 12, 2, 40), Color("#a8acb4"))
+	# the neon coffee cup outside the second window, flickering
+	var on := not (fmod(t, 5.0) > 4.6 and fmod(t * 20.0, 2.0) < 1.0)
+	var nc := _em(Color("#ff5c7c")) if on else Color("#5c2c3c")
+	draw_rect(Rect2(82, 22, 14, 1), nc)
+	draw_rect(Rect2(82, 22, 1, 10), nc)
+	draw_rect(Rect2(95, 22, 1, 10), nc)
+	draw_rect(Rect2(83, 32, 12, 1), nc)
+	_ring(Vector2(98, 26), 2.0, 2.0, nc)
+	for j in 3:
+		var sw := sin(t * 2.0 + j) * 1.0
+		draw_rect(Rect2(85 + j * 4 + sw, 16, 1, 4), _em(Color("#5cd8ff")) if on else Color("#2c4c5c"))
+	if on:
+		draw_circle(Vector2(89, 26), 14.0, _em(Color(1, 0.35, 0.5, 0.1)))
+	draw_rect(Rect2(-8, 56, W + 16, 6), Color("#c8282c"))
+	draw_rect(Rect2(-8, 56, W + 16, 1), Color("#e8484c"))
+	draw_rect(Rect2(-8, 62, W + 16, 2), Color("#c8ccd4"))
+	# the counter: chrome edge, red top, pies under glass, a coffee pot
+	draw_rect(Rect2(-8, 70, W + 16, 30), Color("#c8282c"))
+	for k in 34:
+		draw_rect(Rect2(-8 + k * 8.0, 72, 1, 28), Color("#a81c20"))
+	draw_rect(Rect2(-8, 68, W + 16, 3), Color("#e8eaf0"))
+	draw_rect(Rect2(-8, 71, W + 16, 1), Color("#8c9098"))
+	draw_rect(Rect2(-8, 96, W + 16, 4), Color("#c8ccd4"))
+	_poly([Vector2(170, 68), Vector2(172, 56), Vector2(196, 56), Vector2(198, 68)], Color(0.8, 0.9, 1.0, 0.35))
+	for k in 2:
+		_ovalfill(Vector2(178 + k * 12.0, 64), 5.0, 2.0, Color("#d8a85c"))
+		_poly([Vector2(173 + k * 12.0, 64), Vector2(178 + k * 12.0, 60), Vector2(183 + k * 12.0, 64)], Color("#e8c07c"))
+	draw_rect(Rect2(40, 60, 8, 8), Color(0.6, 0.4, 0.3, 0.8))
+	draw_rect(Rect2(40, 58, 8, 2), Color("#2c2c2c"))
+	draw_rect(Rect2(48, 61, 2, 4), Color("#2c2c2c"))
+	for k in 3:
+		draw_rect(Rect2(70 + k * 30.0, 64, 5, 4), Color("#f4f4f0"))
+		draw_rect(Rect2(69 + k * 30.0, 68, 7, 1), Color("#d8d8d0"))
+		if k == 1:
+			for j in 3:
+				var f := fmod(t * 0.8 + j * 0.33, 1.0)
+				draw_rect(Rect2(102 + sin(f * 6.0 + j) * 1.5, 62 - f * 10.0, 1, 1), Color(1, 1, 1, 0.5 * (1.0 - f)))
+	# stools along the counter, the seats in red vinyl
+	for k in 9:
+		var sx := 10.0 + k * 28.0
+		draw_rect(Rect2(sx - 1, 92, 2, 14), Color("#c8ccd4"))
+		_ovalfill(Vector2(sx, 106), 5.0, 1.5, Color("#8c9098"))
+		_ovalfill(Vector2(sx, 91), 6.0, 2.5, Color("#c8282c"))
+		_ovalfill(Vector2(sx, 90), 5.0, 1.5, Color("#e8484c"))
+		draw_rect(Rect2(sx - 6, 92, 12, 1), Color("#c8ccd4"))
+	# the floor: black and white checks
+	_floor([["#2c2c30", 6], ["#2c2c30", 8], ["#2c2c30", 10], ["#2c2c30", 12], ["#2c2c30", 14], ["#2c2c30", 30]])
+	# checks in perspective: rows deepen toward us, columns fan out from a point far behind the counter
+	var edges := [100.0, 106.0, 113.0, 121.0, 130.0, 140.0, 152.0, 166.0, 182.0]
+	for r in 8:
+		var y0: float = edges[r]
+		var y1: float = edges[r + 1]
+		var s0 := (y0 - 20.0) / 160.0
+		var s1 := (y1 - 20.0) / 160.0
+		for c in range(-14, 14):
+			if (c + r) % 2 != 0:
+				continue
+			_poly([Vector2(128 + c * 24.0 * s0, y0), Vector2(128 + (c + 1) * 24.0 * s0, y0), Vector2(128 + (c + 1) * 24.0 * s1, y1), Vector2(128 + c * 24.0 * s1, y1)], Color("#ecebe4"))
+	for k in 8:
+		draw_rect(Rect2(-8, 100 + k * 10.0, W + 16, 1), Color(1, 1, 1, 0.04))
+	# the jukebox on the left, its arch of light pulsing, notes floating out on a critical
+	var jx := 6.0
+	var pul := 0.5 + 0.5 * sin(t * 4.0) + beat * 0.6
+	draw_rect(Rect2(jx, 128, 30, 40), Color("#7c3c2c"))
+	_ovalfill(Vector2(jx + 15, 128), 15.0, 10.0, Color("#7c3c2c"))
+	_ovalfill(Vector2(jx + 15, 128), 12.0, 8.0, _em(Color(1, 0.55 + pul * 0.2, 0.3, 0.85)))
+	_ovalfill(Vector2(jx + 15, 129), 9.0, 6.0, _em(Color("#ffe8a0")))
+	draw_rect(Rect2(jx + 3, 126, 2, 40), _em(Color(0.4, 0.8, 1.0, 0.6 + pul * 0.3)))
+	draw_rect(Rect2(jx + 25, 126, 2, 40), _em(Color(0.4, 0.8, 1.0, 0.6 + pul * 0.3)))
+	draw_rect(Rect2(jx + 7, 136, 16, 8), Color("#2c1c18"))
+	for k in 4:
+		draw_rect(Rect2(jx + 8 + k * 4, 138, 2, 4), _em(Color("#ffd870")))
+	draw_rect(Rect2(jx + 7, 148, 16, 16), Color("#c8ccd4"))
+	for k in 4:
+		draw_rect(Rect2(jx + 7, 150 + k * 4, 16, 1), Color("#8c9098"))
+	draw_circle(Vector2(jx + 15, 140), 24.0, _em(Color(1, 0.6, 0.3, 0.06 + beat * 0.1)))
+	if beat > 0.0:
+		for k in 5:
+			var u := clampf((1.0 - beat) * 1.5 - k * 0.12, 0.0, 1.0)
+			if u > 0.0 and u < 1.0:
+				var np := Vector2(jx + 20 + u * 60.0 + k * 6.0, 120 - u * 50.0 + sin(u * 10.0 + k) * 4.0).round()
+				draw_rect(Rect2(np.x, np.y, 3, 2), _em(Color("#ffd870")))
+				draw_rect(Rect2(np.x + 2, np.y - 5, 1, 5), _em(Color("#ffd870")))
+	# a booth at the right edge: red vinyl, a table with a napkin box and ketchup
+	draw_rect(Rect2(226, 120, 40, 50), Color("#c8282c"))
+	draw_rect(Rect2(226, 120, 40, 3), Color("#e8484c"))
+	for k in 4:
+		draw_rect(Rect2(230 + k * 9, 124, 1, 30), Color("#a81c20"))
+	draw_rect(Rect2(210, 146, 40, 4), Color("#e8eaf0"))
+	draw_rect(Rect2(228, 150, 3, 22), Color("#c8ccd4"))
+	draw_rect(Rect2(216, 140, 6, 6), Color("#c8ccd4"))
+	draw_rect(Rect2(226, 139, 3, 7), Color("#c8282c"))
+	draw_rect(Rect2(232, 140, 3, 6), Color("#e8c83c"))
+	draw_rect(Rect2(-8, GROUND - 3, W + 16, 7), Color(0, 0, 0, 0.12))
+
+
+# ---- hospital: an abandoned hospital corridor, flickering tubes, a wheelchair, a door swinging
+
+func _bg_hospital() -> void:
+	var sc := _since_crit()
+	var blackout := sc < 1.2
+	var vp := Vector2(128, 76)
+	var back := Rect2(108, 60, 40, 30)
+	# ceiling, walls and floor of the corridor, all running to the far door
+	_poly([Vector2(-8, -8), Vector2(264, -8), Vector2(back.end.x, back.position.y), Vector2(back.position.x, back.position.y)], Color("#5c6460"))
+	_poly([Vector2(-8, -8), Vector2(back.position.x, back.position.y), Vector2(back.position.x, back.end.y), Vector2(-8, 100)], Color("#7c9488"))
+	_poly([Vector2(264, -8), Vector2(264, 100), Vector2(back.end.x, back.end.y), Vector2(back.end.x, back.position.y)], Color("#728a7e"))
+	_poly([Vector2(-8, 100), Vector2(back.position.x, back.end.y), Vector2(back.end.x, back.end.y), Vector2(264, 100), Vector2(264, 232), Vector2(-8, 232)], Color("#8c8c7c"))
+	draw_rect(back, Color("#3c4440"))
+	draw_rect(Rect2(back.position.x + 12, back.position.y + 4, 16, 26), Color("#5c6460"))
+	draw_rect(Rect2(back.position.x + 13, back.position.y + 6, 6, 8), Color("#2c3430"))
+	draw_rect(Rect2(back.position.x + 21, back.position.y + 6, 6, 8), Color("#2c3430"))
+	draw_rect(Rect2(back.position.x + 14, back.position.y - 4, 12, 3), _em(Color("#3cc87c")))
+	# tile lines running down the walls, a dado stripe, rust stains
+	for k in 6:
+		var f := k / 6.0
+		var lx := lerpf(-8.0, back.position.x, f)
+		var ly0 := lerpf(-8.0, back.position.y, f)
+		var ly1 := lerpf(100.0, back.end.y, f)
+		_pxline(Vector2(lx, ly0), Vector2(lx, ly1), Color("#6c8478"))
+		var rx := lerpf(264.0, back.end.x, f)
+		_pxline(Vector2(rx, ly0), Vector2(rx, ly1), Color("#627a6e"))
+	_pxline(Vector2(-8, 70), Vector2(back.position.x, back.position.y + 22), Color("#4c6458"))
+	_pxline(Vector2(-8, 71), Vector2(back.position.x, back.position.y + 23), Color("#4c6458"))
+	_pxline(Vector2(264, 70), Vector2(back.end.x, back.position.y + 22), Color("#44584e"))
+	for s: Vector3 in [Vector3(30, 30, 20), Vector3(220, 24, 26), Vector3(84, 54, 12)]:
+		for j in 3:
+			draw_rect(Rect2(s.x + j * 2.0, s.y, 1, s.z - j * 5.0), Color(0.45, 0.32, 0.2, 0.35))
+	# doors along both walls; the near right one swings slowly
+	for d: Vector4 in [Vector4(14, 24, 28, 72), Vector4(64, 46, 16, 42), Vector4(92, 56, 8, 30)]:
+		var top := d.y
+		_poly([Vector2(d.x, top), Vector2(d.x + d.z, top + d.z * 0.35), Vector2(d.x + d.z, top + d.w - d.z * 0.3), Vector2(d.x, top + d.w)], Color("#4c5c54"))
+		_poly([Vector2(d.x + d.z * 0.2, top + d.w * 0.15), Vector2(d.x + d.z * 0.7, top + d.w * 0.15 + d.z * 0.17), Vector2(d.x + d.z * 0.7, top + d.w * 0.4), Vector2(d.x + d.z * 0.2, top + d.w * 0.4)], Color("#2c3430"))
+	var swing := sin(t * 0.7) * 0.3 + 0.4 + (0.5 if sc < 0.3 else 0.0)
+	var dw := 30.0 * cos(swing)
+	_poly([Vector2(226, 30), Vector2(256, 20), Vector2(256, 104), Vector2(226, 100)], Color("#1c2420"))
+	_poly([Vector2(226, 30), Vector2(226 + dw, 30 - dw * 0.35 - sin(swing) * 6.0), Vector2(226 + dw, 102 + sin(swing) * 6.0), Vector2(226, 100)], Color("#5c6c64"))
+	draw_rect(Rect2(226 + dw * 0.7, 62, 2, 4), Color("#a8a8a0"))
+	for d: Vector4 in [Vector4(184, 46, 16, 42), Vector4(156, 56, 8, 30)]:
+		var x2 := d.x + d.z
+		_poly([Vector2(d.x, d.y + d.z * 0.35), Vector2(x2, d.y), Vector2(x2, d.y + d.w), Vector2(d.x, d.y + d.w - d.z * 0.3)], Color("#44544c"))
+	# the floor: worn checker running to the end, papers scattered, a dark puddle
+	for r in 10:
+		var f0 := r / 10.0
+		var f1 := (r + 1) / 10.0
+		var y0 := lerpf(back.end.y, 180.0, f0 * f0)
+		var y1 := lerpf(back.end.y, 180.0, f1 * f1)
+		for c in range(-6, 6):
+			if (c + r) % 2 != 0:
+				continue
+			var xa0 := vp.x + c * lerpf(4.0, 50.0, f0 * f0)
+			var xb0 := vp.x + (c + 1) * lerpf(4.0, 50.0, f0 * f0)
+			var xa1 := vp.x + c * lerpf(4.0, 50.0, f1 * f1)
+			var xb1 := vp.x + (c + 1) * lerpf(4.0, 50.0, f1 * f1)
+			if y1 - y0 < 1.0:
+				continue
+			_poly([Vector2(xa0, y0), Vector2(xb0, y0), Vector2(xb1, y1), Vector2(xa1, y1)], Color("#a4a490"))
+	draw_rect(Rect2(-8, 180, W + 16, 52), Color("#8c8c7c"))
+	_ovalfill(Vector2(150, 132), 22.0, 4.0, Color(0.15, 0.18, 0.16, 0.5))
+	for k in 9:
+		var px := fmod(k * 59.0, 240.0) + 8.0
+		var py := 112.0 + fmod(k * 23.0, 64.0)
+		draw_set_transform(Vector2(px, py), k * 0.7)
+		draw_rect(Rect2(-3, -2, 6, 4), Color("#d8d8cc"))
+		draw_rect(Rect2(-2, -1, 4, 1), Color("#8c8c84"))
+		draw_set_transform(Vector2.ZERO)
+	# a wheelchair left in the hall, an empty gurney against the wall
+	var wc := Vector2(44, 128)
+	_ellipse(wc + Vector2(2, 17), 13.0, 2.0, Color(0, 0, 0, 0.2))
+	draw_rect(Rect2(wc.x - 8, wc.y - 20, 2, 18), Color("#8c8c94"))
+	draw_rect(Rect2(wc.x - 11, wc.y - 20, 4, 2), Color("#3c3c40"))
+	draw_rect(Rect2(wc.x - 6, wc.y - 16, 3, 12), Color("#3c4c6c"))
+	draw_rect(Rect2(wc.x - 6, wc.y - 5, 14, 4), Color("#3c4c6c"))
+	draw_rect(Rect2(wc.x - 6, wc.y - 5, 14, 1), Color("#5c6c8c"))
+	draw_rect(Rect2(wc.x - 4, wc.y - 10, 10, 1), Color("#8c8c94"))
+	_pxline(wc + Vector2(7, -1), wc + Vector2(11, 10), Color("#8c8c94"))
+	draw_rect(Rect2(wc.x + 9, wc.y + 10, 5, 1), Color("#8c8c94"))
+	draw_arc(wc + Vector2(-2, 7), 9.0, 0.0, TAU, 20, Color("#2c2c30"), 2.0)
+	draw_arc(wc + Vector2(-2, 7), 7.0, 0.0, TAU, 20, Color("#8c8c94"), 1.0)
+	for k in 3:
+		var a := k * PI / 3.0 + 0.3
+		draw_line(wc + Vector2(-2, 7) - Vector2(cos(a), sin(a)) * 7.0, wc + Vector2(-2, 7) + Vector2(cos(a), sin(a)) * 7.0, Color("#6c6c74"), 1.0)
+	draw_circle(wc + Vector2(12, 14), 2.0, Color("#2c2c30"))
+	draw_rect(Rect2(186, 102, 40, 4), Color("#d8d8cc"))
+	draw_rect(Rect2(186, 106, 40, 1), Color("#8c8c94"))
+	draw_rect(Rect2(190, 107, 1, 12), Color("#8c8c94"))
+	draw_rect(Rect2(222, 107, 1, 12), Color("#8c8c94"))
+	draw_circle(Vector2(190, 120), 1.5, Color("#3c3c40"))
+	draw_circle(Vector2(222, 120), 1.5, Color("#3c3c40"))
+	# the strip lights down the ceiling, flickering; a critical kills them all for a moment
+	for k in 5:
+		var f := k / 5.0
+		var ly := lerpf(4.0, back.position.y - 4.0, f)
+		var lw := lerpf(40.0, 8.0, f)
+		var lit := 1.0
+		if k == 1:
+			lit = 1.0 if fmod(t * 7.0, 3.0) > 0.4 and fmod(t, 4.0) > 0.5 else 0.15
+		if k == 3:
+			lit = 0.2 if int(t * 13.0) % 5 == 0 else 1.0
+		if blackout:
+			lit = 0.6 if sc > 0.9 and int(sc * 30.0) % 2 == 0 else 0.0
+		draw_rect(Rect2(vp.x - lw * 0.5, ly, lw, maxf(3.0 - f * 2.0, 1.0)), _em(Color(0.85, 1.0, 0.9, 0.3 + lit * 0.7)) if lit > 0.3 else Color("#4c5450"))
+		if lit > 0.3:
+			_poly([Vector2(vp.x - lw * 0.5, ly + 2), Vector2(vp.x + lw * 0.5, ly + 2), Vector2(vp.x + lw * 1.2, ly + 30 - f * 18.0), Vector2(vp.x - lw * 1.2, ly + 30 - f * 18.0)], _em(Color(0.8, 1.0, 0.85, 0.06 * lit)))
+	if blackout:
+		var dk := 0.55 if not (sc > 0.9 and int(sc * 30.0) % 2 == 0) else 0.2
+		draw_rect(Rect2(-8, -8, W + 16, H + 16), Color(0.02, 0.03, 0.04, dk))
+		draw_rect(Rect2(back.position.x + 14, back.position.y - 4, 12, 3), _em(Color("#3cc87c")))
+	# dust hanging in the light
+	for k in 14:
+		var dp := Vector2(fmod(k * 37.0 + t * 2.0, 120.0) + 68.0, fmod(k * 23.0 + t * 1.5, 80.0) + 10.0)
+		draw_rect(Rect2(roundf(dp.x), roundf(dp.y), 1, 1), Color(0.9, 1.0, 0.9, 0.25))
+	draw_rect(Rect2(-8, GROUND - 3, W + 16, 7), Color(0, 0, 0, 0.12))
+
+
+# ---- witchhut: a hut on giant chicken legs in a birch wood, a fence of skull lanterns, a herb patch
+
+## A birch at x from base, h tall and w wide: white bark with black marks, a few yellow leaves.
+func _wh_birch(x: float, base: float, h: float, w: float) -> void:
+	draw_rect(Rect2(x, base - h, w, h), _snowy(Color("#e8e4dc"), 0.2))
+	draw_rect(Rect2(x + w - 1, base - h, 1, h), Color("#b8b4ac"))
+	for k in int(h / 7.0):
+		var my := base - h + 3 + k * 7.0 + float((k * 5 + int(x)) % 4)
+		draw_rect(Rect2(x + float((k * 3) % 2), my, w * 0.6, 1), Color("#2c2824"))
+	_ledge_snow(x, base - h, w)
+
+
+## One chicken leg from the hut's floor at hip down to the ground at foot: thigh feathers, a scaly shin, claws.
+func _wh_leg(hip: Vector2, foot: Vector2, knee_out: float) -> void:
+	var knee := hip.lerp(foot, 0.45) + Vector2(knee_out, 0)
+	draw_line(hip, knee, Color("#d8a83c"), 4.0)
+	draw_line(knee, foot, Color("#d8a83c"), 3.0)
+	for k in 5:
+		var p := knee.lerp(foot, k / 5.0)
+		draw_rect(Rect2(roundf(p.x) - 1, roundf(p.y), 3, 1), Color("#b8882c"))
+	_ellipse(hip + Vector2(0, 3), 6.0, 5.0, Color("#8c6c5c"))
+	_ellipse(hip + Vector2(-1, 2), 4.0, 3.0, Color("#a8887c"))
+	for k in 3:
+		var toe := foot + Vector2((k - 1) * 5.0, 1.0)
+		_pxline(foot, toe, Color("#c8982c"))
+		draw_rect(Rect2(toe.x - (1 if k == 0 else 0), toe.y, 2, 1), Color("#3c2c20"))
+	_pxline(foot, foot + Vector2(-knee_out * 0.4, -3), Color("#c8982c"))
+
+
+func _bg_witchhut() -> void:
+	var sc := _since_crit()
+	var stand := sin(clampf(sc / 1.8, 0.0, 1.0) * PI) if sc < 1.8 else 0.0
+	var flare := clampf(1.0 - sc / 1.8, 0.0, 1.0) if sc < 1.8 else 0.0
+	_sky(["#6c7c94", "#76869c", "#8090a2", "#8c9aa8", "#98a4ac", "#a4aeb0", "#b0b6b2", "#bcbeb4"])
+	_clouds(Color("#d8dcdc"), Color("#a8b0b8"))
+	# the far wood: rows of birches fading into haze
+	for k in 15:
+		var bx := -6.0 + k * 18.5 + float((k * 7) % 9)
+		_wh_birch(bx, 96, 54.0 + float((k * 13) % 20), 2.0)
+	draw_rect(Rect2(-8, 20, W + 16, 80), Color(0.72, 0.75, 0.76, 0.6))
+	for k in 7:
+		var bx := 4.0 + k * 40.0 + float((k * 5) % 9)
+		if bx > 96.0 and bx < 160.0:
+			continue
+		_wh_birch(bx, 100, 90.0, 4.0)
+		for j in 4:
+			_ellipse(Vector2(bx + 2 + sin(j * 2.0 + k) * 8.0, 20.0 + j * 9.0 + (k % 3) * 4.0), 5.0, 3.0, Color("#c8a83c") if j % 2 else Color("#a8943c"))
+	# the hut: stepping on its chicken legs, smoke from the chimney, a lamp in its window
+	var bob := sin(t * 1.6) * 2.0
+	var hb := 62.0 - stand * 22.0 + bob
+	var step := sin(t * 1.6)
+	_wh_leg(Vector2(116, hb + 2), Vector2(112 - step * 2.0, 100), -6.0 + stand * 4.0)
+	_wh_leg(Vector2(140, hb + 2), Vector2(144 + step * 2.0, 100), 6.0 - stand * 4.0)
+	_ellipse(Vector2(128, 102), 26.0, 3.0, Color(0, 0, 0, 0.18))
+	draw_set_transform(Vector2(128, hb), sin(t * 1.6) * 0.03)
+	draw_rect(Rect2(-22, -28, 44, 28), Color("#6c4c34"))
+	for k in 5:
+		draw_rect(Rect2(-22, -26 + k * 6, 44, 1), Color("#4c3424"))
+		draw_circle(Vector2(-22, -24 + k * 6), 2.5, Color("#8c6c4c"))
+		draw_circle(Vector2(22, -24 + k * 6), 2.5, Color("#8c6c4c"))
+	_poly([Vector2(-28, -26), Vector2(0, -48), Vector2(28, -26)], _snowy(Color("#7c6c3c"), 0.7))
+	for k in 6:
+		_pxline(Vector2(-26 + k * 10.0, -26), Vector2(-24 + k * 9.0, -30 - minf(k, 5 - k) * 4.0), Color("#5c4c2c"))
+	draw_rect(Rect2(10, -50, 6, 14), Color("#5c4c44"))
+	draw_rect(Rect2(-6, -20, 12, 10), Color("#3c2818"))
+	draw_rect(Rect2(-5, -19, 10, 8), _em(Color(1, 0.75, 0.35, 0.5 + flare * 0.5)) if look != "day" or flare > 0.0 else Color("#4c3424"))
+	draw_rect(Rect2(-1, -19, 1, 8), Color("#3c2818"))
+	draw_rect(Rect2(-5, -15, 10, 1), Color("#3c2818"))
+	draw_set_transform(Vector2.ZERO)
+	for k in 5:
+		var f := fmod(t * 0.15 + k * 0.2, 1.0)
+		draw_circle(Vector2(141 + f * 18.0 + sin(t + k) * 2.0, hb - 52 - f * 40.0), 3.0 + f * 6.0, Color(0.6, 0.6, 0.62, 0.45 * (1.0 - f)))
+	# the forest floor
+	_floor([[_snowy(Color("#5c6c3c")), 6], [_snowy(Color("#627040")), 8], [_snowy(Color("#687444")), 10], [_snowy(Color("#6e7848")), 12], [_snowy(Color("#747c4c")), 14], [_snowy(Color("#7a8050")), 30]])
+	_snowfield(100.0)
+	for k in 40:
+		var lx := fmod(k * 47.0, 262.0) - 4.0
+		var ly := 103.0 + fmod(k * 31.7, 74.0)
+		draw_rect(Rect2(lx, ly, 2, 1), _snowy(Color("#c8943c") if k % 3 else Color("#a85c2c"), 0.6))
+	# the fence of poles, a skull on each, eyes burning after dark or in a critical
+	for k in 14:
+		var fx := 8.0 + k * 18.0
+		var fy := 104.0 + absf(k - 6.5) * 0.6
+		draw_rect(Rect2(fx - 1, fy - 16, 2, 16), Color("#5c4c3c"))
+		draw_rect(Rect2(fx - 1, fy - 16, 1, 16), Color("#7c6c5c"))
+		_ellipse(Vector2(fx, fy - 19), 3.5, 3.5, _snowy(Color("#e0d8c4"), 0.2))
+		draw_rect(Rect2(fx - 2, fy - 16, 4, 2), _snowy(Color("#d0c8b4"), 0.2))
+		var lit := look != "day" or flare > 0.0
+		if lit:
+			var a := 0.6 + 0.4 * sin(t * 5.0 + k) if flare == 0.0 else 1.0
+			draw_circle(Vector2(fx, fy - 19), 6.0 + flare * 4.0, _em(Color(1, 0.5, 0.2, 0.18 * a)))
+			draw_rect(Rect2(fx - 2, fy - 20, 1, 1), _em(Color(1, 0.6, 0.2, a)))
+			draw_rect(Rect2(fx + 1, fy - 20, 1, 1), _em(Color(1, 0.6, 0.2, a)))
+		else:
+			draw_rect(Rect2(fx - 2, fy - 20, 1, 1), Color("#2c2420"))
+			draw_rect(Rect2(fx + 1, fy - 20, 1, 1), Color("#2c2420"))
+	# the herb patch, a cauldron, toadstools, a big birch at each edge
+	for k in 7:
+		var hx := 20.0 + k * 6.0
+		for j in 3:
+			_pxline(Vector2(hx, 172), Vector2(hx - 2 + j * 2, 164 - (k % 3) * 2), _snowy(Color("#4c8c3c"), 0.4))
+	var cxp := Vector2(214, 168)
+	_ovalfill(cxp, 11.0, 7.0, Color("#2c2c30"))
+	_ovalfill(cxp + Vector2(0, -6), 10.0, 2.5, Color("#5cc84c"))
+	for k in 3:
+		var f := fmod(t * 0.9 + k * 0.33, 1.0)
+		draw_circle(cxp + Vector2(-4 + k * 4, -8 - f * 10.0), 1.5 + f, Color(0.4, 0.85, 0.35, 0.6 * (1.0 - f)))
+	_fire(cxp.x, 178, 6.0)
+	for m: Vector2 in [Vector2(60, 124), Vector2(178, 128), Vector2(240, 140)]:
+		draw_rect(Rect2(m.x - 1, m.y - 4, 2, 4), Color("#e8e0d0"))
+		_ellipse(Vector2(m.x, m.y - 5), 4.0, 2.5, Color("#c83c34"))
+		draw_rect(Rect2(m.x - 2, m.y - 6, 1, 1), Color("#f4f0e8"))
+		draw_rect(Rect2(m.x + 1, m.y - 5, 1, 1), Color("#f4f0e8"))
+	_wh_birch(-6, 182, 190, 8)
+	_wh_birch(254, 182, 190, 8)
+	draw_rect(Rect2(-8, GROUND - 3, W + 16, 7), Color(0, 0, 0, 0.12))
+
+
+# ---- banquet: tiny fighters on a giant's feast table, goblets and candles towering over them
+
+func _bg_banquet() -> void:
+	var sc := _since_crit()
+	var thump := sc < 1.0
+	var jolt := sin(clampf(sc / 0.5, 0.0, 1.0) * PI) * 4.0 if sc < 0.5 else 0.0
+	# the hall far behind, blurred: dark wood, a tapestry, a great hearth glowing
+	draw_rect(Rect2(-8, -8, W + 16, 110), Color("#2c1c18"))
+	for k in 6:
+		draw_rect(Rect2(-8 + k * 48.0, -8, 4, 110), Color("#24160f"))
+	draw_rect(Rect2(150, 0, 60, 70), Color("#5c2028"))
+	draw_rect(Rect2(150, 0, 60, 3), Color("#a8843c"))
+	for k in 4:
+		_ellipse(Vector2(166 + k * 9.0, 30 + (k % 2) * 8.0), 4.0, 6.0, Color("#7c3034"))
+	draw_circle(Vector2(40, 70), 40.0, _em(Color(1, 0.5, 0.2, 0.12)))
+	draw_rect(Rect2(10, 50, 60, 50), Color("#1c120c"))
+	draw_rect(Rect2(16, 60, 48, 40), _em(Color(0.9, 0.4, 0.15, 0.6 + 0.1 * sin(t * 6.0))))
+	# the giant's plate: a vast rim curving behind us, a chicken leg like a felled tree on it
+	_ovalfill(Vector2(128, 104 - jolt), 150.0, 22.0, Color("#e8e4dc"))
+	_ovalfill(Vector2(128, 104 - jolt), 136.0, 17.0, Color("#d8d4cc"))
+	_ovalfill(Vector2(128, 100 - jolt), 150.0, 3.0, Color("#3c5ca8"))
+	_ovalfill(Vector2(112, 88 - jolt), 36.0, 11.0, Color("#9c5c24"))
+	_ovalfill(Vector2(108, 85 - jolt), 30.0, 7.0, Color("#c47c34"))
+	_ovalfill(Vector2(100, 83 - jolt), 14.0, 3.0, Color("#e09c50"))
+	_poly([Vector2(144, 84 - jolt), Vector2(166, 85 - jolt), Vector2(166, 90 - jolt), Vector2(144, 93 - jolt)], Color("#f0e8d8"))
+	_ellipse(Vector2(168, 84 - jolt), 3.5, 3.5, Color("#f0e8d8"))
+	_ellipse(Vector2(168, 91 - jolt), 3.5, 3.5, Color("#f0e8d8"))
+	for k in 4:
+		_pxline(Vector2(88 + k * 12.0, 80 - jolt), Vector2(92 + k * 12.0, 94 - jolt), Color("#8c4c1c"))
+	# a goblet on the left, its wine sloshing
+	var gx := 28.0
+	draw_rect(Rect2(gx - 4, 30, 8, 70), Color("#c8a85c"))
+	draw_rect(Rect2(gx - 4, 30, 2, 70), Color("#e8c87c"))
+	_ovalfill(Vector2(gx, 100), 22.0, 5.0, Color("#a8883c"))
+	_poly([Vector2(gx - 30, -8), Vector2(gx + 30, -8), Vector2(gx + 22, 22), Vector2(gx + 4, 32), Vector2(gx - 4, 32), Vector2(gx - 22, 22)], Color("#c8a85c"))
+	_poly([Vector2(gx - 30, -8), Vector2(gx - 22, -8), Vector2(gx - 16, 22), Vector2(gx - 4, 32), Vector2(gx - 22, 22)], Color("#e8c87c"))
+	for k in 3:
+		draw_rect(Rect2(gx - 24 + k * 18.0, 4, 6, 6), Color("#c83c5c") if k != 1 else Color("#3c8cc8"))
+	var slosh := clampf(sin(t * 2.0) * 1.0 + jolt * 1.5, -1.8, 1.8)
+	_poly([Vector2(gx - 28, -2 + slosh), Vector2(gx + 28, -2 - slosh), Vector2(gx + 28, 2), Vector2(gx - 28, 2)], Color("#6c1c2c"))
+	# candles on the right, tall as towers, wax running, flames swaying
+	for c: Vector3 in [Vector3(222, 100, 90), Vector3(248, 100, 70)]:
+		draw_rect(Rect2(c.x - 8, c.y - c.z, 16, c.z), Color("#f0e8d4"))
+		draw_rect(Rect2(c.x - 8, c.y - c.z, 4, c.z), Color("#fffaf0"))
+		draw_rect(Rect2(c.x + 5, c.y - c.z, 3, c.z), Color("#d8ccb4"))
+		for k in 3:
+			var dl := 8.0 + float((k * 7 + int(c.x)) % 14) + (fmod(t * 0.5, 1.0) * 4.0 if k == 1 else 0.0)
+			draw_rect(Rect2(c.x - 7 + k * 6, c.y - c.z, 3, dl), Color("#fffaf0"))
+			_ellipse(Vector2(c.x - 5.5 + k * 6, c.y - c.z + dl), 1.5, 1.5, Color("#fffaf0"))
+		draw_rect(Rect2(c.x - 1, c.y - c.z - 6, 2, 6), Color("#2c2420"))
+		var fl := sin(t * 9.0 + c.x) * 1.5
+		var fh := 14.0 + (6.0 if thump else 0.0)
+		draw_circle(Vector2(c.x, c.y - c.z - 12), 26.0, _em(Color(1, 0.75, 0.35, 0.1)))
+		_poly([Vector2(c.x - 4, c.y - c.z - 5), Vector2(c.x + fl, c.y - c.z - 5 - fh), Vector2(c.x + 4, c.y - c.z - 5)], _em(Color("#f8a830")))
+		_poly([Vector2(c.x - 2, c.y - c.z - 5), Vector2(c.x + fl * 0.6, c.y - c.z - 5 - fh * 0.6), Vector2(c.x + 2, c.y - c.z - 5)], _em(Color("#fff0a0")))
+		_ovalfill(Vector2(c.x, c.y), 14.0, 3.0, Color("#a8883c"))
+	# the tablecloth: linen with its weave, a red runner down the middle
+	_floor([["#e0d8c8", 6], ["#e4dccc", 8], ["#e8e0d0", 10], ["#ece4d4", 12], ["#f0e8d8", 14], ["#f4ecdc", 30]])
+	for k in 20:
+		draw_rect(Rect2(-8, 102 + k * 4.0, W + 16, 1), Color(0.6, 0.55, 0.45, 0.12))
+	for k in 40:
+		draw_rect(Rect2(-8 + k * 7.0, 100, 1, 80), Color(0.6, 0.55, 0.45, 0.07))
+	draw_rect(Rect2(-8, 128, W + 16, 26), Color("#a82c34"))
+	draw_rect(Rect2(-8, 128, W + 16, 2), Color("#d8b04c"))
+	draw_rect(Rect2(-8, 152, W + 16, 2), Color("#d8b04c"))
+	for k in 18:
+		draw_rect(Rect2(-4 + k * 16.0, 140, 4, 2), Color("#d8b04c"))
+	# crumbs like boulders, a grape bigger than us, a dropped pea; they hop when the table is thumped
+	for c: Vector3 in [Vector3(40, 116, 5), Vector3(92, 112, 3), Vector3(172, 118, 4), Vector3(206, 162, 6), Vector3(60, 168, 4), Vector3(150, 172, 3)]:
+		var hop := jolt * (1.0 + fmod(c.x, 3.0))
+		_ellipse(Vector2(c.x, c.y + 1), c.z, c.z * 0.4, Color(0, 0, 0, 0.15))
+		_ellipse(Vector2(c.x, c.y - c.z * 0.5 - hop), c.z, c.z * 0.7, Color("#c8944c"))
+		_ellipse(Vector2(c.x - 1, c.y - c.z * 0.7 - hop), c.z * 0.5, c.z * 0.3, Color("#e8b46c"))
+	draw_circle(Vector2(232, 132 - jolt), 12.0, Color("#6c3c7c"))
+	draw_circle(Vector2(228, 128 - jolt), 4.0, Color("#9c6cac"))
+	draw_rect(Rect2(232, 118 - jolt, 2, 4), Color("#5c6c3c"))
+	draw_circle(Vector2(20, 140 - jolt * 2.0), 5.0, Color("#5ca83c"))
+	draw_circle(Vector2(18, 138 - jolt * 2.0), 2.0, Color("#8cc85c"))
+	# the tines of a fork lying across the near edge
+	draw_rect(Rect2(-8, 174, 150, 6), Color("#a8acb4"))
+	draw_rect(Rect2(-8, 174, 150, 1), Color("#d8dce4"))
+	for k in 4:
+		draw_rect(Rect2(142, 172 + k * 2.0, 40, 1), Color("#a8acb4"))
+	if thump:
+		_ring(Vector2(128, 150), 30.0 + sc * 160.0, 4.0 + sc * 26.0, Color(0.5, 0.4, 0.3, 0.4 * (1.0 - sc)))
+	draw_rect(Rect2(-8, GROUND - 3, W + 16, 7), Color(0, 0, 0, 0.1))
+
+
+# ---- musicbox: inside a lacquered music box: the pinned drum turning, the comb, a spinning dancer
+
+func _bg_musicbox() -> void:
+	var sc := _since_crit()
+	var whirl := clampf(1.0 - sc / 2.0, 0.0, 1.0) if sc < 2.0 else 0.0
+	# the inside of the lid: lacquer, gold trim, an oval mirror showing the room
+	draw_rect(Rect2(-8, -8, W + 16, 110), Color("#3c0c14"))
+	draw_rect(Rect2(4, 2, 248, 4), Color("#c8a048"))
+	draw_rect(Rect2(4, 2, 4, 64), Color("#c8a048"))
+	draw_rect(Rect2(248, 2, 4, 64), Color("#c8a048"))
+	for k in 8:
+		draw_circle(Vector2(20 + k * 31.0, 10), 1.5, Color("#e8c868"))
+	_ovalfill(Vector2(128, 34), 44.0, 26.0, Color("#c8a048"))
+	_ovalfill(Vector2(128, 34), 40.0, 23.0, Color("#8c9cb0"))
+	_ovalfill(Vector2(128, 36), 36.0, 19.0, Color("#a8b8c8"))
+	_poly([Vector2(108, 18), Vector2(116, 16), Vector2(100, 50), Vector2(94, 46)], Color(1, 1, 1, 0.3 + whirl * 0.4))
+	_poly([Vector2(124, 16), Vector2(128, 16), Vector2(114, 52), Vector2(110, 52)], Color(1, 1, 1, 0.2 + whirl * 0.3))
+	for f: Vector2 in [Vector2(40, 34), Vector2(216, 34)]:
+		for k in 5:
+			var a := k * TAU / 5.0 + t * 0.2
+			_ellipse(f + Vector2(cos(a), sin(a)) * 6.0, 4.0, 4.0, Color("#c84c6c"))
+		draw_circle(f, 3.0, Color("#e8c868"))
+		for k in 3:
+			_pxline(f + Vector2(0, 8), f + Vector2(-14 + k * 14, 22), Color("#3c7c3c"))
+	# the box's back wall and the works: the brass drum turning, its pins plucking the steel comb
+	draw_rect(Rect2(-8, 60, W + 16, 42), Color("#2c0810"))
+	draw_rect(Rect2(-8, 60, W + 16, 3), Color("#c8a048"))
+	var drum := Rect2(150, 70, 96, 16)
+	draw_rect(drum, Color("#b88c3c"))
+	draw_rect(Rect2(drum.position.x, drum.position.y, drum.size.x, 3), Color("#e8c070"))
+	draw_rect(Rect2(drum.position.x, drum.end.y - 3, drum.size.x, 3), Color("#8c6424"))
+	var spd := 6.0 + whirl * 30.0
+	for k in 40:
+		var px := drum.position.x + 2 + fmod(k * 23.0, drum.size.x - 4.0)
+		var ph := fmod(k * 0.37 + t * spd * 0.05, 1.0)
+		var py := drum.position.y + 1 + ph * (drum.size.y - 2)
+		if ph < 0.85:
+			draw_rect(Rect2(px, roundf(py), 1, 1), Color("#f4f0e8"))
+	draw_rect(Rect2(146, 68, 4, 20), Color("#8c6424"))
+	draw_rect(Rect2(246, 68, 4, 20), Color("#8c6424"))
+	draw_rect(Rect2(150, 88, 96, 4), Color("#8c9098"))
+	for k in 24:
+		var tx := 152.0 + k * 4.0
+		var buzz := 1.0 if fmod(t * spd * 0.3 + k * 0.618, 1.0) < 0.12 else 0.0
+		draw_rect(Rect2(tx + buzz * sin(t * 60.0), 86 - (k % 6), 2, 4 + (k % 6)), Color("#c8ccd4"))
+	# the winding gear on the left
+	var gc := Vector2(40, 82)
+	for k in 10:
+		var a := k * TAU / 10.0 + t * (0.6 + whirl * 4.0)
+		draw_rect(Rect2(gc.x + cos(a) * 12.0 - 1.5, gc.y + sin(a) * 12.0 - 1.5, 3, 3), Color("#b88c3c"))
+	draw_circle(gc, 11.0, Color("#b88c3c"))
+	draw_circle(gc, 8.0, Color("#d8a84c"))
+	draw_circle(gc, 3.0, Color("#8c6424"))
+	# the dancer on her pedestal, turning, faster in a critical
+	var dc := Vector2(100, 98)
+	draw_rect(Rect2(dc.x - 8, dc.y - 4, 16, 4), Color("#c8a048"))
+	_ovalfill(Vector2(dc.x, dc.y - 4), 8.0, 2.0, Color("#e8c868"))
+	var spin := t * (1.5 + whirl * 10.0)
+	var sx := cos(spin)
+	draw_rect(Rect2(dc.x, dc.y - 18, 1, 14), Color("#f4e0d0"))
+	_ovalfill(Vector2(dc.x, dc.y - 20), maxf(absf(sx) * 8.0, 2.0), 2.5, Color("#f4c8d8"))
+	_ovalfill(Vector2(dc.x, dc.y - 21), maxf(absf(sx) * 6.0, 1.5), 1.5, Color("#fce0ec"))
+	draw_rect(Rect2(dc.x - 1, dc.y - 28, 3, 7), Color("#f4c8d8"))
+	draw_circle(Vector2(dc.x + 0.5, dc.y - 31), 2.0, Color("#f4e0d0"))
+	draw_rect(Rect2(dc.x - 1, dc.y - 34, 3, 2), Color("#5c3c2c"))
+	_pxline(Vector2(dc.x, dc.y - 27), Vector2(dc.x + sx * 5.0, dc.y - 35), Color("#f4e0d0"))
+	_pxline(Vector2(dc.x + 1, dc.y - 27), Vector2(dc.x - sx * 5.0 + 1, dc.y - 35), Color("#f4e0d0"))
+	draw_circle(Vector2(dc.x, dc.y - 20), 14.0, _em(Color(1, 0.9, 0.95, 0.06 + whirl * 0.15)))
+	# the velvet lining we fight on, quilted and buttoned
+	_floor([["#4c1c3c", 6], ["#521e40", 8], ["#582044", 10], ["#5e2248", 12], ["#64244c", 14], ["#6a2650", 30]])
+	var y := 100.0
+	var row := 0
+	for hgt: float in [6.0, 8.0, 10.0, 12.0, 14.0, 30.0]:
+		var wdt := 14.0 + row * 5.0
+		var px := -8.0 - fmod(row * wdt * 0.5, wdt)
+		while px < W + 8:
+			_pxline(Vector2(px, y), Vector2(px + wdt * 0.5, y + hgt), Color("#3c1030"))
+			_pxline(Vector2(px + wdt, y), Vector2(px + wdt * 0.5, y + hgt), Color("#3c1030"))
+			draw_rect(Rect2(roundf(px + wdt * 0.5), y + hgt - 1, 2, 2), Color("#c8a048"))
+			px += wdt
+		y += hgt
+		row += 1
+	draw_rect(Rect2(-8, 100, W + 16, 2), Color("#c8a048"))
+	# a ring and a string of pearls left in the box
+	_ring(Vector2(36, 166), 8.0, 3.0, Color("#e8c868"))
+	draw_rect(Rect2(34, 160, 4, 3), Color("#5cc8e8"))
+	for k in 12:
+		var a := k * 0.4
+		draw_circle(Vector2(196 + k * 4.0, 168 + sin(a) * 4.0), 2.0, Color("#f4f0ec"))
+	# notes drifting up from the comb, a flurry of them in a critical
+	for k in 6 + int(whirl * 14.0):
+		var f := fmod(t * 0.25 + k * 0.137, 1.0)
+		var np := Vector2(160.0 + fmod(k * 37.0, 90.0) - f * 60.0 + sin(t * 2.0 + k) * 4.0, 86.0 - f * 80.0).round()
+		var a := 1.0 - f
+		draw_rect(Rect2(np.x, np.y, 3, 2), Color(1, 0.9, 0.6, a))
+		draw_rect(Rect2(np.x + 2, np.y - 5, 1, 5), Color(1, 0.9, 0.6, a))
+		if k % 2 == 0:
+			draw_rect(Rect2(np.x + 2, np.y - 5, 3, 1), Color(1, 0.9, 0.6, a))
+	draw_rect(Rect2(-8, GROUND - 3, W + 16, 7), Color(0, 0, 0, 0.15))
+
+
+# ---- lilypond: frog-sized on a great lily pad, lotus flowers like trees, a dragonfly, koi below
+
+## A lotus at (x, base) of size s: a fan of pink petals round a yellow heart, on a green stem.
+func _lp_lotus(x: float, base: float, s: float) -> void:
+	draw_rect(Rect2(x - 1, base - 20 * s, 2, 20 * s), Color("#4c7c3c"))
+	var c := Vector2(x, base - 22 * s)
+	for k in 7:
+		var a := PI + k * PI / 6.0
+		var tip := c + Vector2(cos(a) * 12.0 * s, sin(a) * 14.0 * s)
+		_poly([c + Vector2(-3 * s, 2 * s), tip, c + Vector2(3 * s, 2 * s)], Color("#f0a8c0") if k % 2 else Color("#e888a8"))
+	_ellipse(c + Vector2(0, -1), 4.0 * s, 2.5 * s, Color("#f4d050"))
+	_poly([c + Vector2(-8 * s, 2 * s), c + Vector2(0, -6 * s), c + Vector2(8 * s, 2 * s)], Color("#f8c8d8"))
+
+
+func _bg_lilypond() -> void:
+	var sc := _since_crit()
+	var rise := sin(clampf(sc / 2.0, 0.0, 1.0) * PI) if sc < 2.0 else 0.0
+	_sky(["#5c94cc", "#689ccc", "#76a6ce", "#86b0d0", "#96bad0", "#a8c4d0", "#b8ccd0", "#c8d4cc"])
+	if look == "day":
+		draw_circle(Vector2(200, 22), 12.0, Color(1, 1, 0.9, 0.25))
+		draw_circle(Vector2(200, 22), 8.0, Color("#fffae8"))
+	_clouds(Color("#ffffff"), Color("#d0dce4"))
+	# the far bank: ferns as tall as trees, reeds
+	for k in 14:
+		var fx := -8.0 + k * 20.0
+		for j in 5:
+			var a := -PI * 0.5 + (j - 2) * 0.45
+			draw_line(Vector2(fx, 64), Vector2(fx + cos(a) * 18.0, 64 + sin(a) * 22.0 + absf(j - 2) * 6.0), Color("#3c6c3c") if j % 2 else Color("#4c7c44"), 3.0)
+	draw_rect(Rect2(-8, 60, W + 16, 6), Color("#2c4c2c"))
+	# cattails standing like trees, swaying
+	for k in 6:
+		var cx := 12.0 + k * 46.0
+		var sw := sin(t * 0.8 + k) * 2.0
+		_pxline(Vector2(cx, 98), Vector2(cx + sw, 20.0 + (k % 3) * 8.0), Color("#5c7c3c"))
+		_pxline(Vector2(cx + 1, 98), Vector2(cx + 1 + sw, 20.0 + (k % 3) * 8.0), Color("#4c6c34"))
+		draw_rect(Rect2(cx - 2 + sw, 24.0 + (k % 3) * 8.0, 5, 14), Color("#6c4428"))
+		draw_rect(Rect2(cx + 2 + sw, 26.0 + (k % 3) * 8.0, 1, 10), Color("#4c2c18"))
+	# the pond, dark under the sky's reflection
+	var water := ["#4c7c74", "#467470", "#406c6a", "#3a6464", "#345c5e", "#2e5458"]
+	for k in 6:
+		draw_rect(Rect2(-8, 66 + k * 6, W + 16, 6), Color(water[k]))
+	_light_path(67.0, 18)
+	for k in 18:
+		draw_rect(Rect2(roundf(fmod(k * 43.0 + t * 2.0, W + 20.0) - 10.0), 68.0 + fmod(k * 11.0, 30.0), 4 + k % 3, 1), Color(1, 1, 1, 0.25))
+	# far pads and lotus in bloom
+	for p: Vector3 in [Vector3(30, 78, 16), Vector3(90, 84, 12), Vector3(170, 80, 18), Vector3(230, 88, 14)]:
+		_ovalfill(Vector2(p.x, p.y), p.z, p.z * 0.25, Color("#4c8c3c"))
+		_ovalfill(Vector2(p.x - 1, p.y - 1), p.z * 0.8, p.z * 0.15, Color("#5c9c48"))
+	_lp_lotus(60, 82, 1.6)
+	_lp_lotus(200, 86, 2.0)
+	_lp_lotus(132, 76, 0.9)
+	# the dragonfly hovering, darting now and then
+	var dart := floorf(t / 3.0)
+	var dpos := Vector2(80.0 + fmod(dart * 67.0, 120.0), 34.0 + fmod(dart * 23.0, 20.0))
+	var dp2 := Vector2(80.0 + fmod((dart + 1.0) * 67.0, 120.0), 34.0 + fmod((dart + 1.0) * 23.0, 20.0))
+	var df := clampf((fmod(t, 3.0) - 2.6) / 0.4, 0.0, 1.0)
+	var dfp := dpos.lerp(dp2, df).round() + Vector2(0, roundf(sin(t * 3.0)))
+	draw_rect(Rect2(dfp.x - 8, dfp.y, 12, 2), Color("#2c8cb8"))
+	draw_rect(Rect2(dfp.x + 4, dfp.y - 1, 3, 3), Color("#1c5c8c"))
+	var wf := 1.0 if sin(t * 40.0) > 0.0 else -1.0
+	_ellipse(Vector2(dfp.x, dfp.y - 2 - wf), 6.0, 1.5, Color(0.85, 0.95, 1.0, 0.6))
+	_ellipse(Vector2(dfp.x - 3, dfp.y - 1 + wf), 5.0, 1.5, Color(0.85, 0.95, 1.0, 0.5))
+	# the near water, koi shadows sliding under it
+	var nwater := ["#2e5458", "#2a5054", "#264c50", "#22484c", "#1e4448", "#1a4044"]
+	for k in 6:
+		draw_rect(Rect2(-8, 98 + k * 14, W + 16, 14), Color(nwater[k]))
+	for k in 3:
+		var kx := fmod(k * 110.0 + t * (10.0 + k * 3.0), W + 60.0) - 30.0
+		var ky := 112.0 + k * 22.0
+		_ellipse(Vector2(kx, ky), 9.0, 3.0, Color(0.9, 0.5, 0.2, 0.35))
+		_poly([Vector2(kx - 8, ky), Vector2(kx - 14, ky - 3 + sin(t * 6.0 + k) * 2.0), Vector2(kx - 14, ky + 3 + sin(t * 6.0 + k) * 2.0)], Color(0.9, 0.5, 0.2, 0.3))
+	# the great pad we fight on, its notch toward us, veins running out from the middle
+	var pc := Vector2(128, 150)
+	_ovalfill(pc + Vector2(0, 3), 132.0, 30.0, Color("#2c5c28"))
+	_ovalfill(pc, 130.0, 28.0, _snowy(Color("#5c9c44"), 0.4))
+	_ovalfill(pc + Vector2(0, -2), 120.0, 24.0, _snowy(Color("#68a84c"), 0.4))
+	_poly([pc, pc + Vector2(-12, 30), pc + Vector2(12, 30)], Color(nwater[4]))
+	for k in 14:
+		var a := PI * 0.5 + 0.25 + k * (TAU - 0.5) / 14.0
+		_pxline(pc, pc + Vector2(cos(a) * 124.0, sin(a) * 26.0), _snowy(Color("#4c8c38"), 0.3))
+	_ellipse(pc, 4.0, 1.5, Color("#4c8c38"))
+	# dewdrops on the pad, glinting
+	for k in 8:
+		var dx := fmod(k * 59.0, 220.0) + 18.0
+		var dy := 132.0 + fmod(k * 17.0, 34.0)
+		var tw := 0.5 + 0.5 * sin(t * 2.0 + k)
+		draw_circle(Vector2(dx, dy), 2.0, Color(0.85, 0.95, 1.0, 0.6))
+		draw_rect(Rect2(dx - 1, dy - 1, 1, 1), Color(1, 1, 1, tw))
+	# a critical: a great koi heaves up beside the pad and slides under again
+	if rise > 0.0:
+		var kp := Vector2(214, 104 - rise * 10.0)
+		_ring(Vector2(214, 108), 10.0 + (1.0 - rise) * 30.0 + sc * 20.0, 3.0 + sc * 4.0, Color(1, 1, 1, 0.5 * rise))
+		_ovalfill(kp, 26.0, 8.0 * rise + 1.0, Color("#e8783c"))
+		_ovalfill(kp + Vector2(-6, -2 * rise), 10.0, 3.0 * rise + 0.5, Color("#f4f0e8"))
+		_poly([kp + Vector2(-4, -6 * rise), kp + Vector2(6, -16 * rise), kp + Vector2(10, -6 * rise)], Color("#d8682c"))
+		for j in 8:
+			var a := -PI * (0.1 + 0.8 * j / 7.0)
+			draw_rect(Rect2(roundf(214 + cos(a) * 30.0 * rise), roundf(104 + sin(a) * 16.0 * rise), 2, 2), Color(1, 1, 1, rise))
+	# fireflies after dark
+	if look == "night" or look == "fog":
+		for k in 10:
+			var fp := Vector2(fmod(k * 47.0 + t * 4.0, W), 50.0 + sin(t * 0.7 + k) * 20.0 + k * 3.0)
+			var a := 0.5 + 0.5 * sin(t * 3.0 + k * 2.0)
+			draw_circle(fp, 3.0, _em(Color(0.9, 1.0, 0.4, 0.2 * a)))
+			draw_rect(Rect2(fp.x, fp.y, 1, 1), _em(Color(0.9, 1.0, 0.5, a)))
+	draw_rect(Rect2(-8, GROUND - 3, W + 16, 7), Color(0, 0, 0, 0.1))
+
+
+# ---- heavensgate: pearly gates on a cloud, a golden stair rising behind, the ledger on its desk
+
+## One leaf of the gate, hinged at hx, opening by amount open (0 shut, 1 swung flat); side is -1 left, 1 right.
+func _pg_leaf(hx: float, open: float, side: float) -> void:
+	var w := 34.0 * cos(open * PI * 0.45)
+	var x0 := hx
+	var x1 := hx - side * w
+	var top := 34.0
+	var lo := minf(x0, x1)
+	var hi := maxf(x0, x1)
+	if hi - lo < 2.0:
+		hi = lo + 2.0
+	draw_rect(Rect2(lo, top, hi - lo, 2), Color("#f4e8c8"))
+	draw_rect(Rect2(lo, 96, hi - lo, 2), Color("#f4e8c8"))
+	draw_rect(Rect2(lo, 64, hi - lo, 1), Color("#e8d8a8"))
+	for k in 7:
+		var bx := lerpf(x0, x1, (k + 0.5) / 7.0)
+		draw_rect(Rect2(roundf(bx), top, 1, 62), Color("#f4ecd8"))
+		draw_circle(Vector2(roundf(bx) + 0.5, top - 2), 1.5, Color("#fffaf0"))
+	for k in 3:
+		var cx := lerpf(x0, x1, (k + 0.5) / 3.0)
+		_ring(Vector2(cx, 64), maxf(4.0 * (hi - lo) / 34.0, 1.0), 4.0, Color("#e8d8a8"))
+
+
+func _bg_heavensgate() -> void:
+	var sc := _since_crit()
+	var open := clampf(sc / 0.8, 0.0, 1.0) * clampf((2.4 - sc) / 0.8, 0.0, 1.0) if sc < 2.4 else 0.0
+	_sky(["#d8c8f0", "#e0d0f0", "#e8d8f0", "#f0e0ec", "#f4e8e4", "#f8eedc", "#fcf2d4", "#fff6cc"])
+	# god rays fanning down from behind the stair's top
+	for k in 9:
+		var a := PI * 0.15 + k * PI * 0.7 / 8.0 + sin(t * 0.2) * 0.02
+		var ln := 110.0
+		_poly([Vector2(128, 6), Vector2(128 + cos(a - 0.04) * ln, 6 + sin(a - 0.04) * ln), Vector2(128 + cos(a + 0.04) * ln, 6 + sin(a + 0.04) * ln)], Color(1, 0.98, 0.85, 0.12 + open * 0.1))
+	draw_circle(Vector2(128, 6), 24.0 + open * 10.0, Color(1, 1, 0.92, 0.6))
+	draw_circle(Vector2(128, 6), 14.0, Color("#fffff4"))
+	# clouds far below and around
+	for k in 8:
+		var cx := fmod(k * 41.0 + t * 2.0, W + 60.0) - 30.0
+		_ovalfill(Vector2(cx, 54.0 + (k % 3) * 8.0), 24.0, 6.0, Color("#fcf8f4"))
+		_ovalfill(Vector2(cx + 8, 56.0 + (k % 3) * 8.0), 16.0, 4.0, Color("#ece4ec"))
+	# the golden stair climbing to the light
+	for k in 12:
+		var f := k / 12.0
+		var sw := lerpf(60.0, 10.0, f)
+		var sy := lerpf(96.0, 14.0, f)
+		draw_rect(Rect2(128 - sw * 0.5, sy - 4, sw, 4), Color("#e8c060").lerp(Color("#fff4c8"), f))
+		draw_rect(Rect2(128 - sw * 0.5, sy - 4, sw, 1), Color("#fff4c8"))
+	# the gateposts and arch, the two leaves of the gate
+	for gp: float in [86.0, 170.0]:
+		draw_rect(Rect2(gp - 5, 26, 10, 74), Color("#f4ecdc"))
+		draw_rect(Rect2(gp - 5, 26, 3, 74), Color("#fffaf0"))
+		draw_rect(Rect2(gp + 3, 26, 2, 74), Color("#d8ccb8"))
+		draw_rect(Rect2(gp - 7, 24, 14, 4), Color("#e8d8a8"))
+		draw_circle(Vector2(gp, 20), 5.0, Color("#fffaf0"))
+		draw_circle(Vector2(gp - 1.5, 18.5), 2.0, Color(1, 1, 1, 0.9))
+	draw_arc(Vector2(128, 34), 42.0, PI, TAU, 24, Color("#f4ecdc"), 4.0)
+	draw_arc(Vector2(128, 34), 38.0, PI, TAU, 24, Color("#e8d8a8"), 1.0)
+	for k in 9:
+		var a := PI + k * PI / 8.0
+		draw_circle(Vector2(128, 34) + Vector2(cos(a), sin(a)) * 42.0, 2.0, Color("#fffaf0"))
+	_pg_leaf(91, open, -1.0)
+	_pg_leaf(165, open, 1.0)
+	if open > 0.0:
+		_poly([Vector2(100, 34), Vector2(156, 34), Vector2(200, 182), Vector2(56, 182)], Color(1, 0.98, 0.8, 0.25 * open))
+	# the cloud floor we stand on
+	_floor([["#f4eef4", 6], ["#f6f0f4", 8], ["#f8f2f4", 10], ["#faf4f4", 12], ["#fcf6f4", 14], ["#fef8f4", 30]])
+	for k in 30:
+		var px := fmod(k * 47.0 + t * (1.0 + k % 3), W + 30.0) - 15.0
+		var py := 102.0 + fmod(k * 29.0, 72.0)
+		_ovalfill(Vector2(px, py), 10.0 + k % 4 * 3.0, 3.0, Color("#e4dcec"))
+		_ovalfill(Vector2(px - 2, py - 1), 8.0 + k % 4 * 2.0, 2.0, Color("#ffffff"))
+	# the porter's desk to the right of the gate: a lectern, the great book, a quill writing
+	var dx := 214.0
+	_poly([Vector2(dx - 14, 136), Vector2(dx + 14, 136), Vector2(dx + 10, 104), Vector2(dx - 10, 104)], Color("#c8a060"))
+	_poly([Vector2(dx - 14, 136), Vector2(dx - 10, 104), Vector2(dx - 6, 104), Vector2(dx - 9, 136)], Color("#e0bc7c"))
+	_poly([Vector2(dx - 18, 104), Vector2(dx + 18, 100), Vector2(dx + 18, 104), Vector2(dx - 18, 108)], Color("#a8803c"))
+	_poly([Vector2(dx - 16, 102), Vector2(dx, 98), Vector2(dx, 102), Vector2(dx - 16, 106)], Color("#fcf8ec"))
+	_poly([Vector2(dx, 98), Vector2(dx + 16, 96), Vector2(dx + 16, 100), Vector2(dx, 102)], Color("#f4ecd8"))
+	for k in 3:
+		_pxline(Vector2(dx - 14, 103 - k * 1.0), Vector2(dx - 3, 100.5 - k * 1.0), Color(0.4, 0.35, 0.3, 0.5))
+	var qx := dx + 6 + sin(t * 3.0) * 4.0
+	_pxline(Vector2(qx, 99), Vector2(qx + 6, 86), Color("#fffaf0"))
+	_pxline(Vector2(qx + 1, 99), Vector2(qx + 8, 87), Color("#e8e0d0"))
+	draw_rect(Rect2(dx + 14, 94, 4, 4), Color("#2c2c3c"))
+	# little golden motes drifting up
+	for k in 14:
+		var f := fmod(t * 0.1 + k * 0.071, 1.0)
+		draw_rect(Rect2(fmod(k * 37.0, 240.0) + 8.0, 180.0 - f * 170.0, 1, 1), Color(1, 0.9, 0.5, 0.7 * (1.0 - f)))
+	draw_rect(Rect2(-8, GROUND - 3, W + 16, 7), Color(0.6, 0.55, 0.7, 0.12))
+
+
+# ---- asteroids: standing on a tumbling rock in an asteroid belt, a ringed planet behind
+
+## A drifting rock at p, radius r, turned by a: lumpy, lit from the upper left, cratered.
+func _af_rock(p: Vector2, r: float, a: float, col: Color) -> void:
+	var pts: Array = []
+	for k in 9:
+		var ang := a + k * TAU / 9.0
+		var rr := r * (0.78 + 0.22 * sin(k * 2.7 + r))
+		pts.append(p + Vector2(cos(ang), sin(ang)) * rr)
+	_poly(pts, col)
+	draw_circle(p + Vector2(-r * 0.25, -r * 0.25), r * 0.45, col.lightened(0.15))
+	draw_circle(p + Vector2(r * 0.2, r * 0.15), r * 0.2, col.darkened(0.3))
+
+
+func _bg_asteroids() -> void:
+	var sc := _since_crit()
+	draw_rect(Rect2(-8, -8, W + 16, H + 16), Color("#05050e"))
+	# a purple nebula, slow-drifting stars
+	for k in 6:
+		draw_circle(Vector2(180 + k * 12.0, 30 + sin(k) * 10.0), 30.0 - k * 2.0, Color(0.5, 0.2, 0.6, 0.06))
+	for k in 90:
+		var sx := fmod(k * 73.0 - t * (0.5 + (k % 3) * 0.5), W + 10.0) - 5.0
+		var sy := float((k * 41) % 120)
+		var tw := 0.5 + 0.5 * sin(t * (1.0 + k % 4) + k)
+		draw_rect(Rect2(sx, sy, 1, 1), Color(1, 1, 0.95, 0.3 + tw * 0.5))
+	# the ringed planet
+	var pc := Vector2(60, 40)
+	draw_arc(pc, 34.0, PI * 1.05, PI * 1.95, 24, Color(0.85, 0.75, 0.6, 0.5), 2.0)
+	draw_circle(pc, 22.0, Color("#c89c6c"))
+	for k in 5:
+		draw_rect(Rect2(pc.x - 21 + absf(k - 2) * 2.0, pc.y - 14 + k * 6.0, 42 - absf(k - 2) * 4.0, 2), Color("#a87c4c") if k % 2 else Color("#d8b484"))
+	draw_circle(pc + Vector2(8, 6), 20.0, Color(0, 0, 0.05, 0.35))
+	for k in 3:
+		var ry := 7.0 - k * 1.5
+		var rx := 40.0 - k * 4.0
+		var pts := PackedVector2Array()
+		for j in 13:
+			var ang := j * PI / 12.0
+			pts.append(pc + Vector2(cos(ang) * rx, sin(ang) * ry))
+		draw_polyline(pts, Color("#e8d0a8") if k != 1 else Color("#b8a080"), 1.0)
+	# rocks drifting past at three depths, small and slow far off, big and quick up close
+	for k in 12:
+		var depth := k % 3
+		var r := 2.0 + depth * 3.0 + float(k % 4)
+		var spd := 3.0 + depth * 5.0
+		var x := fmod(k * 61.0 + t * spd, W + 60.0) - 30.0
+		var y := 14.0 + float((k * 37) % 70)
+		_af_rock(Vector2(x, y), r, t * (0.2 + depth * 0.3) + k, Color("#5c5450").darkened(0.4 - depth * 0.15))
+	# a critical: two rocks out in the field smash together and burst
+	if sc < 2.0:
+		var u := sc / 2.0
+		var hit := Vector2(180, 50)
+		if u < 0.15:
+			var g := u / 0.15
+			_af_rock(hit + Vector2(-30 + g * 24.0, -6 + g * 4.0), 6.0, t, Color("#6c6460"))
+			_af_rock(hit + Vector2(30 - g * 24.0, 6 - g * 4.0), 7.0, -t, Color("#5c5450"))
+		else:
+			var f := (u - 0.15) / 0.85
+			draw_circle(hit, 6.0 + f * 20.0, Color(1, 0.7, 0.3, 0.6 * (1.0 - f)))
+			draw_circle(hit, 3.0 + f * 8.0, Color(1, 1, 0.8, 0.8 * (1.0 - f)))
+			for j in 12:
+				var a := j * TAU / 12.0 + 0.3
+				var d := f * (20.0 + (j * 7) % 16)
+				_af_rock(hit + Vector2(cos(a), sin(a)) * d, 1.5 + (j % 3), t * 3.0 + j, Color("#6c6460"))
+	# our rock: its curved top falling away at the sides, craters, boulders
+	_poly([Vector2(-8, 182), Vector2(-8, 116), Vector2(30, 106), Vector2(80, 100), Vector2(128, 98), Vector2(176, 100), Vector2(226, 106), Vector2(264, 116), Vector2(264, 182)], Color("#6c6460"))
+	_poly([Vector2(-8, 116), Vector2(30, 106), Vector2(80, 100), Vector2(128, 98), Vector2(176, 100), Vector2(226, 106), Vector2(264, 116), Vector2(264, 120), Vector2(226, 110), Vector2(176, 104), Vector2(128, 102), Vector2(80, 104), Vector2(30, 110), Vector2(-8, 120)], Color("#8c847c"))
+	for k in 5:
+		draw_rect(Rect2(-8, 124 + k * 11.0, W + 16, 11), Color(0, 0, 0, 0.03 * k))
+	for c: Vector3 in [Vector3(40, 128, 12), Vector3(200, 124, 9), Vector3(120, 170, 16), Vector3(232, 164, 10), Vector3(70, 172, 7)]:
+		_ovalfill(Vector2(c.x, c.y), c.z, c.z * 0.3, Color("#4c4440"))
+		_ovalfill(Vector2(c.x + 1, c.y + 1), c.z * 0.8, c.z * 0.2, Color("#5c5450"))
+		draw_arc(Vector2(c.x, c.y), c.z, PI * 1.1, PI * 1.9, 8, Color("#9c948c"), 1.0)
+	for b: Vector3 in [Vector3(16, 112, 6), Vector3(244, 112, 5), Vector3(168, 108, 3)]:
+		_af_rock(Vector2(b.x, b.y), b.z, 0.4, Color("#7c746c"))
+	for k in 30:
+		draw_rect(Rect2(fmod(k * 47.0, 262.0) - 4.0, 108.0 + fmod(k * 31.7, 70.0), 2, 1), Color("#9c948c") if k % 2 else Color("#4c4440"))
+	draw_rect(Rect2(-8, GROUND - 3, W + 16, 7), Color(0, 0, 0, 0.15))
+
+
+# ---- eventhorizon: an old stone platform at the edge of a black hole, light bent round it
+
+func _bg_eventhorizon() -> void:
+	var sc := _since_crit()
+	var flare := clampf(1.0 - sc / 2.0, 0.0, 1.0) if sc < 2.0 else 0.0
+	var c := Vector2(128, 50)
+	draw_rect(Rect2(-8, -8, W + 16, H + 16), Color("#04030a"))
+	# stars smeared into arcs round the hole, slowly turning
+	for k in 70:
+		var r := 30.0 + float((k * 37) % 120)
+		var a0 := k * 2.4 + t * (6.0 / r)
+		var arc := 0.08 + 6.0 / r
+		var pts := PackedVector2Array()
+		for j in 4:
+			var a := a0 + arc * j / 3.0
+			pts.append(c + Vector2(cos(a) * r * 1.4, sin(a) * r * 0.8))
+		draw_polyline(pts, Color(0.85, 0.85, 1.0, 0.25 + 0.3 * fmod(k * 0.37, 1.0)), 1.0)
+	# the far side of the disc, bent up over the top of the hole
+	var hot := 1.0 + flare * 0.6
+	for k in 5:
+		var rr := 34.0 - k * 3.0
+		draw_arc(c, rr, PI * 1.0, PI * 2.0, 32, Color(1, 0.55 + k * 0.08, 0.2 + k * 0.1, (0.18 + k * 0.1) * hot), 2.0)
+	# the shadow and its photon ring
+	draw_circle(c, 22.0, Color(1, 0.8, 0.5, 0.25 * hot))
+	draw_circle(c, 19.0, Color("#000000"))
+	draw_arc(c, 19.5, 0.0, TAU, 40, Color(1, 0.85, 0.6, 0.9), 1.0)
+	# the near side of the disc: a flat bright band across the front of the hole, streaming round
+	for k in 6:
+		var rx := 96.0 - k * 12.0
+		var ry := 9.0 - k * 1.0
+		var col := Color(1, 0.45 + k * 0.08, 0.15 + k * 0.1, (0.3 + k * 0.1) * hot)
+		var pts := PackedVector2Array()
+		for j in 25:
+			var a := j * PI / 24.0
+			pts.append(c + Vector2(cos(a) * rx, sin(a) * ry + 2.0))
+		draw_polyline(pts, col, 2.0)
+		var pts2 := PackedVector2Array()
+		for j in 25:
+			var a := PI + j * PI / 24.0
+			var p := c + Vector2(cos(a) * rx, sin(a) * ry + 2.0)
+			if p.distance_to(c) > 20.0:
+				pts2.append(p)
+		if pts2.size() > 1:
+			draw_polyline(pts2, col, 2.0)
+	for k in 30:
+		var rx := 30.0 + float((k * 13) % 60)
+		var a := k * 1.7 + t * (40.0 / rx) * (1.0 + flare * 3.0)
+		var p := c + Vector2(cos(a) * rx, sin(a) * rx * 0.1 + 2.0)
+		if sin(a) < 0.0 and p.distance_to(c) < 20.0:
+			continue
+		draw_rect(Rect2(roundf(p.x), roundf(p.y), 2, 1), Color(1, 0.95, 0.8, 0.8))
+	# a critical: the disc blazes and ripples run out through space
+	if flare > 0.0:
+		for k in 3:
+			var f := (1.0 - flare) - k * 0.15
+			if f > 0.0:
+				draw_arc(c, 24.0 + f * 160.0, 0.0, TAU, 48, Color(1, 0.8, 0.6, 0.4 * (1.0 - f)), 2.0)
+	# rubble spiralling in, stretched as it nears
+	for k in 6:
+		var f := fmod(t * 0.06 + k / 6.0, 1.0)
+		var r := lerpf(140.0, 22.0, f)
+		var a := k * 1.1 + f * 9.0
+		var p := c + Vector2(cos(a) * r * 1.3, sin(a) * r * 0.5)
+		var ln := 2.0 + f * 6.0
+		draw_line(p, p + Vector2(-sin(a), cos(a) * 0.4) * ln, Color(0.6, 0.55, 0.5, 1.0 - f * 0.6), 2.0)
+	# the platform: old stone, worn runes glowing blue, its far edge broken
+	_poly([Vector2(-8, 182), Vector2(-8, 108), Vector2(20, 104), Vector2(36, 106), Vector2(60, 100), Vector2(96, 102), Vector2(128, 99), Vector2(160, 102), Vector2(196, 100), Vector2(222, 106), Vector2(240, 103), Vector2(264, 108), Vector2(264, 182)], Color("#3c3a48"))
+	_poly([Vector2(-8, 108), Vector2(20, 104), Vector2(36, 106), Vector2(60, 100), Vector2(96, 102), Vector2(128, 99), Vector2(160, 102), Vector2(196, 100), Vector2(222, 106), Vector2(240, 103), Vector2(264, 108), Vector2(264, 112), Vector2(-8, 112)], Color("#5c5a6c"))
+	for k in 6:
+		var yy := 116.0 + k * 11.0
+		draw_rect(Rect2(-8, yy, W + 16, 1), Color("#2c2a38"))
+		var step := 30.0 + k * 6.0
+		var px := fmod(k * 17.0, step) - 8.0
+		while px < W + 8:
+			draw_rect(Rect2(roundf(px), yy, 1, 11), Color("#2c2a38"))
+			px += step
+	_eh_runes(Vector2(128, 150), flare)
+	# the light of the disc falling across the stone
+	draw_rect(Rect2(-8, 100, W + 16, 30), Color(1, 0.6, 0.3, 0.06 + flare * 0.08))
+	draw_rect(Rect2(-8, GROUND - 3, W + 16, 7), Color(0, 0, 0, 0.2))
+
+
+## A ring of runes carved in the platform round c, glowing blue, brighter with flare.
+func _eh_runes(c: Vector2, flare: float) -> void:
+	_ring(c, 70.0, 16.0, Color(0.35, 0.6, 1.0, 0.45 + flare * 0.4))
+	_ring(c, 64.0, 14.0, Color(0.35, 0.6, 1.0, 0.25 + flare * 0.3))
+	for k in 12:
+		var a := k * TAU / 12.0 + t * 0.1
+		var p := (c + Vector2(cos(a) * 67.0, sin(a) * 15.0)).round()
+		var g := 0.5 + 0.5 * sin(t * 2.0 + k)
+		draw_rect(Rect2(p.x - 1, p.y - 2, 1, 3), Color(0.5, 0.75, 1.0, 0.5 + g * 0.4 + flare * 0.3))
+		draw_rect(Rect2(p.x, p.y - 1, 2, 1), Color(0.5, 0.75, 1.0, 0.5 + g * 0.4 + flare * 0.3))

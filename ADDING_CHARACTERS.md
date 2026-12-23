@@ -260,7 +260,7 @@ Rules for criticals:
 
 A critical is a bigger blow in the same fight, not a break from it.
 
-- **Keep it snappy.** The hit should land about 45-100 frames after `_crit_charge()`, and the whole
+- **Keep it snappy.** The hit should land about 45-120 frames after `_crit_charge()`, and the whole
   thing should take about 140-190 with the charge-up and recovery.
 - **Too long? Cut beats, not frames of motion.** Drop a setup or a pause. Sped-up movement looks
   fast-forwarded.

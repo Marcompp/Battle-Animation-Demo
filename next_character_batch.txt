@@ -376,7 +376,7 @@ Sludge Monster - has Blight, Absorb, Sap and Thorn
 Chainsaw Low Elf
 Hylian Hero - Sword and shield, has Aegis and Resolve
 
-Batch 18:
+Batch 18: DONE
 Apparition - ghost with Phase and Mimic
 Barbarian - 
 Painter - has Chaos and other things
@@ -386,7 +386,7 @@ Fisherman
 Gnoll
 Stegosaur - in the same style as the existing triceratops and t-rex
 
-Batch 19:
+Batch 19: DONE
 Imposter - an eldritch being who has Mimic, Omen and Chaos, fights with tentacles otherwise
 Ankylosaurus
 Cactus Monster - has thorn, counter and other stuff

@@ -130,6 +130,17 @@ const STAGE_LOOKS := {
 	"easterisland": {"looks": ["dusk", "night", "rain", "fog"], "moon": Vector2(200, 28), "dusk": Vector2(200, 54)},
 	"dinolands": {"looks": ["dusk", "night", "rain", "fog"], "moon": Vector2(120, 22), "dusk": Vector2(120, 70), "puddles": false},
 	"fishingdocks": {"looks": ["dusk", "night", "rain", "fog"], "moon": Vector2(70, 26), "dusk": Vector2(80, 56)},
+	"bladefield": {"looks": ["night", "rain", "snow", "fog"], "moon": Vector2(60, 26)},
+	"karstriver": {"looks": ["dusk", "night", "rain", "fog"], "moon": Vector2(196, 22), "dusk": Vector2(150, 62), "puddles": false},
+	"lavender": {"looks": ["dusk", "night", "rain", "fog"], "moon": Vector2(60, 24), "dusk": Vector2(96, 70)},
+	"fairychimneys": {"looks": ["night", "snow", "fog"], "moon": Vector2(204, 24)},
+	"meteorcrater": {"looks": ["dusk", "night", "fog"], "moon": Vector2(210, 24), "dusk": Vector2(60, 50)},
+	"junkyard": {"looks": ["dusk", "night", "rain", "fog"], "moon": Vector2(200, 24), "dusk": Vector2(44, 60)},
+	"cloudterraces": {"looks": ["dusk", "night", "rain", "fog"], "moon": Vector2(60, 22), "dusk": Vector2(100, 56)},
+	"hanggardens": {"looks": ["dusk", "night"], "moon": Vector2(214, 22), "dusk": Vector2(214, 62)},
+	"rosefacade": {"looks": ["dusk", "night"], "moon": Vector2(128, 4), "dusk": Vector2(128, 4)},
+	"witchhut": {"looks": ["dusk", "night", "rain", "snow", "fog"], "moon": Vector2(210, 24), "dusk": Vector2(60, 70)},
+	"lilypond": {"looks": ["dusk", "night", "rain", "fog"], "moon": Vector2(200, 22), "dusk": Vector2(128, 56), "puddles": false},
 }
 
 # sky: eight 12px bands down to the horizon. tint, sat and lift recolour the
