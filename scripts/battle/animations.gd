@@ -21380,11 +21380,13 @@ func _end_banner(w: Fighter) -> void:
 ## match is only named here when Sudden Death ends it, else _round_end() names it after.
 func _round_result(w: Fighter) -> String:
 	if not match_on:
+		battle_result = "d" if w == null else ("p" if w == player else "e")  # the last call stands
 		return "DRAW!" if w == null else _win_banner(w)
 	if round_over:
 		return banner
 	round_over = true
 	round_winner = w
+	battle_result = "d" if w == null else ("p" if w == player else "e")
 	if w == null:
 		match_draws += 1
 		match_log.append("d")

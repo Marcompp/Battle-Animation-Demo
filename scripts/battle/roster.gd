@@ -6588,7 +6588,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	thago.def = 5
 	thago.eva = -10
 	# batch 19
-	var mhulctl := _make("MH'ULCTL", "TENTACLES", 35, 15, 80, 8, x, fc, Color(0.8, 0.55, 1.0), {
+	var mhulctl := _make("MH'ULCTL", "TENTACLES", 35, 18, 77, 8, x, fc, Color(0.8, 0.55, 1.0), {
 		"hair": Color("#2a2434"), "skin": Color("#e8e4dc"), "tunic": Color("#3a3248"), "tunic2": Color("#2a2434"), "coat": Color("#3a3248"),
 		"pants": Color("#2a2434"), "boots": Color("#2a2434"), "belt": Color("#2a2434"), "gold": Color("#c070ff"), "grip": Color("#5a3a6a"),
 		"blade": Color("#d8a8c8"), "blade_hi": Color("#ffffff"), "band": Color("#3a3248"), "eye": Color("#c070ff"), "robe": Color("#4a4258"),

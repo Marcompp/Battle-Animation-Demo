@@ -19,6 +19,8 @@ godot --headless --path . --quit-after 600
   instances leaked" and "resources still in use" messages at exit are normal.
 - Godot may not be on PATH. The editor's path is `executable_path` in
   `.godot/editor/project_metadata.cfg`; on Windows, use the `_console.exe` next to it if there is one.
+- After a rules change, `-- --random --seed N --log` prints a `SEED ...` result line per battle (add `--skip` to run
+  fights fast, `--match 3` for a Best of 3). The same seed must give the same line, watched or skipped.
 - It only gets through a battle or two with random fighters and draws nothing, so it can miss errors in a given
   critical, stage or drawing. Say what still needs a look in the real window.
 

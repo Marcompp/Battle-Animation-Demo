@@ -7,11 +7,21 @@ Open the project and run `main.tscn`.
 B the stage, V its look (dusk, night, rain, snow, fog), H the HP bar style (Shift goes backward), R replays
 (in a random battle the same fight, seed and all; Shift+R starts a new one), G shows the battle's seed and copies it,
 TAB normal/slow/fast speed, C the character select screen, S the stage select screen,
-M Best of X (off, 3, 5, 7; turns random battles on).
+M Best of X (off, 3, 5, 7; turns random battles on), Enter skips to the end of the battle (Shift+Enter: of the
+whole Best of X match), T hides the header strip, Ctrl+Delete twice clears all records.
 
 **Seeds:** every random battle (or Best of X match) has a seed, and the same seed gives the same fighters, stage, look
 and outcome. `godot --path . -- --seed 12345` replays one, and `-- --log` prints a `SEED ...` result line per battle
-(handy headless). A seed only replays under the same rules: any change to the battle rules breaks old seeds.
+(handy headless). A seed only replays under the same rules: any change to the battle rules breaks old seeds, and adding
+a class or stage changes which matchup a seed picks (the fight itself is seeded apart from the picks).
+`-- --match 3` starts a Best of 3, and `-- --skip` skips every battle.
+
+**Skipping (Enter):** the rest of the battle runs hidden, silent and at 120x speed, then stops on the final blow and shows
+the winner. The rolls are the same either way, so a skipped battle ends exactly as watching it would have.
+
+**Records:** each class's wins, losses and draws in random battles are kept in `user://records.json` and shown on the
+character select panel (W L D, right of the class name). A Best of X round counts as one battle, and whole matches are
+kept apart in the file. Mirror matches, replays of a seed (R, `--seed`) and headless runs are not counted.
 
 **Best of X (M):** the same two fighters and stage fight round after round. Each round opens with
 ROUND Y/X and FIGHT!, and pips above the cards count each side's round wins (gold) and the drawn rounds (gray). The player

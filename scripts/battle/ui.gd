@@ -5,21 +5,28 @@ extends "res://scripts/battle/scenes.gd"
 
 func _draw_ui() -> void:
 	var L := ui_layer
-	# caption + key help
-	L.draw_rect(Rect2(0, 0, W, 20), Color(0, 0, 0.1, 0.45))
-	_text(L, caption, Vector2(4, 3), 1, Color(1, 0.95, 0.7))
-	var st: String = "B:" + ("MIX " if _stage_mode() == "mix" else "") + STAGE_NAMES[stage]
-	var lk := " V:" + look.to_upper()
-	if STAGE_LOOKS.has(stage) and caption.length() + st.length() + lk.length() <= 61:
-		st += lk  # (left out when a long caption needs the room)
-	_text(L, st, Vector2(W - 3 - st.length() * 4, 3), 1, Color(0.75, 0.8, 0.95))
-	_text(L, "1-9 SCENE 0 RAND E FOE:" + _enemy_mode().to_upper() + " P YOU:" + _player_mode().to_upper()
-		+ " R REDO TAB " + SPEED_NAMES[game_speed], Vector2(4, 12), 1, Color(0.75, 0.8, 0.95))
+	# caption + key help (T hides them)
+	if not header_hidden:
+		L.draw_rect(Rect2(0, 0, W, 20), Color(0, 0, 0.1, 0.45))
+		_text(L, caption, Vector2(4, 3), 1, Color(1, 0.95, 0.7))
+		var st: String = "B:" + ("MIX " if _stage_mode() == "mix" else "") + STAGE_NAMES[stage]
+		var lk := " V:" + look.to_upper()
+		if STAGE_LOOKS.has(stage) and caption.length() + st.length() + lk.length() <= 61:
+			st += lk  # (left out when a long caption needs the room)
+		_text(L, st, Vector2(W - 3 - st.length() * 4, 3), 1, Color(0.75, 0.8, 0.95))
+		_text(L, "1-9 SCENE 0 RAND E FOE:" + _enemy_mode().to_upper() + " P YOU:" + _player_mode().to_upper()
+			+ " R REDO TAB " + SPEED_NAMES[game_speed], Vector2(4, 12), 1, Color(0.75, 0.8, 0.95))
 	# stat windows
 	_window(L, enemy, Rect2(2, PANEL_Y + 2, 124, 52), Color("#702030"), Color("#e07070"))
 	_window(L, player, Rect2(130, PANEL_Y + 2, 124, 52), Color("#203a78"), Color("#80a8f0"))
 	if match_on:
 		_draw_match_score(L)
+	if skipping > 0:
+		# a skipped battle is hidden until its final blow
+		L.draw_rect(Rect2(-8, -8, W + 16, H + 16), Color(0.03, 0.03, 0.07))
+		var said := "SKIPPING MATCH" if skipping == 2 else "SKIPPING"
+		_text(L, said, Vector2(roundf((W - (said.length() * 8 - 2)) * 0.5), 100), 2, Color(1, 0.9, 0.4), true)
+		return
 	if banner_t > 0.0 and fmod(banner_t, 0.25) > 0.06:
 		var lines := banner.split("\n")
 		for i in lines.size():

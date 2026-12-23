@@ -131,6 +131,10 @@ func reset() -> void:
 ## blow chaining from wherever the units ended up. Nobody walks home.
 func run_scene(sc: String) -> void:
 	current = sc
+	battle_result = ""
+	in_fight = true
+	if skipping == 0 and "--skip" in OS.get_cmdline_user_args():
+		_start_skip(1)  # `-- --skip`: every battle runs skipped (headless tests)
 	var seeded: bool = sc == "random" and not match_keep  # a Best of X match is seeded once, at round 1
 	if seeded:
 		_seed_battle()
@@ -894,11 +898,20 @@ func run_scene(sc: String) -> void:
 		if await _turn(s):
 			break
 	active = null
-	if sc == "random" and "--log" in OS.get_cmdline_user_args():
-		print("SEED %d ROUND %d %s %d VS %s %d STAGE %s %s TURNS %d" % [battle_seed, maxi(match_round, 1), player.display_name,
-			player.hp, enemy.display_name, enemy.hp, stage, look, turns])
+	in_fight = false
+	if skipping == 1 or (skipping == 2 and not match_on):
+		_end_skip()  # stop on the final blow, so the winner is seen
 	if match_on:
 		await _round_end()
+	if sc == "random":
+		if battle_result == "":
+			battle_result = "d"  # the turns ran out with both still standing
+		_record_battle("fights", player, enemy, battle_result)
+		if "--log" in OS.get_cmdline_user_args():
+			print("SEED %d ROUND %d %s %d VS %s %d STAGE %s %s TURNS %d RESULT %s" % [battle_seed, maxi(match_round, 1),
+				player.display_name, player.hp, enemy.display_name, enemy.hp, stage, look, turns, battle_result])
+	if skipping == 2 and match_done:
+		_end_skip()  # the skipped match is over: its last round and result stay up
 	await wait(70)
 	await _tween_fade(1.0, 24)
 	await wait(10)
@@ -923,8 +936,80 @@ func _run_match() -> void:
 		round_winner = null
 		await run_scene("random")
 		match_keep = true  # every round after the first
+	var won := "d" if match_p_wins == match_e_wins else ("p" if match_p_wins > match_e_wins else "e")
+	_record_battle("matches", player, enemy, won)
 	match_on = false
 	match_keep = false
+
+
+## Enter: run the battle (kind 1) or the rest of the Best of X match (kind 2) hidden, silent and
+## at SKIP_SPEED. The rolls come from battle_rng, so the outcome is the one watching would show.
+func _start_skip(kind: int) -> void:
+	skipping = kind
+	banner_t = 0.0
+	if Engine.time_scale > 0.0:  # (paused stays paused; unpausing picks up the skip speed)
+		Engine.time_scale = _time_scale()
+
+
+## Back to watching: normal speed, and the result banner put back up (it flashed by while skipped).
+func _end_skip() -> void:
+	skipping = 0
+	if Engine.time_scale > 0.0:
+		Engine.time_scale = _time_scale()
+	if battle_result != "" and banner != "":
+		banner_t = 2.2
+
+
+## Random-battle records, loaded from RECORDS_FILE the first time they are needed:
+## {"fights": {class id: [wins, losses, draws]}, "matches": {...}} (a Best of X round counts in
+## fights, the whole match in matches).
+func _load_records() -> void:
+	if records_loaded:
+		return
+	records_loaded = true
+	records = {"fights": {}, "matches": {}}
+	if FileAccess.file_exists(RECORDS_FILE):
+		var got = JSON.parse_string(FileAccess.get_file_as_string(RECORDS_FILE))
+		if got is Dictionary:
+			for k in ["fights", "matches"]:
+				if got.get(k) is Dictionary:
+					records[k] = got[k]
+
+
+## Add one result (r: "p", "e" or "d") to both classes' records in the "fights" or "matches"
+## table, and save. Left out: mirror matches (a class can only score against itself), replays of a
+## seed (the same fight again), and headless runs (tests).
+func _record_battle(table: String, p: Fighter, e: Fighter, r: String) -> void:
+	if p.cls == e.cls or replayed or DisplayServer.get_name() == "headless":
+		return
+	_load_records()
+	var tab: Dictionary = records[table]
+	for side in [[p, "p"], [e, "e"]]:
+		var id: String = side[0].cls
+		var row: Array = (tab.get(id, [0, 0, 0]) as Array).map(func(x): return int(x))  # (JSON reads numbers back as floats)
+		row[0 if r == side[1] else (2 if r == "d" else 1)] += 1
+		tab[id] = row
+	var f := FileAccess.open(RECORDS_FILE, FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify(records))
+
+
+## Forget every record (Ctrl+Delete twice in a battle) and save the empty tables.
+func _clear_records() -> void:
+	records = {"fights": {}, "matches": {}}
+	records_loaded = true
+	var f := FileAccess.open(RECORDS_FILE, FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify(records))
+
+
+## A class's record as "W12 L4 D1", or "" if it has no random battles yet.
+func _record_line(id: String) -> String:
+	_load_records()
+	var row: Array = records["fights"].get(id, [])
+	if row.is_empty():
+		return ""
+	return "W%d L%d D%d" % [int(row[0]), int(row[1]), int(row[2])]
 
 
 ## The ROUND Y/X and FIGHT! flashes that open a round (SUDDEN DEATH once the rounds run out).

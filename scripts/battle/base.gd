@@ -778,6 +778,10 @@ static var look_override := ""
 static var hp_style := 0  # index into HP_STYLES
 static var battle_seed := 0  # the seed of the current random battle (or Best of X match); G shows it
 static var replay_seed := false  # the next random battle reuses battle_seed (R, or --seed N)
+static var header_hidden := false  # T hides the caption strip at the top
+static var records := {}  # random-battle records, saved in RECORDS_FILE (see _load_records in scenes.gd)
+static var records_loaded := false
+const RECORDS_FILE := "user://records.json"
 static var match_len := 0 # Best of X: 0 = single battles, else 3, 5 or 7 rounds (the M key)
 const MATCH_LENS := [0, 3, 5, 7]
 ## The character select screen (select.gd). select_step: 0 = not up, 1 = choosing YOU, 2 = choosing the FOE.
@@ -824,6 +828,11 @@ var match_log: Array = []  # each finished round, in order: "p" (player won), "e
 var match_done := false  # this round decided the match
 var round_over := false  # the round reported its result (_round_result)
 var round_winner: Fighter = null  # null = a draw
+var battle_result := ""  # how the current battle ended: "p" (player won), "e" (foe won), "d" (draw), "" (not yet)
+var replayed := false  # this random battle (or match) is a replay of a seed, so it is not added to the records
+var in_fight := false # run_scene() is between its start and the end of its turns (Enter can skip then)
+var skipping := 0  # Enter: 0 = watching, 1 = skipping this battle, 2 = skipping the rest of the Best of X match
+const SKIP_SPEED := 120.0  # how fast a skipped battle runs (time_scale): hidden and silent, but the same fight
 var active: Object = null
 var rng := RandomNumberGenerator.new()  # visuals only (sparks, shake, which animation plays); never decides a fight
 var battle_rng := RandomNumberGenerator.new()  # every roll that can change a fight's outcome, seeded by battle_seed
@@ -873,6 +882,8 @@ var _sfx_last := {}  # name -> msec it last played
 
 
 func sfx(sound: String, pitch: float = 1.0, db: float = 0.0) -> void:
+	if skipping > 0:
+		return  # a skipped battle is silent
 	var tune: Dictionary = SFX_TUNING.get(sound, {})
 	var now := Time.get_ticks_msec()
 	if now - int(_sfx_last.get(sound, -100000)) < float(tune.get("gap", SFX_GAP)) * 1000.0:
@@ -918,8 +929,14 @@ func wait(frames: float) -> void:
 		el += tick_dt
 
 
+## The time_scale to run at when not paused: the TAB speed, or SKIP_SPEED while a battle is skipped.
+func _time_scale() -> float:
+	return SKIP_SPEED if skipping > 0 else SPEEDS[game_speed]
+
+
 ## Start a random battle's (or a whole Best of X match's) rolls: reuse battle_seed when replaying, else draw a new one.
 func _seed_battle() -> void:
+	replayed = replay_seed
 	if replay_seed:
 		replay_seed = false
 	else:

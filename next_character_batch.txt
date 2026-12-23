@@ -406,7 +406,7 @@ Ranger -
 Hunter - one of its crits will involve calling in a falcon to attack
 Trapper - uses bows, plus traps in crits. 
 (dagger)
-Thief - skills include Abscond and Sidestep, maybe also Alert and Luck
+Thief - fights with dagger, skills include Abscond and Sidestep, maybe also Alert and Luck
 
 Batch 21 - World warriors: (more elaborate/characterist crits)
 Scissor (gladiator type) - has Deathmatch plus other things
@@ -417,6 +417,7 @@ The Pikeman
 The Flagbearer - uses a banner wrapped around a spear (elaborate far away crit) - has Hype among other skills
 The Sniper (think Simo Hayha) - probably has Silencer, Headshot, Assay and Vantage
 The Sidekick - Valor's sidekick, wears a cape, domino mask, has
+The Longbowman
 
 Batch 22 - Undead
 (ghosts) have the spirit death animation
@@ -441,7 +442,7 @@ The Mathemagician
 (elementals)
 The Sylph - the wind version of the Pyriad or Neriad, has bug wings and tornado hair
 The Sprite - take the old fairy (Lumi), and have it be constantly glowing red with fire magic and attack with fire magic
-
+The Snowman
 
 Batch 24 - Folklore
 Kappa
@@ -469,6 +470,7 @@ The Roc - giant bird, (closer to T-Rex size) - one crit should involve it shooti
 Salamander - the folkloric, fire lizard kind. Red and breathes fire.
 Giant Jellyfish - scaled up version of the current Jellyfish
 Brontosaurus - don't fall into the trap of the newer characters, use the T-Rex and Triceratops as a guide for how chunky it should look - should be about as tall as the Kaiju
+The Carbuncle - small, dark blue cat-like thing with big ears and glowing crystal on forehead; has Reflect, Sol, Eclipse, and more
 
 Batch 27 - non-humans
 The Gremlim

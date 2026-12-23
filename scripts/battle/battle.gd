@@ -6,6 +6,7 @@ extends "res://scripts/battle/select.gd"
 
 
 var paused := false
+var records_reset_at := -100.0  # when (in t) Ctrl+Delete was first pressed; a second press soon after clears the records
 
 
 func _ready() -> void:
@@ -16,6 +17,11 @@ func _ready() -> void:
 	if not select_booted:
 		# `-- --seed N` replays that random battle (and turns random battles on)
 		var args := OS.get_cmdline_user_args()
+		# `-- --match N`: Best of N (3, 5 or 7) random battles
+		var mi := args.find("--match")
+		if mi >= 0 and mi + 1 < args.size() and int(args[mi + 1]) in MATCH_LENS:
+			match_len = int(args[mi + 1])
+			random_override = 1
 		for i in args.size():
 			if args[i].begins_with("--seed="):
 				battle_seed = int(args[i].get_slice("=", 1))
@@ -168,10 +174,29 @@ func _unhandled_input(e: InputEvent) -> void:
 			sfx("click")
 			banner = "HP BAR %d HP / %dPX" % HP_STYLES[hp_style]
 			banner_t = 1.2
+		elif (k == KEY_ENTER or k == KEY_KP_ENTER) and in_fight:
+			# skip to the end of this battle (Shift: of the whole Best of X match)
+			var kind := 2 if e.shift_pressed and match_on else 1
+			if skipping < kind:
+				_start_skip(kind)
+		elif k == KEY_T:
+			header_hidden = not header_hidden
+			sfx("click")
+		elif k == KEY_DELETE and e.ctrl_pressed:
+			# twice within 2 seconds: forget every random-battle record
+			if t - records_reset_at < 2.0:
+				_clear_records()
+				records_reset_at = -100.0
+				banner = "RECORDS CLEARED"
+			else:
+				records_reset_at = t
+				banner = "CTRL DEL AGAIN\nCLEARS ALL RECORDS"
+			sfx("click")
+			banner_t = 1.8
 		elif k == KEY_TAB:
 			game_speed = posmod(game_speed + dir, SPEEDS.size())
 			if not paused:
-				Engine.time_scale = SPEEDS[game_speed]
+				Engine.time_scale = _time_scale()
 		elif k == KEY_SPACE:
 			# pausing freezes time itself (delta becomes 0), so every timer,
 			# tween and animation stops while input keeps working
@@ -181,7 +206,7 @@ func _unhandled_input(e: InputEvent) -> void:
 				banner = "PAUSED"
 				banner_t = 1.0e9
 			else:
-				Engine.time_scale = SPEEDS[game_speed]
+				Engine.time_scale = _time_scale()
 				banner_t = 0.0
 
 
@@ -224,7 +249,8 @@ func _process(delta: float) -> void:
 	position = Vector2(rng.randf_range(-shake, shake), rng.randf_range(-shake, shake)).round() if shake > 0.3 else Vector2.ZERO
 	banner_t = maxf(0.0, banner_t - delta)
 	_update_fx(delta)
-	_update_stage(delta)
+	# a skipped battle's huge steps could fling stage scenery about, and it is hidden anyway
+	_update_stage(minf(delta, 0.05) if skipping > 0 else delta)
 	_update_look()
 	queue_redraw()
 	fx_layer.queue_redraw()

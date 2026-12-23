@@ -73,6 +73,16 @@ edited in between. (Test with a headless run that prints these.)
 
 ## Phase 1: Quick wins
 
+**Status: built, needs a look in a real window.** What changed from the design below:
+- Skipping doesn't make `wait()` return at once. Some loops wait on things that `_process` updates (effects
+  running out, for example), so they would never finish. Instead the battle runs at 120x speed (`SKIP_SPEED`),
+  hidden behind a SKIPPING screen and silent, and stops on the final blow. Enter skips the battle and
+  Shift+Enter skips the rest of a Best of X. `-- --skip` skips every battle.
+- T hides the header. Ctrl+Delete twice clears the records.
+- Records: a Best of X round counts as one battle, and whole matches are kept in their own table in the file
+  (not shown yet). Mirror matches, seed replays and headless runs are left out. No per-foe counts yet.
+- Checked headless: the same result line watched and skipped, for 6 single seeds and a Best of 3.
+
 ### Skip fight
 - A key sets a `skipping` flag. While it is set, `wait()` returns at once, sound is muted, and effects are cleared
   each tick, until the fight ends. The winner screen then shows as usual.

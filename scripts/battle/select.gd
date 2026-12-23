@@ -1259,7 +1259,12 @@ func _draw_select() -> void:
 	_text(L, f.display_name, Vector2(tx, 140), 2, Color.WHITE, true)
 	var sys := _sel_system_label(id)
 	_text(L, sys, Vector2(W - 4 - sys.length() * 4, 141), 1, Color("#58e070") if sys.begins_with("NEW") else (Color("#f0c040") if sys.begins_with("OLD") else Color("#60d0f0")))
-	_text(L, f.class_title + " - " + f.weapon, Vector2(tx, 152), 1, Color(0.8, 0.85, 1.0))
+	var role := f.class_title + " - " + f.weapon
+	_text(L, role, Vector2(tx, 152), 1, Color(0.8, 0.85, 1.0))
+	# its random-battle record, right-aligned on that line (skipped if the line is too long for it)
+	var rec := _record_line(id)
+	if rec != "" and tx + role.length() * 4 + 6 <= W - 4 - rec.length() * 4:
+		_text(L, rec, Vector2(W - 4 - rec.length() * 4, 152), 1, Color(1, 0.9, 0.4))
 	var sorted: String = SEL_SORTS[select_sort]
 	var stats := [["HP", f.max_hp], ["DMG", f.dmg], ["HIT", f.hit], ["CRT", f.crt], ["DEF", f.def], ["EVA", f.eva]]
 	for i in stats.size():
