@@ -1,4 +1,4 @@
-avg turns 5.4 first-striker 58.1
+﻿avg turns 5.4 first-striker 58.1
 base-vs-matrix check (pp): 0.44
 sd 5.0
 draws 0.48% of fights

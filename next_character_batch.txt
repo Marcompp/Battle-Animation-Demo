@@ -383,6 +383,8 @@ Painter - has Chaos and other things
 Warden - has Cancel and other things, fights with chains
 Saint
 Fisherman
+Gnoll
+Stegosaur - in the same style as the existing triceratops and t-rex
 
 Stages:
 Underworld blood swamp

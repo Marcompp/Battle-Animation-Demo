@@ -309,6 +309,9 @@ A few more keys are optional:
   dodge. See `_vanish_in` and `_vanish_dodge` (the kensei). The kitsune's illusory dodge is
   `_fox_dodge` (the kyubi and the nekomata use it as it is); `_b13_leaf_dodge` is the tanuki's.
 - **`"close_only": true`** is for someone with nothing to throw, who always closes in.
+- **`"rear": true`** is for someone who strikes rump-first with a tail (`stegosaur`): their blow ends with
+  their back to the foe, and the next turn does not turn them round while the foe is still in reach, so
+  their attacks follow on. Their `"melee"` and criticals must turn only if they are facing the foe.
 - **`"block"`**, a dictionary of pose extras over `"ready"`, is how they meet a blow that Aegis, Absorb or
   Reflect stops: a shield brought up in front (see `hylian`).
 
@@ -341,7 +344,7 @@ function for every cast. The batch 8 casters (`komuso`, `maestro` and the rest) 
 `_ranged_crit()`. The batch 9 casters (`philosopher` to `nymph`) do the same with `_b9_cast`,
 whose orbs, wind, petals and flame streams are shared helpers in `crits.gd`. The batch 10 casters
 (`poltergeist`, `genie`, `ghoullorde`, `lich`) use `_b10_cast` and `_b10_bolt`, and the batch 13 ones
-(`kyubi`, `reptilian`, `gnomewitch`) `_b13_cast`. Leave `spells` empty then, or the HUD's weapon name turns into a tome's.
+(`kyubi`, `reptilian`, `gnomewitch`) `_b13_cast`, and the batch 18 ones (`painter`, `saint`) `_b18_cast`. Leave `spells` empty then, or the HUD's weapon name turns into a tome's.
 
 Without a `"ranged"` entry, `CRITS` does **not** cover the criticals of these two weapon types.
 Both play `_crit_charge()` for you, so leave it out of your animation:

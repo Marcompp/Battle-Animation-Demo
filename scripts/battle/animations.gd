@@ -16,6 +16,9 @@ func _face(a: Fighter, d: Fighter) -> void:
 	var want := 1 if d.position.x > a.position.x else -1
 	if want == a.facing:
 		return
+	# a class that strikes rump-first (CRITS "rear") keeps its back to a foe still in reach
+	if CRITS.get(a.cls, {}).get("rear", false) and absf(d.position.x - a.position.x) <= _reach(a, d) + RUN_SLACK:
+		return
 	a.set_pose("idle")
 	await wait(3)
 	a.facing = want
