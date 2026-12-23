@@ -396,7 +396,7 @@ Giant Frog - has tongue that animates like a whip
 Chimera
 Bugbear
 
-Batch 20 - Regular RPG classes:
+Batch 20 - Regular RPG classes: DONE
 The Knight -
 The Squire -
 The Spellsword - uses a magic sword at melee and magic at range, has Ignis, Surge, Again, and Parry
