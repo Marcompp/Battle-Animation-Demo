@@ -116,7 +116,8 @@ and reopening the game.
 - Above: stage name, `ROUND Y/X` and `BEST OF X` in a match, the class names (big, VS between them) and the round pips.
 - Below: the cards sit at `PANEL_Y` as usual, because every stage is drawn only down to about there. Under each card,
   that fighter's skills, two half lines each: the name in its `SKILL_COLORS` colour (flashing on a proc, gray once
-  Sealed or spent), then its `SKILL_INFO` line. `SKILL_INFO` moved from `select.gd` to `ui.gd` so the HUD can use it.
+  Sealed or spent), then its `SKILL_INFO` line. The names are also on the card, right-aligned in up to three rows
+  beside the tall name and the weapon. `SKILL_INFO` moved from `select.gd` to `ui.gd` so the HUD can use it.
 - `tools/record_short.py --seed N [--match 3] [--speed fast]` records with Movie Maker (`-- --once` quits after the battle
   or match), then, if ffmpeg is there, makes a 1080x1920 mp4 (8x nearest neighbour, then area-scaled down). ffmpeg was
   not installed here, so the mp4 step is untested; the recording itself was checked, with frames viewed.

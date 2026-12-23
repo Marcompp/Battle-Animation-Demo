@@ -271,9 +271,11 @@ func _draw_shorts_ui(L: CanvasItem) -> void:
 		return
 	if banner_t > 0.0 and fmod(banner_t, 0.25) > 0.06:
 		var lines := banner.split("\n")
+		# bigger than the cards' names (3x), unless a line would not fit the width
 		for i in lines.size():
-			var bw := lines[i].length() * 8 - 2
-			_text(L, lines[i], Vector2(roundf((W - bw) * 0.5), 60 + i * 14), 2, Color(1, 0.9, 0.4), true)
+			var sc := 3 if lines[i].length() * 12 - 3 <= W - 8 else 2
+			var bw := lines[i].length() * 4 * sc - sc
+			_text(L, lines[i], Vector2(roundf((W - bw) * 0.5), 54 + i * 20), sc, Color(1, 0.9, 0.4), true)
 	if fade > 0.0:
 		L.draw_rect(Rect2(-8, -SHORTS_TOP - 8, W + 16, SHORTS_H + 16), Color(0, 0, 0, fade))
 
@@ -359,7 +361,28 @@ func _shorts_card(L: CanvasItem, f: Fighter, r: Rect2, fill: Color, edge: Color)
 	else:
 		_text(L, f.display_name, Vector2(x, y + 3), 1, Color.WHITE)
 	_text(L, f.weapon, Vector2(x, y + 13), 1, Color(0.8, 0.8, 0.9))
+	_draw_shorts_card_skills(L, f, r, x, y)
 	_draw_hp_stats(L, f, x, y + 3)
+
+
+## Shorts card: the skill names, right-aligned in up to three rows (y, y + 7, y + 14) beside the
+## tall name and the weapon. Each row is filled in order while it keeps a 4px gap from what is to
+## its left; whatever is left over goes on the last row.
+func _draw_shorts_card_skills(L: CanvasItem, f: Fighter, r: Rect2, x: float, y: float) -> void:
+	var keys: Array = f.skills.keys() if f.skill_row.is_empty() else f.skill_row
+	var big := f.display_name.length() * 8 - 2 <= r.size.x - 12
+	var name_w := f.display_name.length() * (8 if big else 4) - (2 if big else 1)
+	var lefts := [name_w, name_w if big else f.weapon.length() * 4 - 1, f.weapon.length() * 4 - 1]
+	if not big:
+		lefts[0] = 0  # a small name sits on row 2's height, beside nothing on row 1
+	var rows: Array = [[], [], []]
+	var row := 0
+	for k in keys:
+		while row < 2 and _skill_row_width(rows[row] + [k]) > r.end.x - 5 - (x + lefts[row] + 4):
+			row += 1
+		rows[row].append(k)
+	for i in 3:
+		_draw_skill_row(L, f, rows[i], r.end.x - 5, y + i * 7)
 
 
 ## Shorts: each fighter's skills in a column under its own card, two half lines per skill: its
