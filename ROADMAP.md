@@ -195,6 +195,21 @@ and reopening the game.
 
 ## Phase 4: King of the Hill
 
+**Status: built, needs a look in a real window.** What was built:
+- On the title: King of the Hill with 5, 10, 20, 50 or all fighters (from the pool). `-- --koth N` for tests.
+- `_koth_start()` and `_koth_fight()` in `scenes.gd`, through the mode runner. The order is drawn once from the hill's
+  seed, and every fight carries on the same `battle_rng` stream, so one seed replays the whole hill and a resumed hill
+  goes on identically (checked).
+- `first_striker` in `base.gd`, read by `_vantage_first()`: the champion opens from either side, unless only one fighter
+  has Vantage. The rules comment above `_turn()` has a KING OF THE HILL paragraph. `sim.py` is unchanged.
+- Decided here, since the notes don't say: **a draw keeps the champion** and sends the challenger out, and the reign
+  neither grows nor ends. The first fight has no champion, so the usual rules pick who opens.
+- Shown: KING and its win count beside the champion (above its card, or under its name in Shorts), KING OF THE HILL and
+  FIGHT N/M in the header, a standings box between fights (king, reign, longest reign, next challenger, how many are
+  left) and at the end. Records: a "koth" table of each class's longest reign, the records page's third table.
+- Checked headless: two 10-fighter hills ran 9 fights each with no repeats, and the champion opened every fight except
+  where only the challenger had Vantage.
+
 The winner of a battle stays and the loser is replaced. Characters don't repeat.
 
 - Settings: number of fights, or run until the pool is used up.

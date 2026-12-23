@@ -6,8 +6,9 @@ extends "res://scripts/battle/select.gd"
 
 const TITLE_ROW_H := 9.0
 const TITLE_VALUE_X := 140.0
-const TITLE_SOON := ["koth", "robin", "bracket", "teams"]  # modes still to build (ROADMAP phases 4 to 6)
-const TITLE_STEPPED := ["bestof", "speed", "hp", "layout"]  # items Left/Right change
+const TITLE_SOON := ["robin", "bracket", "teams"]  # modes still to build (ROADMAP phases 5 and 6)
+const TITLE_KOTH_SIZES := [5, 10, 20, 50, 0]  # King of the Hill fighter counts (0 = the whole pool)
+const TITLE_STEPPED := ["bestof", "koth", "speed", "hp", "layout"]  # items Left/Right change
 const TITLE_LABELS := {
 	"resume": "RESUME", "free": "FREE BATTLE", "bestof": "BEST OF X", "koth": "KING OF THE HILL",
 	"robin": "ROUND ROBIN", "bracket": "BRACKET", "teams": "TEAMS", "pool": "FIGHTER POOL",
@@ -18,7 +19,7 @@ const TITLE_INFO := {
 	"resume": "PICK UP THE SAVED MODE WHERE IT STOPPED",
 	"free": "RANDOM BATTLES FROM THE POOL ONE AFTER ANOTHER",
 	"bestof": "TWO FIGHTERS ON ONE STAGE FOR X ROUNDS",
-	"koth": "COMING SOON", "robin": "COMING SOON", "bracket": "COMING SOON", "teams": "COMING SOON",
+	"koth": "WINNER STAYS AND STRIKES FIRST. NO ONE FIGHTS TWICE", "robin": "COMING SOON", "bracket": "COMING SOON", "teams": "COMING SOON",
 	"pool": "CHOOSE WHO RANDOM FIGHTERS ARE DRAWN FROM",
 	"select": "PICK BOTH FIGHTERS BY HAND",
 	"stages": "PICK THE STAGE AND ITS LOOK",
@@ -100,6 +101,8 @@ func _title_change(id: String, dir: int) -> void:
 		"bestof":
 			var lens := [3, 5, 7]
 			title_bo = lens[posmod(lens.find(title_bo) + dir, lens.size())]
+		"koth":
+			title_koth = TITLE_KOTH_SIZES[posmod(TITLE_KOTH_SIZES.find(title_koth) + dir, TITLE_KOTH_SIZES.size())]
 		"speed":
 			game_speed = posmod(game_speed + dir, SPEEDS.size())
 		"hp":
@@ -126,13 +129,15 @@ func _title_pick(id: String) -> void:
 			title_page = "records"
 			_title_scroll = 0
 			return
-		"resume", "free", "bestof":
+		"resume", "free", "bestof", "koth":
 			random_override = 1
 			enemy_override = "mix"
 			player_override = "mix"
 			match_len = title_bo if id == "bestof" else 0
+			if id == "koth":
+				next_mode = {"kind": "koth", "size": title_koth}
 			if id == "resume":
-				resume_mode = _title_save
+				next_mode = _title_save
 				match_len = int(_title_save.get("len", 0))  # what follows the resumed match: more like it
 			elif title_seed != "":
 				battle_seed = int(title_seed)
@@ -168,7 +173,7 @@ func _title_records_input(ev: InputEventKey) -> void:
 		KEY_PAGEDOWN:
 			_title_scroll += 20
 		KEY_TAB:
-			_title_table = "matches" if _title_table == "fights" else "fights"
+			_title_table = {"fights": "matches", "matches": "koth", "koth": "fights"}[_title_table]
 			_title_scroll = 0
 			sfx("click")
 		KEY_ESCAPE, KEY_ENTER, KEY_KP_ENTER:
@@ -184,6 +189,13 @@ func _title_record_rows() -> Array:
 	_load_records()
 	var out: Array = []
 	var tab: Dictionary = records.get(_title_table, {})
+	if _title_table == "koth":
+		# [class id, longest reign], longest first
+		for id: String in tab:
+			if id in CLASSES:
+				out.append([id, int(tab[id])])
+		out.sort_custom(func(a: Array, b: Array) -> bool: return a[1] > b[1] or (a[1] == b[1] and CLASSES.find(a[0]) < CLASSES.find(b[0])))
+		return out
 	for id: String in tab:
 		if not id in CLASSES:
 			continue
@@ -205,7 +217,10 @@ func _title_value(id: String) -> String:
 			return _mode_label(_title_save)
 		"bestof":
 			return str(title_bo)
-		"koth", "robin", "bracket", "teams":
+		"koth":
+			var n := _pool_ids().size() if title_koth == 0 else mini(title_koth, _pool_ids().size())
+			return ("ALL %d" if title_koth == 0 else "%d") % n + " FIGHTERS"
+		"robin", "bracket", "teams":
 			return "SOON"
 		"pool":
 			return "ALL" if fighter_pool.is_empty() else "%d FIGHTERS" % fighter_pool.size()
@@ -275,13 +290,14 @@ func _title_arrow(L: CanvasItem, pos: Vector2, dir: int) -> void:
 func _draw_title_records(L: CanvasItem) -> void:
 	L.draw_rect(Rect2(0, 0, W, 13), Color("#203a78").darkened(0.2))
 	L.draw_rect(Rect2(0, 12, W, 1), Color("#80a8f0"))
-	_text(L, "RECORDS - " + ("BATTLES" if _title_table == "fights" else "BEST OF X MATCHES"), Vector2(4, 4), 1, Color.WHITE)
+	_text(L, "RECORDS - " + {"fights": "BATTLES", "matches": "BEST OF X MATCHES", "koth": "LONGEST REIGNS"}[_title_table], Vector2(4, 4), 1, Color.WHITE)
 	var rows := _title_record_rows()
 	var count := "%d CLASSES" % rows.size()
 	_text(L, count, Vector2(W - 4 - count.length() * 4, 4), 1, Color(0.75, 0.8, 0.95))
 	var y := 18.0
 	_text(L, "CLASS", Vector2(22, y), 1, Color(0.5, 0.55, 0.7))
-	for c in [["W", 166], ["L", 186], ["D", 206], ["PCT", 226]]:
+	var heads := [["WINS IN A ROW", 190]] if _title_table == "koth" else [["W", 166], ["L", 186], ["D", 206], ["PCT", 226]]
+	for c in heads:
 		_text(L, c[0], Vector2(c[1], y), 1, Color(0.5, 0.55, 0.7))
 	y += 10.0
 	if rows.is_empty():
@@ -292,8 +308,12 @@ func _draw_title_records(L: CanvasItem) -> void:
 		_text(L, "%3d" % (n + 1), Vector2(4, y), 1, Color(0.5, 0.55, 0.7))
 		var title: String = (foes[r[0]] as Fighter).class_title
 		_text(L, title.left(34), Vector2(22, y), 1, col)
+		if _title_table == "koth":
+			_text(L, "%3d" % r[1], Vector2(226, y), 1, Color(1, 0.9, 0.4))
+			y += 9.0
+			continue
 		for j in 3:
 			_text(L, "%4d" % r[j + 1], Vector2(158 + j * 20, y), 1, col)
 		_text(L, "%3d" % roundi(r[4]), Vector2(226, y), 1, Color(1, 0.9, 0.4))
 		y += 9.0
-	_text(L, "UP/DOWN SCROLL  TAB BATTLES/MATCHES  ESC BACK", Vector2(4, H - 9), 1, Color(0.45, 0.5, 0.65))
+	_text(L, "UP/DOWN SCROLL  TAB NEXT TABLE  ESC BACK", Vector2(4, H - 9), 1, Color(0.45, 0.5, 0.65))

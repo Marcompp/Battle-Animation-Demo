@@ -806,7 +806,8 @@ static var title_on := false
 static var title_page := ""  # "" = the menu, "records" = the records page
 static var title_bo := 3  # the Best of X length the title starts
 static var title_seed := ""  # a seed typed on the title: the next battle or match uses it ("" = a fresh one)
-static var resume_mode: Dictionary = {}  # set by the title's RESUME: the saved mode _main() picks up
+static var next_mode: Dictionary = {}  # the mode _main() starts next: a new one from the title, or a saved one (RESUME)
+static var title_koth := 10  # King of the Hill: how many fighters (0 = the whole pool)
 ## The fighter pool (the select screen's POOL page): random picks of fighter come from it. Empty = the whole cast.
 static var fighter_pool: Array = []
 static var pool_n := 8  # how many fighters RANDOM N puts in the pool
@@ -862,6 +863,8 @@ var match_draws := 0
 var match_log: Array = []  # each finished round, in order: "p" (player won), "e" (foe won) or "d" (draw)
 var match_done := false  # this round decided the match
 var standings: Dictionary = {}  # while not empty: the mode between fights, shown by _draw_standings (ui.gd)
+var run_mode: Dictionary = {}  # the mode _run_mode() is playing ({} = none); the HUD reads it
+var first_striker: Fighter = null  # opens the next random battle unless Vantage decides (King of the Hill's champion)
 var round_over := false  # the round reported its result (_round_result)
 var round_winner: Fighter = null  # null = a draw
 var battle_result := ""  # how the current battle ended: "p" (player won), "e" (foe won), "d" (draw), "" (not yet)

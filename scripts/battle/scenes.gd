@@ -9,12 +9,16 @@ func _main() -> void:
 	elif "--random" in OS.get_cmdline_user_args():
 		random_only = true
 	if random_only:
-		if not resume_mode.is_empty():
-			var m := resume_mode
-			resume_mode = {}
+		if not next_mode.is_empty():
+			var m := next_mode
+			next_mode = {}
 			await _run_mode(m)
 			if "--once" in OS.get_cmdline_user_args():
 				get_tree().quit()
+				return
+			if m["kind"] != "bestof":
+				title_on = true  # a mode that is not a match goes back to the title when it ends
+				get_tree().reload_current_scene()
 				return
 		while true:
 			if match_len > 0:
@@ -48,6 +52,11 @@ func _stage_mode() -> String:
 func _pick_stage() -> void:
 	if match_keep:
 		return  # a match's later rounds stay on its stage and look
+	_roll_stage()
+
+
+## The stage and look for a battle: the chosen ones, or rolled (battle_rng) where they are "mix".
+func _roll_stage() -> void:
 	stage = _stage_mode()
 	if stage == "mix":
 		stage = STAGE_MODES[battle_rng.randi_range(0, STAGE_MODES.size() - 2)]
@@ -174,6 +183,8 @@ func run_scene(sc: String) -> void:
 		enemy.position.x = 56.0
 		player.position.x = 200.0
 	caption = "0 RANDOM BATTLES ONLY" if random_only else TITLES[sc]
+	if run_mode.get("kind", "") == "koth":
+		caption = "KING OF THE HILL - FIGHT %d/%d" % [int(run_mode["done"]) + 1, int(run_mode["fights"])]
 	if match_on:
 		caption = "BEST OF %d - %s" % [match_len, "SUDDEN DEATH" if match_round > match_len else "ROUND %d" % match_round]
 	await _tween_fade(0.0, 20)
@@ -951,8 +962,10 @@ func _run_match() -> void:
 ## finished mode deletes the file. Between fights the standings show (_mode_standings).
 ## Each kind supplies four steps, matched on "kind": _mode_begin (start or restore), _mode_fight
 ## (one fight, then write its progress into mode), _mode_over, _mode_finish.
-## Kinds so far: "bestof" (settings: "len").
+## Kinds so far: "bestof" (settings: "len") and "koth" (King of the Hill; settings: "size", the
+## number of fighters, 0 = the whole pool).
 func _run_mode(mode: Dictionary) -> void:
+	run_mode = mode
 	_mode_begin(mode)
 	while true:
 		await _mode_fight(mode)
@@ -960,8 +973,9 @@ func _run_mode(mode: Dictionary) -> void:
 			break
 		_mode_save(mode)
 		await _mode_standings(mode)
-	_mode_finish(mode)
 	_mode_clear_save()
+	await _mode_finish(mode)
+	run_mode = {}
 
 
 ## Start a mode, or put back the state of a saved one (its "done" is above 0).
@@ -984,6 +998,13 @@ func _mode_begin(mode: Dictionary) -> void:
 				match_draws = int(mode["draws"])
 				match_log = (mode["log"] as Array).duplicate()
 				_mode_restore_battle(mode)
+		"koth":
+			if int(mode.get("done", 0)) == 0:
+				_koth_start(mode)
+			else:
+				battle_seed = int(mode["seed"])
+				battle_rng.state = int(String(mode["rng"]))
+				replayed = bool(mode.get("replayed", false))
 
 
 ## One fight of the mode, then its progress written into mode.
@@ -1001,12 +1022,16 @@ func _mode_fight(mode: Dictionary) -> void:
 			mode["draws"] = match_draws
 			mode["log"] = match_log.duplicate()
 			_mode_keep_battle(mode)
+		"koth":
+			await _koth_fight(mode)
 
 
 func _mode_over(mode: Dictionary) -> bool:
 	match mode["kind"]:
 		"bestof":
 			return match_done
+		"koth":
+			return bool(mode["over"])
 	return true
 
 
@@ -1017,6 +1042,12 @@ func _mode_finish(mode: Dictionary) -> void:
 			_record_battle("matches", player, enemy, won)
 			match_on = false
 			match_keep = false
+		"koth":
+			banner = "%s\nIS KING" % (foes[mode["champ"]] as Fighter).class_title
+			banner_t = 2.5
+			standings = mode
+			await wait(240)
+			standings = {}
 
 
 ## Into mode: what the next fight needs to go on exactly as if the game had stayed open: the two
@@ -1071,10 +1102,10 @@ func _mode_load() -> Dictionary:
 	var got = JSON.parse_string(FileAccess.get_file_as_string(_mode_file()))
 	if not got is Dictionary or int(got.get("rules", 0)) != RULES_VERSION or not got.has("kind"):
 		return {}
-	for k in ["p", "e"]:
-		if not got.get(k, "") in CLASSES:
+	for id in [got.get("p", ""), got.get("e", "")] + got.get("order", []):
+		if not id in CLASSES:
 			return {}  # a class that is gone
-	if not got.get("stage", "") in STAGE_MODES:
+	if got["kind"] == "bestof" and not got.get("stage", "") in STAGE_MODES:
 		return {}
 	return got
 
@@ -1084,7 +1115,82 @@ func _mode_label(mode: Dictionary) -> String:
 	match mode["kind"]:
 		"bestof":
 			return "BEST OF %d  %d-%d AFTER %d" % [int(mode["len"]), int(mode["e_wins"]), int(mode["p_wins"]), int(mode["done"])]
+		"koth":
+			return "KING OF THE HILL  FIGHT %d/%d" % [int(mode["done"]) + 1, int(mode["fights"])]
 	return String(mode["kind"]).to_upper()
+
+
+## King of the Hill, at the start: seed the hill (a typed or replayed seed, else a fresh one) and
+## draw its fighters' order from the pool with battle_rng. The first two open; after that the winner
+## stays and the next in line replaces the loser, so nobody comes back. Every fight then carries on
+## the same battle_rng stream, so the seed replays the whole hill.
+func _koth_start(mode: Dictionary) -> void:
+	_seed_battle()
+	var cast: Array = _pool_ids().duplicate()
+	for i in range(cast.size() - 1, 0, -1):
+		var j := battle_rng.randi_range(0, i)
+		var tmp = cast[i]
+		cast[i] = cast[j]
+		cast[j] = tmp
+	var n := int(mode.get("size", 0))
+	if n < 2 or n > cast.size():
+		n = cast.size()
+	mode["order"] = cast.slice(0, n)
+	mode["fights"] = n - 1
+	mode["p"] = cast[0]
+	mode["e"] = cast[1]
+	mode["next"] = 2
+	mode["champ"] = ""
+	mode["streak"] = 0
+	mode["best"] = ["", 0]  # the longest reign so far: class id, wins
+	mode["done"] = 0
+	mode["log"] = []
+	mode["over"] = n < 2
+
+
+## One King of the Hill fight: the champion (if any) opens, then the winner stays and the loser
+## makes way for the next in line. A draw keeps the champion (or, in the first fight, the player
+## side) and sends the challenger out; it does not add to the reign.
+func _koth_fight(mode: Dictionary) -> void:
+	var p: String = mode["p"]
+	var e: String = mode["e"]
+	player = allies[p]
+	enemy = foes[e]
+	for f in foes.values():
+		f.visible = f == enemy
+	for f in allies.values():
+		f.visible = f == player
+	var champ: String = mode["champ"]
+	first_striker = null if champ == "" else (player if champ == p else enemy)
+	match_keep = true  # run_scene keeps these two and does not reseed
+	_roll_stage()
+	await run_scene("random")
+	match_keep = false
+	first_striker = null
+	var r := battle_result
+	var winner := p if r == "p" else (e if r == "e" else (champ if champ != "" else p))
+	var loser := e if winner == p else p
+	if r == "d":
+		mode["streak"] = int(mode["streak"])  # a draw: the reign neither grows nor ends
+	elif winner == champ:
+		mode["streak"] = int(mode["streak"]) + 1
+	else:
+		mode["streak"] = 1
+	mode["champ"] = winner
+	if int(mode["streak"]) > int(mode["best"][1]):
+		mode["best"] = [winner, int(mode["streak"])]
+	_record_reign(winner, int(mode["streak"]))
+	mode["done"] = int(mode["done"]) + 1
+	mode["log"].append([p, e, r])
+	var order: Array = mode["order"]
+	if int(mode["next"]) < order.size():
+		mode["p" if loser == p else "e"] = order[int(mode["next"])]
+		mode["next"] = int(mode["next"]) + 1
+	else:
+		mode["over"] = true
+	mode["seed"] = battle_seed
+	mode["rng"] = str(battle_rng.state)
+	mode["replayed"] = replayed
 
 
 ## Between a mode's fights: the standings on the black screen, for about 2 seconds (none while skipping).
@@ -1121,11 +1227,11 @@ func _load_records() -> void:
 	if records_loaded:
 		return
 	records_loaded = true
-	records = {"fights": {}, "matches": {}}
+	records = {"fights": {}, "matches": {}, "koth": {}}
 	if FileAccess.file_exists(RECORDS_FILE):
 		var got = JSON.parse_string(FileAccess.get_file_as_string(RECORDS_FILE))
 		if got is Dictionary:
-			for k in ["fights", "matches"]:
+			for k in ["fights", "matches", "koth"]:
 				if got.get(k) is Dictionary:
 					records[k] = got[k]
 
@@ -1148,9 +1254,24 @@ func _record_battle(table: String, p: Fighter, e: Fighter, r: String) -> void:
 		f.store_string(JSON.stringify(records))
 
 
+## King of the Hill: keep a class's longest reign (wins in a row as champion) in the records'
+## "koth" table. Left out, like _record_battle: replays of a seed and headless runs.
+func _record_reign(id: String, wins: int) -> void:
+	if replayed or DisplayServer.get_name() == "headless" or wins <= 0:
+		return
+	_load_records()
+	var tab: Dictionary = records.get("koth", {})
+	if wins > int(tab.get(id, 0)):
+		tab[id] = wins
+		records["koth"] = tab
+		var f := FileAccess.open(RECORDS_FILE, FileAccess.WRITE)
+		if f:
+			f.store_string(JSON.stringify(records))
+
+
 ## Forget every record (Ctrl+Delete twice in a battle) and save the empty tables.
 func _clear_records() -> void:
-	records = {"fights": {}, "matches": {}}
+	records = {"fights": {}, "matches": {}, "koth": {}}
 	records_loaded = true
 	var f := FileAccess.open(RECORDS_FILE, FileAccess.WRITE)
 	if f:
@@ -1172,6 +1293,7 @@ func _load_settings() -> void:
 	game_speed = clampi(int(got.get("speed", game_speed)), 0, SPEEDS.size() - 1)
 	hp_style = clampi(int(got.get("hp", hp_style)), 0, HP_STYLES.size() - 1)
 	shorts = bool(got.get("shorts", shorts))
+	title_koth = maxi(0, int(got.get("koth", title_koth)))
 	if int(got.get("bo", title_bo)) in [3, 5, 7]:
 		title_bo = int(got.get("bo", title_bo))
 	pool_n = clampi(int(got.get("pool_n", pool_n)), 2, CLASSES.size())
@@ -1186,7 +1308,7 @@ func _save_settings() -> void:
 		return
 	var f := FileAccess.open(SETTINGS_FILE, FileAccess.WRITE)
 	if f:
-		f.store_string(JSON.stringify({"speed": game_speed, "hp": hp_style, "shorts": shorts, "bo": title_bo,
+		f.store_string(JSON.stringify({"speed": game_speed, "hp": hp_style, "shorts": shorts, "bo": title_bo, "koth": title_koth,
 			"pool": fighter_pool, "pool_n": pool_n}))
 
 
@@ -1450,6 +1572,10 @@ func _round_end() -> void:
 ## only one has it, opens every round). A draw (both out, Abscond, stone) scores nobody.
 ## The match ends once one side leads by more than the rounds left. If the X rounds end
 ## tied, Sudden Death rounds follow and the first outright round win takes the match.
+## KING OF THE HILL (title screen): the fighters' order is drawn from the pool once; the winner
+## stays and the next in line replaces the loser, so no one fights twice, each fight from full HP
+## on a stage rolled as usual. The champion opens every fight, whichever side it is on (Vantage,
+## if only one has it, still opens). A draw keeps the champion and sends the challenger out.
 ## MIMIC (passive) is not part of a turn either: as a random battle starts,
 ## before Vantage, its owner takes the foe's shape: their look, poses, weapon,
 ## basic attacks and criticals, and their DMG, HIT, CRT, DEF and EVA. HP, max
@@ -2189,13 +2315,16 @@ func _mimic_start() -> void:
 		await _b15_shift(enemy, player)
 
 
-## Who opens a random battle: the one with Vantage if only one has it, else the player,
-## except that in a Best of X match the rounds alternate (the foe opens the even ones).
+## Who opens a random battle: the one with Vantage if only one has it, else first_striker if it is set
+## (King of the Hill's champion), else the player, except that in a Best of X match the rounds
+## alternate (the foe opens the even ones).
 func _vantage_first() -> Fighter:
 	var ev: bool = enemy.skills.has("vantage")
 	var pv: bool = player.skills.has("vantage")
 	if ev != pv:
 		return enemy if ev else player
+	if first_striker != null:
+		return first_striker
 	if match_on and match_round % 2 == 0:
 		return enemy
 	return player

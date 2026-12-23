@@ -10,6 +10,13 @@ halfway (Esc, or closing the game) is saved after each round to `user://mode.jso
 it was (`-- --resume` does the same). Settings and the pool are kept in `user://settings.json`. `-- --records` and
 `-- --pool` open those pages.
 
+**King of the Hill (title screen):** 5, 10, 20, 50 or all of the pool's fighters, in an order drawn from the hill's seed.
+The winner stays, the next in line replaces the loser, and nobody fights twice. The champion strikes first from either
+side (unless only the challenger has Vantage), and HP resets every fight. A draw keeps the champion and sends the
+challenger out. KING and the reign show beside the champion, standings between fights, and each class's longest reign
+goes in the records (the third table on the records page). It is saved after every fight, like Best of X, and the seed
+replays the whole hill. `-- --koth 10` starts one from the command line.
+
 **Fighter pool:** the character select grid in green. Enter adds or drops a fighter, Shift+Enter adds every fighter the
 search shows and Ctrl+Enter drops them, Ctrl+Delete empties the pool. On RND, Enter makes the pool N of the shown fighters
 at random (Ctrl+Up/Down sets N). Random picks of fighter come from the pool, or anyone when it is empty. A seed replays

@@ -25,12 +25,17 @@ func _ready() -> void:
 		if mi >= 0 and mi + 1 < args.size() and int(args[mi + 1]) in MATCH_LENS:
 			match_len = int(args[mi + 1])
 			random_override = 1
+		# `-- --koth N`: a King of the Hill of N fighters (0 = everyone)
+		var ki := args.find("--koth")
+		if ki >= 0 and ki + 1 < args.size():
+			next_mode = {"kind": "koth", "size": int(args[ki + 1])}
+			random_override = 1
 		if "--resume" in args:
 			# `-- --resume`: pick up the saved mode, as the title's RESUME does
-			resume_mode = _mode_load()
-			if not resume_mode.is_empty():
+			next_mode = _mode_load()
+			if not next_mode.is_empty():
 				random_override = 1
-				match_len = int(resume_mode.get("len", 0))
+				match_len = int(next_mode.get("len", 0))
 		if "--shorts" in args:
 			shorts = true
 		var si := args.find("--speed")
@@ -212,7 +217,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			if skipping < kind:
 				_start_skip(kind)
 		elif k == KEY_ESCAPE:
-			# back to the title (a Best of X left halfway stays saved, for RESUME)
+			# back to the title (a mode left halfway stays saved, for RESUME)
 			skipping = 0
 			title_on = true
 			title_page = ""

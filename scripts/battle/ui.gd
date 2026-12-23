@@ -73,6 +73,8 @@ func _draw_ui() -> void:
 	_window(L, player, Rect2(130, PANEL_Y + 2, 124, 52), Color("#203a78"), Color("#80a8f0"))
 	if match_on:
 		_draw_match_score(L)
+	if run_mode.get("kind", "") == "koth":
+		_draw_reign(L, PANEL_Y - 8.0)
 	if skipping > 0:
 		# a skipped battle is hidden until its final blow
 		L.draw_rect(Rect2(-8, -8, W + 16, H + 16), Color(0.03, 0.03, 0.07))
@@ -289,6 +291,11 @@ func _draw_shorts_header(L: CanvasItem) -> void:
 	var top := -SHORTS_TOP
 	var st: String = STAGE_NAMES[stage]
 	_text(L, st, Vector2(roundf((W - (st.length() * 4 - 1)) * 0.5), top + 6), 1, Color(0.6, 0.65, 0.8))
+	if run_mode.get("kind", "") == "koth":
+		var kh := "KING OF THE HILL"
+		_text(L, kh, Vector2(roundf((W - (kh.length() * 8 - 2)) * 0.5), top + 16), 2, Color(1, 0.9, 0.4), true)
+		var fn := "FIGHT %d/%d" % [mini(int(run_mode["done"]) + 1, int(run_mode["fights"])), int(run_mode["fights"])]
+		_text(L, fn, Vector2(roundf((W - (fn.length() * 4 - 1)) * 0.5), top + 30), 1, Color(0.75, 0.8, 0.95))
 	if match_on:
 		var rd := "SUDDEN DEATH" if match_round > match_len else "ROUND %d/%d" % [maxi(match_round, 1), match_len]
 		_text(L, rd, Vector2(roundf((W - (rd.length() * 8 - 2)) * 0.5), top + 16), 2, Color(1, 0.9, 0.4), true)
@@ -320,6 +327,8 @@ func _draw_shorts_header(L: CanvasItem) -> void:
 	_text(L, "VS", Vector2(roundf((ends[0] + ends[1] - 14) * 0.5), ny + 2), 2, Color(1, 1, 1), true)
 	if match_on:
 		_draw_shorts_pips(L, ny + 16)
+	if run_mode.get("kind", "") == "koth":
+		_draw_reign(L, ny + 16)
 
 
 ## Shorts: each side's Best of X round score under its class name, as in _draw_match_score.
@@ -411,6 +420,17 @@ func _draw_shorts_skills(L: CanvasItem, top: float, bottom: float) -> void:
 			_text(L, SKILL_INFO.get(k, ""), Vector2(x, y + 7), 1, Color(0.75, 0.8, 0.95) if on else Color(0.4, 0.4, 0.45))
 			y += step
 
+## King of the Hill: KING and the reign so far at y, on the champion's side (nothing in the first fight).
+func _draw_reign(L: CanvasItem, y: float) -> void:
+	var champ: String = run_mode.get("champ", "")
+	if champ == "" or not champ in [player.cls, enemy.cls]:
+		return
+	var said := "KING  %d WIN%s" % [int(run_mode["streak"]), "" if int(run_mode["streak"]) == 1 else "S"]
+	var w := said.length() * 4 - 1
+	var x := 4.0 if champ == enemy.cls else W - 4.0 - w
+	_text(L, said, Vector2(x, y), 1, Color(1, 0.85, 0.3), true)
+
+
 ## Between a mode's fights (_mode_standings): a box at y with the standings so far. Best of X: the
 ## round just played, each side's class and wins, and every round so far as pips.
 func _draw_standings(L: CanvasItem, y: float) -> void:
@@ -441,3 +461,24 @@ func _draw_standings(L: CanvasItem, y: float) -> void:
 			L.draw_rect(Rect2(px + i * 10, r.position.y + 64, 6, 6), col)
 		var need := "FIRST TO %d" % (int(m["len"]) / 2 + 1)
 		_text(L, need, Vector2(roundf((W - (need.length() * 4 - 1)) * 0.5), r.position.y + 74), 1, Color(0.5, 0.55, 0.7))
+	elif m["kind"] == "koth":
+		var over := bool(m["over"])
+		var head := "THE HILL IS DONE" if over else "AFTER FIGHT %d/%d" % [int(m["done"]), int(m["fights"])]
+		_text(L, head, Vector2(roundf((W - (head.length() * 4 - 1)) * 0.5), r.position.y + 8), 1, Color(0.75, 0.8, 0.95))
+		var champ: String = m["champ"]
+		var ct: String = (foes[champ] as Fighter).class_title
+		var sc := 2 if ct.length() * 8 - 2 <= r.size.x - 16 else 1
+		_text(L, "KING", Vector2(r.position.x + 8, r.position.y + 20), 1, Color(1, 0.85, 0.3))
+		_text(L, ct, Vector2(r.position.x + 8, r.position.y + 28 + (0 if sc == 2 else 2)), sc, Color.WHITE, true)
+		var reign := "%d WIN%s IN A ROW" % [int(m["streak"]), "" if int(m["streak"]) == 1 else "S"]
+		_text(L, reign, Vector2(r.position.x + 8, r.position.y + 41), 1, Color(1, 0.9, 0.4))
+		var best: Array = m["best"]
+		if best[0] != "":
+			var bl := "LONGEST: %s %d" % [(foes[best[0]] as Fighter).class_title, int(best[1])]
+			_text(L, bl.left(52), Vector2(r.position.x + 8, r.position.y + 53), 1, Color(0.75, 0.8, 0.95))
+		if not over:
+			var nxt: String = m["e"] if champ == m["p"] else m["p"]
+			var nl := "NEXT: %s" % (foes[nxt] as Fighter).class_title
+			_text(L, nl.left(52), Vector2(r.position.x + 8, r.position.y + 63), 1, Color(0.6, 0.65, 0.8))
+			var left := "%d STILL TO FIGHT" % ((m["order"] as Array).size() - int(m["next"]) + 1)
+			_text(L, left, Vector2(r.position.x + 8, r.position.y + 73), 1, Color(0.5, 0.55, 0.7))
