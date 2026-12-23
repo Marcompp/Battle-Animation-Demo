@@ -8,7 +8,8 @@ B the stage, V its look (dusk, night, rain, snow, fog), H the HP bar style (Shif
 TAB normal/slow/fast speed, C the character select screen, S the stage select screen.
 
 **Character select (C):** a grid of the whole cast. Arrows and PageUp/PageDown move, typing searches
-(name, class, weapon, skill or a tag such as UNDEAD, ELF, RANGED, MOUNTED; several words must all match),
+(name, class, weapon, skill or a tag such as UNDEAD, ELF, RANGED, MOUNTED; several words must all match;
+NEWSYSTEM, OLDSYSTEM and MIXEDSYSTEM tell which animation system a class uses; BATCH7, ORIGINAL etc. tell which batch it came in, from `BATCH_STARTS` in select.gd),
 Tab sorts (roster, name, HP, DMG, HIT, CRT, DEF, EVA), Enter picks YOU and then the FOE, which starts
 random battles between the two, Esc goes back. `godot --path . -- --select` opens on it.
 
@@ -55,7 +56,7 @@ sets a sound's volume, pitch, variants and how often it may repeat.
 
 Where to add things:
 
-- **A new stage:** add it to the `STAGE_TAGS` groups that fit it (`select.gd`), and a `_bg_*` painter (and its `match` case in `_draw`)
+- **A new stage:** add it to every `STAGE_TAGS` group that fits it (`select.gd`; tags nest through `STAGE_TAG_PARENTS`, so list a stage under HAUNTED, not under SPOOKY as well), and a `_bg_*` painter (and its `match` case in `_draw`)
   in `stages.gd`, its name in `STAGE_NAMES`, and the id in `STAGE_MODES`
   and the `stage_choice` `@export_enum` in `base.gd`. To see it (the headless
   run draws nothing), make a contact sheet of five moments, a critical landing

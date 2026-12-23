@@ -66,55 +66,689 @@ const SKILL_INFO := {
 	"omen": "TAKES 1/8 OF FOE'S MAX HP", "blight": "BOTH LOSE 1/8 MAX HP AT START",
 }
 
-## Search words on top of what the fighter already says (name, title, weapon, skills,
-## and the body flags in SEL_FLAG_WORDS). Keyed by word, so a class belongs to any
-## number of them: add a new class to the groups that fit it.
+## Tags for the characters: each tag lists the classes it names directly. Tags overlap freely,
+## and they nest: TAG_PARENTS says what a tag implies, so a GHOUL is also UNDEAD, GHOST, SPIRIT
+## and UNDERWORLD, and search finds it by any of them. The panel shows only the direct tags.
+## HUMAN and WORLDWARRIOR (a human from a real-world culture) are worked out when the tags
+## are made: a new class goes in every group that fits, and in HUMAN if it is one.
+## Search also looks at what the body and weapon say (SEL_FLAG_WORDS, SEL_WEAPON_WORDS).
 const TAGS := {
-	"UNDEAD": ["skeleton", "skelarcher", "skelrider", "skelpirate", "zombie", "mummy", "draugr", "jiangshi", "vampire", "lich", "ghoul", "giantghoul", "ghoulpoderio", "ghoullorde", "dullahan", "horseman", "deathknight", "reaper", "dracolich", "frankenstein"],
-	"SPIRIT": ["ghost", "poltergeist", "apparition", "banshee", "genie", "ifrit", "nereid", "pyriad", "nymph", "ghostmage", "kasaobake", "yukionna"],
-	"ELF": ["woodelf", "seaelf", "lowelf", "darkelf", "caveelf", "holidayelf", "caveelfsentinel", "lowelfthief", "darkelfrogue", "seaelfwitch", "snowelf", "snowelfknight", "fireelf", "starelf", "greenelf", "chainsawelf", "elfmage", "magister"],
-	"DEMON": ["demon", "imp", "succubus", "balrog", "demonlord", "demonrider", "demonguitar", "fiend", "ifrit", "hellbound", "oni", "fury"],
-	"GOBLIN": ["goblin", "gobtower", "gobslinger", "spiderrider", "goblinrogue", "goblinduelist", "goblinberserker", "hobgoblin", "kobold", "koboldshaman"],
-	"DRAGON": ["dragon", "drake", "dragoon", "wyvern", "wyrm", "lindworm", "dracolich", "lizdrake", "hydra"],
-	"DINOSAUR": ["trex", "triceratops", "stegosaur", "ankylosaur", "saurian", "saurianf"],
-	"REPTILE": ["lizard", "lizwitch", "lizbandit", "lizdrake", "reptilian", "lamia", "basilisk", "cockatrice", "saurian", "saurianf"],
-	"ANIMAL": ["bear", "polarbear", "wolf", "direwolf", "tiger", "wtiger", "lion", "elephant", "ox", "boar", "rhino", "hippo", "shark", "mammoth", "giantrat", "killerrabbit", "kangaroo", "eagle", "giantbat", "giantfrog", "spider", "giantscorpion", "jellyfish", "owly", "apis", "cerberus"],
+	"GHOUL": ["ghoul", "giantghoul", "ghoulpoderio", "ghoullorde"],
+	"GHOST": ["ghost", "poltergeist", "apparition", "banshee", "ghostmage"],
+	"POLTERGEIST": ["poltergeist"],
+	"SKELETON": ["skeleton", "skelarcher", "skelrider", "skelpirate"],
+	"ZOMBIE": ["zombie", "draugr", "mummy", "frankenstein", "abomination", "jiangshi"],
+	"MUMMY": ["mummy"],
+	"DRAUGR": ["draugr"],
+	"JIANGSHI": ["jiangshi"],
+	"FRANKENSTEIN": ["frankenstein", "abomination"],
+	"VAMPIRE": ["vampire"],
+	"LICH": ["lich", "dracolich"],
+	"DULLAHAN": ["dullahan", "horseman"],
+	"DEATHKNIGHT": ["deathknight"],
+	"REAPER": ["reaper"],
+	"DEMON": ["demon", "imp", "succubus", "balrog", "demonlord", "demonrider", "demonguitar", "fiend", "ifrit", "hellbound", "oni", "fury", "behemoth", "fallen"],
+	"IMP": ["imp"],
+	"SUCCUBUS": ["succubus"],
+	"BALROG": ["balrog"],
+	"DEMONLORD": ["demonlord"],
+	"FIEND": ["fiend", "behemoth"],
+	"UNDERWORLD": ["cerberus", "fury", "hellbound", "reaper"],
+	"SPIRIT": ["genie", "ifrit", "nereid", "pyriad", "nymph", "kasaobake", "yukionna", "saci"],
+	"ELEMENTAL": ["ifrit", "pyriad", "nereid", "genie", "yukionna", "phoenix"],
+	"FIRE": ["ifrit", "pyriad", "phoenix", "fireelf", "balrog", "ghoullorde", "kaiju", "fireworker"],
+	"ICE": ["yukionna", "frosttroll", "snowelf", "snowelfknight", "polarbear", "yeti"],
+	"OTHERWORLD": ["unicorn", "dullahan", "banshee", "leprechaun", "satyr", "genie", "saci"],
+	"FAIRY": ["fairy", "fairylady", "fairyknight"],
+	"LEPRECHAUN": ["leprechaun"],
+	"SATYR": ["satyr"],
+	"NYMPH": ["nymph", "dryad"],
+	"DRYAD": ["dryad"],
+	"UNICORN": ["unicorn"],
+	"HEAVENLY": ["angel", "cupid", "garuda", "wargod", "demigod", "asura"],
+	"VALKYRIE": ["valkyrie"],
+	"ANGEL": ["angel", "fallen"],
+	"FALLEN": ["fallen"],
+	"DEITY": ["wargod", "asura", "cupid", "garuda", "demigod"],
+	"YOKAI": ["oni", "tengu", "kitsune", "kyubi", "tanuki", "nekomata", "kasaobake", "yukionna"],
+	"SHAPESHIFTER": ["mimic", "doppelganger", "slimeshifter", "imposter", "kitsune", "kyubi", "tanuki", "nekomata", "werewolf"],
+	"FOX": ["kitsune", "kyubi"],
+	"HIGHELF": ["elfmage", "magister"],
+	"LOWELF": ["lowelf", "lowelfthief", "chainsawelf"],
+	"WOODELF": ["woodelf"],
+	"DARKELF": ["darkelf", "darkelfrogue"],
+	"CAVEELF": ["caveelf", "caveelfsentinel"],
+	"SEAELF": ["seaelf", "seaelfwitch"],
+	"SNOWELF": ["snowelf", "snowelfknight"],
+	"HOLIDAYELF": ["holidayelf"],
+	"FIREELF": ["fireelf"],
+	"STARELF": ["starelf"],
+	"GREENELF": ["greenelf"],
+	"GOBLIN": ["goblin", "gobtower", "gobslinger", "spiderrider", "goblinrogue", "goblinduelist", "goblinberserker"],
+	"HOBGOBLIN": ["hobgoblin"],
+	"BUGBEAR": ["bugbear"],
+	"KOBOLD": ["kobold", "koboldshaman"],
+	"ORC": ["orc", "orcarcher", "orcshaman"],
+	"OGRE": ["ogre"],
+	"TROLL": ["troll", "frosttroll"],
+	"CYCLOPS": ["cyclops"],
+	"GIANT": ["hekatonkheir"],
+	"GNOME": ["gnome", "gnomeng", "gnomemech", "gnomewitch"],
+	"GNOLL": ["gnoll"],
+	"MERMAN": ["merman"],
+	"MERMAID": ["mermaid"],
+	"TRITON": ["triton", "tritonrider"],
+	"LIZARDFOLK": ["lizard", "lizwitch", "lizbandit", "lizdrake"],
+	"REPTILIAN": ["reptilian"],
+	"SAURIAN": ["saurian", "saurianf"],
+	"LAMIA": ["lamia"],
+	"SERPENT": ["basilisk", "seaserpent", "hydra", "lindworm", "cockatrice"],
+	"CENTAUR": ["centaur", "centauress", "amazon", "centaurknight"],
+	"HARPY": ["harpy", "harpyknight", "harpyharpist"],
+	"BIRDFOLK": ["garuda", "tengu"],
+	"SIREN": ["siren"],
+	"MINOTAUR": ["minotaur", "minoknight"],
+	"WEREWOLF": ["werewolf"],
+	"LIONMAN": ["lionman"],
+	"WILDBORN": ["wildborn"],
+	"PIGMAN": ["pigman"],
+	"MOLEMAN": ["moleman"],
+	"HORSEHEAD": ["horseknight"],
+	"HYBRID": ["chimera", "manticore", "sphinx", "drider", "cerberus"],
+	"GORGON": ["gorgon"],
+	"SPHINX": ["sphinx"],
+	"DRAGON": ["dragon", "wyrm", "wyvern", "lindworm", "dracolich"],
+	"ABERRATION": ["eldritch", "faceless", "enigma", "imposter", "doppelganger", "boogieman", "mimic", "gazer"],
 	"SLIME": ["slime", "slimegirl", "slimey", "slimeshifter", "sludge"],
-	"PLANT": ["treant", "dryad", "flower", "cactus", "mandrake", "mushroom", "nymph", "greenelf"],
-	"SEA": ["merman", "mermaid", "triton", "tritonrider", "kraken", "abyssal", "nereid", "shark", "jellyfish", "seaserpent", "seaelf", "seaelfwitch", "fishrider", "conch", "deepcaller", "diver", "fisherman"],
+	"PLANT": ["treant", "flower", "cactus", "mandrake", "mushroom"],
+	"TREANT": ["treant"],
+	"FUNGUS": ["mushroom"],
+	"CONSTRUCT": ["golem", "mgolem", "terracotta", "magidrone", "toysoldier", "gargoyle", "scarecrow"],
+	"GOLEM": ["golem", "mgolem", "terracotta"],
+	"ALIEN": ["alien", "reptilian"],
+	"MONSTER": ["kraken", "hydra", "tarrasque", "kaiju", "sandworm", "giantscorpion", "crab", "sasquatch", "yeti", "giantfrog", "giantrat", "giantbat", "spider", "killerrabbit"],
+	"KAIJU": ["kaiju", "tarrasque", "behemoth", "sandworm", "kraken"],
+	"DINOSAUR": ["trex", "triceratops", "stegosaur", "ankylosaur", "saurian", "saurianf"],
+	"BEAR": ["bear", "polarbear"],
+	"CANINE": ["wolf", "direwolf", "cerberus", "gnoll"],
+	"CAT": ["tiger", "wtiger", "lion", "manticore", "nekomata"],
+	"BIRD": ["eagle", "owly", "owlysamurai", "phoenix", "cockatrice", "garuda"],
+	"ARACHNID": ["spider", "giantscorpion", "drider"],
+	"INSECT": ["apis"],
+	"AMPHIBIAN": ["giantfrog"],
+	"ELEPHANT": ["elephant", "mammoth"],
+	"UNGULATE": ["ox", "boar", "rhino", "hippo"],
+	"PRIMATE": ["monkeyking", "yeti", "sasquatch"],
+	"RODENT": ["giantrat", "killerrabbit"],
+	"MARSUPIAL": ["kangaroo"],
+	"AQUATIC": ["shark", "jellyfish", "kraken", "seaserpent", "abyssal", "nereid", "crab"],
+	"SHARK": ["shark", "sharktooth"],
+	"CEPHALOPOD": ["kraken", "abyssal", "imposter"],
+	"ANIMAL": ["wolf", "direwolf", "tiger", "wtiger", "lion", "mammoth", "giantbat", "eagle", "owly", "shark", "jellyfish", "kangaroo", "giantrat", "killerrabbit", "boar", "ox", "rhino", "hippo", "apis", "giantfrog", "spider", "giantscorpion", "elephant", "bear", "polarbear"],
+	"SEAFARING": ["fisherman", "diver", "fishrider", "tritonrider"],
 	"PIRATE": ["pirate", "buccaneer", "corsair", "skelpirate", "seaelf"],
-	"GUN": ["gunslinger", "musketeer", "janissary", "buccaneer", "bayonet", "cowboy", "sheriff", "outlaw", "hitman", "mafiadon", "cangaceiro", "bandeirante", "skelpirate"],
-	"KNIGHT": ["armor", "armoraxe", "armorbow", "armorsword", "armorstaff", "armormage", "paladin", "templar", "flail", "horse", "horsesword", "horseknight", "cataphract", "minoknight", "swissguard", "dullahan"],
-	"MARTIAL": ["martial", "sumo", "platokles", "jeetkunedo", "drunkenfist", "kungfu", "nunchaku", "boxer", "muaythai", "capoeirista", "luchador", "xiaolin", "monk", "monkeyking", "katar", "bodyguard"],
-	"JAPANESE": ["samurai", "ninja", "kunoichi", "sohei", "miko", "onmyoji", "tengu", "kitsune", "yamabushi", "horsesamurai", "onnabugeisha", "oni", "kyubi", "tanuki", "nekomata", "kensei", "komuso", "ikkoikki"],
-	"CHINESE": ["wuxia", "nuxia", "hookswords", "xiaolin", "monkeyking", "fangtian", "tiefutu", "meteorhammer", "jiangshi", "chukonu", "wyrm", "kungfu"],
+	"HORSERIDER": ["horse", "horsesword", "horseaxe", "horsebow", "horsestaff", "horsemage", "horsesamurai", "mamluk", "khan", "cowboy", "plainsrider", "cataphract", "hussar", "slinghorse", "flailhorse"],
+	"CAMELRIDER": ["camel", "camelsword"],
+	"BIRDRIDER": ["birdrider", "birdarcher"],
+	"WOLFRIDER": ["wolfrider"],
+	"BEARRIDER": ["bearrider"],
+	"TIGERRIDER": ["tigerrider"],
+	"DRAGONRIDER": ["drake", "dragoon", "lizdrake"],
+	"FISHRIDER": ["fishrider", "tritonrider"],
+	"ELEPHANTRIDER": ["elephant"],
+	"DEERRIDER": ["reindeer", "elkrider", "sledrider"],
+	"SNAILRIDER": ["snailknight"],
+	"SPIDERRIDER": ["spiderrider"],
+	"GRYPHONRIDER": ["gryphon"],
+	"PEGASUSRIDER": ["pegasus", "einherjar", "pegasusmage"],
+	"UNICORNRIDER": ["unicorn"],
+	"ZEBRARIDER": ["zebrarider"],
+	"CHARIOT": ["chariot"],
+	"DEMONRIDER": ["demonrider", "skelrider", "reaper", "horseman"],
+	"RIDER": ["gobtower"],
+	"KNIGHT": ["horse", "horsesword", "horseaxe", "horsemage", "armor", "armoraxe", "armorbow", "armorsword", "armorstaff", "armormage", "flail", "paladin", "templar", "cataphract", "snailknight", "fairyknight", "snowelfknight", "centaurknight", "magitekknight", "harpyknight", "gryphon", "pegasus", "einherjar", "dullahan"],
+	"GLADIATOR": ["gladiator", "secutor", "retiarius"],
+	"SOLDIER": ["spear", "footman", "bayonet", "musketeer", "halberdier", "landsknecht", "swissguard", "centurion", "praetorian", "hoplite", "stratioti", "toysoldier", "trooper", "dogsoldier", "hussite", "immortal", "varangian", "falxman", "cossack", "highlander"],
+	"MERCENARY": ["landsknecht", "brigand", "vandal", "barbarian"],
+	"THIEF": ["rogue", "phantom", "persianrogue", "goblinrogue", "lowelfthief", "darkelfrogue"],
+	"ASSASSIN": ["assassin", "hashashin", "hitman", "ninja", "kunoichi"],
+	"SPY": ["spy"],
+	"ROGUE": ["saboteur"],
+	"OUTLAW": ["brigand", "outlaw", "lizbandit", "cangaceiro", "vandal"],
+	"GANGSTER": ["mafiadon", "hitman", "knuckleduster"],
+	"CRIMINAL": ["prisoner", "serialkiller", "gambler"],
+	"LAWMAN": ["sheriff", "warden", "detective", "jitte"],
+	"JUSTICE": ["judge", "executioner", "inquisitor", "witchhunter"],
+	"CLERGY": ["priest", "nun", "monk", "armorstaff", "exorcist", "saint", "prophet", "inquisitor"],
+	"HOLYWARRIOR": ["paladin", "templar", "inquisitor", "witchhunter", "exorcist", "sohei"],
+	"MONASTIC": ["monk", "xiaolin", "sohei", "yamabushi", "enlightened", "nun"],
+	"SHRINE": ["miko", "sohei", "yamabushi", "onmyoji"],
+	"WITCH": ["witch", "gnomewitch", "seaelfwitch", "lizwitch"],
+	"WIZARD": ["mage", "archmage", "armormage", "horsemage", "magister", "elfmage", "pegasusmage"],
+	"SHAMAN": ["shaman", "orcshaman", "koboldshaman", "starelf", "medium"],
+	"NECROMANCER": ["necromancer", "lich"],
+	"OCCULT": ["occultist", "necromancer", "medium", "exorcist", "deepcaller", "eldritch", "abyssal", "plaguedoc"],
+	"DRUID": ["druid", "dryad", "greenelf"],
+	"NATURE": ["woodelf", "treant", "nymph", "wildborn"],
+	"ALCHEMY": ["alchemist", "chirurgion", "plaguedoc"],
+	"SPELLCASTER": ["occultist", "magigirl", "dmagigirl", "illusionist", "painter"],
+	"PSIONIC": ["psychic", "telekinetic", "standuser", "prophet"],
+	"CIRCUS": ["jester", "harlequin", "clown", "ringmaster", "acrobat", "mime", "illusionist"],
+	"DANCER": ["dancer", "bellydancer", "poledancer"],
+	"MUSICIAN": ["bard", "skald", "maestro", "opera", "komuso", "demonguitar", "harpyharpist", "conch"],
+	"PERFORMER": ["luchador"],
+	"WORKER": ["blacksmith", "miner", "farmer", "lumberjack", "gravedigger", "fisherman", "merchant", "maid", "painter"],
+	"SCHOLAR": ["scribe", "philosopher", "strategist", "elder", "archmage"],
+	"ENGINEER": ["artificer", "gnomeng", "gnomemech", "magitek", "fireworker"],
+	"NOBILITY": ["lord", "princess", "pharaoh", "khan", "gentleman"],
+	"MARTIALARTIST": ["martial", "sumo", "platokles", "jeetkunedo", "drunkenfist", "kungfu", "nunchaku", "boxer", "muaythai", "capoeirista", "luchador", "xiaolin", "monk", "monkeyking", "katar", "bodyguard"],
+	"BOXING": ["boxer", "kangaroo"],
+	"WRESTLING": ["sumo", "luchador", "platokles"],
+	"KUNGFU": ["kungfu", "xiaolin", "drunkenfist", "monkeyking", "nunchaku"],
+	"DUELIST": ["fencer", "musketeer", "matador", "goblinduelist", "kensei", "samurai"],
+	"SWASHBUCKLER": ["pirate", "corsair", "musketeer", "fencer", "phantom"],
+	"HUNTER": ["wolfrider", "outlaw", "blowdart", "boomerang", "vamphunter", "witchhunter", "adventurer"],
+	"GUN": ["gunslinger", "musketeer", "janissary", "buccaneer", "bayonet", "cowboy", "sheriff", "outlaw", "hitman", "mafiadon", "cangaceiro", "bandeirante", "skelpirate", "detective", "ikkoikki", "clown", "toysoldier"],
+	"MAGITEK": ["magitek", "mgolem", "trooper", "magitekknight", "magidrone", "elfmage", "lowelf", "lowelfthief", "chainsawelf"],
+	"STEAMPUNK": ["artificer", "gnomeng", "gnomemech"],
+	"SCIFI": ["astronaut", "alien", "reptilian"],
 	"NORSE": ["viking", "valkyrie", "einherjar", "berserker", "draugr", "skald", "varangian", "opera"],
-	"GREEK": ["hoplite", "amazon", "amazonwarrior", "centaur", "centauress", "gorgon", "cyclops", "demigod", "stratioti", "philosopher", "hekatonkheir", "satyr", "minotaur", "platokles"],
+	"GREEK": ["hoplite", "amazon", "amazonwarrior", "centaur", "centauress", "gorgon", "cyclops", "demigod", "philosopher", "hekatonkheir", "satyr", "minotaur", "platokles", "chariot", "siren", "fury", "nereid"],
 	"ROMAN": ["gladiator", "secutor", "retiarius", "centurion", "praetorian"],
-	"EGYPTIAN": ["pharaoh", "mummy", "sphinx", "pharaonguard", "taseti", "scribe", "kopesh"],
+	"BYZANTINE": ["cataphract", "stratioti", "varangian"],
+	"CELTIC": ["druid", "highlander", "leprechaun", "banshee", "dullahan"],
+	"SCOTTISH": ["highlander"],
+	"IRISH": ["leprechaun", "banshee", "dullahan"],
+	"ENGLISH": ["gentleman", "knuckleduster", "vamphunter"],
+	"FRENCH": ["musketeer", "mime", "phantom", "fencer"],
+	"IBERIAN": ["matador", "slinger"],
+	"GERMANIC": ["landsknecht", "halberdier"],
+	"SWISS": ["swissguard"],
+	"ITALIAN": ["maestro", "mafiadon"],
+	"SLAVIC": ["hussar", "cossack", "hussite"],
+	"CRUSADER": ["templar", "paladin"],
+	"JAPANESE": ["samurai", "ninja", "kunoichi", "sohei", "miko", "onmyoji", "yamabushi", "horsesamurai", "onnabugeisha", "kensei", "komuso", "ikkoikki", "jitte", "akuso", "owlysamurai", "henshin", "henshinpink", "nunchaku"],
+	"CHINESE": ["wuxia", "nuxia", "hookswords", "xiaolin", "monkeyking", "fangtian", "tiefutu", "meteorhammer", "jiangshi", "chukonu", "wyrm", "kungfu", "drunkenfist", "jeetkunedo", "strategist", "terracotta"],
+	"KOREAN": ["hwarang", "tigerrider"],
+	"INDIAN": ["rajput", "urumi", "nihang", "katar", "garuda", "asura", "enlightened"],
+	"PERSIAN": ["immortal", "persianrogue"],
+	"ARABIAN": ["camel", "camelsword", "bellydancer", "genie", "ifrit", "hashashin", "mamluk", "dancer", "lamia"],
+	"OTTOMAN": ["janissary"],
+	"MONGOL": ["khan"],
+	"THAI": ["muaythai"],
+	"ASIA": ["kyoshi"],
+	"EGYPTIAN": ["pharaoh", "mummy", "sphinx", "pharaonguard", "scribe", "kopesh"],
+	"NUBIAN": ["taseti"],
+	"ZULU": ["zulu"],
+	"MAASAI": ["maasai"],
+	"ETHIOPIAN": ["shotelai"],
+	"WESTAFRICAN": ["agojie"],
+	"AFRICA": ["zebrarider", "lionman"],
+	"WILDWEST": ["cowboy", "sheriff", "outlaw", "gunslinger"],
+	"NATIVEAMERICAN": ["plainsrider", "dogsoldier", "tlingit"],
+	"ARCTIC": ["inuit"],
+	"AMERICAN": ["boxer", "detective", "hitman", "bodyguard"],
+	"AZTEC": ["eaglewarrior", "jaguar"],
+	"MEXICAN": ["luchador"],
+	"INCA": ["chasqui"],
+	"BRAZILIAN": ["capoeirista", "cangaceiro", "bandeirante", "blowdart", "saci"],
+	"ARGENTINE": ["gaucho"],
+	"MAORI": ["maori"],
+	"POLYNESIAN": ["sharktooth"],
+	"AUSTRALIAN": ["boomerang", "giantboomerang"],
+	"PREHISTORIC": ["caveman", "mammoth"],
+	"BRONZEAGE": ["footman", "chariot", "pharaoh", "pharaonguard", "kopesh", "scribe"],
+	"IRONAGE": ["falxman", "immortal", "druid"],
+	"CLASSICAL": ["hoplite", "gladiator", "secutor", "retiarius", "centurion", "praetorian", "slinger", "philosopher", "platokles", "terracotta", "strategist"],
+	"VIKINGAGE": ["viking", "varangian", "berserker", "skald"],
+	"MEDIEVAL": ["templar", "paladin", "horse", "horsesword", "horseaxe", "armor", "armoraxe", "armorbow", "armorsword", "flail", "cataphract", "stratioti", "hussar", "hussite", "swissguard", "khan", "mamluk", "hashashin", "samurai", "horsesamurai", "sohei", "yamabushi", "onnabugeisha", "ikkoikki", "hwarang", "rajput"],
+	"RENAISSANCE": ["landsknecht", "halberdier", "fencer", "matador"],
+	"EARLYMODERN": ["musketeer", "cossack", "bandeirante", "pirate", "buccaneer", "corsair", "janissary", "highlander", "bayonet"],
+	"NINETEENTH": ["cowboy", "sheriff", "outlaw", "gunslinger", "gaucho", "zulu", "plainsrider", "dogsoldier", "lumberjack", "knuckleduster", "vamphunter", "gentleman"],
+	"MODERN": ["boxer", "bodyguard", "hitman", "mafiadon", "detective", "luchador", "cangaceiro"],
+	"NORSEMYTH": ["valkyrie", "einherjar", "draugr"],
+	"EGYPTIANMYTH": ["mummy", "sphinx"],
+	"HINDUMYTH": ["garuda", "asura"],
+	"CHINESEMYTH": ["monkeyking", "wyrm", "jiangshi"],
+	"JAPANESEMYTH": ["oni", "tengu", "kitsune", "kyubi", "tanuki", "nekomata", "kasaobake", "yukionna"],
+	"MYTHOLOGY": ["cupid", "pegasus", "unicorn"],
+	"FOLKLORE": ["leprechaun", "banshee", "dullahan", "horseman", "werewolf", "vampire", "jiangshi", "saci", "yeti", "sasquatch", "mandrake", "scarecrow", "gnome", "troll", "ogre"],
+	"POPCULTURE": ["hylian", "keyblader", "superhero", "henshin", "henshinpink", "standuser", "magigirl", "dmagigirl", "serialkiller", "kyoshi", "owly", "owlysamurai"],
+	"HOLIDAY": ["holidayelf"],
+	"ARCHER": ["bow", "bowman", "horsebow", "armorbow", "crossbow", "birdarcher", "outlaw", "taseti", "khan", "orcarcher", "skelarcher", "woodelf", "harpy", "wolfrider", "cupid"],
+	"SLINGER": ["slinger", "vandal", "gobslinger", "slinghorse"],
+	"CROSSBOW": ["crossbow", "witchhunter", "artificer", "chukonu"],
+	"HUMAN": ["hero", "sword", "axe", "axeman", "spear", "footman", "bow", "bowman", "staff", "bostaff", "mage", "horse", "horsesword", "horseaxe", "horsebow", "horsestaff", "camel", "drake", "pegasus", "armor", "rogue", "fencer", "witch", "dancer", "priest", "armoraxe", "armorbow", "armorsword", "armorstaff", "armormage", "assassin", "gryphon", "phantom", "viking", "brigand", "corsair", "psychic", "gladiator", "reindeer", "flail", "fishrider", "ninja", "jester", "harlequin", "pirate", "horsemage", "dragoon", "einherjar", "camelsword", "janissary", "musketeer", "nightlady", "bearrider", "crossbow", "bayonet", "martial", "gunslinger", "birdrider", "magigirl", "dmagigirl", "wolfrider", "bard", "inquisitor", "artificer", "merchant", "miko", "elder", "birdarcher", "zulu", "mistress", "kunoichi", "sohei", "deepcaller", "plaguedoc", "witchhunter", "ringmaster", "occultist", "monk", "landsknecht", "cowboy", "adventurer", "lord", "pharaoh", "exorcist", "horsesamurai", "druid", "immortal", "blacksmith", "farmer", "judge", "acrobat", "clown", "necromancer", "samurai", "hussar", "hoplite", "executioner", "slinger", "caveman", "alchemist", "gravedigger", "miner", "eaglewarrior", "saboteur", "maori", "maid", "archmage", "buccaneer", "skald", "snailknight", "matador", "poledancer", "prisoner", "blowdart", "mamluk", "muaythai", "rajput", "hashashin", "vamphunter", "urumi", "onmyoji", "vandal", "telekinetic", "outlaw", "spy", "highlander", "berserker", "magitek", "khan", "centurion", "jitte", "yamabushi", "jaguar", "dogsoldier", "cossack", "xiaolin", "meteorhammer", "nun", "plainsrider", "chirurgion", "wuxia", "diver", "katar", "opera", "paladin", "trooper", "agojie", "shotelai", "chasqui", "maasai", "taseti", "luchador", "sharktooth", "falxman", "hwarang", "nihang", "capoeirista", "scribe", "varangian", "tlingit", "praetorian", "zebrarider", "sheriff", "lumberjack", "knuckleduster", "hussite", "cataphract", "inuit", "henshin", "henshinpink", "mime", "sumo", "platokles", "jeetkunedo", "drunkenfist", "kungfu", "nunchaku", "monkeyking", "boxer", "bodyguard", "superhero", "kensei", "hookswords", "nuxia", "persianrogue", "kopesh", "gentleman", "keyblader", "kyoshi", "akuso", "halberdier", "swissguard", "templar", "secutor", "retiarius", "pharaonguard", "amazonwarrior", "gambler", "fangtian", "tiefutu", "slinghorse", "flailhorse", "chariot", "pegasusmage", "harrier", "tigerrider", "elkrider", "sledrider", "chukonu", "cangaceiro", "bandeirante", "hitman", "mafiadon", "detective", "astronaut", "boomerang", "komuso", "maestro", "conch", "bellydancer", "illusionist", "dominatrix", "gaucho", "philosopher", "strategist", "enlightened", "shaman", "medium", "ikkoikki", "onnabugeisha", "princess", "stratioti", "prophet", "standuser", "fireworker", "magitekknight", "serialkiller", "giantboomerang", "hylian", "barbarian", "painter", "warden", "saint", "fisherman"],
+	"WORLDWARRIOR": ["camel", "fencer", "dancer", "phantom", "viking", "gladiator", "ninja", "camelsword", "janissary", "musketeer", "gunslinger", "miko", "zulu", "kunoichi", "sohei", "landsknecht", "cowboy", "pharaoh", "horsesamurai", "druid", "immortal", "samurai", "hussar", "hoplite", "slinger", "eaglewarrior", "maori", "skald", "matador", "blowdart", "mamluk", "muaythai", "rajput", "hashashin", "vamphunter", "urumi", "onmyoji", "outlaw", "highlander", "berserker", "khan", "centurion", "jitte", "yamabushi", "jaguar", "dogsoldier", "cossack", "xiaolin", "meteorhammer", "plainsrider", "wuxia", "katar", "opera", "paladin", "agojie", "shotelai", "chasqui", "maasai", "taseti", "luchador", "sharktooth", "hwarang", "nihang", "capoeirista", "scribe", "varangian", "tlingit", "praetorian", "zebrarider", "sheriff", "knuckleduster", "hussite", "cataphract", "inuit", "mime", "platokles", "jeetkunedo", "drunkenfist", "kungfu", "nunchaku", "boxer", "bodyguard", "kensei", "hookswords", "nuxia", "persianrogue", "kopesh", "gentleman", "akuso", "halberdier", "swissguard", "templar", "secutor", "retiarius", "pharaonguard", "amazonwarrior", "fangtian", "tiefutu", "chariot", "tigerrider", "chukonu", "cangaceiro", "bandeirante", "hitman", "mafiadon", "detective", "boomerang", "komuso", "maestro", "bellydancer", "gaucho", "philosopher", "strategist", "enlightened", "ikkoikki", "onnabugeisha", "stratioti", "giantboomerang"],
 }
 
-## Search words for stages, by word (see TAGS for the characters'). OUTDOOR is added to any stage
-## that is not INDOOR, UNDERGROUND or SPACE. A new stage goes in the groups that fit it.
+const TAG_PARENTS := {
+	"GHOUL": ["UNDEAD", "GHOST", "UNDERWORLD"],
+	"GHOST": ["UNDEAD", "SPIRIT"],
+	"POLTERGEIST": ["GHOST"],
+	"SKELETON": ["UNDEAD"],
+	"ZOMBIE": ["UNDEAD"],
+	"MUMMY": ["ZOMBIE"],
+	"DRAUGR": ["ZOMBIE", "NORSE"],
+	"JIANGSHI": ["ZOMBIE", "CHINESE"],
+	"FRANKENSTEIN": ["ZOMBIE"],
+	"VAMPIRE": ["UNDEAD"],
+	"LICH": ["UNDEAD"],
+	"DULLAHAN": ["UNDEAD", "OTHERWORLD"],
+	"DEATHKNIGHT": ["UNDEAD", "UNDERWORLD", "KNIGHT"],
+	"REAPER": ["UNDEAD", "UNDERWORLD"],
+	"UNDEAD": ["INHUMAN", "FANTASY"],
+	"DEMON": ["UNDERWORLD", "INHUMAN", "FANTASY"],
+	"IMP": ["DEMON"],
+	"SUCCUBUS": ["DEMON"],
+	"BALROG": ["DEMON", "FIRE"],
+	"DEMONLORD": ["DEMON"],
+	"FIEND": ["DEMON"],
+	"UNDERWORLD": ["INHUMAN"],
+	"SPIRIT": ["INHUMAN"],
+	"ELEMENTAL": ["SPIRIT"],
+	"OTHERWORLD": ["INHUMAN", "FANTASY"],
+	"FAIRY": ["FANTASYRACE", "OTHERWORLD"],
+	"LEPRECHAUN": ["FANTASYRACE", "OTHERWORLD", "CELTIC"],
+	"SATYR": ["FANTASYRACE", "OTHERWORLD", "GREEKMYTH"],
+	"NYMPH": ["SPIRIT", "OTHERWORLD"],
+	"DRYAD": ["NYMPH", "PLANT"],
+	"UNICORN": ["OTHERWORLD"],
+	"HEAVENLY": ["INHUMAN", "FANTASY"],
+	"VALKYRIE": ["HEAVENLY", "NORSEMYTH"],
+	"ANGEL": ["HEAVENLY"],
+	"FALLEN": ["ANGEL", "DEMON"],
+	"DEITY": ["HEAVENLY"],
+	"YOKAI": ["JAPANESE", "OTHERWORLD", "FOLKLORE"],
+	"HIGHELF": ["ELF"],
+	"LOWELF": ["ELF"],
+	"WOODELF": ["ELF"],
+	"DARKELF": ["ELF"],
+	"CAVEELF": ["ELF"],
+	"SEAELF": ["ELF", "SEA"],
+	"SNOWELF": ["ELF"],
+	"HOLIDAYELF": ["ELF", "HOLIDAY"],
+	"FIREELF": ["ELF"],
+	"STARELF": ["ELF"],
+	"GREENELF": ["ELF", "NATURE"],
+	"ELF": ["FANTASYRACE"],
+	"GOBLIN": ["GOBLINOID"],
+	"HOBGOBLIN": ["GOBLINOID"],
+	"BUGBEAR": ["GOBLINOID"],
+	"GOBLINOID": ["FANTASYRACE"],
+	"KOBOLD": ["FANTASYRACE"],
+	"ORC": ["FANTASYRACE"],
+	"OGRE": ["GIANT"],
+	"TROLL": ["GIANT"],
+	"CYCLOPS": ["GIANT", "GREEKMYTH"],
+	"GIANT": ["FANTASYRACE"],
+	"GNOME": ["FANTASYRACE"],
+	"GNOLL": ["FANTASYRACE", "BEASTFOLK"],
+	"FANTASYRACE": ["FANTASY"],
+	"MERMAN": ["MERFOLK"],
+	"MERMAID": ["MERFOLK"],
+	"TRITON": ["MERFOLK"],
+	"MERFOLK": ["FANTASYRACE", "AQUATIC"],
+	"LIZARDFOLK": ["FANTASYRACE", "REPTILE"],
+	"REPTILIAN": ["REPTILE", "ALIEN", "PSIONIC"],
+	"SAURIAN": ["FANTASYRACE", "REPTILE", "DINOSAUR"],
+	"LAMIA": ["SERPENT", "HYBRID", "GREEKMYTH"],
+	"SERPENT": ["REPTILE", "MONSTER"],
+	"CENTAUR": ["HYBRID", "GREEKMYTH", "FANTASYRACE"],
+	"HARPY": ["BIRDFOLK", "HYBRID", "GREEKMYTH"],
+	"BIRDFOLK": ["FANTASYRACE"],
+	"SIREN": ["HYBRID", "OTHERWORLD", "GREEKMYTH", "AQUATIC"],
+	"MINOTAUR": ["BEASTFOLK", "GREEKMYTH"],
+	"WEREWOLF": ["BEASTFOLK", "CANINE"],
+	"LIONMAN": ["BEASTFOLK", "CAT"],
+	"WILDBORN": ["BEASTFOLK"],
+	"PIGMAN": ["BEASTFOLK"],
+	"MOLEMAN": ["BEASTFOLK"],
+	"HORSEHEAD": ["BEASTFOLK", "KNIGHT"],
+	"BEASTFOLK": ["INHUMAN", "FANTASY"],
+	"HYBRID": ["MONSTER"],
+	"GORGON": ["MONSTER", "GREEKMYTH", "SERPENT"],
+	"SPHINX": ["HYBRID", "EGYPTIAN"],
+	"DRAGON": ["MONSTER"],
+	"ABERRATION": ["MONSTER"],
+	"SLIME": ["INHUMAN", "FANTASY"],
+	"PLANT": ["INHUMAN", "FANTASY"],
+	"TREANT": ["PLANT"],
+	"FUNGUS": ["PLANT"],
+	"CONSTRUCT": ["INHUMAN"],
+	"GOLEM": ["CONSTRUCT"],
+	"ALIEN": ["SCIFI", "INHUMAN"],
+	"MONSTER": ["INHUMAN", "FANTASY"],
+	"KAIJU": ["MONSTER"],
+	"DINOSAUR": ["BEAST", "PREHISTORIC", "REPTILE"],
+	"BEAR": ["ANIMAL"],
+	"BIRD": ["ANIMAL"],
+	"INSECT": ["ANIMAL"],
+	"AMPHIBIAN": ["ANIMAL"],
+	"ELEPHANT": ["ANIMAL"],
+	"UNGULATE": ["ANIMAL"],
+	"RODENT": ["ANIMAL"],
+	"MARSUPIAL": ["ANIMAL", "AUSTRALIAN"],
+	"AQUATIC": ["SEA", "INHUMAN"],
+	"CEPHALOPOD": ["AQUATIC"],
+	"ANIMAL": ["BEAST"],
+	"BEAST": ["INHUMAN"],
+	"SEAFARING": ["SEA"],
+	"PIRATE": ["SEAFARING", "CRIMINAL"],
+	"HORSERIDER": ["RIDER"],
+	"CAMELRIDER": ["RIDER"],
+	"BIRDRIDER": ["RIDER"],
+	"WOLFRIDER": ["RIDER"],
+	"BEARRIDER": ["RIDER"],
+	"TIGERRIDER": ["RIDER"],
+	"DRAGONRIDER": ["RIDER"],
+	"FISHRIDER": ["RIDER"],
+	"ELEPHANTRIDER": ["RIDER"],
+	"DEERRIDER": ["RIDER"],
+	"SNAILRIDER": ["RIDER"],
+	"SPIDERRIDER": ["RIDER"],
+	"GRYPHONRIDER": ["RIDER"],
+	"PEGASUSRIDER": ["RIDER"],
+	"UNICORNRIDER": ["RIDER"],
+	"ZEBRARIDER": ["RIDER"],
+	"CHARIOT": ["RIDER"],
+	"DEMONRIDER": ["RIDER"],
+	"GLADIATOR": ["ROMAN"],
+	"THIEF": ["ROGUE"],
+	"ASSASSIN": ["ROGUE"],
+	"SPY": ["ROGUE"],
+	"OUTLAW": ["CRIMINAL"],
+	"GANGSTER": ["CRIMINAL"],
+	"LAWMAN": ["LAW"],
+	"JUSTICE": ["LAW"],
+	"CLERGY": ["RELIGIOUS"],
+	"HOLYWARRIOR": ["RELIGIOUS"],
+	"MONASTIC": ["RELIGIOUS"],
+	"SHRINE": ["RELIGIOUS"],
+	"WITCH": ["SPELLCASTER"],
+	"WIZARD": ["SPELLCASTER"],
+	"SHAMAN": ["SPELLCASTER"],
+	"NECROMANCER": ["SPELLCASTER"],
+	"DRUID": ["NATURE"],
+	"ALCHEMY": ["SCHOLAR"],
+	"CIRCUS": ["PERFORMER"],
+	"DANCER": ["PERFORMER"],
+	"MUSICIAN": ["PERFORMER"],
+	"BOXING": ["MARTIALARTIST"],
+	"WRESTLING": ["MARTIALARTIST"],
+	"KUNGFU": ["MARTIALARTIST", "CHINESE"],
+	"MAGITEK": ["FANTASY"],
+	"STEAMPUNK": ["FANTASY"],
+	"SCIFI": ["FICTIONAL"],
+	"NORSE": ["EUROPE"],
+	"GREEK": ["EUROPE"],
+	"ROMAN": ["EUROPE"],
+	"BYZANTINE": ["EUROPE"],
+	"CELTIC": ["EUROPE"],
+	"SCOTTISH": ["CELTIC"],
+	"IRISH": ["CELTIC"],
+	"ENGLISH": ["EUROPE"],
+	"FRENCH": ["EUROPE"],
+	"IBERIAN": ["EUROPE"],
+	"GERMANIC": ["EUROPE"],
+	"SWISS": ["EUROPE"],
+	"ITALIAN": ["EUROPE"],
+	"SLAVIC": ["EUROPE"],
+	"CRUSADER": ["EUROPE"],
+	"JAPANESE": ["ASIA"],
+	"CHINESE": ["ASIA"],
+	"KOREAN": ["ASIA"],
+	"INDIAN": ["ASIA"],
+	"PERSIAN": ["MIDDLEEAST"],
+	"ARABIAN": ["MIDDLEEAST"],
+	"OTTOMAN": ["MIDDLEEAST"],
+	"MIDDLEEAST": ["ASIA"],
+	"MONGOL": ["ASIA"],
+	"THAI": ["ASIA"],
+	"EGYPTIAN": ["AFRICA"],
+	"NUBIAN": ["AFRICA"],
+	"ZULU": ["AFRICA"],
+	"MAASAI": ["AFRICA"],
+	"ETHIOPIAN": ["AFRICA"],
+	"WESTAFRICAN": ["AFRICA"],
+	"WILDWEST": ["NORTHAMERICA"],
+	"NATIVEAMERICAN": ["NORTHAMERICA"],
+	"ARCTIC": ["NORTHAMERICA"],
+	"AMERICAN": ["NORTHAMERICA"],
+	"AZTEC": ["MESOAMERICA"],
+	"MEXICAN": ["MESOAMERICA"],
+	"MESOAMERICA": ["NORTHAMERICA"],
+	"NORTHAMERICA": ["AMERICA"],
+	"INCA": ["SOUTHAMERICA"],
+	"BRAZILIAN": ["SOUTHAMERICA"],
+	"ARGENTINE": ["SOUTHAMERICA"],
+	"SOUTHAMERICA": ["AMERICA"],
+	"MAORI": ["POLYNESIAN"],
+	"POLYNESIAN": ["OCEANIA"],
+	"AUSTRALIAN": ["OCEANIA"],
+	"PREHISTORIC": ["HISTORICAL"],
+	"BRONZEAGE": ["ANCIENT"],
+	"IRONAGE": ["ANCIENT"],
+	"CLASSICAL": ["ANCIENT"],
+	"ANCIENT": ["HISTORICAL"],
+	"VIKINGAGE": ["MEDIEVAL"],
+	"MEDIEVAL": ["HISTORICAL"],
+	"RENAISSANCE": ["HISTORICAL"],
+	"EARLYMODERN": ["HISTORICAL"],
+	"NINETEENTH": ["HISTORICAL"],
+	"MODERN": ["HISTORICAL"],
+	"GREEKMYTH": ["MYTHOLOGY"],
+	"NORSEMYTH": ["MYTHOLOGY"],
+	"EGYPTIANMYTH": ["MYTHOLOGY"],
+	"HINDUMYTH": ["MYTHOLOGY"],
+	"CHINESEMYTH": ["MYTHOLOGY"],
+	"JAPANESEMYTH": ["MYTHOLOGY"],
+	"MYTHOLOGY": ["FICTIONAL"],
+	"FOLKLORE": ["FICTIONAL"],
+	"POPCULTURE": ["FICTIONAL"],
+	"FANTASY": ["FICTIONAL"],
+}
+
+## Tags for the stages, built like TAGS: each lists the stages it names directly, and
+## STAGE_TAG_PARENTS says what a tag implies (HAUNTED implies SPOOKY, ICE implies COLD...), so
+## search finds a stage by any of them. OUTDOOR is added to any stage that is not INDOOR,
+## UNDERGROUND or SPACE. Search also looks at the stage's name, id and looks. A new stage goes
+## in every group that fits it.
 const STAGE_TAGS := {
 	"INDOOR": ["castle", "throne", "foyer", "library", "tavern", "dungeon", "cathedral", "clocktower", "dojo", "haunted", "ballroom", "courthouse", "warroom", "treasurevault", "classroom", "magicschool", "gallery", "museum", "manorkitchen", "mirrorhall", "duelinghall", "ritualchamber", "nightclub", "theater", "flyloft", "aquarium", "planetarium", "logcabin", "attic", "winecellar", "prisoncell", "diner", "arcade", "hospital", "greenhouse", "sanctum", "forge", "magitekfoundry", "steamfactory", "alchemylab", "spiderparlor", "wizardtower", "toybox", "funhouse", "escher", "hideout", "banquet", "musicbox", "submarine", "backrooms", "ancientlibrary", "demoncastle", "hauntedcastle", "icepalace", "coralpalace", "lakepalace", "trainstation", "catwalk"],
-	"UNDERGROUND": ["cave", "crystal", "mine", "catacombs", "dungeon", "icecave", "sandpit", "tentaclepit", "fleshcave", "slimebirth", "labyrinth", "crystalcity", "magitekundercity", "shadyundercity", "leviathan", "tomb", "demonsubway"],
+	"UNDERGROUND": ["cave", "crystal", "mine", "catacombs", "dungeon", "icecave", "sandpit", "tentaclepit", "fleshcave", "slimebirth", "labyrinth", "crystalcity", "magitekundercity", "shadyundercity", "leviathan", "tomb", "demonsubway", "hive"],
 	"SPACE": ["spacestation", "moon", "asteroids", "eventhorizon", "planetarium"],
-	"WATER": ["underwater", "beach", "ship", "coralreef", "sunkenship", "piratecove", "lighthouse", "ghostship", "coralpalace", "lakepalace", "foggylake", "frozenlake", "stream", "watermirror", "lilypond", "submarine", "maelstrom", "iceberg", "searock", "oilrig", "fishingdocks", "karstriver", "glowshore", "diveheart", "styx", "underworldocean", "islandturtle", "beachresort", "aquarium", "canalcity", "sunkentemple", "leviathan"],
-	"SNOW": ["snow", "frozenlake", "icepalace", "glacier", "snowvillage", "tundra", "icecave", "northpole", "christmasplaza", "underworldfreeze", "taiga", "icewall", "frozenkingdom", "iceberg", "snowglobe"],
-	"FIRE": ["volcano", "volcanofort", "volcanoisland", "burningtown", "caldera", "wildfire", "bonfire", "firearena", "demoncastle", "underworldwastes", "punishment", "marae", "dragonlair"],
-	"SKY": ["skyisle", "airship", "skytemple", "skycastle", "skyport", "underisle", "cloudsea", "cloudterraces", "heavensgate", "babel", "olympus", "bifrost", "valhalla", "tornadoeye", "dreamscape", "skyscraper", "skyline", "rooftops", "traintop"],
-	"CITY": ["town", "western", "alley", "bazaar", "nightbazaar", "canalcity", "favela", "gnometown", "elvencity", "crystalcity", "succubuscity", "magitekcity", "skyline", "rooftops", "swamptown", "snowvillage", "burningtown", "dungeonpunk", "demonsubway", "novisvania", "shadyundercity", "farmtown", "cathedralsquare", "christmasplaza", "carnaval", "festival"],
 	"FOREST": ["forest", "pineforest", "jungle", "autumn", "hauntedforest", "mushroomforest", "taiga", "bamboo", "sakura", "treehouse", "faerie", "eldertree", "worldtree"],
-	"DESERT": ["desert", "pyramid", "oasis", "canyon", "sandpit", "nightbazaar", "tomb", "saltflats", "mamlukcitadel", "caatinga", "kraal", "savannah"],
-	"SPOOKY": ["graveyard", "haunted", "hauntedforest", "hauntedcastle", "hauntedlighthouse", "hauntedhouse", "ghoulwastes", "necropolis", "catacombs", "tomb", "ghostship", "backrooms", "hospital", "chapelyard", "bloodswamp", "punishment", "giantskeleton", "whitevoid"],
-	"UNDERWORLD": ["succubuscity", "underworldwastes", "underworldfreeze", "bloodswamp", "underworldocean", "styx", "punishment", "demonsubway", "ritualchamber"],
-	"FANTASY": ["faerie", "fairykingdom", "fairychimneys", "elvencity", "wonderland", "worldtree", "eldertree", "wizardtower", "magicschool", "mushroomforest", "gnometown", "dragonlair", "dragonvalley", "giantchess", "toybox", "candymountain", "witchhut", "banquet"],
-	"SCIFI": ["spacestation", "magitekfoundry", "magitekcity", "magitekundercity", "cyberspace", "ufocornfield", "asteroids", "eventhorizon"],
-	"ASIAN": ["bamboo", "sakura", "shaolin", "dojo", "foxshrine", "ninjavillage", "onsen", "dohyo", "tengupeak", "oniisland", "greatwall", "riceterraces", "angkor", "terracotta", "alamut", "cloister"],
-	"BATTLE": ["arena", "colosseum", "warzone", "battlefield", "castlesiege", "ramparts", "legioncamp", "cagematch", "deathcage", "firearena", "bullring", "stands", "duelinghall", "dohyo", "bladefield"],
-	"ANCIENT": ["ruins", "pyramid", "tomb", "sunkentemple", "swamptemple", "aztectemple", "angkor", "stonehenge", "easterisland", "olympus", "terracotta", "ancientlibrary", "colosseum"],
-	"HOLIDAY": ["northpole", "christmasplaza", "candymountain", "festival", "carnaval"],
+	"PINEWOODS": ["pineforest", "taiga"],
+	"JUNGLE": ["jungle"],
+	"BLOSSOMS": ["sakura", "autumn", "tulipfields", "lavender"],
+	"GRASSLAND": ["plains", "wheat", "farmtown", "pampas", "steppe", "highlands", "savannah", "caatinga", "tulipfields", "lavender", "riceterraces"],
+	"FIELD": ["wheat", "tulipfields", "lavender", "riceterraces", "ufocornfield"],
+	"FARMLAND": ["farmtown", "wheat", "riceterraces", "pampas", "ufocornfield"],
+	"DESERT": ["desert", "pyramid", "oasis", "canyon", "sandpit", "nightbazaar", "saltflats", "mamlukcitadel", "caatinga", "kraal"],
+	"CANYON": ["canyon", "hornocal", "karstriver"],
+	"MOUNTAIN": ["snow", "mountainpass", "tengupeak", "highlands", "clifftop", "glacier", "alamut", "skyisle", "hornocal"],
+	"CLIFF": ["clifftop", "searock", "tengupeak"],
+	"SWAMP": ["swamp", "swamptemple", "swamptown", "bloodswamp"],
+	"WETLAND": ["foggylake", "lilypond", "stream"],
+	"VOLCANIC": ["volcano", "volcanofort", "volcanoisland", "caldera", "marae", "wildfire"],
+	"CAVE": ["cave", "crystal", "icecave", "sandpit"],
+	"ORGANIC": ["fleshcave", "tentaclepit", "slimebirth", "leviathan", "hive", "islandturtle"],
+	"NATURAL": ["hornocal", "socotra", "karstriver", "saltflats", "fairychimneys", "glowshore", "meteorcrater", "caldera"],
+	"WONDER": ["hornocal", "socotra", "karstriver", "saltflats", "fairychimneys", "glowshore", "meteorcrater", "caldera", "icewall"],
+	"LAKE": ["foggylake", "frozenlake", "lakepalace", "watermirror", "lilypond"],
+	"RIVER": ["stream", "karstriver", "styx", "stonebridge", "ropebridge"],
+	"COAST": ["beach", "beachresort", "piratecove", "lighthouse", "searock", "fishingdocks", "glowshore", "easterisland", "volcanoisland", "marae", "hauntedlighthouse"],
+	"OCEAN": ["ship", "ghostship", "sunkenship", "underworldocean", "maelstrom", "iceberg", "oilrig", "islandturtle", "submarine", "searock", "skyport"],
+	"UNDERSEA": ["underwater", "coralreef", "coralpalace", "sunkenship", "sunkentemple", "leviathan", "diveheart", "aquarium", "submarine", "abyss", "underworldocean"],
+	"WATER": ["canalcity"],
+	"HOTSPRING": ["onsen"],
+	"ROAD": ["bridge", "crossroads", "mountainpass", "stonebridge", "ropebridge", "westtracks"],
+	"SNOW": ["snow", "snowvillage", "tundra", "northpole", "christmasplaza", "taiga", "snowglobe"],
+	"ICE": ["icepalace", "glacier", "icecave", "icewall", "frozenkingdom", "iceberg", "frozenlake", "underworldfreeze"],
+	"FIRE": ["volcano", "volcanofort", "volcanoisland", "burningtown", "caldera", "wildfire", "bonfire", "firearena", "demoncastle", "underworldwastes", "punishment", "marae", "dragonlair"],
+	"CLOUDS": ["cloudsea", "cloudterraces", "heavensgate", "skyisle", "skycastle", "skytemple", "dreamscape", "tornadoeye"],
+	"SKY": ["airship", "skyport", "underisle", "babel", "olympus", "bifrost", "valhalla", "skyscraper", "skyline", "rooftops"],
+	"STORM": ["tornadoeye", "maelstrom"],
+	"DISASTER": ["wildfire", "burningtown", "castlesiege", "meteorcrater"],
+	"CASTLE": ["castle", "throne", "demoncastle", "hauntedcastle", "skycastle", "castlesiege", "ramparts"],
+	"FORTRESS": ["volcanofort", "alamut", "mamlukcitadel", "ramparts", "castlesiege", "greatwall", "legioncamp"],
+	"PALACE": ["icepalace", "coralpalace", "lakepalace", "throne", "ballroom"],
+	"TOWER": ["clocktower", "wizardtower", "babel", "lighthouse", "hauntedlighthouse", "skyscraper", "tengupeak"],
+	"TEMPLE": ["shaolin", "skytemple", "sunkentemple", "swamptemple", "aztectemple", "angkor", "foxshrine"],
+	"CHURCH": ["cathedral", "cathedralsquare", "chapelyard", "saltcathedral", "cloister", "sanctum"],
+	"RITUAL": ["ritualchamber", "sanctum"],
+	"HOME": ["foyer", "haunted", "hauntedhouse", "manorkitchen", "manorgarden", "attic", "winecellar", "logcabin", "treehouse", "ballroom", "witchhut", "banquet"],
+	"MANSION": ["foyer", "haunted", "hauntedhouse", "ballroom", "manorkitchen", "manorgarden", "attic", "winecellar"],
+	"LIBRARY": ["library", "ancientlibrary"],
+	"SCHOOL": ["classroom", "magicschool"],
+	"LEARNING": ["museum", "gallery"],
+	"PRISON": ["prisoncell", "prisonyard", "dungeon"],
+	"INDUSTRIAL": ["forge", "steamfactory", "magitekfoundry", "alchemylab", "oilrig", "junkyard", "mine", "fishingdocks"],
+	"ENTERTAINMENT": ["theater", "flyloft", "circus", "arcade", "nightclub", "catwalk", "carnaval", "festival", "funhouse", "musicbox", "toybox", "tavern", "diner"],
+	"ARENA": ["arena", "colosseum", "bullring", "dohyo", "stands", "cagematch", "deathcage", "firearena", "duelinghall", "bladefield"],
+	"MILITARY": ["warzone", "castlesiege", "battlefield", "legioncamp", "warroom", "ramparts", "greatwall", "bladefield"],
+	"COMBAT": ["dojo", "shaolin"],
+	"PUBLIC": ["courthouse", "hospital", "trainstation", "museum", "gallery", "aquarium", "planetarium"],
+	"TRANSPORT": ["traintop", "trainstation", "westtracks", "airship", "ship", "ghostship", "submarine", "skyport"],
+	"TRAIN": ["traintop", "trainstation", "westtracks", "demonsubway"],
+	"GARDEN": ["garden", "courtgarden", "manorgarden", "hanggardens", "gorgongarden", "greenhouse", "tulipfields", "lavender", "lilypond"],
+	"RUINS": ["ruins", "angkor", "sunkentemple", "stonehenge", "easterisland", "necropolis", "burningtown", "punishment"],
+	"VILLAGE": ["town", "farmtown", "snowvillage", "gnometown", "swamptown", "ninjavillage", "kraal"],
+	"CITY": ["western", "alley", "bazaar", "nightbazaar", "canalcity", "favela", "elvencity", "crystalcity", "succubuscity", "magitekcity", "burningtown", "dungeonpunk", "demonsubway", "novisvania", "shadyundercity", "cathedralsquare", "christmasplaza", "skyline", "rooftops", "skyscraper", "underisle", "rosefacade"],
+	"MARKET": ["bazaar", "nightbazaar"],
+	"UNDERCITY": ["crystalcity", "magitekundercity", "shadyundercity", "demonsubway"],
+	"METROPOLIS": ["magitekcity", "succubuscity", "novisvania", "skyline", "dungeonpunk", "skyscraper"],
+	"HAUNTED": ["haunted", "hauntedforest", "hauntedcastle", "hauntedlighthouse", "hauntedhouse", "ghostship", "hospital", "backrooms"],
+	"DEADLANDS": ["graveyard", "necropolis", "ghoulwastes", "catacombs", "tomb", "bloodswamp", "punishment", "giantskeleton", "whitevoid", "chapelyard"],
+	"UNDERWORLD": ["succubuscity", "underworldwastes", "underworldfreeze", "bloodswamp", "underworldocean", "styx", "punishment", "demonsubway", "ritualchamber", "ghoulwastes"],
+	"FANTASY": ["wizardtower", "dragonlair", "dragonvalley", "giantchess", "candymountain", "witchhut", "wonderland"],
+	"FAERIE": ["faerie", "fairykingdom", "fairychimneys", "mushroomforest", "eldertree", "lilypond"],
+	"ELVEN": ["elvencity", "eldertree", "worldtree"],
+	"MAGIC": ["wizardtower", "magicschool", "witchhut", "alchemylab", "ritualchamber", "sanctum"],
+	"DRAGONS": ["dragonlair", "dragonvalley", "volcanofort"],
+	"LAIR": ["dragonlair", "spiderparlor", "tentaclepit", "slimebirth", "hive", "fleshcave", "labyrinth", "sandpit", "gorgongarden", "witchhut"],
+	"SURREAL": ["whitevoid", "dreamscape", "escher", "wonderland", "canvas", "backrooms", "cyberspace", "giantchess", "musicbox", "toybox", "funhouse", "snowglobe"],
+	"GIANTSCALE": ["giantskeleton", "giantstatue", "giantchess", "banquet", "leviathan", "islandturtle", "playground"],
+	"MAGITEK": ["magitekfoundry", "magitekcity", "magitekundercity"],
+	"SCIFI": ["spacestation", "cyberspace", "ufocornfield", "asteroids", "eventhorizon", "moon"],
+	"STEAMPUNK": ["steamfactory", "skyport", "airship", "dungeonpunk", "clocktower"],
+	"HOLIDAY": ["northpole", "christmasplaza", "candymountain", "festival", "carnaval", "snowglobe"],
+	"PIRATE": ["piratecove", "ghostship", "sunkenship", "skyport"],
+	"NIGHT": ["starfountain", "nightbazaar", "museum", "skyline", "diner", "nightclub", "carnaval", "ghoulwastes", "planetarium", "moon"],
+	"JAPANESE": ["sakura", "onsen", "dohyo", "foxshrine", "ninjavillage", "tengupeak", "oniisland", "bamboo"],
+	"CHINESE": ["shaolin", "greatwall", "terracotta", "riceterraces", "karstriver"],
+	"SOUTHEASTASIAN": ["angkor"],
+	"MIDDLEEAST": ["bazaar", "nightbazaar", "alamut", "mamlukcitadel", "oasis", "socotra"],
+	"EGYPTIAN": ["pyramid", "tomb", "sandpit"],
+	"SAVANNA": ["savannah", "kraal"],
+	"NORSE": ["bifrost", "valhalla"],
+	"GREEK": ["olympus", "labyrinth", "giantstatue", "gorgongarden"],
+	"ROMAN": ["legioncamp", "colosseum"],
+	"CELTIC": ["highlands", "stonehenge"],
+	"IBERIAN": ["bullring"],
+	"ITALIAN": ["canalcity"],
+	"MEDIEVALEUROPE": ["castle", "ramparts", "cathedral", "cloister", "chapelyard", "cathedralsquare", "tavern"],
+	"WILDWEST": ["western", "westtracks"],
+	"AZTEC": ["aztectemple"],
+	"INCA": ["hornocal"],
+	"LATIN": ["caatinga", "pampas", "favela", "carnaval"],
+	"POLYNESIAN": ["marae", "easterisland"],
+	"PREHISTORIC": ["prehistoric", "dinolands"],
+	"ANCIENT": ["pyramid", "tomb", "angkor", "stonehenge", "easterisland", "aztectemple", "olympus", "colosseum", "terracotta", "greatwall", "ancientlibrary"],
+	"MEDIEVAL": ["tavern", "catacombs"],
+	"NINETEENTH": ["western", "westtracks"],
+	"MODERN": ["skyscraper", "rooftops", "skyline", "diner", "arcade", "nightclub", "hospital", "museum", "aquarium", "planetarium", "trainstation", "junkyard", "oilrig", "classroom", "ufocornfield", "submarine", "courthouse"],
+}
+
+const STAGE_TAG_PARENTS := {
+	"FOREST": ["NATURAL"],
+	"PINEWOODS": ["FOREST"],
+	"JUNGLE": ["FOREST"],
+	"BLOSSOMS": ["NATURAL"],
+	"GRASSLAND": ["NATURAL"],
+	"FIELD": ["GRASSLAND", "FARMLAND"],
+	"DESERT": ["NATURAL"],
+	"CANYON": ["MOUNTAIN"],
+	"MOUNTAIN": ["NATURAL"],
+	"CLIFF": ["MOUNTAIN"],
+	"SWAMP": ["WETLAND"],
+	"WETLAND": ["NATURAL", "WATER"],
+	"VOLCANIC": ["NATURAL", "FIRE"],
+	"CAVE": ["UNDERGROUND", "NATURAL"],
+	"ORGANIC": ["LAIR"],
+	"WONDER": ["NATURAL"],
+	"LAKE": ["WATER"],
+	"RIVER": ["WATER"],
+	"COAST": ["WATER"],
+	"OCEAN": ["WATER"],
+	"UNDERSEA": ["WATER"],
+	"HOTSPRING": ["WATER", "MOUNTAIN"],
+	"SNOW": ["COLD"],
+	"ICE": ["COLD"],
+	"CLOUDS": ["SKY"],
+	"STORM": ["DISASTER"],
+	"CASTLE": ["BUILT", "MEDIEVAL"],
+	"FORTRESS": ["BUILT", "MILITARY"],
+	"PALACE": ["BUILT"],
+	"TOWER": ["BUILT"],
+	"TEMPLE": ["SACRED"],
+	"CHURCH": ["SACRED"],
+	"RITUAL": ["SACRED"],
+	"SACRED": ["BUILT"],
+	"HOME": ["BUILT"],
+	"MANSION": ["HOME"],
+	"LIBRARY": ["LEARNING"],
+	"SCHOOL": ["LEARNING"],
+	"LEARNING": ["BUILT"],
+	"PRISON": ["BUILT"],
+	"INDUSTRIAL": ["BUILT"],
+	"ENTERTAINMENT": ["BUILT"],
+	"ARENA": ["COMBAT"],
+	"MILITARY": ["COMBAT"],
+	"PUBLIC": ["BUILT"],
+	"TRAIN": ["TRANSPORT"],
+	"RUINS": ["ANCIENT"],
+	"VILLAGE": ["SETTLEMENT"],
+	"CITY": ["SETTLEMENT"],
+	"SETTLEMENT": ["BUILT"],
+	"MARKET": ["CITY"],
+	"UNDERCITY": ["CITY", "UNDERGROUND"],
+	"METROPOLIS": ["CITY"],
+	"HAUNTED": ["SPOOKY"],
+	"DEADLANDS": ["SPOOKY"],
+	"FAERIE": ["FANTASY"],
+	"ELVEN": ["FANTASY"],
+	"MAGIC": ["FANTASY"],
+	"DRAGONS": ["FANTASY"],
+	"MAGITEK": ["FANTASY"],
+	"PIRATE": ["OCEAN"],
+	"JAPANESE": ["ASIA"],
+	"CHINESE": ["ASIA"],
+	"SOUTHEASTASIAN": ["ASIA"],
+	"MIDDLEEAST": ["ASIA"],
+	"EGYPTIAN": ["AFRICA"],
+	"SAVANNA": ["AFRICA"],
+	"NORSE": ["EUROPE"],
+	"GREEK": ["EUROPE"],
+	"ROMAN": ["EUROPE"],
+	"CELTIC": ["EUROPE"],
+	"IBERIAN": ["EUROPE"],
+	"ITALIAN": ["EUROPE"],
+	"MEDIEVALEUROPE": ["EUROPE", "MEDIEVAL"],
+	"WILDWEST": ["NORTHAMERICA"],
+	"AZTEC": ["MESOAMERICA"],
+	"MESOAMERICA": ["NORTHAMERICA"],
+	"INCA": ["SOUTHAMERICA"],
+	"LATIN": ["SOUTHAMERICA"],
+	"POLYNESIAN": ["OCEANIA"],
+	"NORTHAMERICA": ["AMERICA"],
+	"SOUTHAMERICA": ["AMERICA"],
+	"PREHISTORIC": ["HISTORICAL"],
+	"ANCIENT": ["HISTORICAL"],
+	"MEDIEVAL": ["HISTORICAL"],
+	"NINETEENTH": ["HISTORICAL"],
+	"MODERN": ["HISTORICAL"],
 }
 
 ## Fighter flags that say what the body is: the search words each one adds.
@@ -141,7 +775,9 @@ var _sel_cur: Fighter  # the grid fighter under the cursor (the only animated on
 var _sel_pv_fighter: Fighter
 var _sel_loading := false
 var _sel_words := {}  # id -> the string that search looks through
-var _sel_tags := {}  # id -> the words shown on the panel's tag line
+var _sel_tags := {}  # id -> every tag search matches it by (shown tags and what they imply)
+var _sel_direct := {}  # id -> the tags TAGS lists it under
+var _sel_shown := {}  # id -> the tags the panel shows
 
 
 ## Open the screen: measure every fighter once (so each fits its cell), then build the grid.
@@ -247,28 +883,95 @@ func _sel_words_of(id: String) -> String:
 	return _sel_words[id]
 
 
-## The extra words for one class: its TAGS groups, then what its body and weapon say
+## The tags a class is listed under in TAGS, in TAGS order (the specific ones come first).
+func _sel_direct_of(id: String) -> Array:
+	if not _sel_direct.has(id):
+		var out: Array = []
+		for tag: String in TAGS:
+			if id in TAGS[tag]:
+				out.append(tag)
+		_sel_direct[id] = out
+	return _sel_direct[id]
+
+
+## The words the panel shows: the direct tags, then what the body and weapon say
 ## (MOUNTED, WINGED, RANGED, MAGIC, MELEE, BEAST...).
+func _sel_shown_tags(id: String) -> Array:
+	if not _sel_shown.has(id):
+		var f: Fighter = foes[id]
+		var out: Array = _sel_direct_of(id).duplicate()
+		for flag: String in SEL_FLAG_WORDS:
+			if f.get(flag):
+				_sel_add_words(out, SEL_FLAG_WORDS[flag])
+		_sel_add_words(out, SEL_WEAPON_WORDS.get(f.weapon_type, ""))
+		if CRITS.get(id, {}).has("ranged"):
+			_sel_add_words(out, "RANGED")
+		if not f.spells.is_empty():
+			_sel_add_words(out, "MAGIC")
+		if not ("RANGED" in out or "MAGIC" in out):
+			_sel_add_words(out, "MELEE")
+		_sel_add_words(out, _sel_system_words(id))
+		_sel_add_words(out, _sel_batch_words(id))
+		_sel_shown[id] = out
+	return _sel_shown[id]
+
+
+## The first class of each batch in next_character_batch.txt, in roster order. Everything before
+## "sumo" is the original cast. A class belongs to the last batch that starts at or before it.
+## Add a line here when a batch starts.
+const BATCH_STARTS := {
+	"sumo": 1, "kensei": 2, "akuso": 3, "caveelfsentinel": 4, "fangtian": 5, "tigerrider": 6,
+	"chukonu": 7, "komuso": 8, "philosopher": 9, "ghost": 10, "cupid": 11, "giantrat": 12,
+	"kyubi": 13, "kaiju": 14, "boogieman": 15, "ikkoikki": 16, "serialkiller": 17,
+	"apparition": 18, "imposter": 19,
+}
+
+
+## Search words for the batch a class was made in: BATCH7 and BATCHED, or ORIGINAL for the
+## first cast. (Goblin Berserker and Gambler come between batches 3 and 4; they count as 3.)
+func _sel_batch_words(id: String) -> String:
+	var batch := 0
+	for c: String in CLASSES:
+		if BATCH_STARTS.has(c):
+			batch = BATCH_STARTS[c]
+		if c == id:
+			break
+	return "ORIGINAL" if batch == 0 else "BATCHED BATCH%d" % batch
+
+
+## Which animation system a class uses, as search words. Two things can be old or new: the drawing
+## (a file in scripts/characters/ is new, the flags in fighter.gd are old) and the criticals (a CRITS
+## entry is new, the older chains in animations.gd are old). NEWSYSTEM and OLDSYSTEM mean both are;
+## MIXEDSYSTEM is a new drawing with old criticals.
+func _sel_system_words(id: String) -> String:
+	var drawn: bool = (foes[id] as Fighter).look != null
+	var crits := CRITS.has(id)
+	var words := "NEWDRAW" if drawn else "OLDDRAW"
+	words += " NEWCRIT" if crits else " OLDCRIT"
+	if drawn and crits:
+		return words + " NEWSYSTEM"
+	return words + (" MIXEDSYSTEM" if drawn else " OLDSYSTEM")
+
+
+## The short label shown beside the name: NEW SYSTEM, OLD SYSTEM or MIXED SYSTEM.
+func _sel_system_label(id: String) -> String:
+	var words := _sel_system_words(id)
+	return "NEW SYSTEM" if "NEWSYSTEM" in words else ("MIXED SYSTEM" if "MIXEDSYSTEM" in words else "OLD SYSTEM")
+
+
+## Everything search matches a class by: the shown tags and all the tags they imply
+## through TAG_PARENTS, however far up.
 func _sel_tags_of(id: String) -> Array:
-	if _sel_tags.has(id):
-		return _sel_tags[id]
-	var f: Fighter = foes[id]
-	var out: Array = []
-	for tag: String in TAGS:
-		if id in TAGS[tag]:
-			out.append(tag)
-	for flag: String in SEL_FLAG_WORDS:
-		if f.get(flag):
-			_sel_add_words(out, SEL_FLAG_WORDS[flag])
-	_sel_add_words(out, SEL_WEAPON_WORDS.get(f.weapon_type, ""))
-	if CRITS.get(id, {}).has("ranged"):
-		_sel_add_words(out, "RANGED")
-	if not f.spells.is_empty():
-		_sel_add_words(out, "MAGIC")
-	if not ("RANGED" in out or "MAGIC" in out):
-		_sel_add_words(out, "MELEE")
-	_sel_tags[id] = out
-	return out
+	if not _sel_tags.has(id):
+		var out: Array = _sel_shown_tags(id).duplicate()
+		var i := 0
+		while i < out.size():
+			for parent: String in TAG_PARENTS.get(out[i], []):
+				if not parent in out:
+					out.append(parent)
+			i += 1
+		_sel_tags[id] = out
+	return _sel_tags[id]
 
 
 func _sel_add_words(out: Array, words: String) -> void:
@@ -554,6 +1257,8 @@ func _draw_select() -> void:
 		return
 	var f: Fighter = foes[id]
 	_text(L, f.display_name, Vector2(tx, 140), 2, Color.WHITE, true)
+	var sys := _sel_system_label(id)
+	_text(L, sys, Vector2(W - 4 - sys.length() * 4, 141), 1, Color("#58e070") if sys.begins_with("NEW") else (Color("#f0c040") if sys.begins_with("OLD") else Color("#60d0f0")))
 	_text(L, f.class_title + " - " + f.weapon, Vector2(tx, 152), 1, Color(0.8, 0.85, 1.0))
 	var sorted: String = SEL_SORTS[select_sort]
 	var stats := [["HP", f.max_hp], ["DMG", f.dmg], ["HIT", f.hit], ["CRT", f.crt], ["DEF", f.def], ["EVA", f.eva]]
@@ -562,8 +1267,16 @@ func _draw_select() -> void:
 		var hot := lab == sorted
 		_text(L, lab, Vector2(tx + i * 31, 161), 1, Color(1, 0.9, 0.4) if hot else Color(0.55, 0.6, 0.8))
 		_text(L, str(stats[i][1]), Vector2(tx + i * 31 + lab.length() * 4 + 3, 161), 1, Color(1, 0.9, 0.4) if hot else Color.WHITE)
-	_text(L, " ".join(_sel_tags_of(id)).left(47), Vector2(tx, 168), 1, Color(0.5, 0.55, 0.7))
-	var y := 176.0
+	# the tags: with room (up to 4 skills) every tag it matches by, on two lines; else just its own
+	var roomy := f.skills.size() <= 4
+	var rest: Array = (_sel_tags_of(id) if roomy else _sel_shown_tags(id)).duplicate()
+	var y := 168.0
+	for row in 2 if roomy else 1:
+		var line := _sel_tag_line(rest, 47)
+		_text(L, line, Vector2(tx, y), 1, Color(0.5, 0.55, 0.7) if row == 0 else Color(0.4, 0.45, 0.6))
+		rest = rest.slice(line.split(" ", false).size())
+		y += 8.0
+	y += 0.0
 	if f.skills.is_empty():
 		_text(L, "NO SKILLS", Vector2(tx, y), 1, Color(0.5, 0.55, 0.7))
 	for k: String in f.skills:
@@ -583,6 +1296,16 @@ func _draw_select() -> void:
 		_draw_select_help(L, 218)
 
 
+## As many of the tags as fit in n characters, whole words only.
+func _sel_tag_line(tags: Array, n: int) -> String:
+	var line := ""
+	for w: String in tags:
+		if line.length() + w.length() + (1 if line != "" else 0) > n:
+			break
+		line += (" " if line != "" else "") + w
+	return line
+
+
 func _draw_select_help(L: CanvasItem, y: float) -> void:
 	_text(L, "ARROWS MOVE  TAB SORT  ENTER PICK  ESC BACK", Vector2(4, y), 1, Color(0.45, 0.5, 0.65))
 
@@ -593,6 +1316,7 @@ var _ss_list: Array = []  # stage ids shown, "mix" (random) first
 var _ss_i := 0
 var _ss_scroll := 0
 var _ss_words := {}  # id -> the string that search looks through
+var _ss_tags := {}  # id -> every tag the stage matches by
 const SS_ROWS := 6
 
 
@@ -614,15 +1338,24 @@ func _ss_words_of(id: String) -> String:
 	return _ss_words[id]
 
 
-## A stage's tags: its STAGE_TAGS groups, with OUTDOOR first unless it is indoors, underground or in space.
+## A stage's tags: OUTDOOR if it applies, the groups it is listed under in STAGE_TAGS, then
+## every tag those imply through STAGE_TAG_PARENTS (so the specific ones come first).
 func _ss_tags_of(id: String) -> Array:
-	var out: Array = []
-	for tag: String in STAGE_TAGS:
-		if id in STAGE_TAGS[tag]:
-			out.append(tag)
-	if not ("INDOOR" in out or "UNDERGROUND" in out or "SPACE" in out):
-		out.push_front("OUTDOOR")
-	return out
+	if not _ss_tags.has(id):
+		var out: Array = []
+		for tag: String in STAGE_TAGS:
+			if id in STAGE_TAGS[tag]:
+				out.append(tag)
+		var i := 0
+		while i < out.size():
+			for parent: String in STAGE_TAG_PARENTS.get(out[i], []):
+				if not parent in out:
+					out.append(parent)
+			i += 1
+		if not ("INDOOR" in out or "UNDERGROUND" in out or "SPACE" in out):
+			out.push_front("OUTDOOR")
+		_ss_tags[id] = out
+	return _ss_tags[id]
 
 
 ## Rebuild the list from the search and put the cursor back on keep (or on the first match).
@@ -777,14 +1510,10 @@ func _draw_stagesel() -> void:
 			var s := l.to_upper()
 			_text(L, s, Vector2(x, 180), 1, Color(1, 0.9, 0.4) if l == look else Color(0.5, 0.55, 0.7))
 			x += s.length() * 4 + 4
-		var line := ""
-		var y := 190.0
-		for w: String in _ss_tags_of(id):
-			if line.length() + w.length() + 1 > 30:
-				_text(L, line, Vector2(tx, y), 1, Color(0.5, 0.55, 0.7))
-				line = ""
-				y += 8.0
-			line += (" " if line != "" else "") + w
-		_text(L, line, Vector2(tx, y), 1, Color(0.5, 0.55, 0.7))
+		var rest: Array = _ss_tags_of(id).duplicate()
+		for row in 2:
+			var line := _sel_tag_line(rest, 30)
+			_text(L, line, Vector2(tx, 190.0 + row * 8), 1, Color(0.5, 0.55, 0.7) if row == 0 else Color(0.4, 0.45, 0.6))
+			rest = rest.slice(line.split(" ", false).size())
 		_text(L, "LEFT/RIGHT: LOOK" if all.size() > 1 else "ONE LOOK ONLY", Vector2(tx, 206), 1, Color(0.6, 0.65, 0.8))
 	_text(L, "ENTER PICK  ESC BACK", Vector2(tx, 214), 1, Color(0.45, 0.5, 0.65))

@@ -12,8 +12,9 @@ move with every batch.
 - [ ] `roster.gd`: the `_make` block, and the entry in `var r`
 - [ ] `crits.gd`: the two criticals
 - [ ] `base.gd`: the `CRITS` entry that hooks them up (`bow` and `tome` differ, see section 5)
-- [ ] `select.gd`: add the id to any `TAGS` group that fits (UNDEAD, ELF, SEA...), so search finds it;
-  a new skill also needs a `SKILL_INFO` line there (31 characters at most)
+- [ ] `select.gd`: add the id to every `TAGS` group that fits (its race and subrace, kind, role, culture, era;
+  `HUMAN` if it is one, `WORLDWARRIOR` if it is human and from a real culture). Tags nest through
+  `TAG_PARENTS`, so list a ghoul under GHOUL, not under UNDEAD as well. A new skill needs a `SKILL_INFO` line there (31 characters at most)
 - [ ] Run it (see [Testing](#testing))
 
 ## Decide first
