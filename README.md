@@ -23,6 +23,8 @@ random battles between the two, Esc goes back. `godot --path . -- --select` open
 typing searches (a stage's name, a look such as NIGHT or RAIN, or a tag such as INDOOR, WATER, SPOOKY or ASIAN), Left/Right change the look,
 Enter picks the stage (like B and V would), Esc goes back. `-- --stages` opens on it.
 
+**Plans:** [ROADMAP.md](ROADMAP.md) has the long-term plan (Shorts layout and capture, seeds, game modes).
+
 ## Layout
 
 ```

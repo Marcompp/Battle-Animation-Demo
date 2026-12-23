@@ -561,7 +561,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	roux.long_hair = false
 	roux.cape = true
 	roux.bulk = 0.6
-	roux.skills = {"again": 25, "astra": 12, "sidestep":15, "bane": 11, "abscond": 10}
+	roux.skills = {"again": 25, "astra": 12, "sidestep":15, "bane": 11, "abscond": 12}
 	roux.def = 4
 	roux.eva = 7
 	var kesh := _make("KESH", "TUSKS", 52, 21, 66, 5, x, fc, Color(1.0, 0.8, 0.55), {
@@ -6650,7 +6650,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	morgawr.cape = false
 	morgawr.reach = 50.0
 	morgawr.front_pad = 14.0
-	morgawr.skills = {"surge": 15, "encore": 12}
+	morgawr.skills = {"surge": 15, "encore": 12, "abscond": 10}
 	morgawr.def = 3
 	morgawr.eva = -8
 	var gulp := _make("GULP", "TONGUE", 40, 15, 84, 8, x, fc, Color(0.7, 1.0, 0.45), {
@@ -6664,7 +6664,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	gulp.cape = false
 	gulp.reach = 44.0
 	gulp.front_pad = 6.0
-	gulp.skills = {"sap": 40, "disarm": 18, "absorb":"9"}
+	gulp.skills = {"sap": 40, "disarm": 18, "absorb":9}
 	gulp.def = 2
 	gulp.eva = 8
 	var lycia := _make("LYCIA", "THREE HEADS", 42, 17, 80, 10, x, fc, Color(1.0, 0.6, 0.3), {
