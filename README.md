@@ -5,7 +5,16 @@ Open the project and run `main.tscn`.
 
 **Keys:** 1-9 pick a scene, 0 random-only mode, E/P cycle the foe/player,
 B the stage, V its look (dusk, night, rain, snow, fog), H the HP bar style (Shift goes backward), R replays,
-TAB normal/slow/fast speed.
+TAB normal/slow/fast speed, C the character select screen, S the stage select screen.
+
+**Character select (C):** a grid of the whole cast. Arrows and PageUp/PageDown move, typing searches
+(name, class, weapon, skill or a tag such as UNDEAD, ELF, RANGED, MOUNTED; several words must all match),
+Tab sorts (roster, name, HP, DMG, HIT, CRT, DEF, EVA), Enter picks YOU and then the FOE, which starts
+random battles between the two, Esc goes back. `godot --path . -- --select` opens on it.
+
+**Stage select (S):** the live stage fills the screen with a searchable list below it. Up/Down move,
+typing searches (a stage's name, a look such as NIGHT or RAIN, or a tag such as INDOOR, WATER, SPOOKY or ASIAN), Left/Right change the look,
+Enter picks the stage (like B and V would), Esc goes back. `-- --stages` opens on it.
 
 ## Layout
 
@@ -25,6 +34,7 @@ scripts/
     scenes.gd              scene scripts and battle rules (turns, rolls, skills)
     ui.gd                  HUD windows, HP bars and skill rows on ui_layer
     roster.gd              the cast: stats, palettes and gear (_roster / _make)
+    select.gd              the character and stage select screens: grid, search, panel, SKILL_INFO and TAGS
     battle.gd              entry point: _ready, input, _process
 sfx/                       sound effects, made by tools/sfx_synth.py
 tools/preview/             pictures and checks of new characters' poses and criticals
@@ -45,7 +55,7 @@ sets a sound's volume, pitch, variants and how often it may repeat.
 
 Where to add things:
 
-- **A new stage:** add a `_bg_*` painter (and its `match` case in `_draw`)
+- **A new stage:** add it to the `STAGE_TAGS` groups that fit it (`select.gd`), and a `_bg_*` painter (and its `match` case in `_draw`)
   in `stages.gd`, its name in `STAGE_NAMES`, and the id in `STAGE_MODES`
   and the `stage_choice` `@export_enum` in `base.gd`. To see it (the headless
   run draws nothing), make a contact sheet of five moments, a critical landing

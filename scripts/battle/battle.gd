@@ -1,7 +1,7 @@
-extends "res://scripts/battle/roster.gd"
+extends "res://scripts/battle/select.gd"
 ## Entry point attached to main.tscn: setup, input and the frame loop.
 ## The code is layered, each file extending the one before:
-##   base -> looks -> stages -> effects -> animations -> crits -> scenes -> ui -> roster -> battle
+##   base -> looks -> stages -> effects -> animations -> crits -> scenes -> ui -> roster -> select -> battle
 
 
 
@@ -20,12 +20,23 @@ func _ready() -> void:
 	player = allies["hero"]
 	if OS.is_debug_build():
 		_check_lists()
+	# the select screen: C opens it from a battle, and so does launching with `-- --select`
+	if not select_booted and "--select" in OS.get_cmdline_user_args():
+		select_step = 1
+	if not select_booted and "--stages" in OS.get_cmdline_user_args():
+		stagesel_on = true
+	select_booted = true
 	add_child(fx_layer)
 	add_child(ui_layer)
 	fx_layer.draw.connect(_draw_fx)
-	ui_layer.draw.connect(_draw_ui)
+	ui_layer.draw.connect(_draw_select if select_step > 0 else (_draw_stagesel if stagesel_on else _draw_ui))
 	_build_looks()
-	_main()
+	if select_step > 0:
+		_select_open()
+	elif stagesel_on:
+		_stagesel_open()
+	else:
+		_main()
 
 
 ## CLASSES and STAGE_MODES are the master lists. The inspector dropdowns
@@ -58,6 +69,15 @@ func _check_lists() -> void:
 	names.sort()
 	stages.sort()
 	assert(names == stages, "STAGE_NAMES must name exactly the stages in STAGE_MODES (and \"mix\")")
+	for k: String in SKILL_COLORS:
+		assert(SKILL_INFO.has(k), "SKILL_INFO (select.gd) needs a line for the skill " + k)
+		assert(SKILL_INFO[k].length() <= 31, "SKILL_INFO line is too long for the select panel: " + k)
+	for tag: String in TAGS:
+		for id: String in TAGS[tag]:
+			assert(id in CLASSES, "TAGS (select.gd) names an unknown class: " + id)
+	for tag: String in STAGE_TAGS:
+		for id: String in STAGE_TAGS[tag]:
+			assert(id in STAGE_MODES, "STAGE_TAGS (select.gd) names an unknown stage: " + id)
 	for st: String in STAGE_LOOKS:
 		assert(st in STAGE_MODES, "STAGE_LOOKS names an unknown stage: " + st)
 		for l: String in STAGE_LOOKS[st]["looks"]:
@@ -65,6 +85,12 @@ func _check_lists() -> void:
 
 
 func _unhandled_input(e: InputEvent) -> void:
+	if select_step > 0:
+		_select_input(e)
+		return
+	if stagesel_on:
+		_stagesel_input(e)
+		return
 	if e is InputEventKey and e.pressed and not e.echo:
 		var k: int = e.keycode
 		# Shift + a cycling key steps backward
@@ -97,6 +123,16 @@ func _unhandled_input(e: InputEvent) -> void:
 			get_tree().reload_current_scene()
 		elif k == KEY_V:
 			_cycle_look(dir)
+		elif k == KEY_S:
+			# the stage select screen (select.gd)
+			select_return = current
+			stagesel_on = true
+			get_tree().reload_current_scene()
+		elif k == KEY_C:
+			# the character select screen (select.gd): a scene reload brings it up
+			select_return = current
+			select_step = 1
+			get_tree().reload_current_scene()
 		elif k == KEY_R:
 			start_with = current
 			get_tree().reload_current_scene()

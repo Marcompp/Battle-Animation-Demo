@@ -26,7 +26,7 @@ godot --headless --path . --quit-after 600
 
 `main.tscn` is one node running `battle.gd`, the end of a single inheritance chain:
 
-`base -> looks -> stages -> effects -> animations -> crits -> scenes -> ui -> roster -> battle`
+`base -> looks -> stages -> effects -> animations -> crits -> scenes -> ui -> roster -> select -> battle`
 
 - A file can only call functions from itself and the files before it in the chain. Put a shared
   helper in the earliest file that needs it.
