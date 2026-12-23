@@ -980,6 +980,11 @@ func _run_mode(mode: Dictionary) -> void:
 	var args := OS.get_cmdline_user_args()
 	var stop_i := args.find("--stop-after")  # `-- --stop-after N`: quit once N fights are saved, as if closed (tests)
 	var fought := 0
+	if mode["kind"] in ["robin", "bracket"] and not bool(mode.get("over", false)):
+		# a tournament opens (or resumes) on its bracket or table, so the field is seen before the first fight
+		if mode["kind"] == "bracket":
+			mode["round_done"] = true  # (the full bracket view, not the box after a single fight)
+		await _mode_standings(mode)
 	while true:
 		await _mode_fight(mode)
 		if _mode_over(mode):
@@ -1268,8 +1273,9 @@ func _draw_fighters(n: int) -> Array:
 
 ## One tournament pairing (or a replay of one): p on the player side, e on the foe side, from its
 ## own seed, on a stage rolled from stages: a single battle (len 0) or a Best of len match. With
-## decisive, a drawn single battle is fought again (new seeds from the same one) until someone wins,
-## up to 9 times; then it stays a draw. Returns "p", "e" or "d".
+## decisive, a drawn single battle is fought again until someone wins, up to 9 times (then it stays a
+## draw): each time from a new seed made from this one, and opened by whoever did not open the last
+## (Vantage, if only one has it, still opens). Returns "p", "e" or "d".
 func _play_pairing(p: String, e: String, len: int, seed: int, stages: Array, decisive: bool) -> String:
 	for f: Fighter in foes.values() + allies.values():
 		f.unmimic()
@@ -1284,6 +1290,8 @@ func _play_pairing(p: String, e: String, len: int, seed: int, stages: Array, dec
 	for tries in 10 if decisive and len <= 0 else 1:
 		battle_seed = seed if tries == 0 else _mix_seed("%d again %d" % [seed, tries])
 		battle_rng.seed = battle_seed
+		if tries > 0:
+			first_striker = player if tries % 2 == 0 else enemy  # the first fight's opener was the player
 		_roll_stage(stages)
 		match_keep = true  # run_scene keeps these two and does not reseed
 		if len <= 0:
@@ -1309,6 +1317,7 @@ func _play_pairing(p: String, e: String, len: int, seed: int, stages: Array, dec
 		match_keep = false
 		if r != "d":
 			break
+	first_striker = null
 	match_len = keep_len
 	return r
 
@@ -1578,7 +1587,7 @@ func _bracket_round_name(mode: Dictionary, r: int) -> String:
 	return "ROUND %d" % (r + 1)
 
 
-## Point the bracket view at the next match: the latest round that fits, scrolled to it.
+## Point the bracket view at the next match: from the round before it, scrolled to it.
 func _bracket_focus(mode: Dictionary) -> void:
 	var rounds: Array = mode["rounds"]
 	var cols := 0
@@ -1587,7 +1596,9 @@ func _bracket_focus(mode: Dictionary) -> void:
 		n /= 2
 		cols += 1
 	cols += 1  # (the champion's column)
-	bracket_col = maxi(0, mini(rounds.size() - 1, cols - 5))
+	# the round before the current one comes first, so it shows how this round's fighters got here
+	# (or further left, if the last five rounds fit from there)
+	bracket_col = maxi(0, mini(rounds.size() - 2, cols - 5))
 	bracket_top = 0
 	var cur: Array = rounds[rounds.size() - 1]
 	for k in cur.size():
@@ -2068,6 +2079,8 @@ func _round_end() -> void:
 ## only one has it, opens every round). A draw (both out, Abscond, stone) scores nobody.
 ## The match ends once one side leads by more than the rounds left. If the X rounds end
 ## tied, Sudden Death rounds follow and the first outright round win takes the match.
+## TOURNAMENTS (title screen): a drawn single-battle bracket fight, or a round robin playoff, is
+## fought again from full HP, opened by whoever did not open the drawn one (Vantage still applies).
 ## KING OF THE HILL (title screen): the fighters' order is drawn from the pool once; the winner
 ## stays and the next in line replaces the loser, so no one fights twice, each fight from full HP
 ## on a stage rolled as usual. The champion opens every fight, whichever side it is on (Vantage,

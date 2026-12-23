@@ -534,7 +534,7 @@ func _draw_robin_table(L: CanvasItem, m: Dictionary) -> void:
 	var champ: String = m.get("champ", "")
 	for i in n:
 		var r: Array = rows[i]
-		var col := Color(1, 0.9, 0.4) if (r[0] == champ or (champ == "" and i == 0)) else Color(0.85, 0.9, 1.0)
+		var col := Color(1, 0.9, 0.4) if (r[0] == champ or (champ == "" and i == 0 and played > 0)) else Color(0.85, 0.9, 1.0)
 		_text(L, "%2d" % (i + 1), Vector2(2, y), 1, Color(0.5, 0.55, 0.7))
 		_text(L, (foes[r[0]] as Fighter).class_title.left(21), Vector2(14, y), 1, col)
 		for j in 4:
