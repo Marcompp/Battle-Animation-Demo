@@ -44,6 +44,8 @@ godot --headless --path . --quit-after 600
   `CLASS_TITLES`, `STAGE_NAMES` and the roster must match them; `_check_lists()` stops debug runs if not.
 - Write a new character's criticals in `crits.gd`, not `animations.gd`, and hook them up with a `CRITS` entry in `base.gd`, not new branches in
   `_cls()`, `exchange()` or `run_scene()`.
+- Rolls that can change a fight's outcome (and random picks of fighter, stage, look) use `battle_rng`, which is
+  seeded per battle; sparks, shake and other visuals use `rng`. Never let a visual roll decide anything.
 - Time animations with `await wait(frames)` (60 per second), so slow motion and pause work.
 - Either side can attack: use `a.facing` for direction, never a fixed left or right.
 - On-screen text can only use A-Z, 0-9, space and `- : / ! . '`.

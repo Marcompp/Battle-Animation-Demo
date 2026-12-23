@@ -4,9 +4,14 @@
 Open the project and run `main.tscn`.
 
 **Keys:** 1-9 pick a scene, 0 random-only mode, E/P cycle the foe/player,
-B the stage, V its look (dusk, night, rain, snow, fog), H the HP bar style (Shift goes backward), R replays,
+B the stage, V its look (dusk, night, rain, snow, fog), H the HP bar style (Shift goes backward), R replays
+(in a random battle the same fight, seed and all; Shift+R starts a new one), G shows the battle's seed and copies it,
 TAB normal/slow/fast speed, C the character select screen, S the stage select screen,
 M Best of X (off, 3, 5, 7; turns random battles on).
+
+**Seeds:** every random battle (or Best of X match) has a seed, and the same seed gives the same fighters, stage, look
+and outcome. `godot --path . -- --seed 12345` replays one, and `-- --log` prints a `SEED ...` result line per battle
+(handy headless). A seed only replays under the same rules: any change to the battle rules breaks old seeds.
 
 **Best of X (M):** the same two fighters and stage fight round after round. Each round opens with
 ROUND Y/X and FIGHT!, and pips above the cards count each side's round wins (gold) and the drawn rounds (gray). The player

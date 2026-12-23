@@ -41,6 +41,11 @@ Phases 1 and 2 don't depend on each other and can swap places.
 
 ## Phase 0: Separate generators and seeds
 
+**Status: done.** `battle_rng` and `battle_seed` are in `base.gd`, and 15 rules and pick rolls (in `scenes.gd`
+and `looks.gd`) use them. R replays the same random battle, Shift+R starts a new one, G shows and copies the seed,
+and `-- --seed N` and `-- --log` work from the command line. A Best of X match is seeded once, at round 1. Checked:
+the same seed gave the same result line in two headless runs for 6 seeds. Not yet checked in a real window.
+
 **Goal:** the same seed always gives the same fight, whatever the animations do.
 
 **Design**

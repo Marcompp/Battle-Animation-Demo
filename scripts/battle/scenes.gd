@@ -40,7 +40,7 @@ func _pick_stage() -> void:
 		return  # a match's later rounds stay on its stage and look
 	stage = _stage_mode()
 	if stage == "mix":
-		stage = STAGE_MODES[rng.randi_range(0, STAGE_MODES.size() - 2)]
+		stage = STAGE_MODES[battle_rng.randi_range(0, STAGE_MODES.size() - 2)]
 	_pick_look(_stage_mode() == "mix")
 
 
@@ -51,13 +51,13 @@ func _pick_enemy() -> void:
 	if not match_keep:  # a match's later rounds keep its two fighters
 		var mode := _enemy_mode()
 		if mode == "mix":
-			mode = CLASSES[rng.randi_range(0, CLASSES.size() - 1)]
+			mode = CLASSES[battle_rng.randi_range(0, CLASSES.size() - 1)]
 		enemy = foes[mode]
 		for f in foes.values():
 			f.visible = f == enemy
 		mode = _player_mode()
 		if mode == "mix":
-			mode = CLASSES[rng.randi_range(0, CLASSES.size() - 1)]
+			mode = CLASSES[battle_rng.randi_range(0, CLASSES.size() - 1)]
 		player = allies[mode]
 		for f in allies.values():
 			f.visible = f == player
@@ -131,6 +131,9 @@ func reset() -> void:
 ## blow chaining from wherever the units ended up. Nobody walks home.
 func run_scene(sc: String) -> void:
 	current = sc
+	var seeded: bool = sc == "random" and not match_keep  # a Best of X match is seeded once, at round 1
+	if seeded:
+		_seed_battle()
 	_pick_enemy()
 	if sc == "skills7" and not enemy.weapon_type in ["tome", "magitek"]:
 		# Ward only answers magic: the mage steps in for this demo
@@ -138,6 +141,9 @@ func run_scene(sc: String) -> void:
 		enemy = foes["mage"]
 		enemy.visible = true
 	_pick_stage()
+	if seeded:
+		# the fight's own stream, the same whether the picks above rolled (mix) or not
+		battle_rng.seed = hash("fight %d" % battle_seed)
 	reset()
 	if sc == "ranged" or enemy.weapon_type in ["bow", "magitek"] or player.weapon_type in ["bow", "magitek"]:
 		# bows and magitek guns only fight at range, so these battles start far apart
@@ -882,10 +888,15 @@ func run_scene(sc: String) -> void:
 				var tmp = s[0]
 				s[0] = s[1]
 				s[1] = tmp
+	var turns := 0
 	for s in plan:
+		turns += 1
 		if await _turn(s):
 			break
 	active = null
+	if sc == "random" and "--log" in OS.get_cmdline_user_args():
+		print("SEED %d ROUND %d %s %d VS %s %d STAGE %s %s TURNS %d" % [battle_seed, maxi(match_round, 1), player.display_name,
+			player.hp, enemy.display_name, enemy.hp, stage, look, turns])
 	if match_on:
 		await _round_end()
 	await wait(70)
@@ -942,6 +953,9 @@ func _round_end() -> void:
 
 
 ## One attack turn.
+## Every roll that can change the outcome (and the random picks of fighter, stage and look) uses
+## battle_rng, seeded from battle_seed once per random battle or Best of X match, so a seed replays
+## the same fight. Visual rolls use rng and never decide anything.
 ## A frozen or Cancelled unit loses it (see FREEZE and CANCEL). Then, before anything
 ## else, ABSCOND may roll: no attack at all, the attacker flees and the battle ends in
 ## a draw. It only rolls while the attacker is CORNERED: at half HP or less, with less
@@ -1277,7 +1291,7 @@ func _turn(s: Array) -> bool:
 		outcome = "crit"
 		sure = true
 	# Veteran halves a sure critical too: half the time it is a plain hit
-	if sure and d.skills.has("veteran") and ((rolling and rng.randi_range(0, 99) < 50)
+	if sure and d.skills.has("veteran") and ((rolling and battle_rng.randi_range(0, 99) < 50)
 			or (not rolling and opts.get("veteran", false))):
 		await _veteran(d)
 		outcome = "hit"
@@ -1307,7 +1321,7 @@ func _turn(s: Array) -> bool:
 		await _skill_proc(a, skill)
 	var spin := -1  # the number Roulette stopped on
 	if skill == "roulette":
-		spin = opts.get("roulette", rng.randi_range(0, 9))
+		spin = opts.get("roulette", battle_rng.randi_range(0, 9))
 		await _spin(a, spin)
 		# some numbers are simply another skill's blow
 		skill = {3: "triforce", 4: "sol", 5: "astra", 6: "luna", 9: "bane"}.get(spin, "roulette")
@@ -1656,7 +1670,7 @@ func _chaos(a: Fighter, d: Fighter, rolls: Array = []) -> void:
 ## One Chaos roll: 0 (buff), 1 (debuff) or 2 (nothing), weighted 2/5, 1/5, 2/5 for the
 ## Chaos owner and 1/5, 2/5, 2/5 for their foe.
 func _chaos_odds(owner: bool) -> int:
-	var r := rng.randi_range(0, 4)
+	var r := battle_rng.randi_range(0, 4)
 	if r < (2 if owner else 1):
 		return 0
 	return 1 if r < 3 else 2
@@ -2048,7 +2062,7 @@ func _attack_roll(a: Fighter, d: Fighter, allow_headshot := true) -> String:
 	if allow_headshot and _proc(a, "headshot"):
 		await _skill_proc(a, "headshot")
 		return "headshot"
-	var r := rng.randi_range(0, 99)
+	var r := battle_rng.randi_range(0, 99)
 	var chance := _hit_chance(a, d)
 	if r >= chance:
 		# +30 HIT from each of Lock-In, Perfection, Pursuit and Assay that applies
@@ -2073,7 +2087,7 @@ func _attack_roll(a: Fighter, d: Fighter, allow_headshot := true) -> String:
 	# Bloodthirst and Shock turn the hit into a critical afterwards, in the turn itself,
 	# like Wrath, and Veteran halves those there)
 	var vet := d.skills.has("veteran")
-	var rc := rng.randi_range(0, 99)
+	var rc := battle_rng.randi_range(0, 99)
 	if rc < _crt(a) / (2 if vet else 1):
 		# Luck, the defender's: a critical that would have landed is a plain hit
 		if _proc(d, "luck"):
@@ -2085,7 +2099,7 @@ func _attack_roll(a: Fighter, d: Fighter, allow_headshot := true) -> String:
 	elif _proc(a, "luck"):
 		# Luck, the attacker's: a plain hit is a critical (Veteran may still halve it)
 		await _skill_proc(a, "luck")
-		if vet and rng.randi_range(0, 99) < 50:
+		if vet and battle_rng.randi_range(0, 99) < 50:
 			await _veteran(d)
 			return "hit"
 		return "crit"
@@ -2164,7 +2178,7 @@ func _proc(f: Fighter, k: String) -> bool:
 	if current != "random" or not f.skills.has(k):
 		return false
 	var p := int(f.skills[k])
-	var r := rng.randi_range(0, 99)
+	var r := battle_rng.randi_range(0, 99)
 	if r < p:
 		return true
 	if f.surged:
@@ -2315,16 +2329,16 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 	var evade := ""
 	if outcome != "miss":
 		if d.skills.has("resolve") and d.hp * 2 <= d.max_hp and (mods.has("resolve")
-				or (current == "random" and rng.randi_range(0, 99) < 50)):
+				or (current == "random" and battle_rng.randi_range(0, 99) < 50)):
 			evade = "resolve"
 		elif d.skills.has("grace") and full and (mods.has("grace")
-				or (current == "random" and rng.randi_range(0, 99) < 50)):
+				or (current == "random" and battle_rng.randi_range(0, 99) < 50)):
 			evade = "grace"
 		elif d.skills.has("alert") and a.hp >= a.max_hp and (mods.has("alert")
-				or (current == "random" and rng.randi_range(0, 99) < 50)):
+				or (current == "random" and battle_rng.randi_range(0, 99) < 50)):
 			evade = "alert"
 		elif d.skills.has("predator") and a.hp * 2 <= a.max_hp and (mods.has("predator")
-				or (current == "random" and rng.randi_range(0, 99) < 50)):
+				or (current == "random" and battle_rng.randi_range(0, 99) < 50)):
 			evade = "predator"
 		elif d.skills.has("sidestep") and (mods.has("sidestep") or _proc(d, "sidestep")):
 			evade = "sidestep"
@@ -3780,7 +3794,7 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 		await _survive_procs(d, a, mods)
 	# Freeze: every blow that lands may thaw the defender, after the procs above
 	if d.frozen and d.hp > 0 and outcome != "miss" and (mods.has("thaw")
-			or (current == "random" and rng.randi_range(0, 99) < 50)):
+			or (current == "random" and battle_rng.randi_range(0, 99) < 50)):
 		await _thaw(d)
 	if d.hp <= 0:
 		if mods.has("silencer"):

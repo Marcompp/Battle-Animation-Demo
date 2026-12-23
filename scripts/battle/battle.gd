@@ -12,6 +12,19 @@ func _ready() -> void:
 	RenderingServer.set_default_clear_color(Color(0.04, 0.04, 0.08))
 	Engine.time_scale = SPEEDS[game_speed]
 	rng.randomize()
+	battle_rng.randomize()  # the demo scenes that roll a "mix" pick; random battles reseed it from battle_seed
+	if not select_booted:
+		# `-- --seed N` replays that random battle (and turns random battles on)
+		var args := OS.get_cmdline_user_args()
+		for i in args.size():
+			if args[i].begins_with("--seed="):
+				battle_seed = int(args[i].get_slice("=", 1))
+			elif args[i] == "--seed" and i + 1 < args.size():
+				battle_seed = int(args[i + 1])
+			else:
+				continue
+			replay_seed = true
+			random_override = 1
 	# the whole cast exists twice: facing right on the foe side, facing left
 	# on the player side, so any class can fight any class (mirrors too)
 	foes = _roster(80.0, 1)
@@ -139,8 +152,17 @@ func _unhandled_input(e: InputEvent) -> void:
 			select_step = 1
 			get_tree().reload_current_scene()
 		elif k == KEY_R:
+			# R replays this exact battle (same seed); Shift+R starts a fresh one
+			replay_seed = current == "random" and not e.shift_pressed
 			start_with = current
 			get_tree().reload_current_scene()
+		elif k == KEY_G:
+			# the seed of this random battle: shown, and copied to the clipboard
+			sfx("click")
+			DisplayServer.clipboard_set(str(battle_seed))
+			if not paused:
+				banner = "SEED %d" % battle_seed
+				banner_t = 1.5
 		elif k == KEY_H:
 			hp_style = posmod(hp_style + dir, HP_STYLES.size())
 			sfx("click")

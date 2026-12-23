@@ -141,6 +141,12 @@ const STAGE_LOOKS := {
 	"rosefacade": {"looks": ["dusk", "night"], "moon": Vector2(128, 4), "dusk": Vector2(128, 4)},
 	"witchhut": {"looks": ["dusk", "night", "rain", "snow", "fog"], "moon": Vector2(210, 24), "dusk": Vector2(60, 70)},
 	"lilypond": {"looks": ["dusk", "night", "rain", "fog"], "moon": Vector2(200, 22), "dusk": Vector2(128, 56), "puddles": false},
+	"geysers": {"looks": ["dusk", "night", "snow", "fog"], "moon": Vector2(200, 30), "dusk": Vector2(120, 58)},
+	"waterfall": {"looks": ["dusk", "night", "rain", "fog"], "moon": Vector2(214, 18), "dusk": Vector2(214, 24), "wet": Vector2(106, 168)},
+	"windmill": {"looks": ["dusk", "night", "rain", "snow", "fog"], "moon": Vector2(196, 26), "dusk": Vector2(180, 58)},
+	"dam": {"looks": ["dusk", "night", "rain", "fog"], "moon": Vector2(128, 8), "dusk": Vector2(128, 12), "wet": Vector2(106, 168)},
+	"kowloon": {"looks": ["dusk", "night", "rain"], "moon": Vector2(96, 6), "dusk": Vector2(140, 8), "wet": Vector2(106, 168)},
+	"burrows": {"looks": ["dusk", "night", "rain", "snow", "fog"], "moon": Vector2(46, 24), "dusk": Vector2(100, 52)},
 }
 
 # sky: eight 12px bands down to the horizon. tint, sat and lift recolour the
@@ -265,8 +271,8 @@ func _pick_look(random_stage: bool) -> void:
 	var all := _looks_of(stage)
 	if mode == "auto":
 		mode = "day"
-		if random_stage and all.size() > 1 and rng.randf() < 0.5:
-			mode = all[rng.randi_range(1, all.size() - 1)]
+		if random_stage and all.size() > 1 and battle_rng.randf() < 0.5:
+			mode = all[battle_rng.randi_range(1, all.size() - 1)]
 	_set_look(mode if mode in all else "day")
 
 
