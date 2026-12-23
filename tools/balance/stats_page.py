@@ -11,6 +11,7 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True  # __pycache__ is tracked by git here
 import sim
+import tags
 
 HERE = Path(__file__).resolve().parent
 BATTLE = HERE.parent.parent / "scripts" / "battle"
@@ -36,11 +37,12 @@ def win_rates():
 def main():
     cast = sim.load([BATTLE / "roster.gd", BATTLE / "scenes.gd"])
     titles, wins = class_titles(), win_rates()
-    rows = [{"id": k, "name": f["name"], "cls": titles.get(k, k.upper()), "wt": f["wt"],
+    info = tags.tags(set(cast))
+    rows = [{**tags.search_fields(info[k], f["name"], titles.get(k, k.upper()), k, f["skills"]), "id": k, "name": f["name"], "cls": titles.get(k, k.upper()), "wt": f["wt"],
              "hp": f["hp"], "dmg": f["dmg"], "hit": f["hit"], "crt": f["crt"], "def": f["df"], "eva": f["eva"],
              "win": wins.get(k), "skills": f["skills"]} for k, f in cast.items()]
     data = json.dumps({"made": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), "rows": rows})
-    page = (HERE / "stats_template.html").read_text(encoding="utf-8")
+    page = tags.add_filter((HERE / "stats_template.html").read_text(encoding="utf-8"))
     OUT.parent.mkdir(exist_ok=True)
     OUT.write_text(page.replace("/*DATA*/null", data.replace("</", "<\\/")), encoding="utf-8")
     no_win = sum(r["win"] is None for r in rows)

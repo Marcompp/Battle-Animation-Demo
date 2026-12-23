@@ -13,6 +13,7 @@ sys.dont_write_bytecode = True  # __pycache__ is tracked by git here
 import numpy as np
 import skill_matchups
 import stats_page
+import tags
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE / "out" / "balance_report.html"
@@ -54,11 +55,12 @@ def build(A):
             "upsets": [[at[elo.K[i]], at[elo.K[j]], pct(float(e)), round(float(elo.P[i, j]), 1)] for e, i, j in
                        sorted((E[i, j], i, j) for i, j in zip(*np.nonzero((S == 1) & elo.off)))[:25]]}
 
+    info = tags.tags(set(keys))
     fighters = []
     for k in keys:
         c = C[k]
         fighters.append({
-            "id": k, "name": c["name"], "cls": titles.get(k, k.upper()), "wt": c["wt"],
+            **tags.search_fields(info[k], c["name"], titles.get(k, k.upper()), k, c["skills"]), "id": k, "name": c["name"], "cls": titles.get(k, k.upper()), "wt": c["wt"],
             "hp": c["hp"], "dmg": c["dmg"], "hit": c["hit"], "crt": c["crt"], "def": c["df"], "eva": c["eva"],
             "win": pct(ov[k]), "drawn": pct(A.get("drawn", {}).get(k, 0)), "first": pct(A["first"][k]), "second": pct(A["second"][k]),
             "skills": [[skills.index(s), rate, pct(var[k]["base"] - var[k]["-" + s])] for s, rate in c["skills"].items()],
@@ -75,7 +77,7 @@ def build(A):
 
 def main():
     data = json.dumps(build(analysis()), separators=(",", ":"))
-    page = (HERE / "report_template.html").read_text(encoding="utf-8")
+    page = tags.add_filter((HERE / "report_template.html").read_text(encoding="utf-8"))
     OUT.parent.mkdir(exist_ok=True)
     OUT.write_text(page.replace("/*DATA*/null", data.replace("</", "<\\/")), encoding="utf-8")
     print(f"Balance report -> {OUT}")

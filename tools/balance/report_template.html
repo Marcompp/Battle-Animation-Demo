@@ -63,16 +63,18 @@ dl{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0 0}dt{c
 .hb{cursor:pointer}.hb:hover rect.hit{fill:var(--ink);opacity:.07}
 #tip{position:fixed;pointer-events:none;background:var(--card);border:1px solid var(--axis);border-radius:6px;padding:6px 10px;font-size:12px;box-shadow:0 4px 14px #0003;z-index:9;white-space:pre}
 @media(max-width:900px){.split{grid-template-columns:1fr}#side{position:static;max-height:none}}
+/*FILTER_CSS*/
 </style></head><body><main>
 <h1>Balance report</h1><div class="sub" id="made"></div>
 <div class="tiles" id="tiles"></div>
 <div class="bar">
  <div role="tablist" id="tabs"></div><span class="spacer"></span>
- <input id="q" type="search" placeholder="Name, class or skill" aria-label="Filter by name, class or skill">
+ <input id="q" type="search" placeholder="Search name, class, skill, tag (-word leaves out)" aria-label="Search by name, class, skill or tag" size="34">
  <select id="wt" aria-label="Weapon type"></select>
  <label class="sub" title="Used for every Elo number. A closer pairing counts as a draw.">Elo win needs &gt; <select id="cut"></select></label>
  <button id="reset">Reset</button>
 </div>
+<details id="tagbox"></details>
 <div class="split" id="split">
 <div>
  <section class="card" data-tab="win"><h2>Overall win rate</h2><div class="sub">Each fighter's share of wins against every other fighter, a draw counting as half a win. Point at a bar for turn-order splits and best and worst matchups; click it to open the fighter.</div><div class="chart" id="wc"></div></section>
@@ -95,6 +97,7 @@ dl{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0 0}dt{c
 <script>
 const D=/*DATA*/null;
 const F=D.fighters,$=id=>document.getElementById(id);
+/*FILTER_JS*/
 F.forEach((f,i)=>{f.i=i;f.rank=i+1});
 // Share of fights drawn for each pairing that had any (D.draws lists each once)
 const DR={};(D.draws||[]).forEach(([a,b,v])=>DR[a+","+b]=DR[b+","+a]=v);
@@ -109,8 +112,7 @@ function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className
 const tint=(v,full)=>`color-mix(in srgb,var(${v>0?"--hi":"--lo"}) ${Math.round(Math.min(Math.abs(v)/full,1)*55)}%,transparent)`;
 function elo(){const c=D.elo[$("cut").value];F.forEach((f,i)=>{const[e,m,w,l]=c.rows[i];Object.assign(f,{elo:e,margin:m,w,l,d:F.length-1-w-l})});
  [...F].sort((a,b)=>b.elo-a.elo||a.rank-b.rank).forEach((f,i)=>{f.erank=i+1;f.move=f.rank-f.erank});return c}
-function shown(){const q=$("q").value.trim().toLowerCase(),w=$("wt").value;
- return F.filter(f=>(!w||f.wt==w)&&(!q||[f.name,f.cls,f.id,...f.skills.map(s=>D.skills[s[0]].name)].some(s=>s.toLowerCase().includes(q))))}
+function shown(){const w=$("wt").value;return F.filter(f=>(!w||f.wt==w)&&FILTER.test(f))}
 // A column: [key, heading, value(row), options{num,show,tint,full,cls,asc}]
 function order(id,rows,cols,dflt){const[key,dir]=sorts[id]||dflt,col=cols.find(c=>c[0]==key);
  return[...rows].sort((a,b)=>{const x=col[2](a),y=col[2](b);return dir*(typeof x=="number"?x-y:x.localeCompare(y))})}
@@ -235,7 +237,7 @@ function drawTable(rows){const on=new Set(rows),list=(D.draws||[]).map(([a,b,v])
 function draw(){$("tip").hidden=true;const c=elo(),rows=shown(),at=$("side").scrollTop;
  document.querySelectorAll("[data-tab]").forEach(s=>s.hidden=s.dataset.tab!=tab);
  [...$("tabs").children].forEach(b=>b.setAttribute("aria-selected",b.dataset.t==tab));
- $("q").disabled=$("wt").disabled=tab=="versus";
+ $("q").disabled=$("wt").disabled=tab=="versus";$("tagbox").hidden=tab=="versus";
  $("count").textContent=`${rows.length} of ${F.length} fighters. Click a heading to sort, a row to see its matchups.`;
  side();$("side").scrollTop=at;
  if(tab=="win")winChart(rows);
@@ -255,8 +257,8 @@ $("cut").append(...Object.keys(D.elo).map(c=>new Option(c+"%",c)));$("cut").valu
  `Win % is the average over every opponent, equally weighted. Skill and stat tests change one fighter at a time and re-fight the whole roster, ${D.perTest} fights per opponent, so their values carry about half a point of noise.`,
  `Skill matchups use the same skill tests, split by what the opponent has. A fighter's other skills and stats come along with the skill, so a difference can also come from what its holders have in common, mostly for skills with few holders. The margin is 95% and covers which fighters happen to hold each skill.`,
  `Elo: each pairing is one game, won if the win rate is above the cutoff and drawn if neither side reaches it. A logistic regression (Bradley-Terry) finds the ratings that best explain all results; the average is 1500. The margin is 95%. "Elo places" is how far a fighter moves compared with ranking by win %. The size of a win does not count.`].forEach(t=>$("method").append(el("p","",t)));
-$("q").oninput=$("wt").onchange=$("cut").onchange=draw;
-$("reset").onclick=()=>{$("q").value=$("wt").value="";$("cut").value="53";pick=skill=duel=null;for(const k in sorts)delete sorts[k];draw()};
+const FILTER=makeFilter(F,draw);$("wt").onchange=$("cut").onchange=draw;
+$("reset").onclick=()=>{FILTER.reset();$("wt").value="";$("cut").value="53";pick=skill=duel=null;for(const k in sorts)delete sorts[k];draw()};
 addEventListener("resize",()=>{if(tab=="win"||tab=="elo")draw()});
 if(TABS.some(t=>"#"+t[0]==location.hash))tab=location.hash.slice(1);
 draw();

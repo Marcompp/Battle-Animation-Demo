@@ -56,13 +56,15 @@ td.sk{white-space:normal;color:var(--ink2);min-width:200px}
 #tip{position:fixed;pointer-events:none;background:var(--card);border:1px solid var(--axis);border-radius:6px;padding:8px 10px;max-width:300px;font-size:12px;box-shadow:0 4px 14px #0003;z-index:9}
 #tip b{display:block;font-size:13px}
 @media(max-width:900px){.detail{grid-template-columns:1fr}.tier{grid-template-columns:1fr;gap:6px}}
+/*FILTER_CSS*/
 </style></head><body><main>
 <h1>Roster stats</h1><div class="sub" id="made"></div>
 <div class="filters">
- <input id="q" type="search" placeholder="Name, class or skill" aria-label="Filter by name, class or skill">
+ <input id="q" type="search" placeholder="Search name, class, skill, tag (-word leaves out)" aria-label="Search by name, class, skill or tag" size="34">
  <select id="wt" aria-label="Weapon type"></select>
  <button id="reset">Reset</button><span class="sub" id="count" aria-live="polite"></span>
 </div>
+<details id="tagbox"></details>
 <div class="minis" id="minis"></div>
 <section class="card">
  <h2 id="dt"></h2><div class="sub" id="ds"></div>
@@ -76,6 +78,7 @@ td.sk{white-space:normal;color:var(--ink2);min-width:200px}
 <script>
 const DATA=/*DATA*/null;
 const ALL=DATA.rows,$=id=>document.getElementById(id);
+/*FILTER_JS*/
 const STATS=[["hp","HP"],["dmg","DMG"],["hit","HIT"],["crt","CRT"],["def","DEF"],["eva","EVA"],["win","WIN %"]].filter(([k])=>ALL.some(r=>r[k]!=null));
 const NAME=Object.fromEntries(STATS);
 const TIERS=[["S","+1.5 SD or more",1.5],["A","+0.5 to +1.5 SD",.5],["B","within 0.5 SD",-.5],["C","-0.5 to -1.5 SD",-1.5],["D","-1.5 SD or less",-Infinity]];
@@ -104,8 +107,7 @@ const hide=()=>$("tip").hidden=true;
 function choose(r){pick=pick==r?null:r;draw()}
 const about=r=>r.cls+" · "+STATS.map(([k,n])=>`${n} ${show(k,r[k])}`).join(" · ");
 function hover(e,r){e.onpointermove=ev=>tip(ev,r.name,about(r));e.onpointerleave=hide;e.onfocus=ev=>{if(e.matches(":focus-visible"))tip(ev,r.name,about(r))};e.onblur=hide;return e}
-function rows(){const q=$("q").value.trim().toLowerCase(),w=$("wt").value;
- return ALL.filter(r=>(!w||r.wt==w)&&(!q||[r.name,r.cls,r.id,...Object.keys(r.skills)].some(s=>s.toLowerCase().includes(q))))}
+function rows(){const w=$("wt").value;return ALL.filter(r=>(!w||r.wt==w)&&FILTER.test(r))}
 function bar(x,y,w,h,c){const r=Math.min(3,w/2,h);return svg("path",{class:"m",fill:c,d:`M${x},${y+h}V${y+r}q0,${-r} ${r},${-r}H${x+w-r}q${r},0 ${r},${r}V${y+h}z`})}
 function minis(cur){$("minis").replaceChildren(...STATS.map(([k,n])=>{
  const s=sum(cur,k),c=CAST[k],b=el("button","card mini");b.dataset.k=k;b.setAttribute("aria-pressed",k==stat);b.onclick=()=>{stat=sortKey=k;dir=-1;draw();document.querySelector(`.mini[data-k=${k}]`).focus()};
@@ -155,6 +157,6 @@ function draw(){hide();const cur=rows(),s=sum(cur,stat);$("count").textContent=`
  minis(cur);big(cur);list("top",cur,1);list("bot",cur,-1);tiers(cur);table(cur)}
 $("made").textContent=`Read from roster.gd on ${DATA.made}.`+(NAME.win?" Win % comes from the last balance simulation, so it can lag behind newer stat changes.":"")+" Pick a stat to see it in detail; click a fighter to mark them everywhere.";
 $("wt").append(new Option("All weapon types",""),...[...new Set(ALL.map(r=>r.wt))].sort().map(w=>new Option(`${w} (${ALL.filter(r=>r.wt==w).length})`,w)));
-$("q").oninput=$("wt").onchange=draw;$("reset").onclick=()=>{$("q").value=$("wt").value="";pick=null;draw()};
+const FILTER=makeFilter(ALL,draw);$("wt").onchange=draw;$("reset").onclick=()=>{FILTER.reset();$("wt").value="";pick=null;draw()};
 addEventListener("resize",()=>big(rows()));draw();
 </script></body></html>
