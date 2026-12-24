@@ -62,7 +62,7 @@ func _draw_ui() -> void:
 		L.draw_rect(Rect2(0, 0, W, 20), Color(0, 0, 0.1, 0.45))
 		_text(L, caption, Vector2(4, 3), 1, Color(1, 0.95, 0.7))
 		var st: String = "B:" + ("MIX " if _stage_mode() == "mix" else "") + STAGE_NAMES[stage]
-		var lk := " V:" + look.to_upper()
+		var lk := " V:" + ("MIX " if _look_rolls() else "") + look.to_upper()
 		if STAGE_LOOKS.has(stage) and caption.length() + st.length() + lk.length() <= 61:
 			st += lk  # (left out when a long caption needs the room)
 		_text(L, st, Vector2(W - 3 - st.length() * 4, 3), 1, Color(0.75, 0.8, 0.95))
@@ -277,7 +277,7 @@ func _draw_shorts_ui(L: CanvasItem) -> void:
 		var lines := banner.split("\n")
 		# bigger than the cards' names (3x), unless a line would not fit the width
 		for i in lines.size():
-			var sc := 3 if lines[i].length() * 12 - 3 <= W - 8 else 2
+			var sc := 3 if lines[i].length() * 12 - 3 <= W - 2.0 * BANNER_PAD else 2
 			var bw := lines[i].length() * 4 * sc - sc
 			_text(L, lines[i], Vector2(roundf((W - bw) * 0.5), 54 + i * 20), sc, Color(1, 0.9, 0.4), true)
 	if fade > 0.0:

@@ -71,6 +71,8 @@ func face() -> void:
 
 
 func weapon() -> void:
+	if p.get("noweapon", false):
+		return  # thrown (_javelin): the hands are empty
 	var n := Vector2(sw.y, -sw.x)
 	var tip := hand + sw * 24.0
 	ln(hand - sw * 8.0, tip, "grip", 1.1)

@@ -19405,22 +19405,41 @@ func _stand_sx(a: Fighter, d: Fighter) -> float:
 	return maxf(4.0, px / (Fighter.S * a.size) - 15.0)
 
 
-## The stand user's blow: he points, and his stand steps out of him and punches.
+## The stand user's blow: he points, and his stand steps out of him and strikes. Like a sword's
+## strikes they alternate: a straight punch, then both fists raised and hammered down on the
+## foe, then (the stand already out and up) a quick punch again, and so on.
 func _b16_stand_strike(a: Fighter, d: Fighter, outcome: String) -> void:
 	var sx := _stand_sx(a, d)
-	a.set_pose("slash", {"stand": 1.0, "spose": "guard", "sx": sx * 0.5, "sy": 2.0})
-	sfx("whoosh", 1.1)
-	await wait(4)
+	var hammer := a.stance == "low"
+	if hammer:
+		# the stand rises over him with both fists up
+		a.set_pose("slash", {"stand": 1.0, "spose": "hammer", "spunch": 0.0, "sx": sx * 0.5, "sy": 6.0})
+		sfx("whoosh", 0.9)
+		await wait(6)
+	else:
+		a.set_pose("slash", {"stand": 1.0, "spose": "guard", "sx": sx * 0.5, "sy": 2.0})
+		sfx("whoosh", 1.1)
+		await wait(2 if a.stance == "high" else 4)
 	if outcome == "miss":
 		_dodge(d, _away(a, d))
-	for i in 3:
-		a.set_pose("slash", {"stand": 1.0, "spose": "punch", "spunch": (i + 1) / 3.0, "sx": lerpf(sx * 0.5, sx, (i + 1) / 3.0), "sy": 2.0})
-		await wait(1)
+	if hammer:
+		for i in 4:
+			var k := (i + 1) / 4.0
+			a.set_pose("slash", {"stand": 1.0, "spose": "hammer", "spunch": k, "sx": lerpf(sx * 0.5, sx, k), "sy": lerpf(6.0, 2.0, k)})
+			await wait(1)
+	else:
+		for i in 3:
+			a.set_pose("slash", {"stand": 1.0, "spose": "punch", "spunch": (i + 1) / 3.0, "sx": lerpf(sx * 0.5, sx, (i + 1) / 3.0), "sy": 2.0})
+			await wait(1)
 	if outcome != "miss":
 		impact(a, d, false)
+		if hammer:
+			shake = maxf(shake, 2.5)
+			_dust(d.position)
+	a.stance = "high" if hammer else "low"
 	await wait(10)
 	for i in 6:
-		a.set_pose("ready", {"stand": 1.0 - (i + 1) / 6.0, "spose": "guard", "sx": sx, "sy": 2.0})
+		a.set_pose("ready", {"stand": 1.0 - (i + 1) / 6.0, "spose": "hammer" if hammer else "guard", "spunch": 1.0, "sx": sx, "sy": 2.0})
 		await wait(1)
 	a.set_pose("ready")
 	await wait(4)
@@ -21965,24 +21984,41 @@ func _b18_toward(a: Fighter, d: Fighter) -> int:
 	return 1 if d.position.x > a.position.x else -1
 
 
-## The stegosaur's blow: it swings round to put its rump to the foe (unless its last blow
-## left it so), raises the tail and brings the spikes down on them, and holds there.
+## The stegosaur's (and ankylosaur's) blow: it swings round to put its rump to the foe (unless
+## its last blow left it so) and strikes with the tail, then holds there. Like a sword's
+## strikes they alternate: the tail raised and brought down on the foe, then from there swept
+## low and up again, then (already raised) quickly down, and so on.
 func _b18_tail_swipe(a: Fighter, d: Fighter, outcome: String) -> void:
 	var dir := _b18_toward(a, d)
+	var rising := a.stance == "low"
 	if a.facing == dir:
+		rising = false  # turning round, it raises the tail as it goes: it strikes from above
 		await _b18_turn(a, -dir, "windup")
+	elif rising:
+		a.set_pose("lowwind", {"swing": 0.75, "dip": 0.5})  # the tail drawn back low and level
+		await wait(3)
 	else:
 		a.set_pose("windup")
 		await wait(3)
 	if outcome == "miss":
 		_dodge(d, _away(a, d))
-	await wait(6)
-	a.set_pose("slash")
-	sfx("swing", 0.8)
-	_arc(a, -150, 20, 34, Color(1.0, 0.95, 0.8))
+	# the tail already up (after a rising sweep) comes down sooner
+	await wait(5 if rising else {"neutral": 6, "dodged": 5, "high": 3}.get(a.stance, 6))
+	# the swing's arc goes on the foe's side: _arc() would put it in front of the head
+	var arc := {"type": "arc", "c": a.position + Vector2(dir * 9, -20), "facing": dir, "r": 34.0,
+		"col": Color(1.0, 0.95, 0.8), "life": 1.0, "age": 0.0}
+	if rising:
+		a.set_pose("slash_up", {"swing": -0.9})  # flung up through the foe, and left raised
+		arc.merge({"from": 80.0, "to": -110.0})
+	else:
+		a.set_pose("slash")
+		arc.merge({"from": -110.0, "to": 70.0})
+	fx.append(arc)
+	sfx("swing", 0.9 if rising else 0.8)
 	if outcome != "miss":
 		impact(a, d, false)
 		_sparks(_whip_tip(a), dir, 5)
+	a.stance = "high" if rising else "low"
 	await wait(12)
 
 

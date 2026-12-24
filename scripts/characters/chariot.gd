@@ -95,6 +95,8 @@ func leg(k: Vector2, ft: Vector2, rear: bool) -> void:
 
 
 func weapon() -> void:
+	if p.get("noweapon", false):
+		return  # thrown (_javelin): the hands are empty
 	var n := Vector2(sw.y, -sw.x)
 	var tip := hand + sw * 24.0
 	var e := int(p.get("echo", 0))

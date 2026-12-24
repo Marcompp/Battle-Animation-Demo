@@ -118,6 +118,8 @@ func _cracks(u: Vector2, kind: int) -> void:
 
 
 func weapon() -> void:
+	if p.get("noweapon", false):
+		return  # thrown (_javelin): the hands are empty
 	var n := Vector2(sw.y, -sw.x)  # the back of the blade, when the shaft is upright
 	var top := hand + sw * 12.0
 	ln(hand - sw * 13.0, top + sw * 0.6, "grip", 1.3)

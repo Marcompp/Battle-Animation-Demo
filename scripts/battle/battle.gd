@@ -339,7 +339,8 @@ func _cycle_look(dir: int) -> void:
 		look_override = _cycle(all, cur, dir)
 		if look_override != "auto":
 			_set_look(look_override)
-		said += "\n" + look_override.to_upper()
+		# "auto" on a random stage rolls the look each battle: say so, and what it is this time
+		said += "\n" + ("MIX - " + look.to_upper() if _look_rolls() else look_override.to_upper())
 	if not paused:
 		banner = said
 		banner_t = 1.2

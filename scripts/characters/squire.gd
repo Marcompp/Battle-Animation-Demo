@@ -77,6 +77,8 @@ func face() -> void:
 
 
 func weapon() -> void:
+	if p.get("noweapon", false):
+		return  # thrown (_javelin): the hands are empty
 	var n := Vector2(sw.y, -sw.x)
 	if p.get("lance", false):
 		# the knight's lance, blue and gold in bands, a vamplate guarding the hand

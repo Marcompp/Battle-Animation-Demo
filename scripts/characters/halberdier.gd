@@ -73,6 +73,8 @@ func face() -> void:
 
 
 func weapon() -> void:
+	if p.get("noweapon", false):
+		return  # thrown (_javelin): the hands are empty
 	var e := Vector2(-sw.y, sw.x)  # the axe's side
 	if p.get("flip", false):
 		e = -e

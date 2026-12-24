@@ -58,13 +58,24 @@ slow spell now lands on a fighter still holding the dodge.
 - **V (look cycling):** show MIX / SORT / RANDOM in the banner so the active mode is clear.
 - **Flashing centre text:** horizontal padding so it stops short of the screen edges.
 - **Thrown spears:** newer spear characters keep their spear while throwing at range. Hide the held
-  spear during the throw. Find the affected characters with the preview tool.
+  spear during the throw. Try to look at spear users that use the new style of animation first. Find the affected characters with the preview tool if that fails.
 - **Two-hit basic attacks:** Thagomizer users (and any others found) only have one attack. Give them
   the second.
 - **Balrog:** close-crit roar comes from the whip; move it to the mouth.
 - **Fusilier:** fire the gun in ranged fights.
 - **Magitek gunman:** projectiles pass through targets oddly; stop them at the hit point.
 - **Sap:** a distinct animation, a smoke cloud reusing the Plague Doctor crit's effect.
+
+Done (2026-12-23): V header and banner say MIX when the look rolls (`_look_rolls()`); banners wrap
+inside `BANNER_PAD` (16 px a side); 11 newer spear users hide the spear on `noweapon` (chariot,
+tigerrider, stratioti, triton, terracotta, swissguard, caveelfsentinel, lizdrake, squire,
+halberdier, fangtian); stegosaur and ankylosaur tail swipes alternate down / rising sweep, with the
+arc on the foe's side; Balrog roar from the mouth; Fusilier fires his musket at range (the musket
+branch now comes before the spear branch); trooper (and Low-Elf) bolts stop at the target on a hit;
+Sap is a smoke cloud.
+
+Stand user: second move added (the stand's double-fist hammer). Giant ghoul, triton rider and
+kasa-obake keep their single move (user's call).
 
 ## Phase 3: aiming spears and bows
 

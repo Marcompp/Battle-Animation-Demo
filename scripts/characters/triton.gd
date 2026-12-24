@@ -74,7 +74,7 @@ func fish_head() -> void:
 
 ## The harpoon, or with pose key "thrown" only the line running out of the empty hand.
 func weapon() -> void:
-	if p.get("thrown", false):
+	if p.get("thrown", false) or p.get("noweapon", false):  # (noweapon: thrown by _javelin)
 		f._tip = f._tp(hand)
 		return
 	var n := Vector2(sw.y, -sw.x)

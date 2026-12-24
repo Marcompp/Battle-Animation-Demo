@@ -22,6 +22,7 @@ const SHORTS_TOP := 80.0  # where the fight sits in it: the match info above, th
 const HP_STYLES := [[35, 2], [30, 3], [40, 2]]
 
 const REACH := 34.0      # default striking distance (each fighter has .reach)
+const BANNER_PAD := 16.0  # the empty margin each side of the big flashing text in mid-screen
 const RUN_SLACK := 10.0  # farther than reach + this -> run up first (also: this near counts as "close" for a critical)
 ## How far a dodge steps back. The first stays inside RUN_SLACK, so a foe can strike again at
 ## once; the two together are past it, so the third strike has to run up.

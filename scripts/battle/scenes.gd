@@ -51,6 +51,11 @@ func _stage_mode() -> String:
 	return stage_override if stage_override != "" else stage_choice
 
 
+## True when the look is rolled each battle: "auto" on a random ("mix") stage.
+func _look_rolls() -> bool:
+	return _look_mode() == "auto" and _stage_mode() == "mix"
+
+
 func _pick_stage() -> void:
 	if match_keep:
 		return  # a match's later rounds stay on its stage and look
@@ -2458,17 +2463,23 @@ func _thaw(d: Fighter) -> void:
 	await wait(12)
 
 
-## Sap procs: sickly green motes seep down into the foe and drain a quarter
-## of the HP they have left (so it never kills).
+## Sap procs: a cloud of sickly smoke (the plague doctor's miasma, in Sap's colour) billows
+## up round the foe and drains a quarter of the HP they have left (so it never kills).
 func _sap(a: Fighter, d: Fighter, amount: int) -> void:
 	_proc_label(a, "sap")
 	a.glint = 1.0
 	var col: Color = SKILL_COLORS["sap"]
-	for i in 14:
-		fx.append({"type": "spark", "p": d.position + Vector2(rng.randf_range(-10, 10), rng.randf_range(-44, -30)),
-			"v": Vector2(rng.randf_range(-8, 8), rng.randf_range(30, 60)), "col": col, "life": 1.0, "age": 0.0})
+	var smoke := col.darkened(0.35)
+	var top := 30.0 + _tall(d)
 	sfx("leech", 0.7)
-	await wait(16)
+	for i in 16:
+		if i % 2 == 0:
+			# a puff each side, rising and drifting in over the foe
+			for sd in [-1.0, 1.0]:
+				fx.append({"type": "puff", "p": d.position + Vector2(sd * rng.randf_range(3, 13), -rng.randf_range(2, top)),
+					"v": Vector2(-sd * rng.randf_range(3, 12), -rng.randf_range(3, 12)), "r": rng.randf_range(3.5, 6.0),
+					"col": smoke if i % 4 == 0 else col.darkened(0.15), "life": 1.0, "age": 0.0})
+		await wait(1)
 	d.hp -= amount
 	d.pending_dmg = amount
 	d.pending_crit = false

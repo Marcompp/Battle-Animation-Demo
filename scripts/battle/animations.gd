@@ -506,6 +506,9 @@ func anim_ranged(a: Fighter, d: Fighter, outcome: String) -> void:
 	if a.diver:
 		await _harpoon_cast(a, d, outcome)
 		return
+	if a.janissary or a.musketeer or a.bayonet or a.agojie:
+		await _musket_shot(a, d, outcome)  # (before the spear: the fusilier's musket counts as one, bayonet and all)
+		return
 	if a.weapon_type == "spear":
 		await _javelin(a, d, outcome)
 		return
@@ -514,9 +517,6 @@ func anim_ranged(a: Fighter, d: Fighter, outcome: String) -> void:
 		return
 	if a.weapon_type == "dagger":
 		await _throw_knives(a, d, outcome)
-		return
-	if a.janissary or a.musketeer or a.bayonet or a.agojie:
-		await _musket_shot(a, d, outcome)
 		return
 	if a.weapon_type in ["whip", "flail"]:
 		await _long_reach(a, d, outcome)
@@ -10905,8 +10905,10 @@ func anim_inferno(a: Fighter, d: Fighter) -> void:
 	var dir := a.facing
 	await _crit_charge(a)
 	a.set_pose("crit_ready", {"fly": true})
-	fx.append({"type": "roar", "p": a.position + Vector2(dir * 30, -78), "facing": dir, "life": 1.0, "age": 0.0})
-	_text_pop("GRRAAAH!", Vector2(clampf(a.position.x - 26.0, 4.0, W - 70.0), a.position.y - 84.0), Color(1.0, 0.5, 0.2))
+	await wait(1)  # (drawn once in the new pose, so its eye point is where the head now is)
+	var mouth := _mouth_pt(a)
+	fx.append({"type": "roar", "p": mouth, "facing": dir, "life": 1.0, "age": 0.0})
+	_text_pop("GRRAAAH!", Vector2(clampf(mouth.x - 32.0, 4.0, W - 70.0), mouth.y - 26.0), Color(1.0, 0.5, 0.2))  # above the horns
 	shake = 3.0
 	await _tween_dim(0.85, 10)
 	# the ring of fire climbs round the foe
@@ -21569,20 +21571,19 @@ func _match_banner(f: Fighter) -> String:
 	return _wrap_banner(f.display_name + " THE " + f.class_title + " WINS THE MATCH!")
 
 
-## "NAME THE CLASS WINS!", word-wrapped so no line is wider than the screen
-## at scale 2 (8px a glyph).
+## "NAME THE CLASS WINS!", word-wrapped to fit inside the banner margins at scale 2 (8px a glyph).
 func _win_banner(f: Fighter) -> String:
 	return _wrap_banner(f.display_name + " THE " + f.class_title + " WINS!")
 
 
-## Word-wraps banner text so no line is wider than the screen at scale 2.
+## Word-wraps banner text so no line, at scale 2, comes closer than BANNER_PAD to either edge.
 func _wrap_banner(s: String) -> String:
 	var words := s.split(" ")
 	var lines: Array[String] = []
 	var cur := ""
 	for wd in words:
 		var trial := wd if cur == "" else cur + " " + wd
-		if cur != "" and trial.length() * 8 - 2 > W - 8:
+		if cur != "" and trial.length() * 8 - 2 > W - 2.0 * BANNER_PAD:
 			lines.append(cur)
 			cur = wd
 		else:
@@ -25920,6 +25921,16 @@ func _mt_bolt(a: Fighter, to: Vector2, speed: float, big: bool) -> Dictionary:
 	return e
 
 
+## A magitek bolt that hits: it goes out where it reaches x (flying in direction dir), in a few
+## sparks, instead of carrying on through the target.
+func _mt_stop(e: Dictionary, x: float, dir: int, col: Color) -> void:
+	while (x - float(e["p"].x)) * dir > 8.0 and e["life"] > 0.0:
+		await wait(1)
+	if e["life"] > 0.0:
+		e["life"] = 0.0
+		_embers(Vector2(x - dir * 6.0, float(e["p"].y)), 3, 2.0, col)
+
+
 ## The trooper's ordinary shot (and the Low-Elf's): the gun comes up, whines, and lets off three
 ## bolts, the last of them the one that counts.
 func _trooper_burst(a: Fighter, d: Fighter, outcome: String) -> void:
@@ -25932,6 +25943,8 @@ func _trooper_burst(a: Fighter, d: Fighter, outcome: String) -> void:
 	var last := {}
 	for k in 3:
 		last = _mt_bolt(a, aim + Vector2(0, (k - 1) * 3.0), 8.0, false)
+		if outcome != "miss" and k < 2:
+			_mt_stop(last, aim.x, dir, _mt_col(a))  # the first two end on the foe too (not awaited)
 		a.set_pose("aim", {"scan": 1.0, "charge": 0.3, "lean": -7, "sword": -4})
 		if outcome == "miss" and k == 1:
 			_dodge(d, _away(a, d))
