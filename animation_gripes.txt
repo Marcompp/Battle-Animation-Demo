@@ -53,5 +53,5 @@ The perspective in the Hospital is funky, with the walls, door and floor all hav
 UI Nitpicks/wishlist:
 * V - the mix option doesn't show mix, or sort, or random, making it hard to know when it's active
 * The flashing text in the middle of the screen should have some horizont padding, so it doesn't quite go to the very edges of the screen
-* Need buttom to skip a fight (ie: press it, and the battle skips to the end where the winner is shown)
-* Need Button to hide the header
+* Need buttom to skip a fight (ie: press it, and the battle skips to the end where the winner is shown) X
+* Need Button to hide the header X

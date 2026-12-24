@@ -1819,7 +1819,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	fitch.cape = false
 	fitch.bulk = 0.8
 	fitch.reach = 40.0
-	fitch.skills = {"echo": 0, "grudge": 40, "endure": 0, "reversal": 10,  "again": 12}
+	fitch.skills = {"echo": 0, "grudge": 40, "endure": 0, "reversal": 10,  "again": 22}
 	fitch.def = 2
 	fitch.eva = 25
 	var velvette := _make("VELVETTE", "BARBED LASH", 30, 16, 86, 14, x, fc, Color(1.0, 0.4, 0.75), {

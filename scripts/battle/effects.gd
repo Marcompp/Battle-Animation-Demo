@@ -2190,7 +2190,7 @@ func _draw_fx() -> void:
 			"ringpost":
 				_draw_ringpost(L, e)
 			"luchacomet":
-				_draw_luchacomet(L, e)
+				_draw_luchacomet(L, e) 
 			"sharkfin":
 				_draw_sharkfin(L, e)
 			"bigshark":

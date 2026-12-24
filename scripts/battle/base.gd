@@ -22,7 +22,14 @@ const SHORTS_TOP := 80.0  # where the fight sits in it: the match info above, th
 const HP_STYLES := [[35, 2], [30, 3], [40, 2]]
 
 const REACH := 34.0      # default striking distance (each fighter has .reach)
-const RUN_SLACK := 8.0   # farther than reach + this -> run up first
+const RUN_SLACK := 10.0  # farther than reach + this -> run up first (also: this near counts as "close" for a critical)
+## How far a dodge steps back. The first stays inside RUN_SLACK, so a foe can strike again at
+## once; the two together are past it, so the third strike has to run up.
+const DODGE1_STEP := 6.0
+const DODGE2_STEP := 12.0
+## Against a shot or a spell, which nobody has to run up to, the default dodge goes back farther.
+const DODGE1_FAR_STEP := 12.0
+const DODGE2_FAR_STEP := 20.0
 
 const SKILL_COLORS := {
 	"again": Color(1, 0.85, 0.3), "astra": Color(0.6, 0.85, 1.0),
@@ -886,6 +893,7 @@ var in_fight := false # run_scene() is between its start and the end of its turn
 var skipping := 0  # Enter: 0 = watching, 1 = skipping this battle, 2 = skipping the rest of the Best of X match
 const SKIP_SPEED := 120.0  # how fast a skipped battle runs (time_scale): hidden and silent, but the same fight
 var active: Object = null
+var dodge_far := false  # the blow being dodged is a shot or a spell (set by exchange()): dodges go back farther
 var rng := RandomNumberGenerator.new()  # visuals only (sparks, shake, which animation plays); never decides a fight
 var battle_rng := RandomNumberGenerator.new()  # every roll that can change a fight's outcome, seeded by battle_seed
 var cancelled := {}  # Fighter -> true: their next attack is cancelled (Cancel)

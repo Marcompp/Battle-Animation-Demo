@@ -527,6 +527,7 @@ var glint := 0.0
 var trail := false
 var stance := "neutral"   # neutral / low / high / dodged -> picks the next strike
 var reacting := false
+var dodge_held := 0  # 1 or 2: holding the pose of that dodge, so the next one plays the other (any set_pose clears it)
 var ghost_col := Color(0.6, 0.85, 1.0)
 var ghosts: Array = []
 var t := 0.0
@@ -913,7 +914,7 @@ const MIMIC_KEEP := ["facing", "home_facing", "home_x", "ground_y", "buried", "p
 	"shield_skill", "warded", "phased", "gritted", "dreaded", "zenned", "dominating", "parried", "riposted", "miracled",
 	"endured", "hits_landed", "disarmed", "hexed", "spited", "focused", "hyped", "dulled", "surged", "frozen", "disarm_t", "hex_t",
 	"hype_t", "proc_name", "clones", "parrot_away", "lance_broken", "musket_away", "spy_cloak", "stone", "ice", "spell_i",
-	"proc_t", "flash", "alpha", "glint", "trail", "stance", "reacting", "ghost_col", "ghosts", "t", "look", "shady"]
+	"proc_t", "flash", "alpha", "glint", "trail", "stance", "reacting", "dodge_held", "ghost_col", "ghosts", "t", "look", "shady"]
 
 
 ## Mimic: take on src's shape, poses, weapon and stats (not HP or skills), wearing colours
@@ -952,9 +953,21 @@ func _dup(v: Variant) -> Variant:
 	return v.duplicate() if v is Array or v is Dictionary else v
 
 
+## Takes up pose n from this body's tables, with `extra` laid over it. Any new pose ends a held
+## dodge. "dodge2" and "dodge_lt" are in no table: they are the body's own dodge pose, taken
+## further (_deepen_dodge) or halved (_lighten_dodge).
 func set_pose(n: String, extra: Dictionary = {}) -> void:
 	if ice >= 1.0:
 		return  # frozen solid: the pose holds until the ice breaks
+	dodge_held = 0
+	if n == "dodge2" or n == "dodge_lt":
+		set_pose("dodge")
+		if n == "dodge2":
+			_deepen_dodge()
+		else:
+			_lighten_dodge()
+		pose.merge(extra, true)
+		return
 	if weapon_type == "tome" and TOME_POSES.has(n):
 		pose = TOME_POSES[n].duplicate()
 	elif (gunslinger or buccaneer or skelpirate) and GUN_POSES.has(n):
@@ -1081,6 +1094,33 @@ func set_pose(n: String, extra: Dictionary = {}) -> void:
 	if look != null:
 		pose.merge(look.poses().get(n, {}), true)
 	pose.merge(extra, true)
+
+
+## The first dodge's pose for bodies that sidestep: about half of the dodge pose, a lean away
+## and little more (each key is only changed where the body uses it).
+func _lighten_dodge() -> void:
+	for k: String in ["lean", "crouch", "lunge", "rise"]:
+		if pose.has(k):
+			pose[k] = float(pose[k]) * 0.5
+	if pose.has("stance"):
+		pose["stance"] = lerpf(float(pose["stance"]), 5.0, 0.4)
+
+
+## The second dodge's pose for bodies with a flashy first one: the dodge pose pushed further,
+## leaning further back, lower and wider (each key is only changed where the body uses it).
+func _deepen_dodge() -> void:
+	if pose.has("lean"):
+		pose["lean"] = float(pose["lean"]) - 9.0
+	if pose.has("crouch"):
+		pose["crouch"] = float(pose["crouch"]) + 2.0
+	if pose.has("stance"):
+		pose["stance"] = float(pose["stance"]) + 3.0
+	if pose.has("lunge"):
+		pose["lunge"] = float(pose["lunge"]) * 1.5 - 1.0
+	if pose.has("rise"):
+		pose["rise"] = float(pose["rise"]) + 0.1
+	if pose.has("hair"):
+		pose["hair"] = float(pose["hair"]) + 2.0
 
 
 func _process(delta: float) -> void:

@@ -3231,6 +3231,7 @@ func _hit_dmg(a: Fighter, d: Fighter) -> int:
 ## as the HP has finished scrolling and the defender has finished reacting.
 func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dictionary = {}) -> bool:
 	active = a
+	dodge_far = false
 	a.lance_broken = false  # a hussar who broke his lance last strike has a fresh one
 	if outcome == "headshot":
 		# a sure critical that no dodge skill avoids
@@ -3410,6 +3411,7 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 		kind = "melee"  # a bear has nothing to throw: it always closes in
 	if CRITS.get(a.cls, {}).get("close_only", false):
 		kind = "melee"
+	dodge_far = kind == "ranged" or a.weapon_type in ["tome", "magitek"]  # a shot or a spell, not a blow
 	if mods.has("detonate") and CRITS.get(a.cls, {}).has("detonate"):
 		await Callable(self, CRITS[a.cls]["detonate"]).call(a, d, outcome)
 	elif mods.has("detonate") and a.mgolem:

@@ -2784,18 +2784,26 @@ func anim_horn_toss(a: Fighter, d: Fighter) -> void:
 
 ## Ninja dodge: a puff of smoke and the blow lands on a wooden log; the
 ## ninja is already crouched a step further back.
+## The second (while holding the crouch): a back somersault out of reach, landing deep.
 func _log_dodge(d: Fighter, away: int) -> void:
+	var second := d.dodge_held == 1
 	d.reacting = true
 	_text_pop("MISS", d.position + Vector2(-8, -48))
-	_smoke(d.position)
-	fx.append({"type": "log", "p": d.position + Vector2(0, -12), "life": 1.0, "age": 0.0})
-	d.alpha = 0.0
-	await wait(8)
-	d.position.x = clampf(d.position.x + away * 22.0, 20.0, W - 20.0)
-	d.set_pose("crouch_low")
-	d.alpha = 1.0
+	if second:
+		await _dodge_flip(d, away, 18.0, 10, 12.0)
+		d.set_pose("dodge2")
+		_dust(d.position)
+	else:
+		_smoke(d.position)
+		fx.append({"type": "log", "p": d.position + Vector2(0, -12), "life": 1.0, "age": 0.0})
+		d.alpha = 0.0
+		await wait(8)
+		d.position.x = clampf(d.position.x + away * 22.0, 20.0, W - 20.0)
+		d.set_pose("crouch_low")
+		d.alpha = 1.0
+	var p: Dictionary = d.pose
 	await wait(10)
-	d.set_pose("ready")
+	_hold_dodge(d, p, 2 if second else 1)
 	d.stance = "dodged"
 	d.reacting = false
 
@@ -2931,50 +2939,82 @@ func anim_shadow_clones(a: Fighter, d: Fighter) -> void:
 	await _tween_dim(0.0, 12)
 
 
-## Jester dodge: a back handspring out of the way, landing in a crouch.
+## Jester dodge: a back handspring out of the way, landing in a crouch. The second (while
+## holding the crouch): two cheeky skips further back, and a NYAH!
 func _tumble_dodge(d: Fighter, away: int) -> void:
+	var second := d.dodge_held == 1
 	d.reacting = true
 	_text_pop("MISS", d.position + Vector2(-8, -48))
-	var x0 := d.position.x
-	for i in 12:
-		var f := float(i + 1) / 12.0
-		d.position.x = clampf(x0 + away * 26.0 * f, 20.0, W - 20.0)
-		d.position.y = GROUND - sin(f * PI) * 14.0
-		d.set_pose("jump", {"rot": -360.0 * f, "stance": 6})
-		await wait(1)
-	d.position.y = GROUND
-	d.set_pose("crouch_low")
+	if second:
+		for s in 2:
+			await _dodge_hop(d, away, 9.0, 5, 5.0, "dodge2")
+		_text_pop("NYAH!", d.position + Vector2(-10, -56), Color(1.0, 0.85, 0.4))
+	else:
+		var x0 := d.position.x
+		for i in 12:
+			var f := float(i + 1) / 12.0
+			d.position.x = clampf(x0 + away * 26.0 * f, 20.0, W - 20.0)
+			d.position.y = GROUND - sin(f * PI) * 14.0
+			d.set_pose("jump", {"rot": -360.0 * f, "stance": 6})
+			await wait(1)
+		d.position.y = GROUND
+		d.set_pose("crouch_low")
+	var p: Dictionary = d.pose
 	await wait(8)
-	d.set_pose("ready")
+	_hold_dodge(d, p, 2 if second else 1)
 	d.stance = "dodged"
 	d.reacting = false
 
 
 ## Acrobat dodge: she plants the pole and vaults away backward, a high
-## double back somersault, and lands poised.
+## double back somersault, and lands poised. The second (while poised): a quick back
+## walkover, low and neat, into a deep lean.
 func _pole_dodge(d: Fighter, away: int) -> void:
+	var second := d.dodge_held == 1
 	d.reacting = true
 	_text_pop("MISS", d.position + Vector2(-8, -48))
-	d.set_pose("thrust", {"lean": -10})
-	await wait(2)
-	var x0 := d.position.x
-	for i in 16:
-		var f := float(i + 1) / 16.0
-		d.position.x = clampf(x0 + away * 34.0 * f, 20.0, W - 20.0)
-		d.position.y = GROUND - sin(f * PI) * 24.0
-		d.set_pose("jump", {"rot": -720.0 * f, "stance": 4})
-		await wait(1)
-	d.position.y = GROUND
-	d.set_pose("crit_ready")
+	if second:
+		await _dodge_flip(d, away, 18.0, 9, 8.0)
+		d.set_pose("dodge2")
+	else:
+		d.set_pose("thrust", {"lean": -10})
+		await wait(2)
+		var x0 := d.position.x
+		for i in 16:
+			var f := float(i + 1) / 16.0
+			d.position.x = clampf(x0 + away * 34.0 * f, 20.0, W - 20.0)
+			d.position.y = GROUND - sin(f * PI) * 24.0
+			d.set_pose("jump", {"rot": -720.0 * f, "stance": 4})
+			await wait(1)
+		d.position.y = GROUND
+		d.set_pose("crit_ready")
+	var p: Dictionary = d.pose
 	await wait(10)
-	d.set_pose("ready")
+	_hold_dodge(d, p, 2 if second else 1)
 	d.stance = "dodged"
 	d.reacting = false
 
 
 ## Clown dodge: he trips over his own enormous shoes and goes flat on his
-## back, so the blow sails clean over him; then bounces up again. HONK!
+## back, so the blow sails clean over him; then bounces up again. HONK! The second (while
+## still reeling from the first): EEK! He scuttles back, cowering, knees knocking.
 func _pratfall_dodge(d: Fighter, away: int) -> void:
+	if d.dodge_held == 1 and not dodge_far:  # a shot or a spell gets the pratfall again
+		d.reacting = true
+		_text_pop("EEK!", d.position + Vector2(-8, -50), Color(1.0, 0.85, 0.4))
+		await _dodge_hop(d, away, DODGE2_STEP, 6, 2.0, "dodge2")
+		_text_pop("MISS", d.position + Vector2(-8, -40))
+		var st := float(d.pose.get("stance", 9.0))
+		for i in 8:
+			d.set_pose("dodge2", {"stance": st + (2.0 if i % 2 == 0 else -2.0)})
+			await wait(1)
+		d.set_pose("dodge2")
+		var p2: Dictionary = d.pose
+		await wait(4)
+		_hold_dodge(d, p2, 2)
+		d.stance = "dodged"
+		d.reacting = false
+		return
 	d.reacting = true
 	_text_pop("WHOA!", d.position + Vector2(-12, -48), Color(1.0, 0.85, 0.4))
 	var x0 := d.position.x
@@ -2995,8 +3035,10 @@ func _pratfall_dodge(d: Fighter, away: int) -> void:
 		await wait(1)
 	d.position.y = GROUND
 	_text_pop("HONK!", d.position + Vector2(-10, -50), Color(1.0, 0.85, 0.4))
-	d.set_pose("ready")
+	d.set_pose("dodge")
+	var p: Dictionary = d.pose
 	await wait(8)
+	_hold_dodge(d, p, 1)
 	d.stance = "dodged"
 	d.reacting = false
 
@@ -11955,10 +11997,24 @@ func anim_petrify(a: Fighter, d: Fighter) -> void:
 
 
 ## Kitsune dodge: the blow falls on an illusion, which flickers and goes up
-## in blue foxfire; the real fox is already a bound away and fades back in.
+## in blue foxfire; the real fox is already a bound away and fades back in. The second
+## (while holding the first): a quick bound further back, shedding wisps of foxfire.
 func _fox_dodge(d: Fighter, away: int) -> void:
-	d.reacting = true
 	var ff: Color = d.pal.get("fire", Color(0.42, 0.72, 1.0))
+	if d.dodge_held == 1:
+		d.reacting = true
+		_text_pop("MISS", d.position + Vector2(-8, -48))
+		fx.append({"type": "foxfire", "p": d.position + Vector2(0, -18), "col": ff, "s": 0.9, "life": 1.0, "age": 0.0})
+		_embers(d.position + Vector2(0, -14), 8, 8.0, ff)
+		await _dodge_hop(d, away, 18.0, 8, 9.0, "dodge2")
+		_embers(d.position + Vector2(0, -8), 5, 6.0, ff)
+		var p2: Dictionary = d.pose
+		await wait(10)
+		_hold_dodge(d, p2, 2)
+		d.stance = "dodged"
+		d.reacting = false
+		return
+	d.reacting = true
 	var cl := {"pos": d.position, "pose": d.pose.duplicate(), "facing": d.facing, "a": 1.0}
 	d.clones = [cl]
 	d.alpha = 0.0
@@ -11973,11 +12029,13 @@ func _fox_dodge(d: Fighter, away: int) -> void:
 	_embers(cp + Vector2(0, -16), 16, 10.0, ff)
 	fx.append({"type": "foxfire", "p": cp + Vector2(0, -18), "col": ff, "s": 1.4, "life": 1.0, "age": 0.0})
 	sfx("cast", 1.5, -6.0)
-	d.set_pose("ready")
+	d.set_pose("dodge")
+	var p: Dictionary = d.pose
 	for i in 5:
 		d.alpha = (i + 1) / 5.0
 		await wait(1)
 	await wait(6)
+	_hold_dodge(d, p, 1)
 	d.stance = "dodged"
 	d.reacting = false
 
@@ -12970,12 +13028,34 @@ func _bat_dodge(d: Fighter, a: Fighter, nx: float) -> void:
 	d.position.x = nx
 	if a != null:
 		d.facing = 1 if a.position.x > nx else -1
-	d.set_pose("ready")
+	d.set_pose("dodge")
+	var p: Dictionary = d.pose
 	for i in 3:
 		d.alpha = (i + 1) / 3.0
 		await wait(1)
 	d.alpha = 1.0
 	await wait(10)
+	_hold_dodge(d, p, 1)
+	d.stance = "dodged"
+	d.reacting = false
+
+
+## Vampire's second dodge: no bats this time. He bends back impossibly far and glides away
+## over the ground, feet still, leaving an afterimage.
+func _bat_dodge2(d: Fighter, away: int) -> void:
+	d.reacting = true
+	_text_pop("MISS", d.position + Vector2(-8, -48))
+	d.set_pose("dodge2")
+	d.pose["lean"] = float(d.pose.get("lean", 0.0)) - 22.0
+	var p: Dictionary = d.pose
+	d.trail = true
+	var x0 := d.position.x
+	for i in 8:
+		d.position.x = clampf(x0 + away * 18.0 * smoothstep(0.0, 1.0, (i + 1) / 8.0), 20.0, W - 20.0)
+		await wait(1)
+	d.trail = false
+	await wait(10)
+	_hold_dodge(d, p, 2)
 	d.stance = "dodged"
 	d.reacting = false
 
@@ -18933,10 +19013,25 @@ func _away(a: Fighter, d: Fighter) -> int:
 	return 1 if d.position.x > a.position.x else -1
 
 
+## A dodge: d gets out of the way of a blow from the other side (away points from the attacker to
+## d). The dodger holds where the dodge left them until something else poses them (their own
+## next action, usually); a dodge made while holding the first one plays the second, a further
+## step back, and the one after that is a first one again. Custom dodges follow the same rule.
 func _dodge(d: Fighter, away: int) -> void:
 	sfx("miss")
+	var second := d.dodge_held == 1
 	if CRITS.get(d.cls, {}).has("dodge"):
 		await Callable(self, CRITS[d.cls]["dodge"]).call(d, away)
+		return
+	if d.phantom and second and not dodge_far:  # a shot or a spell gets the first dodge again
+		await _phantom_dodge2(d, away)
+		return
+	if d.banshee:
+		# a spirit: the blow goes through her (the dodge of the ghosts, in crits.gd)
+		await Callable(self, "_b10_phase_dodge").call(d, away)
+		return
+	if d.vampire and second:
+		await _bat_dodge2(d, away)
 		return
 	if d.phantom and active != null and active != d:
 		var a: Fighter = active
@@ -18971,15 +19066,64 @@ func _dodge(d: Fighter, away: int) -> void:
 		await _pratfall_dodge(d, away)
 		return
 	d.reacting = true
-	d.set_pose("dodge")
 	_text_pop("MISS", d.position + Vector2(-8, -48))
-	for i in 4:
-		d.position.x = clampf(d.position.x + away * 3, 20.0, W - 20.0)
-		await wait(1)
-	await wait(14)
-	d.set_pose("ready")
+	if second:
+		# the second dodge: a hop further back, into the full dodge pose (deeper still from a shot or a spell)
+		if dodge_far:
+			await _dodge_hop(d, away, DODGE2_FAR_STEP, 7, 4.0, "dodge2")
+		else:
+			await _dodge_hop(d, away, DODGE2_STEP, 6, 3.0, "dodge")
+		_dust(d.position)
+		var p2: Dictionary = d.pose
+		await wait(12)
+		_hold_dodge(d, p2, 2)
+	else:
+		# the first: a light sidestep, short enough that the foe can strike again at once; from a
+		# shot or a spell, which nobody runs up to, a real step back in the full dodge pose
+		if dodge_far:
+			await _dodge_hop(d, away, DODGE1_FAR_STEP, 4, 0.0, "dodge")
+		else:
+			await _dodge_hop(d, away, DODGE1_STEP, 3, 0.0, "dodge_lt")
+		var p1: Dictionary = d.pose
+		await wait(14)
+		_hold_dodge(d, p1, 1)
 	d.stance = "dodged"
 	d.reacting = false
+
+
+## d now holds the pose of dodge n (1 or 2), so the next dodge plays the other one; unless
+## something has posed d since its pose was p (a blow that landed meanwhile, say).
+func _hold_dodge(d: Fighter, p: Dictionary, n: int) -> void:
+	if is_same(d.pose, p):
+		d.dodge_held = n
+
+
+## Moves d `dist` away (clamped to the screen) over `frames` frames in an arc `height` high,
+## in pose n (with `extra`), and leaves it there in that pose.
+func _dodge_hop(d: Fighter, away: int, dist: float, frames: int, height: float, n: String, extra: Dictionary = {}) -> void:
+	d.set_pose(n, extra)
+	var x0 := d.position.x
+	var y0 := d.position.y
+	for i in frames:
+		var k := float(i + 1) / frames
+		d.position.x = clampf(x0 + away * dist * k, 20.0, W - 20.0)
+		d.position.y = y0 - sin(k * PI) * height
+		await wait(1)
+	d.position.y = y0
+
+
+## A back somersault: d turns over `spins` times while travelling `dist` away in an arc
+## `height` high, and lands back at its starting height (still in the jump pose).
+func _dodge_flip(d: Fighter, away: int, dist: float, frames: int, height: float, spins := 1.0) -> void:
+	var x0 := d.position.x
+	var y0 := d.position.y
+	for i in frames:
+		var k := float(i + 1) / frames
+		d.position.x = clampf(x0 + away * dist * k, 20.0, W - 20.0)
+		d.position.y = y0 - sin(k * PI) * height
+		d.set_pose("jump", {"rot": -360.0 * spins * k, "stance": 4})
+		await wait(1)
+	d.position.y = y0
 
 
 ## Phantom thief dodge: gone in a puff of smoke, and back on the far side of
@@ -18999,8 +19143,23 @@ func _phantom_dodge(d: Fighter, a: Fighter, nx: float) -> void:
 		d.alpha = (i + 1) / 4.0
 		await wait(1)
 	_cards_burst(d.position + Vector2(0, -20), 6)
+	var p: Dictionary = d.pose
 	await wait(12)
-	d.set_pose("ready")
+	_hold_dodge(d, p, 1)
+	d.stance = "dodged"
+	d.reacting = false
+
+
+## Phantom thief's second dodge: the blow cuts through a fan of calling cards where he stood,
+## and he is a hop further back, leaning away from it.
+func _phantom_dodge2(d: Fighter, away: int) -> void:
+	d.reacting = true
+	_text_pop("MISS", d.position + Vector2(-8, -48))
+	_cards_burst(d.position + Vector2(0, -20), 8)
+	await _dodge_hop(d, away, 18.0, 6, 5.0, "dodge2")
+	var p: Dictionary = d.pose
+	await wait(12)
+	_hold_dodge(d, p, 2)
 	d.stance = "dodged"
 	d.reacting = false
 

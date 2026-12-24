@@ -492,3 +492,4 @@ Igloo
 Void between worlds
 Rookery
 Menagerie
+Gallows

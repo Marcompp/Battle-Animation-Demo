@@ -1443,24 +1443,37 @@ func _vanish_in(a: Fighter, x: float) -> void:
 	a.clones = []
 
 
-## Kensei dodge: the blow goes through where she was.
+## Kensei dodge: the blow goes through where she was. The second (while holding the first):
+## it goes through two afterimages, one where she stood and one halfway, and she is further
+## back, low.
 func _vanish_dodge(d: Fighter, away: int) -> void:
+	var second := d.dodge_held == 1
 	d.reacting = true
 	_text_pop("MISS", d.position + Vector2(-8, -48))
-	d.set_pose("dodge")
+	if not second:
+		d.set_pose("dodge")
+	var x0 := d.position.x
+	var dist := 18.0 if second else 14.0
 	d.clones = [{"pos": d.position, "pose": d.pose.duplicate(), "facing": d.facing, "a": 0.75}]
+	if second:
+		d.clones.append({"pos": Vector2(clampf(x0 + away * dist * 0.5, 20.0, W - 20.0), d.position.y),
+			"pose": d.pose.duplicate(), "facing": d.facing, "a": 0.5})
 	d.alpha = 0.0
-	d.position.x = clampf(d.position.x + away * 14.0, 20.0, W - 20.0)
+	d.position.x = clampf(x0 + away * dist, 20.0, W - 20.0)
 	for i in 8:
-		d.clones[0]["a"] = 0.75 * (1.0 - (i + 1) / 8.0)
+		var fade := 1.0 - (i + 1) / 8.0
+		d.clones[0]["a"] = 0.75 * fade
+		if second:
+			d.clones[1]["a"] = 0.5 * fade
 		await wait(1)
 	d.clones = []
-	d.set_pose("crit_ready")
+	d.set_pose("dodge2" if second else "crit_ready")
+	var p: Dictionary = d.pose
 	for i in 3:
 		d.alpha = (i + 1) / 3.0
 		await wait(1)
 	await wait(7)
-	d.set_pose("ready")
+	_hold_dodge(d, p, 2 if second else 1)
 	d.stance = "dodged"
 	d.reacting = false
 
@@ -11905,22 +11918,41 @@ func _b10_glide(a: Fighter, x: float) -> void:
 	a.set_pose("ready")
 
 
-## A spirit's dodge: the blow goes through it. It thins to mist and drifts aside.
+## A spirit's dodge: the blow goes through it. It thins to mist and drifts aside. The second
+## (while holding the first): it comes apart into wisps, which gather again further back.
 func _b10_phase_dodge(d: Fighter, away: int) -> void:
+	var second := d.dodge_held == 1
 	d.reacting = true
 	_text_pop("MISS", d.position + Vector2(-8, -48 - _tall(d)))
-	d.set_pose("dodge")
 	sfx("whoosh", 0.7, -4.0)
 	var x0 := d.position.x
-	var x1 := clampf(x0 + away * 8.0, 20.0, W - 20.0)
-	for i in 14:
-		var k := (i + 1) / 14.0
-		d.alpha = 1.0 - sin(k * PI) * 0.75
-		d.position.x = lerpf(x0, x1, smoothstep(0.0, 1.0, k))
-		await wait(1)
+	if second:
+		var top := -24.0 - _tall(d)
+		for i in 12:
+			fx.append({"type": "spark", "p": d.position + Vector2(rng.randf_range(-8, 8), rng.randf_range(top, -2)),
+				"v": Vector2(away * rng.randf_range(20, 70), rng.randf_range(-30, 10)), "col": d.ghost_col,
+				"life": 1.0, "age": 0.0})
+		for i in 4:
+			d.alpha = 1.0 - (i + 1) / 4.0
+			await wait(1)
+		d.position.x = clampf(x0 + away * (DODGE2_FAR_STEP if dodge_far else DODGE2_STEP), 20.0, W - 20.0)
+		d.set_pose("dodge2" if dodge_far else "dodge")  # from a shot or a spell, deeper and farther
+		await wait(5)
+		for i in 6:
+			d.alpha = (i + 1) / 6.0
+			await wait(1)
+	else:
+		d.set_pose("dodge" if dodge_far else "dodge_lt")  # from a shot or a spell, a real step back
+		var x1 := clampf(x0 + away * (DODGE1_FAR_STEP if dodge_far else DODGE1_STEP), 20.0, W - 20.0)
+		for i in 14:
+			var k := (i + 1) / 14.0
+			d.alpha = 1.0 - sin(k * PI) * 0.75
+			d.position.x = lerpf(x0, x1, smoothstep(0.0, 1.0, k))
+			await wait(1)
 	d.alpha = 1.0
+	var p: Dictionary = d.pose
 	await wait(4)
-	d.set_pose("ready")
+	_hold_dodge(d, p, 2 if second else 1)
 	d.reacting = false
 
 
@@ -13169,21 +13201,27 @@ func _b11_fly_in(a: Fighter, x: float) -> void:
 	a.set_pose("ready")
 
 
-## A flyer's dodge: a beat of the wings takes it up and back over the blow, and down again.
+## A flyer's dodge: a short beat of the wings takes it up and back over the blow, and down again.
+## The second (while holding the first): a full climb, higher and further back.
 func _b11_fly_dodge(d: Fighter, away: int) -> void:
+	var second := d.dodge_held == 1
 	d.reacting = true
 	_text_pop("MISS", d.position + Vector2(-8, -48 - _tall(d)))
-	d.set_pose("dodge")
-	sfx("whoosh", 1.1, -4.0)
+	# from a shot or a spell, which nobody runs up to, each dodge is one step deeper and farther
+	d.set_pose(("dodge2" if dodge_far else "dodge") if second else ("dodge" if dodge_far else "dodge_lt"))
+	sfx("whoosh", 1.25 if second else 1.1, -4.0)
 	var x0 := d.position.x
-	var x1 := clampf(x0 + away * 10.0, 20.0, W - 20.0)
-	for i in 16:
-		var k := (i + 1) / 16.0
-		d.position = Vector2(lerpf(x0, x1, smoothstep(0.0, 1.0, k)), GROUND - sin(k * PI) * 14.0)
+	var step := (DODGE2_FAR_STEP if dodge_far else DODGE2_STEP) if second else (DODGE1_FAR_STEP if dodge_far else DODGE1_STEP)
+	var x1 := clampf(x0 + away * step, 20.0, W - 20.0)
+	var n := 16 if second else 10
+	for i in n:
+		var k := (i + 1) / float(n)
+		d.position = Vector2(lerpf(x0, x1, smoothstep(0.0, 1.0, k)), GROUND - sin(k * PI) * (14.0 if second else 8.0))
 		await wait(1)
 	d.position.y = GROUND
+	var p: Dictionary = d.pose
 	await wait(3)
-	d.set_pose("ready")
+	_hold_dodge(d, p, 2 if second else 1)
 	d.reacting = false
 
 
@@ -15390,8 +15428,11 @@ func _draw_b13_hex(L: CanvasItem, e: Dictionary) -> void:
 
 
 ## Tanuki dodge: the kitsune's trick (_fox_dodge) done with leaf-craft. A puff of smoke, only a
-## leaf drifting down where it stood, and the tanuki back on its feet a few steps away.
+## leaf drifting down where it stood, and the tanuki back on its feet a few steps away. The
+## second (while holding the first): the tanuki itself becomes the leaf, which the blow's wind
+## blows further back, and it turns back into the tanuki where the leaf lands.
 func _b13_leaf_dodge(d: Fighter, away: int) -> void:
+	var second := d.dodge_held == 1
 	d.reacting = true
 	var p0 := d.position
 	_text_pop("MISS", p0 + Vector2(-8, -48))
@@ -15399,18 +15440,25 @@ func _b13_leaf_dodge(d: Fighter, away: int) -> void:
 	sfx("wind", 1.6, -6.0)
 	d.alpha = 0.0
 	var leaf := _custom(_draw_b13_leaf, p0 + Vector2(0, -18), {"k": 0.0, "col": d.pal.get("leaf", Color(0.35, 0.66, 0.23))})
-	d.position.x = clampf(p0.x + away * 26.0, 20.0, W - 20.0)
+	d.position.x = clampf(p0.x + away * (18.0 if second else 26.0), 20.0, W - 20.0)
 	for i in 14:
-		leaf["p"] += Vector2(sin(i * 0.7) * 0.9, 0.8)
+		if second:
+			# the leaf flutters across to where the tanuki will be
+			var k := (i + 1) / 14.0
+			leaf["p"] = Vector2(lerpf(p0.x, d.position.x, k) + sin(i * 0.7) * 1.5, p0.y - 18.0 + k * 12.0)
+		else:
+			leaf["p"] += Vector2(sin(i * 0.7) * 0.9, 0.8)
 		leaf["k"] = float(leaf["k"]) + 1.0
 		await wait(1)
 	leaf["fade"] = 4.0
-	d.set_pose("ready")
+	d.set_pose("dodge2" if second else "dodge")
+	var p: Dictionary = d.pose
 	_smoke_puff(d.position + Vector2(0, -10), 4)
 	for i in 5:
 		d.alpha = (i + 1) / 5.0
 		await wait(1)
 	await wait(4)
+	_hold_dodge(d, p, 2 if second else 1)
 	d.stance = "dodged"
 	d.reacting = false
 
@@ -16926,17 +16974,31 @@ func _b14_burrow_in(a: Fighter, x: float) -> void:
 	a.set_pose("ready")
 
 
-## The sandworm's dodge: down into the sand and up again where it was.
-func _b14_sink_dodge(d: Fighter, _away: int) -> void:
+## The sandworm's dodge: down into the sand and up again where it was. The second (while
+## holding the first): it comes up again further back.
+func _b14_sink_dodge(d: Fighter, away: int) -> void:
+	await _sink_dodge(d, away, func(p: Vector2) -> void: _dirt_bits(p, 6, 90.0))
+
+
+## A dodge down into the ground (or water) and back up, for the sandworm and the sea serpent:
+## where it was the first time, and further back the second (while holding the first).
+## `burst` throws up the sand or spray at a point.
+func _sink_dodge(d: Fighter, away: int, burst: Callable) -> void:
+	var second := d.dodge_held == 1
+	var n := "dodge2" if second else "dodge"
 	for i in 6:
-		d.set_pose("dodge", {"dive": 0.3 + (i + 1) / 6.0 * 0.6})
+		d.set_pose(n, {"dive": 0.3 + (i + 1) / 6.0 * 0.6})
 		await wait(1)
-	_dirt_bits(d.position, 6, 90.0)
+	burst.call(d.position)
 	await wait(10)
+	if second:
+		d.position.x = clampf(d.position.x + away * DODGE2_STEP, 20.0, W - 20.0)
+		burst.call(d.position)
 	for i in 8:
-		d.set_pose("ready", {"dive": 0.9 - (i + 1) / 8.0 * 0.9})
+		d.set_pose(n, {"dive": 0.9 - (i + 1) / 8.0 * 0.9})
 		await wait(1)
-	d.set_pose("ready")
+	d.set_pose(n)
+	d.dodge_held = 2 if second else 1
 
 
 ## Sandworm far critical: it sinks, a ridge of sand races under the foe, and the worm bursts up
@@ -22646,17 +22708,10 @@ func _b19_swim_in(a: Fighter, x: float) -> void:
 	a.set_pose("ready")
 
 
-## The sea serpent's dodge: down under the water and up again where it was.
-func _b19_dive_dodge(d: Fighter, _away_dir: int) -> void:
-	for i in 6:
-		d.set_pose("dodge", {"dive": 0.3 + (i + 1) / 6.0 * 0.6})
-		await wait(1)
-	_splash(d.position + Vector2(0, -2), 6, 0)
-	await wait(10)
-	for i in 8:
-		d.set_pose("ready", {"dive": 0.9 - (i + 1) / 8.0 * 0.9})
-		await wait(1)
-	d.set_pose("ready")
+## The sea serpent's dodge: down under the water and up again where it was. The second (while
+## holding the first): it comes up again further back.
+func _b19_dive_dodge(d: Fighter, away: int) -> void:
+	await _sink_dodge(d, away, func(p: Vector2) -> void: _splash(p + Vector2(0, -2), 6, 0))
 
 
 ## Sea serpent far critical: it rears up and the sea rises behind it into a great wave (the
