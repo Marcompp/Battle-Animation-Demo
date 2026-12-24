@@ -13,7 +13,7 @@ move with every batch.
 - [ ] `crits.gd`: the two criticals
 - [ ] `base.gd`: the `CRITS` entry that hooks them up (`bow` and `tome` differ, see section 5)
 - [ ] `select.gd`: add the id to every `TAGS` group that fits (its race and subrace, kind, role, culture, era;
-  `HUMAN` if it is one, `WORLDWARRIOR` if it is human and from a real culture). Tags nest through
+  `HUMAN` if it is one, `WORLDWARRIOR` if it is human and from a real culture; and one of `MALE`, `FEMALE`, `NOGENDER`). Tags nest through
   `TAG_PARENTS`, so list a ghoul under GHOUL, not under UNDEAD as well. The first class of a new batch also goes in
   `BATCH_STARTS`, or search files the batch under the one before it. A new skill needs a `SKILL_INFO` line in `ui.gd` (31 characters at most); it is also shown in the Shorts layout
 - [ ] Run it (see [Testing](#testing))

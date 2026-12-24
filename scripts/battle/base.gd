@@ -775,7 +775,7 @@ const CLASS_TITLES := {
 	"reindeer": "REINDEER RIDER", "flail": "FLAIL KNIGHT", "fishrider": "FISH RIDER", "ninja": "NINJA",
 	"minotaur": "MINOTAUR", "jester": "JESTER", "harlequin":"HARLEQUIN", "pirate": "PIRATE", "horsemage": "MAGE KNIGHT",
 	"dragoon": "DRAGOON", "einherjar": "SKY KNIGHT", "camelsword": "DESERT RIDER",
-	"janissary": "JANISSARY", "musketeer": "MUSKETEER", "nightlady": "LADY OF THE NIGHT",
+	"janissary": "JANISSARY", "musketeer": "MUSKETEER", "nightlady": "VAMP",
 	"lizard": "LIZARDFOLK", "goblin": "GOBLIN", "bearrider": "BEAR RIDER", "crossbow": "CROSSBOWMAN",
 	"bayonet": "FUSILIER", "martial": "MARTIAL ARTIST", "gunslinger": "GUNSLINGER",
 	"birdrider": "BIRD RIDER", "magigirl": "MAGICAL GIRL", "dmagigirl": "DARK MAGICAL GIRL", "wolfrider": "WOLF RIDER", "bard": "BARD",

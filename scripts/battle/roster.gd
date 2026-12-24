@@ -73,7 +73,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	hroar.skills = {"aegis": 12, "terra": 10, "zen": 0}
 	hroar.def = 6
 	hroar.eva = -2
-	var wynn := _make("WYNN", "LONGBOW", 28, 15, 85, 12, x, fc, Color(0.75, 1.0, 0.6), {
+	var wynn := _make("WYNN", "LONGBOW", 28, 15, 90, 12, x, fc, Color(0.75, 1.0, 0.6), {
 		"hair": Color("#a0482a"), "skin": Color("#f0c49c"), "tunic": Color("#3d6a34"),
 		"tunic2": Color("#2a4c24"), "coat": Color("#7a5a34"), "pants": Color("#4a3a2a"),
 		"boots": Color("#3a2a1a"), "belt": Color("#c09040"), "blade": Color("#d8dde4"),
@@ -82,7 +82,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	wynn.weapon_type = "bow"
 	wynn.skills = {"again": 15, "astra": 10, "resolve": 0}
 	wynn.def = 3
-	wynn.eva = 4
+	wynn.eva = 7
 	var quinn := _make("QUINN", "LONGBOW", 31, 15, 82, 9, x, fc, Color(0.55, 0.82, 1.0), {
 		"hair": Color("#2a3242"), "skin": Color("#e8be9e"), "tunic": Color("#2e4a6e"),
 		"tunic2": Color("#1d314a"), "coat": Color("#4a423a"), "pants": Color("#2e3038"),
@@ -994,7 +994,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	selene.cape = false
 	selene.bulk = 0.75
 	selene.reach = 50.0
-	selene.skills = {"astra": 12, "eclipse": 12, "cancel": 15, "grace": 0}
+	selene.skills = {"astra": 12, "eclipse": 12, "cancel": 15, "leech": 0, "grace": 0}
 	selene.def = 3
 	selene.eva = 7
 	var sserra := _make("SSERRA", "FANGS", 33, 17, 80, 14, x, fc, Color(0.6, 1.0, 0.6), {
@@ -1257,9 +1257,9 @@ func _roster(x: float, fc: int) -> Dictionary:
 	sayo.long_hair = true
 	sayo.cape = false
 	sayo.bulk = 0.8
-	sayo.skills = {"ward": 0, "miracle": 25, "seal": 15, "grace": 0}
+	sayo.skills = {"ward": 0, "miracle": 25, "seal": 30, "grace": 0}
 	sayo.def = 3
-	sayo.eva = 6
+	sayo.eva = 8
 	var tobias := _make("TOBIAS", "GNARLED STAFF", 30, 16, 90, 15, x, fc, Color(0.85, 0.9, 1.0), {
 		"hair": Color("#e8e8e4"), "skin": Color("#e0b898"), "tunic": Color("#6a6a5a"),
 		"tunic2": Color("#545446"), "coat": Color("#5a4a3a"), "pants": Color("#4a4034"),
@@ -1361,7 +1361,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	ayame.cape = false
 	ayame.bulk = 0.75
 	ayame.reach = 48.0
-	ayame.skills = {"grace": 0, "again": 20, "bane": 11}
+	ayame.skills = {"grace": 0, "again": 20, "bane": 11, "pendulum": 0}
 	ayame.def = 3
 	ayame.eva = 12
 	var genkai := _make("GENKAI", "NAGINATA", 34, 17, 82, 12, x, fc, Color(1.0, 0.85, 0.6), {
@@ -2566,7 +2566,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	einar.bulk = 1.0
 	einar.spells = ["song"]
 	einar.skills = {"echo": 0, "resolve": 0}
-	einar.def = 3
+	einar.def = 4
 	einar.eva = 6
 	var scylla := _make("SCYLLA", "PEARL OF THE DEEP", 31, 17, 85, 10, x, fc, Color(0.4, 1.0, 0.85), {
 		"hair": Color("#14303a"), "skin": Color("#b8c8d8"), "arm": Color("#b8c8d8"), "arm2": Color("#9aaabb"),
@@ -3879,7 +3879,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	fateh.reach = 35.0
 	fateh.front_pad = 4.0
 	fateh.skills = {"vantage": 0, "resolve": 0}
-	fateh.def = 4
+	fateh.def = 5
 	fateh.eva = 6
 	var janaina := _make("JANAINA", "CAPOEIRA", 31, 16, 88, 12, x, fc, Color(0.75, 1.0, 0.5), {
 		"hair": Color("#2a1812"), "skin": Color("#9a5e38"), "arm": Color("#9a5e38"), "arm2": Color("#7a4828"), "tunic": Color("#f6f4ee"), "tunic2": Color("#cfcabc"), "coat": Color("#f6f4ee"), "pants": Color("#f6f4ee"),
@@ -4893,7 +4893,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	halvard.size = 1.02
 	halvard.reach = 40.0
 	halvard.front_pad = 2.0
-	halvard.skills = {"freeze": 15, "poise": 0}
+	halvard.skills = {"freeze": 15, "mirror": 0}
 	halvard.def = 7
 	halvard.eva = -4
 	var safira := _make("SAFIRA", "EMBER BLADE", 30, 16, 88, 13, x, fc, Color(1.0, 0.6, 0.3), {
@@ -7123,17 +7123,17 @@ func _roster(x: float, fc: int) -> Dictionary:
 	khione.skills = {"freeze": 15, "thorn": 0, "dread": 0}
 	khione.def = 3
 	khione.eva = 3
-	var spiegel := _make("SPIEGEL", "MIRROR LIGHT", 30, 14, 82, 8, x, fc, Color(0.75, 0.95, 1.0), {
+	var spiegel := _make("SPIEGEL", "MIRROR LIGHT", 29, 14, 80, 6, x, fc, Color(0.75, 0.95, 1.0), {
 		"hair": Color("#c89030"), "skin": Color("#cfe8d8"), "tunic": Color("#d8a038"), "tunic2": Color("#9a6a1c"), "coat": Color("#26346c"), "pants": Color("#9a6a1c"), "boots": Color("#9a6a1c"), "belt": Color("#9a6a1c"),
 		"gold": Color("#e0ac40"), "gold2": Color("#94621c"), "gold_hi": Color("#fff0a8"), "glass_hi": Color("#e4f6ff"), "smoke": Color("#5c8cc0"), "face": Color("#d4ecdc"),
 		"face2": Color("#8cb8b0"), "void": Color("#0c0e24"), "glow": Color("#c0f0ff"), "grip": Color("#94621c"), "blade": Color("#e4f6ff"), "blade_hi": Color("#ffffff"), "band": Color("#d82848"), "eye": Color("#b8fff0")})
 	spiegel.weapon_type = "tome"
 	spiegel.long_hair = false
 	spiegel.cape = false
-	spiegel.skills = {"mirror": 0, "emulate": 0, "reflect": 12, "equality": 12}
-	spiegel.def = 4
+	spiegel.skills = {"reflect": 12, "equality": 12, "emulate": 0, "mirror": 0}
+	spiegel.def = 3
 	spiegel.eva = -4
-	var drych := _make("SIR DRYCH", "MIRROR AXE", 35, 16, 76, 8, x, fc, Color(0.75, 0.9, 1.0), {
+	var drych := _make("SIR DRYCH", "MIRROR AXE", 35, 16, 73, 7, x, fc, Color(0.75, 0.9, 1.0), {
 		"hair": Color("#1a1c30"), "skin": Color("#8898b8"), "tunic": Color("#a8bcd8"), "tunic2": Color("#48547c"), "coat": Color("#34307c"), "pants": Color("#7c8cb0"), "boots": Color("#5c6c94"), "belt": Color("#2c3064"),
 		"plate": Color("#dce8f8"), "plate2": Color("#5c7098"), "sky": Color("#88c4f0"), "rim": Color("#b8c8e0"), "glint": Color("#ffffff"), "gem": Color("#c078ff"),
 		"blade": Color("#c4d8f0"), "blade_hi": Color("#ffffff"), "gold": Color("#b8c8e0"), "grip": Color("#2c2848"), "band": Color("#34307c"), "helm": Color("#7084ac"), "eye": Color("#d8c8ff"), "wisp": Color("#58d8ff")})
@@ -7144,10 +7144,10 @@ func _roster(x: float, fc: int) -> Dictionary:
 	drych.front_pad = 3.0
 	drych.long_hair = false
 	drych.cape = false
-	drych.skills = {"mirror": 0, "emulate": 0, "reflect": 12}
+	drych.skills = {"mirror": 0, "emulate": 0, "reflect": 8}
 	drych.def = 7
 	drych.eva = -7
-	var glint := _make("GLINT", "CHROME BODY", 25, 13, 82, 9, x, fc, Color(0.85, 0.95, 1.0), {
+	var glint := _make("GLINT", "CHROME BODY", 23, 13, 82, 9, x, fc, Color(0.85, 0.95, 1.0), {
 		"hair": Color("#6c7c98"), "skin": Color("#d4e0f0"), "tunic": Color("#d4e0f0"), "tunic2": Color("#54648a"), "coat": Color("#9cc0e4"), "pants": Color("#6c7c98"), "boots": Color("#6c7c98"), "belt": Color("#6c7c98"),
 		"blade": Color("#e8f2ff"), "blade_hi": Color("#ffffff"), "gold": Color("#e8f2ff"), "grip": Color("#6c7c98"), "band": Color("#d4e0f0"), "eye": Color("#141a2c"), "goo": Color("#dce8f6"),
 		"ground": Color("#b4bcd0"), "bone": Color("#e8e0c8"), "mouth": Color("#141a2c"), "horse": Color("#d4e0f0"), "horse2": Color("#6c7c98"), "belly": Color("#e8f2ff"), "mane": Color("#6c7c98")})
@@ -7158,7 +7158,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	glint.reach = 36.0
 	glint.front_pad = 7.0
 	glint.skills = {"mirror": 0, "absorb": 15, "regen": 12, "rally": 0}
-	glint.def = 3
+	glint.def = 10
 	glint.eva = 16
 	var orsino := _make("ORSINO", "STAGE RAPIER", 31, 16, 85, 14, x, fc, Color(1.0, 0.8, 0.5), {
 		"hair": Color("#6a3c1c"), "skin": Color("#ecc098"), "tunic": Color("#8c2c6c"), "tunic2": Color("#a83c80"), "coat": Color("#5c1c48"), "pants": Color("#d8ccb8"), "boots": Color("#3c2430"),

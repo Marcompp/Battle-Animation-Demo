@@ -16,6 +16,6 @@ function makeFilter(all,onchange){
  document.getElementById("q").oninput=onchange;
  return{
   test(r){const terms=document.getElementById("q").value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-   for(const t of terms){const neg=t.length>1&&t[0]=="-",w=neg?t.slice(1):t;if(r.find.includes(w)==neg)return false}
+   for(const t of terms){const neg=t.length>1&&t[0]=="-",w=neg?t.slice(1):t;if((w=="male"?/\bmale\b/.test(r.find):r.find.includes(w))==neg)return false}
    for(const t of picked)if(!r.tags.includes(t))return false;return true},
   reset(){picked.clear();document.getElementById("q").value="";sync()}}}
