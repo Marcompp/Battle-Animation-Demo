@@ -110,6 +110,19 @@ left alone; the lumberjack keeps its own "flip".
 - Write a custom Silencer for each, in `crits.gd`, hooked up through `CRITS`. Same pacing rules as the
   other crits.
 
+Done (2026-12-24): of the 8 native Silencer users, the Assassin keeps the default and the
+Hashashin, Reaper, Death Knight, Necromancer, Hitman and Mandrake already had their own. The
+Praetorian was the only one missing: `anim_praetorian_silencer` in `crits.gd` (redone at the user's
+request: he walks up, sets a golden crown on the foe's head, bows low, rises into one stab; the
+crown topples off and the bar empties). The
+Praetorian's crits moved from the old `scenes.gd` branch and caption into a `CRITS` entry.
+
+Abscond (2026-12-24, asked for after Phase 4): of the 6 native users, the ghost mage, enigma and
+thief had their own. New: Phantom Thief `anim_curtain_call` (a bow, a leap up out of the picture,
+one calling card flutters down), Sasquatch `anim_only_footprints` (ambles off, leaving footprints),
+Sea Serpent `anim_under_the_waves` (sinks, its wake runs off). Phantom Thief and Sasquatch crits
+moved into `CRITS` entries.
+
 ## Phase 5: crit audit (in batches)
 
 - **Returning home:** search crits for walk-home calls and remove the unneeded ones.

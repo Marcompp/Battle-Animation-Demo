@@ -3921,7 +3921,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	eyvind.size = 1.05
 	eyvind.reach = 38.0
 	eyvind.skills = {"sever": 15, "parry": 25}
-	eyvind.def = 4
+	eyvind.def = 6
 	eyvind.eva = -1
 	var keet := _make("KEET", "TWIN DAGGER", 33, 16, 84, 12, x, fc, Color(0.55, 0.9, 0.9), {
 		"hair": Color("#17131a"), "skin": Color("#b87c54"), "arm": Color("#c8a070"), "arm2": Color("#9c7848"), "tunic": Color("#c8a070"), "tunic2": Color("#9c7848"), "coat": Color("#c8a070"), "pants": Color("#b48c5c"),
@@ -6200,7 +6200,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	anyone.skills = {"mimic": 0, "equality": 50, "sidestep": 10}
 	anyone.def = 3
 	anyone.eva = 10
-	var putty := _make("PUTTY", "SHIFTING GOO", 30, 14, 80, 6, x, fc, Color(0.85, 0.6, 1.0), {
+	var putty := _make("PUTTY", "SHIFTING GOO", 30, 14, 80, 16, x, fc, Color(0.85, 0.6, 1.0), {
 		"hair": Color("#8a5ac0"), "skin": Color("#b98ae6"), "tunic": Color("#b98ae6"), "tunic2": Color("#8a5ac0"),
 		"coat": Color("#b98ae6"), "pants": Color("#8a5ac0"), "boots": Color("#8a5ac0"), "belt": Color("#8a5ac0"),
 		"blade": Color("#e0c8ff"), "blade_hi": Color("#ffffff"), "gold": Color("#e0c8ff"), "grip": Color("#8a5ac0"),

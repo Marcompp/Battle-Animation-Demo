@@ -418,6 +418,7 @@ The Flagbearer - uses a banner wrapped around a spear (elaborate far away crit) 
 The Sniper (think Simo Hayha) - probably has Silencer, Headshot, Assay and Vantage
 The Sidekick - Valor's sidekick, wears a cape, domino mask, has
 The Longbowman
+Japanese Delinquent - coat strewn across back like a cape, fights with a Pipe, has Resolve, among other things
 
 Batch 22 - Undead
 (ghosts) have the spirit death animation

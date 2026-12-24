@@ -662,7 +662,6 @@ func run_scene(sc: String) -> void:
 					"horsestaff": {"crit": "3 FAR STAFF RIDER CRITICAL - GALLOP SWEEP", "counter": "4 CLOSE STAFF RIDER CRITICAL - HOOF AND STAFF"},
 					"pegasus": {"crit": "3 FAR PEGASUS CRITICAL - SKY DIVE", "counter": "4 CLOSE PEGASUS CRITICAL - TRIPLE STRIKE"},
 					"elephant": {"crit": "3 FAR ELEPHANT CRITICAL - STAMPEDE", "counter": "4 CLOSE ELEPHANT CRITICAL - EARTHQUAKE STOMP"},
-					"phantom": {"crit": "3 FAR PHANTOM THIEF CRITICAL - SLEIGHT OF HAND", "counter": "4 CLOSE PHANTOM THIEF CRITICAL - STOLEN MOMENT"},
 					"assassin": {"crit": "3 FAR ASSASSIN CRITICAL - THOUSAND CUTS", "counter": "4 CLOSE ASSASSIN CRITICAL - DEATH MARK"},
 					"gryphon": {"crit": "3 FAR GRYPHON CRITICAL - TALON STOOP", "counter": "4 CLOSE GRYPHON CRITICAL - TEMPEST WINGS"},
 					"brigand": {"crit": "3 FAR BRIGAND CRITICAL - HURL AND HACK", "counter": "4 CLOSE BRIGAND CRITICAL - PILLAGE"},
@@ -772,7 +771,6 @@ func run_scene(sc: String) -> void:
 					"spider": {"crit": "3 FAR GIANT SPIDER CRITICAL - WEB SNARE", "counter": "4 CLOSE GIANT SPIDER CRITICAL - COCOON"},
 					"ox": {"crit": "3 FAR OX CRITICAL - PLOUGH THE FIELD", "counter": "4 CLOSE OX CRITICAL - STUBBORN AS AN OX"},
 					"gnomeng": {"crit": "3 FAR GNOME ENGINEER CRITICAL - SENTRY GUN", "counter": "4 CLOSE GNOME ENGINEER CRITICAL - MAINTENANCE"},
-					"sasquatch": {"crit": "3 FAR SASQUATCH CRITICAL - BLURRY FOOTAGE", "counter": "4 CLOSE SASQUATCH CRITICAL - TREE HUGGER"},
 					"xiaolin": {"crit": "3 FAR XIAOLIN CRITICAL - GOLDEN PALM", "counter": "4 CLOSE XIAOLIN CRITICAL - FIVE ANIMALS"},
 					"drider": {"crit": "3 FAR DRIDER CRITICAL - MARIONETTE", "counter": "4 CLOSE DRIDER CRITICAL - EIGHT STILETTOS"},
 					"spiderrider": {"crit": "3 FAR SPIDER RIDER CRITICAL - WEB SWING", "counter": "4 CLOSE SPIDER RIDER CRITICAL - HOP AND STAB"},
@@ -817,7 +815,6 @@ func run_scene(sc: String) -> void:
 					"scribe": {"crit": "3 FAR SCRIBE CRITICAL - BULL OF HEAVEN", "counter": "4 CLOSE SCRIBE CRITICAL - FORMAL COMPLAINT"},
 					"varangian": {"crit": "3 FAR VARANGIAN CRITICAL - GREEK FIRE", "counter": "4 CLOSE VARANGIAN CRITICAL - HALFDAN WAS HERE"},
 					"tlingit": {"crit": "3 FAR TLINGIT CRITICAL - BOX OF DAYLIGHT", "counter": "4 CLOSE TLINGIT CRITICAL - THE OTHER END"},
-					"praetorian": {"crit": "3 FAR PRAETORIAN CRITICAL - LANCEA AND SHIELD", "counter": "4 CLOSE PRAETORIAN CRITICAL - GUARD DRILL"},
 					"luchador": {"crit": "3 FAR LUCHADOR CRITICAL - FROM THE TOP ROPE", "counter": "4 CLOSE LUCHADOR CRITICAL - COMET SUPLEX"},
 					"sharktooth": {"crit": "3 FAR SHARK-TOOTH CRITICAL - IN THE WATER", "counter": "4 CLOSE SHARK-TOOTH CRITICAL - DO NOT TOUCH"},
 					"falxman": {"crit": "3 FAR FALXMAN CRITICAL - HOWL OF THE DRACO", "counter": "4 CLOSE FALXMAN CRITICAL - CARVED IN STONE"},
@@ -3787,11 +3784,6 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 				await anim_the_other_end(a, d)
 			else:
 				await anim_box_of_daylight(a, d)
-		elif a.praetorian:
-			if close:
-				await anim_guard_drill(a, d)
-			else:
-				await anim_lancea_and_shield(a, d)
 		elif a.luchador:
 			if close:
 				await anim_comet_suplex(a, d)
@@ -3917,11 +3909,6 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 				await anim_stubborn(a, d)
 			else:
 				await anim_plough_the_field(a, d)
-		elif a.sasquatch:
-			if close:
-				await anim_tree_hugger(a, d)
-			else:
-				await anim_blurry_footage(a, d)
 		elif a.xiaolin:
 			if close:
 				await anim_five_animals(a, d)
@@ -4592,11 +4579,6 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 				await anim_elephant_stomp(a, d)
 			else:
 				await anim_elephant_stampede(a, d)
-		elif a.phantom:
-			if close:
-				await anim_stolen_moment(a, d)
-			else:
-				await anim_sleight_of_hand(a, d)
 		elif a.assassin:
 			if close:
 				await anim_death_mark(a, d)

@@ -8622,6 +8622,86 @@ func anim_hitman_silencer(a: Fighter, d: Fighter) -> void:
 	await _tween_dim(0.0, 12)
 
 
+## Praetorian Silencer: the guard who makes emperors, and unmakes them. The field dims; he
+## walks up and holds out a golden crown, sets it on the foe's head, steps back and bows low.
+## Rising from the bow, one stab. The crown topples off, and the bar simply empties.
+func anim_praetorian_silencer(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _tween_dim(0.85, 12)
+	# up to them at a walk, not a charge
+	var stop := clampf(d.position.x - dir * (44.0 + d.front_pad + a.front_pad), 16.0, W - 16.0)
+	var k := 0
+	while absf(stop - a.position.x) > 0.5:
+		a.position.x = move_toward(a.position.x, stop, 2.5)
+		a.facing = dir
+		a.set_pose("run" if (k / 8) % 2 == 0 else "run2", {"lean": 4})
+		k += 1
+		await wait(1)
+	# the crown, held out in both hands
+	a.set_pose("ready", {"arm": 30, "sword": -84, "lean": 8})
+	var head := _eye_pt(d) + Vector2(-d.facing * 1.0, -7.0 * d.size)
+	var held := a.position + Vector2(dir * 15.0, -20.0)
+	var crown := _custom(_draw_crown, held, {"ang": 0.0})
+	sfx("shine", 1.2, -4.0)
+	await wait(14)
+	for i in 14:
+		var f := smoothstep(0.0, 1.0, (i + 1) / 14.0)
+		crown["p"] = held.lerp(head, f) + Vector2(0, -sin(f * PI) * 8.0)
+		await wait(1)
+	sfx("coin", 0.9, -4.0)
+	fx.append({"type": "spark", "p": head + Vector2(0, -3), "v": Vector2.ZERO, "col": Color(1.0, 0.9, 0.4), "life": 0.7, "age": 0.0})
+	await wait(8)
+	# a step back, and a deep bow to the new emperor
+	a.position.x -= dir * 4.0
+	for i in 6:
+		a.set_pose("idle", {"lean": 10.0 + 9.0 * (i + 1), "crouch": 1.0 + i, "arm": 80, "sword": -70})
+		await wait(1)
+	await wait(24)
+	# up out of the bow, and in
+	a.set_pose("thrust_wind", {"lean": -4})
+	a.glint = 1.0
+	var reach_x := d.position.x - dir * (_reach(a, d) - 6.0)
+	for i in 4:
+		a.position.x = lerpf(a.position.x, reach_x, 0.5 if i < 3 else 1.0)
+		await wait(1)
+	a.position.x = reach_x
+	a.set_pose("thrust", {"echo": 1})
+	sfx("swing1", 1.3, -4.0)
+	_streak_fx(_aim_point(d) - Vector2(dir * 4.0, 0), 22.0)
+	await wait(20)
+	# the crown slips, and falls
+	var c0: Vector2 = crown["p"]
+	for i in 12:
+		var f := (i + 1) / 12.0
+		crown["p"] = c0 + Vector2(dir * 10.0 * f, (GROUND - 2.0 - c0.y) * f * f)
+		crown["ang"] = dir * f * 1.6
+		await wait(1)
+	sfx("coin", 0.6, -2.0)
+	impact(a, d, true)
+	d.shown_hp = d.hp  # no countdown: the bar simply empties
+	flash = 0.6
+	await wait(12)
+	a.set_pose("ready")
+	a.stance = "low"
+	await _tween_dim(0.0, 12)
+
+
+## A small golden crown with three points and a red jewel, tipped by "ang".
+func _draw_crown(L: CanvasItem, e: Dictionary) -> void:
+	var p: Vector2 = e["p"]
+	var r := float(e.get("ang", 0.0))
+	var g := Color(1.0, 0.8, 0.25, e["life"])
+	var dk := Color(0.6, 0.38, 0.08, e["life"])
+	var pts := PackedVector2Array()
+	for v: Vector2 in [Vector2(-5, 1.5), Vector2(-5, -3), Vector2(-3, -0.8), Vector2(0, -4.5), Vector2(3, -0.8), Vector2(5, -3), Vector2(5, 1.5)]:
+		pts.append(p + v.rotated(r))
+	L.draw_colored_polygon(pts, g)
+	pts.append(pts[0])
+	L.draw_polyline(pts, dk, 1.0)
+	L.draw_line(p + Vector2(-5, 0.6).rotated(r), p + Vector2(5, 0.6).rotated(r), dk, 1.0)
+	L.draw_rect(Rect2(p + Vector2(-0.5, -1.4).rotated(r), Vector2(1.2, 1.2)), Color(0.85, 0.1, 0.15, e["life"]))
+
+
 # ---- the don ----
 
 ## The don's shot: a short burst from the hip; the last round is the one that counts.
@@ -24232,3 +24312,104 @@ func anim_smoke_bomb(a: Fighter, _d: Fighter) -> void:
 	for i in 3:
 		fx.append({"type": "spark", "p": a.position + Vector2(0, -4), "v": Vector2(rng.randf_range(-30, 30), -rng.randf_range(20, 50)), "col": Color(1.0, 0.85, 0.3), "life": 1.0, "age": 0.0})
 	await wait(24)
+
+
+# ---- Abscond exits of their own ----
+
+
+## Phantom thief Abscond: a showman's bow, then a leap straight up out of the picture in a
+## burst of cards. One calling card flutters down and settles where the thief stood.
+func anim_curtain_call(a: Fighter, d: Fighter) -> void:
+	await _face(a, d)
+	a.set_pose("idle", {"lean": 24})  # the bow
+	await wait(14)
+	a.set_pose("crouch_low")
+	await wait(4)
+	sfx("whoosh", 1.2)
+	_cards_burst(a.position + Vector2(0, -14), 8)
+	_dust(a.position)
+	a.set_pose("jump")
+	a.trail = true
+	var x := a.position.x
+	var y0 := a.position.y
+	for i in 10:
+		a.position.y = lerpf(y0, -50.0, smoothstep(0.0, 1.0, (i + 1) / 10.0))
+		await wait(1)
+	a.trail = false
+	a.alpha = 0.0
+	a.position.y = y0
+	# the calling card, left behind
+	await wait(6)
+	sfx("throw", 1.6, -8.0)
+	var card := {"type": "card", "p": Vector2(x, -6.0), "v": Vector2.ZERO, "life": 1.0, "age": 0.0}
+	fx.append(card)
+	var n := 56
+	for i in n:
+		var f := (i + 1) / float(n)
+		card["p"] = Vector2(x + sin(f * TAU * 1.5) * 10.0 * (1.0 - f), lerpf(-6.0, GROUND - 3.0, f))
+		await wait(1)
+	card["age"] = 0.0  # lying flat: cos(0) shows its face
+	await wait(10)
+
+
+## Sasquatch Abscond: he turns his back and ambles off the edge of the picture in long heavy
+## strides. All that is left is a line of big footprints.
+func anim_only_footprints(a: Fighter, d: Fighter) -> void:
+	var dir := _away(d, a)
+	a.set_pose("ready")
+	await wait(8)
+	a.facing = dir
+	var end := -40.0 if dir < 0 else W + 40.0
+	var k := 0
+	while absf(end - a.position.x) > 1.0:
+		a.position.x = move_toward(a.position.x, end, 2.6)
+		a.set_pose("run" if (k / 10) % 2 == 0 else "run2", {"lean": 6})
+		if k % 10 == 5 and a.position.x > 4.0 and a.position.x < W - 4.0:
+			_custom_back(_draw_footprint, Vector2(a.position.x, GROUND + (1.0 if (k / 10) % 2 == 0 else -1.0)), {"dir": float(dir)})
+			sfx("thud", 0.6, -8.0)
+			shake = maxf(shake, 0.6)
+		k += 1
+		await wait(1)
+	a.alpha = 0.0
+	await wait(16)
+
+
+## One big bare footprint pressed into the ground, toes towards "dir".
+func _draw_footprint(L: CanvasItem, e: Dictionary) -> void:
+	var p: Vector2 = e["p"]
+	var dr := float(e["dir"])
+	var c := Color(0.08, 0.05, 0.03, 0.6)
+	var pts := PackedVector2Array()
+	for i in 12:
+		var t := TAU * i / 12.0
+		pts.append(p + Vector2(cos(t) * 5.0 + dr * 0.8 * (1.0 if cos(t) * dr > 0.0 else 0.0), sin(t) * 1.8))
+	L.draw_colored_polygon(pts, c)
+	for j in 3:
+		L.draw_rect(Rect2(p + Vector2(dr * 6.8 - 0.5, -2.0 + j * 1.4), Vector2(1.2, 1.2)), c)
+
+
+## Sea serpent Abscond: it sinks under in a splash, and its wake runs away to the edge of the
+## picture.
+func anim_under_the_waves(a: Fighter, d: Fighter) -> void:
+	var dir := _away(d, a)
+	a.facing = dir
+	a.set_pose("ready")
+	await wait(6)
+	sfx("water", 0.8)
+	for i in 10:
+		a.set_pose("dodge", {"dive": (i + 1) / 10.0})
+		a.alpha = 1.0 - maxf(0.0, (i - 5) / 5.0)
+		await wait(1)
+	a.alpha = 0.0
+	_splash(a.position + Vector2(0, -2), 8, 0)
+	var x := a.position.x
+	var end := -20.0 if dir < 0 else W + 20.0
+	var k := 0
+	while absf(end - x) > 1.0:
+		x = move_toward(x, end, 5.0)
+		if k % 3 == 0:
+			_splash(Vector2(x, GROUND - 2.0), 2, -dir)
+		k += 1
+		await wait(1)
+	await wait(16)
+
