@@ -7147,7 +7147,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	drych.skills = {"mirror": 0, "emulate": 0, "reflect": 8}
 	drych.def = 7
 	drych.eva = -7
-	var glint := _make("GLINT", "CHROME BODY", 23, 13, 82, 9, x, fc, Color(0.85, 0.95, 1.0), {
+	var glint := _make("GLINT", "CHROME BODY", 18, 13, 82, 9, x, fc, Color(0.85, 0.95, 1.0), {
 		"hair": Color("#6c7c98"), "skin": Color("#d4e0f0"), "tunic": Color("#d4e0f0"), "tunic2": Color("#54648a"), "coat": Color("#9cc0e4"), "pants": Color("#6c7c98"), "boots": Color("#6c7c98"), "belt": Color("#6c7c98"),
 		"blade": Color("#e8f2ff"), "blade_hi": Color("#ffffff"), "gold": Color("#e8f2ff"), "grip": Color("#6c7c98"), "band": Color("#d4e0f0"), "eye": Color("#141a2c"), "goo": Color("#dce8f6"),
 		"ground": Color("#b4bcd0"), "bone": Color("#e8e0c8"), "mouth": Color("#141a2c"), "horse": Color("#d4e0f0"), "horse2": Color("#6c7c98"), "belly": Color("#e8f2ff"), "mane": Color("#6c7c98")})

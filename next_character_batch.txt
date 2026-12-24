@@ -446,7 +446,7 @@ The Sprite - take the old fairy (Lumi), and have it be constantly glowing red wi
 The Snowman
 The Icelady - blue frostbitten skin, ice-pale blue hair, dress of ice, fights by casting ice spells like ice spires and snowstorms 
 
-Batch 24 - Folklore
+Batch 25 - Folklore
 Kappa
 Wendigo 
 Rakshasa
@@ -456,7 +456,7 @@ Nue
 Kamaitachi
 Chupacabra
 
-Batch 25 - bugs
+Batch 26 - bugs
 Giant Mantis
 Giant Wasp - probably reference the bee girl
 Centipede
@@ -465,7 +465,7 @@ Giant Moth - probably reference the old Fairy Lady's wings
 A Fairy Beetle rider - a fairy that uses the giant beetle as a mount
 The Beegirl queen - like the existing Bee Girl, but Ogre-sized, with much bigger stinger, two pairs of arms, and hair covering whole head
 
-Batch 26 - mounts & beasts
+Batch 27 - mounts & beasts
 Kelpie rider (fights with trident?)
 Gryphon - just take the existing old Gryphon rider's mount's body, and make it fight with talons
 Cryobird - like the Phoenix, but ice. Has freeze, regen and other skills
@@ -475,7 +475,7 @@ Giant Jellyfish - scaled up version of the current Jellyfish
 Brontosaurus - don't fall into the trap of the newer characters, use the T-Rex and Triceratops as a guide for how chunky it should look - should be about as tall as the Kaiju
 The Carbuncle - small, dark blue cat-like thing with big ears and glowing crystal on forehead; has Reflect, Sol, Eclipse, and more
 
-Batch 27 - non-humans
+Batch 28 - non-humans
 The Gremlim
 The Cave Troll - see the existing trolls for reference (dovre and hrimm)
 The Demon Knight - horns, wings, armor, has Aegis
@@ -486,7 +486,7 @@ The Fire Elf Mage - (see existing Fire Elf)
 The High Elf Magitek Archer - (bow fires lasers, magitek wpn type)
 The Incubus - a demon with Dominate among other skills
 
-Batch 28 - world-warriors with more characteristic animations
+Batch 29 - world-warriors with more characteristic animations
 The Carnaval Dancer - fruit hat, scantly clad, trailing plumed - has Grace, Hype, and maybe other things - fights by casting
 The Sailor - white old-timey sailor uniform, fights with a sword
 The Tap Dancer - fights with a cane
@@ -494,6 +494,7 @@ The Pintado
 The Roman Emperor - gray hair, red cape, laurel crown, fights with a gladius, skills include Awe, 
 The Keshig
 The Impaler - think vlad the impaler, fights with a stake
+The Gardener - fights with giant shears like the Seamstress
 
 Stages:
 Botanical Nightmare Overgrowth (thorny overgrown vines, carnivorous plants, etc)

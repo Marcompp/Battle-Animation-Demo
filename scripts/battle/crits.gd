@@ -28353,7 +28353,7 @@ func anim_black_frost(a: Fighter, d: Fighter) -> void:
 	await _crit_end(a, d)
 
 
-# ==== batch 24: mirrors and disguises ====
+# ==== batch 23: mirrors and disguises ====
 
 const B24_GLASS := [Color(0.42, 0.54, 0.76), Color(0.8, 0.92, 1.0), Color(1.0, 1.0, 1.0)]  ## the shade, the glass, its light
 const B24_CHROME := [Color(0.33, 0.39, 0.54), Color(0.86, 0.91, 0.97), Color(0.61, 0.75, 0.9), Color(0.71, 0.74, 0.82)]  ## dark, sky, blue, ground
