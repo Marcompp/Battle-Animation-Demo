@@ -93,9 +93,11 @@ class Fight:
     def roll(s, a, hs=True):
         d = s.e if a is s.p else s.p
         if hs and "headshot" in a.skills and s.ch(a, "headshot"): s.proc(a, "headshot"); return "headshot"
-        r = s.ri(); ch = max(0, min(100, a.hit - (0 if d.frozen else d.eva)))  # no evasion while frozen
-        if a.hexed: ch //= 2  # Hex: the final chance at half
-        elif a.focused: ch = min(100, ch * 2)  # Focus: double, at most 100
+        if d.frozen: r, ch = 0, 100  # a frozen foe: the blow connects with no hit roll at all
+        else:
+            r = s.ri(); ch = max(0, min(100, a.hit - d.eva))
+            if a.hexed: ch //= 2  # Hex: the final chance at half
+            elif a.focused: ch = min(100, ch * 2)  # Focus: double, at most 100
         if r >= ch:
             # +30 HIT from each of Lock-In, Perfection, Pursuit and Assay that applies
             aims = [k for k, on in (("lock-in", a.hp * 2 <= a.max), ("perfection", a.hp >= a.max),

@@ -225,7 +225,8 @@ func run_scene(sc: String) -> void:
 				[enemy, player, "melee", "hit"], [player, enemy, "melee", "miss"],
 				[enemy, player, "melee", "hit"], [player, enemy, "melee", "hit"]]
 		"again":
-			plan = [[player, enemy, "melee", "hit", {"again": "hit"}],
+			# the foe dodges both of the player's strikes in a row (dodge 1, then dodge 2)
+			plan = [[player, enemy, "melee", "miss", {"again": "miss"}],
 				[enemy, player, "melee", "hit", {"again": "hit"}],
 				[player, enemy, "melee", "hit"]]
 		"skills":
@@ -1921,7 +1922,9 @@ func _round_end() -> void:
 ##      GRUDGE: the same, but only half the missing HP.
 ##      TERRA: the opposite of Grudge: adds half the attacker's current HP.
 ##      SOL:   heals the attacker by the damage dealt.
-##      SILENCER: the blow is simply fatal (only Aegis can stop it).
+##      SILENCER: the blow is simply fatal. Only a dodge, Aegis, Absorb or Reflect
+##             stops it. Absorb heals, and Reflect throws back, what the blow would
+##             have done without Silencer, not the kill.
 ##      DETONATE: only while the attacker is cornered (see ABSCOND above).
 ##             The blow is an explosion: 2x damage, never a critical (a Wrath,
 ##             Headshot or other critical becomes a plain hit), ignoring DEF and
@@ -2049,8 +2052,9 @@ func _round_end() -> void:
 ##    already there stays, and one that could not proc (Hype at a shown CRT of
 ##    100 and the like) does nothing. A fighter with Poise rolls nothing. It can
 ##    proc any number of times in a battle.
-##    FROZEN units (see Freeze) skip their turns and cannot dodge: no Resolve,
-##    Grace, Alert, Predator or Sidestep, and no evasion in the hit roll. Every blow that
+##    FROZEN units (see Freeze) skip their turns and cannot dodge: every attack on
+##    them hits, with no hit roll at all (so Lock-In, Deadeye and the like never
+##    pop), and no Resolve, Grace, Alert, Predator, Sidestep or Luck. Every blow that
 ##    lands on them (not a miss), after all the procs above, thaws them
 ##    half the time. A unit that dies frozen shatters first.
 ## 2. Afterwards AGAIN may grant one immediate extra attack (no re-proc).
@@ -2972,8 +2976,9 @@ func _attack_roll(a: Fighter, d: Fighter, allow_headshot := true) -> String:
 	if allow_headshot and _proc(a, "headshot"):
 		await _skill_proc(a, "headshot")
 		return "headshot"
-	var r := battle_rng.randi_range(0, 99)
-	var chance := _hit_chance(a, d)
+	# a frozen foe cannot get out of the way: the blow connects with no hit roll at all
+	var r := 0 if d.frozen else battle_rng.randi_range(0, 99)
+	var chance := 100 if d.frozen else _hit_chance(a, d)
 	if r >= chance:
 		# +30 HIT from each of Lock-In, Perfection, Pursuit and Assay that applies
 		var aims: Array = []
