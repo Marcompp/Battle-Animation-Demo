@@ -408,7 +408,7 @@ Trapper - uses bows, plus traps in crits.
 (dagger)
 Thief - fights with dagger, skills include Abscond and Sidestep, maybe also Alert and Luck
 
-Batch 21 - World warriors: (more elaborate/characteristic crits)
+Batch 21 - World warriors: (more elaborate/characteristic crits) DONE
 Scissor (gladiator type) - has Deathmatch plus other things
 The Chef (flying pan + cleaver)
 The Seamstress - fights with giant scissors
