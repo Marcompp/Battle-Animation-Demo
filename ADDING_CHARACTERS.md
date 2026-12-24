@@ -206,7 +206,7 @@ Most characters have 2 or 3 skills. The number is the chance to trigger, in perc
 skills use `0`:
 
 - **Passive (`0`):** alert, all-out, shock, assay, awe, blight, bloodthirst, bravado, crush, desperado, dominate, dread, echo,
-  endure, favor, finisher, grace, grit, hurrah, impact, leech, lock-in, mimic, mirror, momentum, omen, pendulum, perfection, phase, poise,
+  emulate, endure, favor, finisher, grace, grit, hurrah, impact, leech, lock-in, mimic, mirror, momentum, omen, pendulum, perfection, phase, poise,
   predator, pursuit, rally, rattle, resolve, revive, thorn, vantage, veteran, ward, wrath, zen
 - **Chance, usually 10-25:** absorb, again, aether, astra, cancel, chaos, counter, deadeye,  disarm,
   eclipse, encore, equality, freeze, headshot, hex, ignis, karma, meteor, miracle, nox, parry, aegis, reflect, regen, reversal, riposte, roulette,  seal,

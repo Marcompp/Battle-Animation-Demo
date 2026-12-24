@@ -49,7 +49,7 @@ const SKILL_INFO := {
 	"abscond": "CORNERED: FLEES FOR A DRAW", "detonate": "CORNERED: 2X BLAST AND FALLS",
 	"chaos": "RANDOM BUFFS AND DEBUFFS", "dull": "FOE CAN NO LONGER CRIT",
 	"omen": "TAKES 1/8 OF FOE'S MAX HP", "blight": "BOTH LOSE 1/8 MAX HP AT START",
-	"mirror": "FOE'S SKILL EFFECTS GO BACK",
+	"mirror": "FOE'S SKILL EFFECTS GO BACK", "emulate": "USES THE FOE'S SKILLS TOO",
 }
 
 
@@ -240,14 +240,15 @@ func _draw_skill_row(L: CanvasItem, f: Fighter, keys: Array, right: float, y: fl
 
 
 ## A skill label's colour: plain, gray once Sealed or spent, green after a Surge (for %-chance
-## skills), and flashing in its SKILL_COLORS colour while it procs.
+## skills), and flashing in its SKILL_COLORS colour while it procs. Emulate flashes for a borrowed skill.
 func _skill_col(f: Fighter, k: String, plain: Color) -> Color:
 	var sc := plain
 	if not f.skills.has(k):
 		sc = Color(0.4, 0.4, 0.45)  # grayed out: Sealed, or a spent Revive
 	elif f.surged and int(f.skills[k]) > 0:
 		sc = BUFF_COL
-	if f.proc_t > 0.0 and f.proc_name == k:
+	var borrowed: bool = k == "emulate" and not f.skills.has(f.proc_name) and not f.grayed.has(f.proc_name)
+	if f.proc_t > 0.0 and (f.proc_name == k or borrowed):
 		sc = SKILL_COLORS[k] if fmod(f.proc_t, 0.2) > 0.07 else Color.WHITE
 	return sc
 

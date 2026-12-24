@@ -628,13 +628,47 @@ func run_scene(sc: String) -> void:
 			plan = [[enemy, player, "melee", "hit", {"echo": true, "hex": true}],
 				[player, enemy, "melee", "hit", {"thorn": true}],
 				[enemy, player, "melee", "hit", {"skill": "petrify"}]]
+		"skills41":
+			# Corin carries Emulate: he uses the foe's Triforce, comes back with their Revive
+			# (which grays out for them), then strikes twice with their Again
+			player.skills = {"emulate": 0}
+			enemy.skills = {"triforce": 15, "again": 15, "revive": 0}
+			player.hp = mini(player.hp, 5)
+			player.shown_hp = player.hp
+			enemy.hp = enemy.max_hp
+			await _emulate_start()
+			plan = [[player, enemy, "melee", "hit", {"skill": "triforce", "triforce": ["hit", "miss", "miss"]}],
+				[enemy, player, "melee", "hit"],
+				[player, enemy, "melee", "hit", {"again": "hit"}]]
+		"skills42":
+			# Corin carries Freeze, the foe Chaos: Corin's blow sets off a Chaos full heal and
+			# then freezes the foe, who loses a turn; Corin's next blow sets off Chaos again,
+			# which freezes him too while the foe stays frozen: nobody can move, a draw
+			player.skills = {"freeze": 15}
+			enemy.skills = {"chaos": 20}
+			plan = [[player, enemy, "melee", "hit", {"freeze": true, "chaos": true, "chaos_rolls": [2, 2, 2, 2, 2, 2, 2, 1, 2, 1, 1]}],
+				[enemy, player, "melee", "hit"],
+				[player, enemy, "melee", "hit", {"chaos": true, "chaos_rolls": [2, 2, 2, 2, 2, 2, 2, 1, 2, 0]}]]
+		"skills43":
+			# The same, but Corin's second turn is an Astra: its first strike sets off Chaos,
+			# which freezes Corin and ends the Astra there, and the foe thaws from that strike,
+			# so they strike back at the frozen Corin, who loses his next turn
+			player.skills = {"freeze": 15, "astra": 10}
+			enemy.skills = {"chaos": 20}
+			plan = [[player, enemy, "melee", "hit", {"freeze": true, "chaos": true, "chaos_rolls": [2, 2, 2, 2, 2, 2, 2, 1, 2, 1, 1]}],
+				[enemy, player, "melee", "hit"],
+				[player, enemy, "melee", "hit", {"skill": "astra", "strike_mods": [{"chaos": true, "thaw": true,
+					"chaos_rolls": [2, 2, 2, 2, 2, 2, 2, 1, 2, 0]}]}],
+				[enemy, player, "melee", "hit"],
+				[player, enemy, "melee", "hit"]]
 		"random":
 			# trade blows until someone falls (the loop below stops on a death)
+			await _emulate_start()
 			await _mimic_start()
 			await _omen_start()
 			var first := _vantage_first()
 			var second: Fighter = enemy if first == player else player
-			if first.skills.has("vantage") and not second.skills.has("vantage"):
+			if _has(first, "vantage") and not _has(second, "vantage"):
 				await _skill_proc(first, "vantage")
 			for i in 100:
 				var a: Fighter = first if i % 2 == 0 else second
@@ -2008,6 +2042,18 @@ func _round_end() -> void:
 ##    The foe's Poise stops all of that but Petrify. The owner's own skills are never turned:
 ##    not their Chaos, Blight or a Roulette 0. Deathmatch works as usual too. With
 ##    Poise as well, Mirror comes first.
+##    EMULATE, passive: its owner can use every skill the foe has, as well as their own, for as
+##    long as the foe has it: one that is grayed out is out of reach until a Surge gives it back,
+##    and all of them are if Emulate itself is Sealed. "Has a skill" anywhere in these rules
+##    includes borrowing it, so where both having one cancels it out (Mimic, Vantage, Phase,
+##    Mirror), Emulate cancels it.
+##      A %-chance skill rolls at the foe's chance, with the owner's own boosts (borrowed ones too).
+##      One both have rolls twice, the owner's chance then the foe's, and procs once at most.
+##      Passive and conditional skills do not stack with the owner's own copy.
+##      Revive and Hurrah: the owner's own copy goes first. Using the foe's grays it out for the
+##      foe, so whoever drops first gets it. With one of each, both can be used.
+##      Seal grays out the foe's skills, the borrowed ones with them. Surge gives back only the
+##      owner's own. Two Emulates each borrow just what the other really has.
 ##    AEGIS belongs to the defender: it can nullify any connecting blow
 ##    (rolled per strike, so also inside Astra and Again).
 ##    ABSORB, the defender's: like Aegis (rolled after it), and they heal
@@ -2148,7 +2194,8 @@ func _round_end() -> void:
 ## Random battles roll procs for real; scripted scenes only proc when the plan
 ## entry forces it through its options dictionary (5th element):
 ##   {"skill": "luna"}, {"skill": "astra", "astra": [outcomes...]},
-##   {"skill": "triforce", "triforce": [outcomes...]}, {"again": "hit"},
+##   {"skill": "triforce", "triforce": [outcomes...]} (with either, "strike_mods": [mods, ...]
+##   forces procs strike by strike, e.g. [{"chaos": true, "thaw": true}] on the first), {"again": "hit"},
 ##   {"skill": "wrath"} (still needs the HP condition), {"aegis": true},
 ##   {"parry": true}, {"miracle": true} (still needs a lethal blow),
 ##   {"resolve": true} / {"grace": true} / {"alert": true} /
@@ -2192,7 +2239,7 @@ func _turn(s: Array) -> bool:
 		return false
 	# Abscond: no attack at all: the cornered attacker flees, and the battle is a draw
 	var forced: String = opts.get("skill", "")
-	if a.skills.has("abscond") and _cornered(a, d) and (forced == "abscond" or (forced == "" and _proc(a, "abscond"))):
+	if _has(a, "abscond") and _cornered(a, d) and (forced == "abscond" or (forced == "" and _proc(a, "abscond"))):
 		active = a
 		await _skill_proc(a, "abscond")
 		await _abscond(a, d)
@@ -2211,10 +2258,10 @@ func _turn(s: Array) -> bool:
 		await _skill_proc(a, "all-out")
 		outcome = "crit"
 		sure = true
-	elif outcome == "crit" and opts.get("veteran", false) and d.skills.has("veteran"):
+	elif outcome == "crit" and opts.get("veteran", false) and _has(d, "veteran"):
 		await _veteran(d)
 		outcome = "hit"
-	elif outcome == "miss" and opts.get("deadeye", false) and a.skills.has("deadeye"):
+	elif outcome == "miss" and opts.get("deadeye", false) and _has(a, "deadeye"):
 		await _skill_proc(a, "deadeye")
 		outcome = "hit"
 	elif outcome == "miss" and opts.get("pursuit", false) and _pursuing(a, d):
@@ -2231,13 +2278,13 @@ func _turn(s: Array) -> bool:
 		await _skill_proc(a, "shock")
 		outcome = "crit"
 		sure = true
-	if opts.get("headshot", false) and a.skills.has("headshot"):
+	if opts.get("headshot", false) and _has(a, "headshot"):
 		await _skill_proc(a, "headshot")
 		outcome = "headshot"
 	var skill: String = opts.get("skill", "")
 	# Wrath: at half HP or less, every hit becomes a critical
 	# (a Dulled attacker gets none of these sure criticals)
-	if outcome == "hit" and not a.dulled and a.skills.has("wrath") and a.hp * 2 <= a.max_hp and (rolling or skill == "wrath"):
+	if outcome == "hit" and not a.dulled and _has(a, "wrath") and a.hp * 2 <= a.max_hp and (rolling or skill == "wrath"):
 		await _skill_proc(a, "wrath")
 		outcome = "crit"
 		sure = true
@@ -2257,7 +2304,7 @@ func _turn(s: Array) -> bool:
 		outcome = "crit"
 		sure = true
 	# Veteran halves a sure critical too: half the time it is a plain hit
-	if sure and d.skills.has("veteran") and ((rolling and battle_rng.randi_range(0, 99) < 50)
+	if sure and _has(d, "veteran") and ((rolling and battle_rng.randi_range(0, 99) < 50)
 			or (not rolling and opts.get("veteran", false))):
 		await _veteran(d)
 		outcome = "hit"
@@ -2272,7 +2319,7 @@ func _turn(s: Array) -> bool:
 		# procing when they would do less, or turn a kill into a non-kill
 		var plain := _status_dmg(a, _hit_dmg(a, d) * (2 if outcome in ["crit", "headshot"] else 1))
 		for k in ["petrify", "silencer", "detonate", "astra", "aether", "triforce", "roulette", "bane", "eclipse", "sever", "meteor", "topple", "luna", "ignis", "nox", "reversal", "karma", "grudge", "terra", "sol"]:
-			if a.skills.has(k) and not _wasted(a, d, k, plain, outcome in ["crit", "headshot"]) and _proc(a, k):
+			if _has(a, k) and not _wasted(a, d, k, plain, outcome in ["crit", "headshot"]) and _proc(a, k):
 				skill = k
 				break
 	if skill != "" and opts.get("favor", false) and _favored(a):
@@ -2306,9 +2353,9 @@ func _turn(s: Array) -> bool:
 		await anim_petrify(a, d)
 		return true
 	if skill == "astra":
-		died = await _astra(a, d, kind, outcome, opts.get("astra", []))
+		died = await _astra(a, d, kind, outcome, opts.get("astra", []), 5, opts.get("strike_mods", []))
 	elif skill == "triforce":
-		died = await _astra(a, d, kind, outcome, opts.get("triforce", []), 3)
+		died = await _astra(a, d, kind, outcome, opts.get("triforce", []), 3, opts.get("strike_mods", []))
 	elif skill == "aether":
 		died = await _aether(a, d, kind, outcome, opts.get("aether", []))
 	else:
@@ -2343,30 +2390,30 @@ func _turn(s: Array) -> bool:
 	var t: Fighter = a if _mirrored(d, a) else d
 	var o: Fighter = d if t == a else a
 	var straight := t == d  # (a bounced skill has already shown its label)
-	if landed and a.skills.has("cancel") and not cancelled.has(t) and (opts.get("cancel", false)
+	if landed and _has(a, "cancel") and not cancelled.has(t) and (opts.get("cancel", false)
 			or _proc(a, "cancel")):
 		if not await _repelled(a, d, t, "cancel"):
 			await _cancel_seal(a, t, straight)
 			cancelled[t] = true
-	if landed and a.skills.has("disarm") and not t.disarmed and _status_dmg(t, _hit_dmg(t, o)) > 1 and (opts.get("disarm", false)
+	if landed and _has(a, "disarm") and not t.disarmed and _status_dmg(t, _hit_dmg(t, o)) > 1 and (opts.get("disarm", false)
 			or _proc(a, "disarm")):
 		if not await _repelled(a, d, t, "disarm"):
 			t.disarmed = not t.spited  # Disarm and Spite cancel out
 			t.spited = false
 			await _debuff(a, t, "disarm", straight)
-	if landed and a.skills.has("hex") and not t.hexed and _hit_chance(t, o) > 0 and (opts.get("hex", false)
+	if landed and _has(a, "hex") and not t.hexed and _hit_chance(t, o) > 0 and (opts.get("hex", false)
 			or _proc(a, "hex")):
 		if not await _repelled(a, d, t, "hex"):
 			t.hexed = not t.focused  # Hex and Focus cancel out
 			t.focused = false
 			await _debuff(a, t, "hex", straight)
-	if landed and a.skills.has("dull") and not t.dulled and _can_crit(t) and (opts.get("dull", false)
+	if landed and _has(a, "dull") and not t.dulled and _can_crit(t) and (opts.get("dull", false)
 			or _proc(a, "dull")):
 		if not await _repelled(a, d, t, "dull"):
 			t.dulled = not t.hyped  # Dull and Hype cancel out
 			t.hyped = false
 			await _debuff(a, t, "dull", straight)
-	if landed and a.skills.has("freeze") and not t.frozen and (opts.get("freeze", false)
+	if landed and _has(a, "freeze") and not t.frozen and (opts.get("freeze", false)
 			or _proc(a, "freeze")):
 		if not await _repelled(a, d, t, "freeze"):
 			await _freeze(a, t, straight)
@@ -2377,14 +2424,14 @@ func _turn(s: Array) -> bool:
 				return false
 	# Sap: a quarter of what the foe has left (never on a foe below 4 HP, where it would do nothing).
 	# Off a Mirror the attacker loses that same amount, and it can kill
-	if landed and a.skills.has("sap") and d.hp >= 4 and (opts.get("sap", false)
+	if landed and _has(a, "sap") and d.hp >= 4 and (opts.get("sap", false)
 			or _proc(a, "sap")):
 		if not await _repelled(a, d, t, "sap"):
 			await _sap(a, t, d.hp / 4, straight)
 			if a.hp <= 0 and not await _revive(a) and await _fall(a, d):
 				return true
 	# Seal: grays out all the skills the foe still has
-	if landed and a.skills.has("seal") and not t.skills.is_empty() and (opts.get("seal", false)
+	if landed and _has(a, "seal") and not t.skills.is_empty() and (opts.get("seal", false)
 			or _proc(a, "seal")):
 		if not await _repelled(a, d, t, "seal"):
 			await _seal(a, t, straight)
@@ -2401,21 +2448,21 @@ func _poise(f: Fighter) -> void:
 
 ## True while f's Mirror turns o's skill effects back on them (two Mirrors cancel out).
 func _mirrored(f: Fighter, o: Fighter) -> bool:
-	return f.skills.has("mirror") and not o.skills.has("mirror")
+	return _has(f, "mirror") and not _has(o, "mirror")
 
 
 ## Shows what meets the Cancel / Disarm / Hex / Dull / Freeze / Sap / Seal that `a` just procced on d:
 ## the attacker's label pops, then d's Mirror (if t, whoever it lands on, is `a` themselves), then
 ## t's Poise. True if that Poise stops it; if neither has a say, nothing is shown.
 func _repelled(a: Fighter, d: Fighter, t: Fighter, k: String) -> bool:
-	if t == d and not d.skills.has("poise"):
+	if t == d and not _has(d, "poise"):
 		return false
 	_proc_label(a, k)
 	a.glint = 1.0
 	await wait(10)
 	if t == a:
 		await _mirror(d, a)
-		if not a.skills.has("poise"):
+		if not _has(a, "poise"):
 			return false
 	await _poise(t)
 	return true
@@ -2487,7 +2534,7 @@ func _equality(o: Fighter, f: Fighter, label := true, own := false) -> bool:
 		if await _take_back(o, f, f.hp - to):
 			return true
 		to = mini(f.hp, o.max_hp)
-	elif f.skills.has("poise"):
+	elif _has(f, "poise"):
 		await _poise(f)
 		to = mini(f.hp, o.max_hp)
 	elif f.hp > to:
@@ -2591,6 +2638,12 @@ func _gray_out(f: Fighter, ks: Array) -> void:
 		f.skills.erase(k)
 
 
+## A once-a-battle skill (Revive, Hurrah) is used up: f's own copy grays out, or, if they
+## were borrowing it with Emulate, the foe's.
+func _spend(f: Fighter, k: String) -> void:
+	_gray_out(f if f.skills.has(k) else _foe(f), [k])
+
+
 ## Surge's other half: every grayed-out skill (Sealed, or a spent Revive or Hurrah) comes
 ## back with its own chance, and lights up on the HUD again.
 func _restore_skills(f: Fighter) -> void:
@@ -2647,7 +2700,7 @@ func _chaos(a: Fighter, d: Fighter, rolls: Array = []) -> bool:
 		if not owns and _mirrored(d, a):
 			await _mirror(d, a)
 			x = a
-		if x.skills.has("poise"):
+		if _has(x, "poise"):
 			await _poise(x)
 			continue
 		var o: Fighter = d if x == a else a
@@ -2798,7 +2851,7 @@ func _corner(f: Fighter, foe: Fighter) -> void:
 func _omen_start() -> void:
 	for o: Fighter in [player, enemy]:
 		for k in ["omen", "blight"]:
-			if o.skills.has(k):
+			if _has(o, k):
 				await _omen(o, k)
 
 
@@ -2823,7 +2876,7 @@ func _omen(o: Fighter, k: String) -> void:
 			t = o
 		loss[t] = loss.get(t, 0) + maxi(1, x.max_hp / 8)
 	for x: Fighter in loss:
-		if x.skills.has("poise"):
+		if _has(x, "poise"):
 			await _poise(x)
 			continue
 		var amount: int = loss[x]
@@ -2925,13 +2978,13 @@ func _detonated(a: Fighter, d: Fighter) -> bool:
 ## embers at a quarter of their max HP, and Revive grays out. Does nothing (false)
 ## if they are not dead or have no Revive left.
 func _revive(f: Fighter) -> bool:
-	if f.hp > 0 or not f.skills.has("revive"):
+	if f.hp > 0 or not _has(f, "revive"):
 		return false
 	if not f.frozen:
 		f.set_pose("fallen")
 	await wait(22)
 	_proc_label(f, "revive")
-	_gray_out(f, ["revive"])
+	_spend(f, "revive")
 	sfx("miracle")
 	flash = 0.5
 	var col: Color = SKILL_COLORS["revive"]
@@ -2951,7 +3004,7 @@ func _revive(f: Fighter) -> bool:
 ## foe who felled them. Returns true if the battle is over, and false if the Hurrah
 ## saved them (both are still up).
 func _fall(f: Fighter, by: Fighter) -> bool:
-	if f.skills.has("hurrah") and by.hp > 0 and not f.frozen and not cancelled.has(f):
+	if _has(f, "hurrah") and by.hp > 0 and not f.frozen and not cancelled.has(f):
 		await _hurrah(f)
 		# it plays inside the foe's own turn, which may go on afterwards
 		var was_landed := landed
@@ -2977,7 +3030,7 @@ func _hurrah(f: Fighter) -> void:
 	f.set_pose("hurt")
 	await wait(16)
 	_proc_label(f, "hurrah")
-	_gray_out(f, ["hurrah"])
+	_spend(f, "hurrah")
 	var col: Color = SKILL_COLORS["hurrah"]
 	f.glint = 1.0
 	f.flash = 0.8
@@ -3020,11 +3073,19 @@ func _spin(a: Fighter, n: int) -> void:
 
 ## Vantage: who opens a random battle. The player does, unless only the
 ## enemy has Vantage (both or neither: the usual order).
+## EMULATE at the start of a battle: its owner's label pops if the foe has any skills to borrow.
+func _emulate_start() -> void:
+	for f: Fighter in [player, enemy]:
+		if f.skills.has("emulate") and not _foe(f).skills.is_empty():
+			fx.append({"type": "circle", "p": _foe(f).position, "col": SKILL_COLORS["emulate"], "life": 1.0, "age": 0.0})
+			await _skill_proc(f, "emulate")
+
+
 ## MIMIC at the start of a battle: the one fighter of the two who has it takes the other's
 ## shape (_b15_shift). Two mimics stay as they are.
 func _mimic_start() -> void:
-	var pm := player.skills.has("mimic")
-	var em := enemy.skills.has("mimic")
+	var pm := _has(player, "mimic")
+	var em := _has(enemy, "mimic")
 	if pm == em:
 		return
 	if pm:
@@ -3037,8 +3098,8 @@ func _mimic_start() -> void:
 ## (King of the Hill's champion), else the player, except that in a Best of X match the rounds
 ## alternate (the foe opens the even ones).
 func _vantage_first() -> Fighter:
-	var ev: bool = enemy.skills.has("vantage")
-	var pv: bool = player.skills.has("vantage")
+	var ev: bool = _has(enemy, "vantage")
+	var pv: bool = _has(player, "vantage")
 	if ev != pv:
 		return enemy if ev else player
 	if first_striker != null:
@@ -3087,8 +3148,8 @@ func _cancelled(a: Fighter, d: Fighter) -> void:
 
 ## Astra: five consecutive strikes (Triforce: three). Crits are folded into
 ## plain hits so the flurry keeps flowing; each strike still chains from the
-## current stance.
-func _astra(a: Fighter, d: Fighter, kind: String, first: String, plan: Array, count: int = 5) -> bool:
+## current stance. `mods_plan` (scripted scenes) forces procs strike by strike.
+func _astra(a: Fighter, d: Fighter, kind: String, first: String, plan: Array, count: int = 5, mods_plan: Array = []) -> bool:
 	a.trail = true
 	var col := Color(0.7, 0.9, 1.0) if count == 5 else SKILL_COLORS["triforce"]
 	for i in count:
@@ -3102,7 +3163,7 @@ func _astra(a: Fighter, d: Fighter, kind: String, first: String, plan: Array, co
 		if out == "crit":
 			out = "hit"  # (a Headshot that opened the turn stays a sure critical)
 		_text_pop(str(i + 1), a.position + Vector2(-3, -48), col)
-		if await exchange(a, d, kind, out):
+		if await exchange(a, d, kind, out, mods_plan[i] if i < mods_plan.size() else {}):
 			a.trail = false
 			return true
 		if a.frozen:
@@ -3204,7 +3265,7 @@ func _attack_roll(a: Fighter, d: Fighter, allow_headshot := true) -> String:
 	# CRT: the defender's Veteran halves it, Hype's 100 too (All-Out,
 	# Bloodthirst and Shock turn the hit into a critical afterwards, in the turn itself,
 	# like Wrath, and Veteran halves those there)
-	var vet := d.skills.has("veteran")
+	var vet := _has(d, "veteran")
 	var rc := battle_rng.randi_range(0, 99)
 	if rc < _crt(a) / (2 if vet else 1):
 		# Luck, the defender's: a critical that would have landed is a plain hit
@@ -3238,11 +3299,11 @@ func _multi_proc(a: Fighter, names: Array) -> void:
 
 ## The foe is at half HP or less (Pursuit, Bloodthirst).
 func _pursuing(a: Fighter, d: Fighter) -> bool:
-	return a.skills.has("pursuit") and d.hp * 2 <= d.max_hp
+	return _has(a, "pursuit") and d.hp * 2 <= d.max_hp
 
 
 func _bloodthirsty(a: Fighter, d: Fighter) -> bool:
-	return a.skills.has("bloodthirst") and d.hp * 2 <= d.max_hp
+	return _has(a, "bloodthirst") and d.hp * 2 <= d.max_hp
 
 
 ## The +30 HIT skills that apply to this blow: Lock-In, Perfection, Pursuit, Assay.
@@ -3268,31 +3329,31 @@ func _dodge_chance(a: Fighter, d: Fighter) -> int:
 
 ## The foe is at full HP (Assay, Shock).
 func _assaying(a: Fighter, d: Fighter) -> bool:
-	return a.skills.has("assay") and d.hp >= d.max_hp
+	return _has(a, "assay") and d.hp >= d.max_hp
 
 
 func _shocking(a: Fighter, d: Fighter) -> bool:
-	return a.skills.has("shock") and d.hp >= d.max_hp
+	return _has(a, "shock") and d.hp >= d.max_hp
 
 
 func _locked_in(a: Fighter) -> bool:
-	return a.skills.has("lock-in") and a.hp * 2 <= a.max_hp
+	return _has(a, "lock-in") and a.hp * 2 <= a.max_hp
 
 
 func _perfect(a: Fighter) -> bool:
-	return a.skills.has("perfection") and a.hp >= a.max_hp
+	return _has(a, "perfection") and a.hp >= a.max_hp
 
 
 func _all_out(a: Fighter) -> bool:
-	return a.skills.has("all-out") and a.hp >= a.max_hp
+	return _has(a, "all-out") and a.hp >= a.max_hp
 
 
 func _favored(f: Fighter) -> bool:
-	return f.skills.has("favor") and f.hp * 2 <= f.max_hp
+	return _has(f, "favor") and f.hp * 2 <= f.max_hp
 
 
 func _bravado(f: Fighter) -> bool:
-	return f.skills.has("bravado") and f.hp >= f.max_hp
+	return _has(f, "bravado") and f.hp >= f.max_hp
 
 
 ## The other fighter in the battle.
@@ -3301,11 +3362,11 @@ func _foe(f: Fighter) -> Fighter:
 
 
 func _finishing(f: Fighter) -> bool:
-	return f.skills.has("finisher") and _foe(f).hp * 2 <= _foe(f).max_hp
+	return _has(f, "finisher") and _foe(f).hp * 2 <= _foe(f).max_hp
 
 
 func _awing(f: Fighter) -> bool:
-	return f.skills.has("awe") and _foe(f).hp >= _foe(f).max_hp
+	return _has(f, "awe") and _foe(f).hp >= _foe(f).max_hp
 
 
 ## Rolls one of a fighter's %-chance skills (random battles only; scripted
@@ -3313,10 +3374,23 @@ func _awing(f: Fighter) -> bool:
 ## Finisher (foe at half HP or less) and Awe (foe at full HP) each double the
 ## chance, and a Surge triples it: they all multiply together, up to 100. When
 ## only the boost made it trigger, every boost that applied pops up.
+## With Emulate the foe's copy rolls too, at the foe's chance, if f's own (if any) fails.
 func _proc(f: Fighter, k: String) -> bool:
-	if current != "random" or not f.skills.has(k):
+	if current != "random":
 		return false
-	var p := int(f.skills[k])
+	if f.skills.has(k) and _proc_roll(f, k, int(f.skills[k])):
+		return true
+	return f.skills.has("emulate") and _foe(f).skills.has(k) and _proc_roll(f, k, int(_foe(f).skills[k]))
+
+
+## True if f has a skill, or borrows it with Emulate: the foe has it, not grayed out. Every
+## battle rule asks this, never `f.skills` itself.
+func _has(f: Fighter, k: String) -> bool:
+	return f.skills.has(k) or (f.skills.has("emulate") and _foe(f).skills.has(k))
+
+
+## One roll of f's skill k at p %, with whatever boosts f has.
+func _proc_roll(f: Fighter, k: String, p: int) -> bool:
 	var r := battle_rng.randi_range(0, 99)
 	if r < p:
 		return true
@@ -3389,18 +3463,18 @@ func _cornered(a: Fighter, d: Fighter) -> bool:
 ## True when the defender's passive damage reduction (Ward, Phase, Grit, Dread, Zen or
 ## Dominate) would apply to a blow from `a` as it begins: what Luna and Eclipse cancel.
 func _has_reduction(a: Fighter, d: Fighter, crit: bool) -> bool:
-	return (d.skills.has("ward") and a.weapon_type in ["tome", "magic", "magitek"]) \
+	return (_has(d, "ward") and a.weapon_type in ["tome", "magic", "magitek"]) \
 			or _phases(a, d, crit) \
-			or (d.skills.has("grit") and d.hp * 2 <= d.max_hp) \
-			or (d.skills.has("dread") and d.hp >= d.max_hp) \
-			or (d.skills.has("zen") and a.hp >= a.max_hp) \
-			or (d.skills.has("dominate") and a.hp * 2 <= a.max_hp)
+			or (_has(d, "grit") and d.hp * 2 <= d.max_hp) \
+			or (_has(d, "dread") and d.hp >= d.max_hp) \
+			or (_has(d, "zen") and a.hp >= a.max_hp) \
+			or (_has(d, "dominate") and a.hp * 2 <= a.max_hp)
 
 
 ## True when the defender's Phase would weaken a blow from `a`: a physical one that is
 ## not a critical, from someone without Phase.
 func _phases(a: Fighter, d: Fighter, crit: bool) -> bool:
-	return d.skills.has("phase") and not crit and not a.skills.has("phase") \
+	return _has(d, "phase") and not crit and not _has(a, "phase") \
 			and not a.weapon_type in ["tome", "magic", "magitek"]
 
 
@@ -3446,8 +3520,8 @@ func _crt(f: Fighter) -> int:
 ## True if `f` could still land a critical that Dull would take away: some CRT, or a sure
 ## critical (Wrath, All-Out, Bloodthirst, Shock) or Luck's (Headshot is not Dull's to stop).
 func _can_crit(f: Fighter) -> bool:
-	return _crt(f) > 0 or f.skills.has("wrath") or f.skills.has("all-out") or f.skills.has("bloodthirst") \
-			or f.skills.has("shock") or f.skills.has("luck")
+	return _crt(f) > 0 or _has(f, "wrath") or _has(f, "all-out") or _has(f, "bloodthirst") \
+			or _has(f, "shock") or _has(f, "luck")
 
 
 ## Damage of a plain connecting hit after the defender's DEF (at least 1).
@@ -3478,26 +3552,26 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 	var evade := ""
 	if outcome != "miss":
 		var dc := _dodge_chance(a, d)
-		if d.skills.has("resolve") and d.hp * 2 <= d.max_hp and (mods.has("resolve")
+		if _has(d, "resolve") and d.hp * 2 <= d.max_hp and (mods.has("resolve")
 				or (current == "random" and battle_rng.randi_range(0, 99) < dc)):
 			evade = "resolve"
-		elif d.skills.has("grace") and full and (mods.has("grace")
+		elif _has(d, "grace") and full and (mods.has("grace")
 				or (current == "random" and battle_rng.randi_range(0, 99) < dc)):
 			evade = "grace"
-		elif d.skills.has("alert") and a.hp >= a.max_hp and (mods.has("alert")
+		elif _has(d, "alert") and a.hp >= a.max_hp and (mods.has("alert")
 				or (current == "random" and battle_rng.randi_range(0, 99) < dc)):
 			evade = "alert"
-		elif d.skills.has("predator") and a.hp * 2 <= a.max_hp and (mods.has("predator")
+		elif _has(d, "predator") and a.hp * 2 <= a.max_hp and (mods.has("predator")
 				or (current == "random" and battle_rng.randi_range(0, 99) < dc)):
 			evade = "predator"
-		elif d.skills.has("sidestep") and (mods.has("sidestep") or _proc(d, "sidestep")):
+		elif _has(d, "sidestep") and (mods.has("sidestep") or _proc(d, "sidestep")):
 			evade = "sidestep"
 		elif _proc(d, "luck"):
 			evade = "luck"
 	if mods.has("headshot") or d.frozen:
 		evade = ""  # a frozen defender cannot dodge either
 	if evade != "":
-		if a.skills.has("deadeye") and (mods.has("deadeye") or _proc(a, "deadeye")):
+		if _has(a, "deadeye") and (mods.has("deadeye") or _proc(a, "deadeye")):
 			_proc_label(a, "deadeye")
 			a.glint = 1.0
 			await wait(16)
@@ -3539,25 +3613,25 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 			amount *= 2
 		if wheel == 2:
 			amount *= 2
-		if a.skills.has("desperado") and a.hp * 2 <= a.max_hp:
+		if _has(a, "desperado") and a.hp * 2 <= a.max_hp:
 			amount = amount * 3 / 2
 			boosts.append("desperado")
-		if a.skills.has("impact") and a.hp >= a.max_hp:
+		if _has(a, "impact") and a.hp >= a.max_hp:
 			amount = amount * 3 / 2
 			boosts.append("impact")
-		if a.skills.has("crush") and d.hp * 2 <= d.max_hp:
+		if _has(a, "crush") and d.hp * 2 <= d.max_hp:
 			amount = amount * 3 / 2
 			boosts.append("crush")
-		if a.skills.has("rattle") and full:
+		if _has(a, "rattle") and full:
 			amount = amount * 3 / 2
 			boosts.append("rattle")
-		if a.skills.has("pendulum") and a.hits_landed % 2 == 1:
+		if _has(a, "pendulum") and a.hits_landed % 2 == 1:
 			amount = amount * 3 / 2  # every second blow landed
 			boosts.append("pendulum")
 	var wheel_set := wheel in [1, 7] and amount > 0  # Roulette: the damage is the number itself
 	# Momentum: +2 for every blow already landed this battle
 	# (scripted scenes only show it when the plan forces it)
-	if amount > 0 and a.hits_landed > 0 and a.skills.has("momentum") and (current == "random" or mods.has("momentum")):
+	if amount > 0 and a.hits_landed > 0 and _has(a, "momentum") and (current == "random" or mods.has("momentum")):
 		amount += 2 * a.hits_landed
 		boosts.append("momentum")
 	if wheel_set:
@@ -3575,11 +3649,11 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 	# what it would have done, Reflect throws it back (after the animation)
 	var blocked := 0
 	var riposte := 0
-	if amount > 0 and d.skills.has("aegis") and (mods.has("aegis") or _proc(d, "aegis")):
+	if amount > 0 and _has(d, "aegis") and (mods.has("aegis") or _proc(d, "aegis")):
 		d.shield_skill = "aegis"
-	elif amount > 0 and d.skills.has("absorb") and (mods.has("absorb") or _proc(d, "absorb")):
+	elif amount > 0 and _has(d, "absorb") and (mods.has("absorb") or _proc(d, "absorb")):
 		d.shield_skill = "absorb"
-	elif amount > 0 and d.skills.has("reflect") and (mods.has("reflect") or _proc(d, "reflect")):
+	elif amount > 0 and _has(d, "reflect") and (mods.has("reflect") or _proc(d, "reflect")):
 		d.shield_skill = "reflect"
 	if d.shield_skill != "":
 		blocked = amount
@@ -3589,28 +3663,28 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 		amount = d.hp  # no Parry, no Miracle: the blow is fatal
 	# Luna and Eclipse cancel the passive reductions (Ward, Phase, Grit, Dread, Zen, Dominate), not Aegis or Parry
 	var lifts := mods.has("silencer") or mods.has("luna") or mods.has("eclipse") or mods.has("detonate") or wheel_set
-	if amount > 0 and not lifts and d.skills.has("ward") and a.weapon_type in ["tome", "magic", "magitek"]:
+	if amount > 0 and not lifts and _has(d, "ward") and a.weapon_type in ["tome", "magic", "magitek"]:
 		amount = maxi(1, amount / 2)  # Ward: magic only ever does half
 		d.warded = true
 	if amount > 0 and not lifts and _phases(a, d, outcome == "crit"):
 		amount = maxi(1, amount * 2 / 3)  # Phase: a physical blow does a third less, unless it is a critical
 		d.phased = true
-	if amount > 0 and not lifts and d.skills.has("grit") and d.hp * 2 <= d.max_hp:
+	if amount > 0 and not lifts and _has(d, "grit") and d.hp * 2 <= d.max_hp:
 		amount = maxi(1, amount / 2)  # Grit: half damage at half HP or less
 		d.gritted = true
-	if amount > 0 and not lifts and d.skills.has("dread") and full:
+	if amount > 0 and not lifts and _has(d, "dread") and full:
 		amount = maxi(1, amount / 2)  # Dread: half damage at full HP
 		d.dreaded = true
-	if amount > 0 and not lifts and d.skills.has("zen") and a.hp >= a.max_hp:
+	if amount > 0 and not lifts and _has(d, "zen") and a.hp >= a.max_hp:
 		amount = maxi(1, amount / 2)  # Zen: half damage while the foe is at full HP
 		d.zenned = true
-	if amount > 0 and not lifts and d.skills.has("dominate") and a.hp * 2 <= a.max_hp:
+	if amount > 0 and not lifts and _has(d, "dominate") and a.hp * 2 <= a.max_hp:
 		amount = maxi(1, amount / 2)  # Dominate: half damage while the foe is at half HP or less
 		d.dominating = true
-	if amount > 0 and not mods.has("silencer") and not wheel_set and d.skills.has("parry") and (mods.has("parry") or _proc(d, "parry")):
+	if amount > 0 and not mods.has("silencer") and not wheel_set and _has(d, "parry") and (mods.has("parry") or _proc(d, "parry")):
 		amount = maxi(1, amount / 2)
 		d.parried = true
-	elif amount > 1 and not mods.has("silencer") and not wheel_set and d.skills.has("riposte") and (mods.has("riposte") or _proc(d, "riposte")):
+	elif amount > 1 and not mods.has("silencer") and not wheel_set and _has(d, "riposte") and (mods.has("riposte") or _proc(d, "riposte")):
 		# Riposte: a Parry that sends the half it caught back at the attacker
 		riposte = amount - amount / 2
 		amount = amount / 2
@@ -3622,11 +3696,11 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 		amount = maxi(amount, d.max_hp / 2)  # half their max HP: fatal at half HP or less
 	var shown := amount  # the pop-up shows the full blow, even if the kill is clamped or survived
 	# Endure (no roll) is checked first, so it does not waste a Miracle
-	if amount >= d.hp and d.hp > 1 and not mods.has("silencer") and d.skills.has("endure") and full:
+	if amount >= d.hp and d.hp > 1 and not mods.has("silencer") and _has(d, "endure") and full:
 		amount = d.hp - 1
 		d.miracled = true
 		d.endured = true
-	if amount >= d.hp and d.hp > 1 and not mods.has("silencer") and d.skills.has("miracle") and (mods.has("miracle")
+	if amount >= d.hp and d.hp > 1 and not mods.has("silencer") and _has(d, "miracle") and (mods.has("miracle")
 			or _proc(d, "miracle")):
 		amount = d.hp - 1
 		d.miracled = true
@@ -4902,30 +4976,30 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 			return true
 	# Leech is passive: every blow that deals damage drinks a quarter of it back
 	# (scripted scenes only show it when the plan forces it)
-	if a.skills.has("leech") and dealt > 0 and a.hp < a.max_hp and (current == "random" or mods.has("leech")):
+	if _has(a, "leech") and dealt > 0 and a.hp < a.max_hp and (current == "random" or mods.has("leech")):
 		_proc_label(a, "leech")
 		await _leech(a, d, maxi(1, blow / 4))
 	# Rally is passive: a survivor heals a quarter of the blow back
-	if d.skills.has("rally") and dealt > 0 and d.hp > 0 and (current == "random" or mods.has("rally")):
+	if _has(d, "rally") and dealt > 0 and d.hp > 0 and (current == "random" or mods.has("rally")):
 		_proc_label(d, "rally")
 		await _heal(d, maxi(1, blow / 4), SKILL_COLORS["rally"])
 	# Thorn is passive: a survivor throws a quarter of the blow back
-	if d.skills.has("thorn") and dealt > 0 and d.hp > 0 and (current == "random" or mods.has("thorn")):
+	if _has(d, "thorn") and dealt > 0 and d.hp > 0 and (current == "random" or mods.has("thorn")):
 		if await _counter(d, a, maxi(1, blow / 4), "thorn"):
 			return true
 	# Echo is passive: an aftershock of a quarter of the blow; it can kill
 	# Encore: the whole blow again, in place of the Echo
-	if dealt > 0 and d.hp > 0 and a.skills.has("encore") and (mods.has("encore") or _proc(a, "encore")):
+	if dealt > 0 and d.hp > 0 and _has(a, "encore") and (mods.has("encore") or _proc(a, "encore")):
 		if await _echo(a, d, blow, "encore"):
 			return true
-	elif a.skills.has("echo") and dealt > 0 and d.hp > 0 and (current == "random" or mods.has("echo")):
+	elif _has(a, "echo") and dealt > 0 and d.hp > 0 and (current == "random" or mods.has("echo")):
 		if await _echo(a, d, maxi(1, blow / 4)):
 			return true
-	if dealt > 0 and d.hp > 0 and d.skills.has("counter") and (mods.has("counter") or _proc(d, "counter")):
+	if dealt > 0 and d.hp > 0 and _has(d, "counter") and (mods.has("counter") or _proc(d, "counter")):
 		if await _counter(d, a, blow):
 			return true
 	# Regen: a hurt survivor may knit back to full HP
-	if dealt > 0 and d.hp > 0 and d.hp < d.max_hp and d.skills.has("regen") and (mods.has("regen") or _proc(d, "regen")):
+	if dealt > 0 and d.hp > 0 and d.hp < d.max_hp and _has(d, "regen") and (mods.has("regen") or _proc(d, "regen")):
 		_proc_label(d, "regen")
 		await _heal(d, d.max_hp - d.hp, SKILL_COLORS["regen"])
 	if dealt > 0 and d.hp > 0:
@@ -4963,28 +5037,28 @@ func _ice_draw() -> void:
 ## less HP than the attacker), then the Spite / Focus / Hype / Surge / Deathmatch buffs,
 ## then Chaos. Returns true if the attacker's Mirror turned one of them into the end of the battle.
 func _survive_procs(d: Fighter, a: Fighter, mods: Dictionary) -> bool:
-	if d.hp < a.hp and d.skills.has("equality") and (mods.has("equality") or _proc(d, "equality")):
+	if d.hp < a.hp and _has(d, "equality") and (mods.has("equality") or _proc(d, "equality")):
 		if await _equality(d, a):
 			return true
-	if not d.spited and d.skills.has("spite") and (mods.has("spite") or _proc(d, "spite")):
+	if not d.spited and _has(d, "spite") and (mods.has("spite") or _proc(d, "spite")):
 		d.spited = not d.disarmed  # Spite and Disarm cancel out
 		d.disarmed = false
 		await _buff(d, "spite")
-	if not d.focused and _hit_chance(d, a) < 100 and d.skills.has("focus") and (mods.has("focus") or _proc(d, "focus")):
+	if not d.focused and _hit_chance(d, a) < 100 and _has(d, "focus") and (mods.has("focus") or _proc(d, "focus")):
 		d.focused = not d.hexed  # Focus and Hex cancel out
 		d.hexed = false
 		await _buff(d, "focus")
-	if not d.hyped and _crt(d) < 100 and d.skills.has("hype") and (mods.has("hype") or _proc(d, "hype")):
+	if not d.hyped and _crt(d) < 100 and _has(d, "hype") and (mods.has("hype") or _proc(d, "hype")):
 		d.hyped = not d.dulled  # Hype and Dull cancel out
 		d.dulled = false
 		await _buff(d, "hype")
-	if not d.surged and _has_chances(d) and d.skills.has("surge") and (mods.has("surge") or _proc(d, "surge")):
+	if not d.surged and _has_chances(d) and _has(d, "surge") and (mods.has("surge") or _proc(d, "surge")):
 		d.surged = true
 		await _buff(d, "surge")
 		await _restore_skills(d)
-	if not (d.spited and a.spited) and d.skills.has("deathmatch") and (mods.has("deathmatch") or _proc(d, "deathmatch")):
+	if not (d.spited and a.spited) and _has(d, "deathmatch") and (mods.has("deathmatch") or _proc(d, "deathmatch")):
 		await _deathmatch(d, a)
-	if d.skills.has("chaos") and (mods.has("chaos") or _proc(d, "chaos")):
+	if _has(d, "chaos") and (mods.has("chaos") or _proc(d, "chaos")):
 		return await _chaos(d, a, mods.get("chaos_rolls", []))
 	return false
 
@@ -4994,6 +5068,11 @@ func _has_chances(f: Fighter) -> bool:
 	for k in f.skills:
 		if k != "surge" and int(f.skills[k]) > 0:
 			return true
+	if f.skills.has("emulate"):
+		var o := _foe(f)
+		for k in o.skills:
+			if k != "surge" and int(o.skills[k]) > 0:
+				return true
 	return false
 
 
@@ -5036,7 +5115,7 @@ func _echo(a: Fighter, d: Fighter, amount: int, skill := "echo") -> bool:
 	if _mirrored(d, a):
 		await _mirror(d, a)
 		return await _take_back(a, d, amount)
-	if d.skills.has("poise"):
+	if _has(d, "poise"):
 		await _poise(d)
 		return false
 	var dealt := mini(amount, d.hp)
@@ -5083,7 +5162,7 @@ func _counter(d: Fighter, a: Fighter, amount: int, skill := "counter") -> bool:
 ## Damage that is not a blow (a Counter, or something off a Mirror) reaches `a`, from d: their
 ## Poise stops it, and Revive and Hurrah can answer it. Returns true if the battle is over.
 func _take_back(a: Fighter, d: Fighter, amount: int) -> bool:
-	if a.skills.has("poise"):
+	if _has(a, "poise"):
 		await _poise(a)
 		return false
 	var dealt := mini(amount, a.hp)

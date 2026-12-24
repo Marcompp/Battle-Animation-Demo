@@ -48,6 +48,7 @@ godot --headless --path . --quit-after 600
   `CLASS_TITLES`, `STAGE_NAMES` and the roster must match them; `_check_lists()` stops debug runs if not.
 - Write a new character's criticals in `crits.gd`, not `animations.gd`, and hook them up with a `CRITS` entry in `base.gd`, not new branches in
   `_cls()`, `exchange()` or `run_scene()`.
+- Battle rules ask `_has(f, "x")`, not `f.skills.has("x")`, so Emulate can borrow the foe's skill.
 - Rolls that can change a fight's outcome (and random picks of fighter, stage, look) use `battle_rng`, which is
   seeded per battle; sparks, shake and other visuals use `rng`. Never let a visual roll decide anything.
 - Time animations with `await wait(frames)` (60 per second), so slow motion and pause work.

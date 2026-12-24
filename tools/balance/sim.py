@@ -13,7 +13,7 @@ KNOWN = set(ORDER) | {"ward", "phase", "leech", "wrath", "again", "aegis", "parr
                       "hype", "equality", "luck",
                       "crush", "finisher", "shock", "assay", "rattle", "awe", "pendulum", "zen",
                       "alert", "predator", "dominate", "revive", "seal", "surge", "deathmatch", "encore", "hurrah", "mimic",
-                      "abscond", "chaos", "dull", "omen", "blight", "mirror"}
+                      "abscond", "chaos", "dull", "omen", "blight", "mirror", "emulate"}
 
 IGNIS = lambda a, d, base: base + a.df
 # Momentum: + this much damage per hit it has landed so far this fight (never resets)
@@ -38,10 +38,10 @@ def load(paths):
     return {k: F[v] for k, v in cls.items()}
 
 class U:
-    def __init__(s, d): s.__dict__.update(d); s.orig = d["skills"]; s.max = d["hp"]; s.hits = 0; s.disarmed = s.hexed = False; s.spited = s.focused = s.hyped = s.dulled = s.frozen = s.surged = s.last = False; s.spin = 0
+    def __init__(s, d): s.__dict__.update(d); s.orig = d["skills"]; s.max = d["hp"]; s.hits = 0; s.disarmed = s.hexed = False; s.spited = s.focused = s.hyped = s.dulled = s.frozen = s.surged = s.last = s.numbed = False; s.spin = 0
 
 class Fight:
-    def __init__(s, p, e, R, procs): s.p, s.e = U(p), U(e); s.cancelled = set(); s.landed = False; s.R = R; s.procs = procs; s.drawn = False
+    def __init__(s, p, e, R, procs): s.p, s.e = U(p), U(e); s.cancelled = set(); s.landed = False; s.R = R; s.procs = procs; s.drawn = False; s.emu = False
     # same rolls as R.randint(0, 99), without its slow argument checks
     def ri(s):
         g = s.R.getrandbits; r = g(7)
@@ -51,6 +51,7 @@ class Fight:
         if s.procs is not None: s.procs[(who.name, k)] += 1
     # a %-chance skill roll; Favor (half HP or less) / Bravado (full HP) double it
     def ch(s, f, k):
+        if s.emu: return s.ch_emu(f, k)
         if k not in f.skills: return False
         p = f.skills[k]; g = s.R.getrandbits; r = g(7)  # ri(), inlined
         while r >= 100: r = g(7)
@@ -64,15 +65,43 @@ class Fight:
             for b in bs: s.proc(f, b)
             return True
         return False
+    # Emulate (s.emu: one of the two has it): U.own is what a fighter really has left, and U.skills adds the
+    # foe's own for an Emulate owner. link() works that out again, after anything grays out or comes back
+    def link(s):
+        for f in (s.p, s.e):
+            f.skills = {**s.foe(f).own, **f.own} if "emulate" in f.own else f.own
+            f.order = [k for k in ORDER if k in f.skills]; f.shields = [k for k in ("aegis", "absorb", "reflect") if k in f.skills]
+    # Revive / Hurrah used up: f's own copy first, else the foe's
+    def spend(s, f, k):
+        o = f if k in f.own else s.foe(f)
+        o.own = {k2: v for k2, v in o.own.items() if k2 != k}; s.link()
+    # ch() for these fights: f's own copy rolls, then the foe's if f has Emulate, each with f's boosts
+    def ch_emu(s, f, k):
+        o = s.foe(f)
+        for own in (f.own, o.own if "emulate" in f.own else {}):
+            if k not in own: continue
+            p = own[k]; r = s.ri()
+            if r < p: return True
+            bs = [b for b, on in (("favor", f.hp * 2 <= f.max), ("bravado", f.hp >= f.max), ("finisher", o.hp * 2 <= o.max),
+                                  ("awe", o.hp >= o.max)) if on and b in f.skills]
+            if r < min(100, p * (3 if f.surged else 1) * 2 ** len(bs)):
+                for b in bs: s.proc(f, b)
+                return True
+        return False
     # Revive: back at a quarter of max HP, once (skills are shared between fights, so replace, never edit)
     def revive(s, f):
-        s.proc(f, "revive"); f.hp = max(1, f.max // 4); f.skills = {k: v for k, v in f.skills.items() if k != "revive"}
+        s.proc(f, "revive"); f.hp = max(1, f.max // 4)
+        if s.emu: s.spend(f, "revive")
+        else: f.skills = {k: v for k, v in f.skills.items() if k != "revive"}
         return True
     # Hurrah: f, at 0 HP, attacks k once more, once a fight. True if the fight is over: f was
     # not saved by Sol or Leech, or k fell (both down: a draw)
     def hurrah(s, f, k):
         if k.hp > 0 and not f.frozen and f not in s.cancelled:
-            s.proc(f, "hurrah"); f.skills = {k2: v for k2, v in f.skills.items() if k2 != "hurrah"}; f.last = True
+            s.proc(f, "hurrah")
+            if s.emu: s.spend(f, "hurrah")
+            else: f.skills = {k2: v for k2, v in f.skills.items() if k2 != "hurrah"}
+            f.last = True
             landed = s.landed; s.turn(f, k); s.landed = landed
             if f.hp <= 0 and k.hp <= 0: s.drawn = True
         return f.hp <= 0 or k.hp <= 0
@@ -127,7 +156,7 @@ class Fight:
         if "dull" in a.skills and not a.dulled and s.can_crit(a) and s.ch(a, "dull"):
             s.proc(a, "dull"); s.proc(d, "mirror")
             if "poise" in a.skills: s.proc(a, "poise")
-            else: a.dulled = not a.hyped; a.hyped = False
+            else: a.dulled = not a.hyped; a.hyped = False; a.numbed = True
         if "freeze" in a.skills and not a.frozen and s.ch(a, "freeze"):
             s.proc(a, "freeze"); s.proc(d, "mirror")
             if "poise" in a.skills: s.proc(a, "poise")
@@ -140,7 +169,9 @@ class Fight:
         if "seal" in a.skills and s.ch(a, "seal"):
             s.proc(a, "seal"); s.proc(d, "mirror")
             if "poise" in a.skills: s.proc(a, "poise")
-            else: a.skills = {}; a.order = []; a.shields = []; a.surged = False
+            else:
+                a.skills = {}; a.order = []; a.shields = []; a.surged = False
+                if s.emu: a.own = {}; s.link()
         return False
     # _attack_roll: Headshot (a sure crit past hit, dodges and Veteran) only on a turn's
     # opening blow or Again's, not on Astra/Triforce follow-ups
@@ -327,14 +358,16 @@ class Fight:
             # Spite / Focus cancel Disarm / Hex (then neither); Hype: CRT 100
             if not d.spited and "spite" in d.skills and s.ch(d, "spite"): s.proc(d, "spite"); d.spited = not d.disarmed; d.disarmed = False
             if not d.focused and s.shown_hit(d, a) < 100 and "focus" in d.skills and s.ch(d, "focus"): s.proc(d, "focus"); d.focused = not d.hexed; d.hexed = False
-            if not d.hyped and (100 if d.hyped else 0 if d.dulled else d.crt) < 100 and "hype" in d.skills and s.ch(d, "hype"): s.proc(d, "hype"); d.hyped = not d.dulled
-            # Hype and Dull cancel out (only a's Dull or either one's Chaos can have dulled d: named so rules_key drops it otherwise)
-            if d.dulled and ("dull" in a.skills or "chaos" in a.skills or "chaos" in d.skills): d.dulled = False
+            if not d.hyped and (100 if d.hyped else 0 if d.dulled else d.crt) < 100 and "hype" in d.skills and s.ch(d, "hype"):
+                s.proc(d, "hype"); d.hyped = not d.dulled
+                # Hype and Dull cancel out (numbed: a Dull or Chaos has dulled them at some point, so rules_key drops this otherwise)
+                if d.numbed: d.dulled = False
             # Surge: chances x3, if there are any others. Deathmatch: Spite for both
             if "surge" in d.skills and not d.surged and any(v for k, v in d.skills.items() if k != "surge") and s.ch(d, "surge"):
                 s.proc(d, "surge"); d.surged = True
                 # and every grayed-out skill (Sealed, a spent Revive or Hurrah) comes back
-                if len(d.skills) < len(d.orig):
+                if s.emu: d.own = d.orig; s.link()
+                elif len(d.skills) < len(d.orig):
                     d.skills = d.orig; d.order = [k for k in ORDER if k in d.orig]; d.shields = [k for k in ("aegis", "absorb", "reflect") if k in d.orig]
             if "deathmatch" in d.skills and not (d.spited and a.spited) and s.ch(d, "deathmatch"):
                 s.proc(d, "deathmatch")
@@ -356,15 +389,18 @@ class Fight:
                     elif up <= r < 60 and not u.hexed and s.shown_hit(u, o) > 0: u.hexed = not u.focused; u.focused = False
                     r = s.ri(); crt = 100 if u.hyped else 0 if u.dulled else u.crt
                     if r < up and not u.hyped and crt < 100: u.hyped = not u.dulled; u.dulled = False
-                    elif up <= r < 60 and not u.dulled and s.can_crit(u): u.dulled = not u.hyped; u.hyped = False
+                    elif up <= r < 60 and not u.dulled and s.can_crit(u): u.dulled = not u.hyped; u.hyped = False; u.numbed = True
                     # Surge / Seal / nothing 4:2:3, then Freeze / nothing 1:9, the same for either fighter
                     r = s.R.randrange(9)
                     if r < 4:
                         if not u.surged and any(v for k, v in u.skills.items() if k != "surge"):
                             u.surged = True
-                            if len(u.skills) < len(u.orig):  # a Surge gives back every grayed-out skill
+                            if s.emu: u.own = u.orig; s.link()
+                            elif len(u.skills) < len(u.orig):  # a Surge gives back every grayed-out skill
                                 u.skills = u.orig; u.order = [k for k in ORDER if k in u.orig]; u.shields = [k for k in ("aegis", "absorb", "reflect") if k in u.orig]
-                    elif r < 6 and u.skills: u.skills = {}; u.order = []; u.shields = []; u.surged = False  # Seal, which ends a Surge
+                    elif r < 6 and u.skills:  # Seal, which ends a Surge
+                        u.skills = {}; u.order = []; u.shields = []; u.surged = False
+                        if s.emu: u.own = {}; s.link()
                     # HP: Sap / full heal / Equality / Bane / nothing, 4:4:4:1:8 for the owner, 10:2:1:2:8 for the foe;
                     # one that could not apply does nothing, and none touches a fighter at 0 HP (a Hurrah)
                     w = (4, 4, 4, 1, 8) if u is d and not flip else (10, 2, 1, 2, 8)
@@ -476,7 +512,7 @@ class Fight:
         if s.landed and "dull" in a.skills and not d.dulled and s.can_crit(d) and s.ch(a, "dull"):
             s.proc(a, "dull")
             if "poise" in d.skills: s.proc(d, "poise")
-            else: d.dulled = not d.hyped; d.hyped = False
+            else: d.dulled = not d.hyped; d.hyped = False; d.numbed = True
         if s.landed and "freeze" in a.skills and not d.frozen and s.ch(a, "freeze"):
             s.proc(a, "freeze")
             if "poise" in d.skills: s.proc(d, "poise")
@@ -490,10 +526,14 @@ class Fight:
         if "seal" in a.skills and s.landed and d.skills and s.ch(a, "seal"):
             s.proc(a, "seal")
             if "poise" in d.skills: s.proc(d, "poise")
-            else: d.skills = {}; d.order = []; d.shields = []; d.surged = False  # a Seal ends a Surge too
+            else:
+                d.skills = {}; d.order = []; d.shields = []; d.surged = False  # a Seal ends a Surge too
+                if s.emu: d.own = {}; s.link()
         return False
     def run(s):
         p, e = s.p, s.e
+        # Emulate: its owner has the foe's skills too
+        if "emulate" in p.skills or "emulate" in e.skills: s.emu = True; p.own = p.skills; e.own = e.skills; s.link()
         # Mimic: its owner takes the foe's DMG, HIT, CRT, DEF, EVA and weapon (not HP or skills), unless both have it
         if "mimic" in p.skills and "mimic" not in e.skills: p.dmg, p.hit, p.crt, p.df, p.eva, p.wt = e.dmg, e.hit, e.crt, e.df, e.eva, e.wt; s.proc(p, "mimic")
         elif "mimic" in e.skills and "mimic" not in p.skills: e.dmg, e.hit, e.crt, e.df, e.eva, e.wt = p.dmg, p.hit, p.crt, p.df, p.eva, p.wt; s.proc(e, "mimic")
