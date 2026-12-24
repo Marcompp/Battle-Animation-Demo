@@ -25420,3 +25420,66 @@ func anim_sniper_silencer(a: Fighter, d: Fighter) -> void:
 	snow["fade"] = 2.0
 	a.set_pose("ready")
 	await _tween_dim(0.0, 12)
+
+
+## A falling leaf at e.p, turned by e.rot; "cut" splits it in two halves drifting apart by e.gap.
+func _draw_b21_leaf(L: CanvasItem, e: Dictionary) -> void:
+	var a := clampf(e["life"], 0.0, 1.0)
+	if a <= 0.0:
+		return
+	var c := Color(0.85, 0.45, 0.15, a)
+	var gap: float = e.get("gap", 0.0)
+	var halves: Array = [Vector2.ZERO] if not e.get("cut", false) else [Vector2(-gap, gap * 0.4), Vector2(gap, -gap * 0.2)]
+	for i in halves.size():
+		var off: Vector2 = halves[i]
+		L.draw_set_transform(Vector2(e["p"]) + off, float(e["rot"]) + i * 0.8, Vector2.ONE)
+		if e.get("cut", false):
+			var s := -1.0 if i == 0 else 1.0
+			L.draw_colored_polygon(PackedVector2Array([Vector2(0, 0), Vector2(s * 3.0, -1.6), Vector2(s * 3.6, 0.4), Vector2(s * 1.0, 1.4)]), c)
+		else:
+			L.draw_colored_polygon(PackedVector2Array([Vector2(-4, 0), Vector2(-1, -2), Vector2(4, 0), Vector2(-1, 2)]), c)
+			L.draw_line(Vector2(-4, 0), Vector2(4, 0), Color(0.55, 0.25, 0.08, a), 0.6)
+	L.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## The ronin's Silencer: the light goes, and neither moves. One leaf comes down between them;
+## as it passes the height of a sword there is one flash, and he is past the foe with the
+## blade out and the leaf in two halves. Back still to the foe, he sheathes it calmly; it goes home with a click, and the bar
+## simply empties.
+func anim_ronin_silencer(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _tween_dim(0.9, 14)
+	a.set_pose("crit_ready", {"sheathed": true})
+	var mx := (a.position.x + d.position.x) * 0.5
+	var leaf := _custom(_draw_b21_leaf, Vector2(mx, GROUND - 70.0), {"rot": 0.0})
+	for i in 40:
+		leaf["p"] = Vector2(mx + sin(i * 0.18) * 10.0, GROUND - 70.0 + i * 1.2)
+		leaf["rot"] = sin(i * 0.18) * 0.7
+		await wait(1)
+	# the cut
+	var past := d.position.x + dir * (30.0 + d.front_pad)
+	var through := past >= 16.0 and past <= W - 16.0
+	var x0 := a.position.x
+	var x1 := past if through else a.position.x
+	sfx("whoosh", 1.6)
+	a.clones = [{"pos": a.position, "pose": a.pose.duplicate(), "facing": a.facing, "a": 0.6}]
+	a.position.x = x1
+	a.set_pose("through", {"both": true, "lean": 30})
+	_custom(_draw_beamline, Vector2(x0, GROUND - 21.0), {"q": Vector2(x1 + dir * 10.0, GROUND - 22.0), "col": Color(0.8, 0.85, 1.0), "w": 1.0, "fade": 4.0})
+	leaf["cut"] = true
+	var lp: Vector2 = leaf["p"]
+	await wait(4)
+	a.clones = []
+	# his back to the foe, he straightens and puts the sword away without hurrying
+	for i in 36:
+		leaf["gap"] = minf(6.0, i * 0.2)
+		leaf["p"] = lp + Vector2(0, i * 0.6)
+		a.set_pose("idle", {"sheathed": true, "lean": 2, "crouch": 0, "out": 1.0 - smoothstep(0.0, 1.0, (i + 1) / 36.0)})
+		await wait(1)
+	sfx("click", 1.2)
+	leaf["fade"] = 3.0
+	impact(a, d, true)
+	d.shown_hp = d.hp  # no countdown: the bar simply empties
+	await wait(14)
+	a.set_pose("idle")
+	await _tween_dim(0.0, 12)

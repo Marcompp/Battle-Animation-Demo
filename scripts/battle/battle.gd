@@ -114,6 +114,7 @@ func _ready() -> void:
 	else:
 		ui_layer.draw.connect(_draw_select if select_step > 0 else (_draw_stagesel if stagesel_on else _draw_ui))
 	_build_looks()
+	_build_fg()
 	if title_on:
 		_title_open()
 	elif select_step > 0:

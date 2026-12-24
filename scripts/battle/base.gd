@@ -590,7 +590,7 @@ const CRITS := {
 		"far_title": "3 FAR CHEF CRITICAL - FLAMBE", "close_title": "4 CLOSE CHEF CRITICAL - JULIENNE", "open_far": true, "close_only": true},
 	"seamstress": {"far": "anim_pinned", "close": "anim_stitch_up",
 		"far_title": "3 FAR SEAMSTRESS CRITICAL - PINNED", "close_title": "4 CLOSE SEAMSTRESS CRITICAL - STITCH UP", "open_far": true},
-	"ronin": {"far": "anim_crossroads", "close": "anim_hat_trick",
+	"ronin": {"far": "anim_crossroads", "close": "anim_hat_trick", "silencer": "anim_ronin_silencer",
 		"far_title": "3 FAR RONIN CRITICAL - CROSSROADS", "close_title": "4 CLOSE RONIN CRITICAL - THROWN HAT", "open_far": true},
 	"pikeman": {"far": "anim_level_pikes", "close": "anim_short_pike",
 		"far_title": "3 FAR PIKEMAN CRITICAL - LEVEL PIKES", "close_title": "4 CLOSE PIKEMAN CRITICAL - SHORT PIKE", "open_far": true},

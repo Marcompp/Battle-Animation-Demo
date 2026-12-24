@@ -6697,7 +6697,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	grusk.def = 3
 	grusk.eva = 4
 	# batch 20
-	var cedric := _make("CEDRIC", "LONGSWORD", 37, 16, 82, 8, x, fc, Color(0.6, 0.8, 1.0), {
+	var cedric := _make("CEDRIC", "LONGSWORD", 36, 16, 82, 8, x, fc, Color(0.6, 0.8, 1.0), {
 		"hair": Color("#5a3a1a"), "skin": Color("#e0b088"), "tunic": Color("#2a4a9a"), "tunic2": Color("#1c3470"), "coat": Color("#2a4a9a"),
 		"pants": Color("#8a94a4"), "boots": Color("#5a626e"), "belt": Color("#5a3a22"), "gold": Color("#e0b440"), "grip": Color("#5a3a22"),
 		"blade": Color("#d8e0e8"), "blade_hi": Color("#ffffff"), "band": Color("#2a4a9a"), "eye": Color("#0c0c14"), "steel": Color("#a8b2c0"),
@@ -6708,7 +6708,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	cedric.armored = true
 	cedric.bulk = 0.4
 	cedric.skills = {"aegis": 15, "veteran": 0, "poise": 0}
-	cedric.def = 8
+	cedric.def = 7
 	cedric.eva = -2
 	var toby := _make("TOBY", "ASH SPEAR", 27, 14, 84, 10, x, fc, Color(1.0, 0.8, 0.5), {
 		"hair": Color("#c0502a"), "skin": Color("#f0c49c"), "tunic": Color("#2a4a9a"), "tunic2": Color("#1c3470"), "coat": Color("#2a4a9a"),
@@ -6733,7 +6733,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	vesna.skills = {"ignis": 15, "surge": 22, "again": 15, "parry": 12}
 	vesna.def = 4
 	vesna.eva = 6
-	var thorvald := _make("THORVALD", "GREATSWORD", 41, 16, 80, 8, x, fc, Color(0.6, 0.9, 1.0), {
+	var thorvald := _make("THORVALD", "GREATSWORD", 38, 16, 80, 8, x, fc, Color(0.6, 0.9, 1.0), {
 		"hair": Color("#e09a40"), "skin": Color("#e4b494"), "tunic": Color("#4a4e56"), "tunic2": Color("#33363c"), "coat": Color("#4a4e56"),
 		"pants": Color("#33363c"), "boots": Color("#3a2a1e"), "belt": Color("#3a2a1e"), "gold": Color("#c8a040"), "grip": Color("#3a2a1e"),
 		"blade": Color("#c4ccd6"), "blade_hi": Color("#ffffff"), "band": Color("#4a4e56"), "eye": Color("#10141a"), "steel": Color("#50565f"),
@@ -6745,7 +6745,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	thorvald.armored = true
 	thorvald.bulk = 0.6
 	thorvald.reach = 42.0
-	thorvald.skills = {"seal": 12, "ward": 0, "aegis": 13}
+	thorvald.skills = {"seal": 22, "ward": 0, "aegis": 10}
 	thorvald.def = 7
 	thorvald.eva = -2
 	var fenn := _make("FENN", "LONGBOW", 29, 16, 88, 15, x, fc, Color(0.6, 1.0, 0.6), {
@@ -6809,10 +6809,10 @@ func _roster(x: float, fc: int) -> Dictionary:
 	crescens.armored = true
 	crescens.bulk = 0.6
 	crescens.reach = 30.0
-	crescens.skills = {"deathmatch": 30, "grit": 0, "meteor": 10}
+	crescens.skills = {"deathmatch": 30, "grit": 0, "meteor": 12}
 	crescens.def = 6
 	crescens.eva = -2
-	var auguste := _make("AUGUSTE", "CLEAVER", 32, 15, 84, 12, x, fc, Color(1.0, 0.6, 0.3), {
+	var auguste := _make("AUGUSTE", "CLEAVER", 32, 15, 84, 14, x, fc, Color(1.0, 0.6, 0.3), {
 		"hair": Color("#2a1c14"), "skin": Color("#e8b898"), "tunic": Color("#f2f0ea"), "tunic2": Color("#9a9690"), "coat": Color("#f2f0ea"),
 		"pants": Color("#3a3a40"), "pants2": Color("#d8d8d8"), "boots": Color("#2a2a2a"), "belt": Color("#3a3a40"), "gold": Color("#c8a040"),
 		"grip": Color("#5a3a22"), "blade": Color("#c8d0d8"), "blade_hi": Color("#ffffff"), "band": Color("#c02a2a"), "eye": Color("#100808"),
@@ -6821,10 +6821,10 @@ func _roster(x: float, fc: int) -> Dictionary:
 	auguste.long_hair = false
 	auguste.cape = false
 	auguste.bulk = 0.5
-	auguste.skills = {"ignis": 15, "sap": 32, "rally": 0}
-	auguste.def = 3
+	auguste.skills = {"ignis": 20, "sap": 32, "rally": 0, "sol": 22}
+	auguste.def = 5
 	auguste.eva = 4
-	var odile := _make("ODILE", "SHEARS", 27, 15, 88, 12, x, fc, Color(0.9, 0.7, 1.0), {
+	var odile := _make("ODILE", "SHEARS", 27, 17, 88, 12, x, fc, Color(0.9, 0.7, 1.0), {
 		"hair": Color("#8a8088"), "skin": Color("#ecc6a8"), "tunic": Color("#6a2a5a"), "tunic2": Color("#4e1e42"), "coat": Color("#6a2a5a"),
 		"pants": Color("#6a2a5a"), "boots": Color("#2a1e1a"), "belt": Color("#4e1e42"), "gold": Color("#e0b440"), "grip": Color("#2a2a30"),
 		"blade": Color("#d8e0e8"), "blade_hi": Color("#ffffff"), "band": Color("#c03040"), "eye": Color("#1a1018"), "apron": Color("#f0ece4"),
@@ -6833,10 +6833,10 @@ func _roster(x: float, fc: int) -> Dictionary:
 	odile.long_hair = false
 	odile.cape = false
 	odile.reach = 34.0
-	odile.skills = {"sever": 25, "seal": 20, "sidestep": 10}
-	odile.def = 2
+	odile.skills = {"sever": 35, "seal": 30, "sidestep": 10, "cancel": 13, "perfection": 0}
+	odile.def = 3
 	odile.eva = 10
-	var kyosuke := _make("KYOSUKE", "WORN KATANA", 30, 16, 86, 14, x, fc, Color(0.75, 0.8, 0.9), {
+	var kyosuke := _make("KYOSUKE", "WORN KATANA", 30, 17, 86, 14, x, fc, Color(0.75, 0.8, 0.9), {
 		"hair": Color("#1a1a1e"), "skin": Color("#dcae88"), "tunic": Color("#7a7c80"), "tunic2": Color("#4a4c50"), "coat": Color("#7a7c80"),
 		"pants": Color("#2e3038"), "boots": Color("#c8b070"), "belt": Color("#3a3028"), "gold": Color("#a08840"), "grip": Color("#2a2420"),
 		"blade": Color("#d0d8e0"), "blade_hi": Color("#ffffff"), "band": Color("#4a4c50"), "eye": Color("#0c0c10"), "hat": Color("#c8a860"),
@@ -6844,10 +6844,10 @@ func _roster(x: float, fc: int) -> Dictionary:
 	kyosuke.weapon_type = "sword"
 	kyosuke.long_hair = false
 	kyosuke.cape = false
-	kyosuke.skills = {"sever": 21, "silencer": 7, "riposte": 12, "again": 15}
+	kyosuke.skills = {"sever": 31, "silencer": 7, "riposte": 12, "again": 15}
 	kyosuke.def = 3
 	kyosuke.eva = 8
-	var obadiah := _make("OBADIAH", "PIKE", 32, 16, 82, 8, x, fc, Color(0.85, 0.85, 0.7), {
+	var obadiah := _make("OBADIAH", "PIKE", 32, 17, 82, 8, x, fc, Color(0.85, 0.85, 0.7), {
 		"hair": Color("#5a3a22"), "skin": Color("#e0b08a"), "tunic": Color("#c8a06a"), "tunic2": Color("#a07c4a"), "coat": Color("#c8a06a"),
 		"pants": Color("#5a5a60"), "stocking": Color("#8a8a90"), "boots": Color("#2a2420"), "belt": Color("#4a3424"), "gold": Color("#c8a040"),
 		"grip": Color("#a07a4a"), "blade": Color("#d0d8e0"), "blade_hi": Color("#ffffff"), "band": Color("#a02a2a"), "eye": Color("#100c08"),
@@ -6857,7 +6857,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	obadiah.cape = false
 	obadiah.armored = true
 	obadiah.reach = 54.0
-	obadiah.skills = {"vantage": 0, "impact": 0, "topple": 12}
+	obadiah.skills = {"vantage": 0, "impact": 0, "topple": 15}
 	obadiah.def = 5
 	obadiah.eva = 0
 	var teresa := _make("TERESA", "BANNER SPEAR", 31, 16, 84, 10, x, fc, Color(1.0, 0.85, 0.4), {
@@ -6880,7 +6880,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	taavi.weapon_type = "bow"
 	taavi.long_hair = false
 	taavi.cape = false
-	taavi.skills = {"silencer": 15, "headshot": 20, "assay": 0, "vantage": 0}
+	taavi.skills = {"silencer": 10, "headshot": 20, "assay": 0, "vantage": 0}
 	taavi.def = 1
 	taavi.eva = 8
 	var kidvalor := _make("KID VALOR", "PLUCKY FISTS", 24, 14, 86, 12, x, fc, Color(1.0, 0.5, 0.4), {
@@ -6892,10 +6892,10 @@ func _roster(x: float, fc: int) -> Dictionary:
 	kidvalor.long_hair = false
 	kidvalor.cape = false
 	kidvalor.reach = 27.0
-	kidvalor.skills = {"sidestep": 12, "luck": 6, "resolve": 0, "topple": 10}
+	kidvalor.skills = {"sidestep": 12, "luck": 6, "resolve": 0, "topple": 10, "again": 11}
 	kidvalor.def = 2
 	kidvalor.eva = 14
-	var ned := _make("NED", "LONGBOW", 30, 20, 84, 10, x, fc, Color(1.0, 0.85, 0.75), {
+	var ned := _make("NED", "LONGBOW", 30, 21, 84, 10, x, fc, Color(1.0, 0.85, 0.75), {
 		"hair": Color("#8a5a2a"), "skin": Color("#e4b08a"), "tunic": Color("#e8e0cc"), "tunic2": Color("#c8bea4"), "coat": Color("#e8e0cc"),
 		"pants": Color("#5a6a3a"), "boots": Color("#4a3420"), "belt": Color("#4a3420"), "gold": Color("#c8a040"), "grip": Color("#6a4a2a"),
 		"blade": Color("#c8d0d8"), "blade_hi": Color("#ffffff"), "band": Color("#b02a2a"), "eye": Color("#140e08"), "steel": Color("#8a929c"),
@@ -6904,7 +6904,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	ned.weapon_type = "bow"
 	ned.long_hair = false
 	ned.cape = false
-	ned.skills = {"luna": 25, "focus": 30}
+	ned.skills = {"luna": 35, "focus": 30}
 	ned.def = 4
 	ned.eva = 4
 	var ryuji := _make("RYUJI", "LEAD PIPE", 32, 16, 80, 12, x, fc, Color(0.7, 0.6, 1.0), {

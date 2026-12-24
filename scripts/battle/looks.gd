@@ -188,12 +188,13 @@ void fragment() {
 
 # Snow lying on whatever stands against the sky: a pixel gets it when the sky
 # is just above, and there is solid scenery below (so not on clouds or birds).
+# It reads the stage before `dim` darkens it (_dimmer is drawn after _caps), so
+# the sky's colours match exactly however dark a critical makes the scene.
 const SNOWCAP_SHADER := """shader_type canvas_item;
 uniform sampler2D screen : hint_screen_texture, filter_nearest, repeat_disable;
 uniform vec3 sky0; uniform vec3 sky1; uniform vec3 sky2; uniform vec3 sky3;
 uniform vec3 sky4; uniform vec3 sky5; uniform vec3 sky6; uniform vec3 sky7;
 uniform vec3 cloud0; uniform vec3 cloud1;
-uniform vec3 dim_color; uniform float dim = 0.0;
 bool is_sky(vec3 c) {
 	float d = min(min(distance(c, sky0), distance(c, sky1)), min(distance(c, sky2), distance(c, sky3)));
 	d = min(d, min(min(distance(c, sky4), distance(c, sky5)), min(distance(c, sky6), distance(c, sky7))));
@@ -201,28 +202,28 @@ bool is_sky(vec3 c) {
 }
 void fragment() {
 	vec4 snow = vec4(0.0);
-	// undo the dimming, so the sky can still be told by its colours
-	float keep = max(1.0 - dim, 0.05);
 	vec2 px = vec2(0.0, SCREEN_PIXEL_SIZE.y);
 	bool solid = true;
 	for (int k = 0; k <= 16; k += 4) {
-		vec3 c = (textureLod(screen, SCREEN_UV + px * float(k), 0.0).rgb - dim_color * dim) / keep;
+		vec3 c = textureLod(screen, SCREEN_UV + px * float(k), 0.0).rgb;
 		if (is_sky(c)) { solid = false; }
 		if (k == 0 && min(distance(c, cloud0), distance(c, cloud1)) < 0.012) { solid = false; }
 	}
-	if (solid && dim < 0.8) {
+	if (solid) {
 		for (int k = 3; k >= 1; k--) {
-			vec3 c = (textureLod(screen, SCREEN_UV - px * float(k), 0.0).rgb - dim_color * dim) / keep;
+			vec3 c = textureLod(screen, SCREEN_UV - px * float(k), 0.0).rgb;
 			if (is_sky(c)) { snow = vec4(k == 3 ? vec3(0.80, 0.86, 0.95) : vec3(0.95, 0.97, 1.0), 1.0); }
 		}
 	}
-	COLOR = vec4(mix(snow.rgb, dim_color, dim), snow.a);
+	COLOR = snow;
 }"""
 
 var look := "day"
+var _pen: CanvasItem = self  # what the shared painters draw on: the stage, or the foreground layer (stages.gd)
 var _look_mat: ShaderMaterial
 var _cap_mat: ShaderMaterial
 var _caps := Node2D.new()       # snow on the skyline
+var _dimmer := Node2D.new()     # `dim` darkening the stage, over the snow caps
 var _wx_back := Node2D.new()    # weather behind the fighters
 var _wx_front := Node2D.new()   # and in front of them
 
@@ -237,7 +238,6 @@ func _build_looks() -> void:
 	cap.code = SNOWCAP_SHADER
 	_cap_mat = ShaderMaterial.new()
 	_cap_mat.shader = cap
-	_cap_mat.set_shader_parameter("dim_color", Vector3(DIM_COLOR.r, DIM_COLOR.g, DIM_COLOR.b))
 	for i in 8:
 		var c := Color(LOOKS["snow"]["sky"][i])
 		_cap_mat.set_shader_parameter("sky%d" % i, Vector3(c.r, c.g, c.b))
@@ -245,12 +245,14 @@ func _build_looks() -> void:
 		var c := Color(LOOKS["snow"]["cloud"][i])
 		_cap_mat.set_shader_parameter("cloud%d" % i, Vector3(c.r, c.g, c.b))
 	_caps.material = _cap_mat
-	for n: Node2D in [_caps, _wx_back, _wx_front]:
+	for n: Node2D in [_caps, _dimmer, _wx_back, _wx_front]:
 		add_child(n)
 	move_child(_caps, 0)
-	move_child(_wx_back, 1)
+	move_child(_dimmer, 1)
+	move_child(_wx_back, 2)
 	move_child(_wx_front, fx_layer.get_index())
 	_caps.draw.connect(func() -> void: _caps.draw_rect(Rect2(-8, -8, W + 16, 108), Color.WHITE))
+	_dimmer.draw.connect(_draw_dim)
 	_wx_back.draw.connect(_draw_weather.bind(_wx_back, false))
 	_wx_front.draw.connect(_draw_weather.bind(_wx_front, true))
 	_set_look("day")
@@ -301,8 +303,13 @@ func _update_look() -> void:
 		_wx_front.modulate = m
 		_wx_back.queue_redraw()
 		_wx_front.queue_redraw()
-	if _caps.visible:
-		_cap_mat.set_shader_parameter("dim", dim)
+	_dimmer.queue_redraw()
+
+
+## The stage darkening toward DIM_COLOR as `dim` rises (criticals and the like).
+func _draw_dim() -> void:
+	if dim > 0.0:
+		_dimmer.draw_rect(Rect2(-8, -8, W + 16, H + 16), Color(DIM_COLOR, dim))
 
 
 # ---- for the stage painters
@@ -360,7 +367,7 @@ func _window_pane(r: Rect2, glass: Color, seed_: int) -> void:
 
 ## A halo of lamplight around p.
 func _glow(p: Vector2, r: float, a: float = 0.16) -> void:
-	draw_circle(p, r, _em(Color(1, 0.74, 0.36, a)))
+	_pen.draw_circle(p, r, _em(Color(1, 0.74, 0.36, a)))
 
 
 ## The colour of sky seen low down through an arch.

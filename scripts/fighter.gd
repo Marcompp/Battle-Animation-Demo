@@ -997,7 +997,7 @@ func set_pose(n: String, extra: Dictionary = {}) -> void:
 	if ox or triceratops:
 		pose.merge(ELEPHANT_POSES.get(n, {}), true)
 	elif bear or wolf or dragon:
-		pose.merge(BEAR_POSES.get(n, {}), true)
+		pose.merge(BEAR_POSES.get(n, {}), true) 
 	elif elephant or reindeer:
 		pose.merge(ELEPHANT_POSES.get(n, {}), true)
 	if sphinx:

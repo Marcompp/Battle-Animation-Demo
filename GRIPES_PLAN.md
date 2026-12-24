@@ -146,6 +146,45 @@ Render first, then fix.
   reaction to fix, not per stage.
 - Reactive elements for older stages: evaluate the stages in order and decide stage by stage.
 
+Done (2026-12-24): the ship's mast foot (rail to deck) is now painted after the rail, so it stands on
+the deck; the Clock Tower pendulum was 60 px long and swung under the floor, now 11 px and swinging
+above the beam; the two big pyramids sat at y 98 with 2 px of sky under them, now on the sand at 100.
+Snow glitch: the snowcap shader tried to undo `dim` to find the sky by colour, and rounding broke it
+mid-fade (stray snow lines in the sky) and it switched off above 0.8 (bare roofs). `dim` is now drawn
+by its own node `_dimmer` (`looks.gd`) right after `_caps`, so the caps read the undimmed stage and
+are dimmed with it. Pirate Cove: the arch is one polygon, curving from its sea pillar into the cliff face (it used to end short of the cliff, with sky in the gap), and the palm sits on its crown. Still to do: the foreground list, reactive elements.
+
+Foreground list (2026-12-24). There is no foreground layer: every `_bg_*` is painted under the
+fighters (only `_wx_front` and `fx_layer` are above them). All 291 stages rendered with fighters at
+x 22, 128 and 234; a prop counts when its base is nearer the viewer than the fighters' feet (y > 150)
+and a fighter overlaps it.
+- Sure: giantskeleton (the near ribs at both edges reach y ~180), tentaclepit (the edge tentacles rise
+  from the bottom of the screen), diner (jukebox left, red booth right, both standing to y ~170),
+  cagematch (the front corner posts run to the bottom), greenhouse (the planting table at the right,
+  legs to y ~170), dinolands (ferns in the bottom corners).
+  Done (2026-12-24): a foreground layer over the fighters (`_build_fg` / `_draw_fg` in `stages.gd`,
+  a CanvasGroup at `FG_ALPHA` 0.5, so fighters show through). The props stay in the backdrop and are
+  drawn a second time on the layer: each is one `_fg_<stage>()` function that both call, drawing
+  through `_pen` (the stage, or the layer's node; `_poly`, `_pxline`, `_tentacle`, `_fern` and
+  `_flytrap` draw through it too). A new stage joins by adding a `_fg_*` painter, its id to
+  `FG_STAGES` and a line in `_draw_fg`.
+  Added at the user's list (2026-12-24), 20 more: bridge (rope rail), hauntedlighthouse (near grave),
+  ropebridge (hand ropes, flags, posts), theater (gilt columns and boxes), tulipfields (barrow),
+  demonsubway (vending machine), lakepalace (hookah, cushions), planetarium (desk, moon), swamptown
+  (cypresses), logcabin (rocking chair), flyloft (side lines), trainstation (luggage, bench), onsen
+  (stool, lantern), pampas (pampas grass), shadyundercity (oil drum fire), bladefield (the 4 big
+  swords), glowshore (palm), junkyard (drum, door), hanggardens (potted palms), yomi (lilies below the
+  feet). `_draw_fg` calls `_fg_<stage>` by name. hauntedlighthouse, ropebridge and yomi draw a copy
+  (the backdrop keeps its own loop); the rest share one function with the backdrop. Not done (the
+  user's "maybe not worth it"): hornocal grass, socotra rocks, underworld river flowers, fireflymeadow
+  grass.
+- Borderline (base about level with the feet): hospital wheelchair, deathcage braziers, flyloft side
+  ropes.
+- Checked and fine (behind the fighters): forest trunks, beach/oasis/volcanoisland palms and torches,
+  mushroomforest stems, fairykingdom flowers, christmasplaza lamps, clifftop tree, heavensgate
+  lectern, karstriver lantern, avalon trees, witchhut cauldron and punishment fire pits (below the
+  feet, no overlap).
+
 ## Phase 7: redesigns
 
 Subjective; each one gets before/after screenshots for approval.
