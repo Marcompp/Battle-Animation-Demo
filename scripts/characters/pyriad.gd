@@ -35,6 +35,7 @@ func poses() -> Dictionary:
 func behind() -> void:
 	var k := 1.0 + clampf(float(p.get("flare", 0.0)), 0.0, 1.0)
 	for j in 4:
+
 		var ph: float = f.t * (8.0 + j) + j * 1.7
 		var base := h(-2.6 + j * 1.3, -2.0 + absf(j - 1.5) * 0.6)
 		var tip := base + Vector2(-3.0 - j * 1.4 - hf * 1.4, -5.0 + j * 1.6) * k + Vector2(sin(ph) * 1.0, cos(ph * 1.3) * 0.8)

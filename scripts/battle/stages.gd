@@ -412,6 +412,11 @@ func _bg_plains() -> void:
 		var gy := 106.0 + float((i * 37) % 58)
 		draw_line(Vector2(gx, gy), Vector2(gx - 1, gy - 2), Color("#2e6a26"), 1.0)
 		draw_line(Vector2(gx + 1, gy), Vector2(gx + 2, gy - 2), Color("#2e6a26"), 1.0)
+	# a critical flushes birds from the grass and blows seed heads across
+	if _fair():
+		_flush(Vector2(66, 112), 5, Color("#3a3a44"))
+		_flush(Vector2(200, 116), 4, Color("#3a3a44"))
+	_blow(104.0, 146.0, 14, Color(0.9, 0.95, 0.7, 0.7))
 	_fireflies()
 	draw_rect(Rect2(-8, GROUND - 3, W + 16, 7), Color(0.72, 0.7, 0.4, 0.35))
 
@@ -462,6 +467,8 @@ func _bg_desert() -> void:
 		var sx := fmod(i * 47.0 + t * (60.0 + i * 7.0), W + 40.0) - 20.0
 		var sy := 104.0 + float((i * 23) % 64) + sin(t * 3.0 + i) * 2.0
 		draw_line(Vector2(sx, sy), Vector2(sx + 6, sy), Color(1, 0.95, 0.8, 0.45), 1.0)
+	# a critical throws a gust of sand across the flats
+	_blow(96.0, 150.0, 32, Color(1.0, 0.94, 0.78, 0.9))
 	draw_rect(Rect2(-8, GROUND - 3, W + 16, 7), Color(0.6, 0.42, 0.22, 0.25))
 
 
@@ -505,6 +512,9 @@ func _bg_snow() -> void:
 		var fx_ := fmod(i * 61.0 + t * 6.0 + sin(t * 1.3 + i) * 5.0, W + 16.0) - 8.0
 		var fy := fmod(i * 37.0 + t * fall, float(H) + 8.0) - 4.0
 		draw_rect(Rect2(roundf(fx_), roundf(fy), 2 if big else 1, 2 if big else 1), Color(1, 1, 1, 0.9))
+	# a critical whips the powder up off the snow
+	_blow(100.0, 150.0, 24, Color(1, 1, 1, 0.85))
+	_shed(0.0, 256.0, 84.0, 104.0, 14, Color(1, 1, 1, 0.9))
 	draw_rect(Rect2(-8, GROUND - 3, W + 16, 7), Color(0.55, 0.62, 0.8, 0.3))
 
 
@@ -593,6 +603,11 @@ func _bg_forest() -> void:
 		var lc := Color("#d89a3a") if i % 2 == 0 else Color("#8ab83e")
 		var flip := sin(t * 5.0 + i) > 0.0
 		draw_rect(Rect2(roundf(lx), roundf(ly), 2 if flip else 1, 1 if flip else 2), lc)
+	# a critical sends birds up out of the canopy and shakes leaves down
+	if _fair():
+		_flush(Vector2(70, 18), 6, Color("#2a3428"))
+		_flush(Vector2(190, 14), 5, Color("#2a3428"))
+	_shed(0.0, 256.0, 14.0, 170.0, 18, Color("#c89a3a"), 2.0, 6.0)
 	draw_rect(Rect2(-8, GROUND - 3, W + 16, 7), Color(0.4, 0.3, 0.15, 0.25))
 
 
@@ -601,11 +616,12 @@ func _bg_forest() -> void:
 func _bg_colosseum() -> void:
 	_sky(["#3a68b8", "#4676c2", "#5484cc", "#6492d4", "#76a2dc", "#88b2e4", "#9cc0ea", "#b0ceee"])
 	_clouds(Color("#f8faff"), Color("#cad8ee"))
-	# flags waving on top of the wall
+	var roar := _jolt(0.45, 8.0)
+	# flags waving on top of the wall (snapping after a critical)
 	for i in 5:
 		var fx_ := 20.0 + i * 54.0
 		draw_line(Vector2(fx_, 10), Vector2(fx_, 26), Color("#5a4a3a"), 1.0)
-		var w1 := sin(t * 6.0 + i) * 1.5
+		var w1 := sin(t * (6.0 + roar * 8.0) + i) * (1.5 + roar * 2.0)
 		var fc := Color("#c03030") if i % 2 == 0 else Color("#e0b030")
 		_poly([Vector2(fx_ + 1, 10), Vector2(fx_ + 11, 12 + w1), Vector2(fx_ + 1, 16)], fc)
 	# top tier: arcade of arches
@@ -625,6 +641,7 @@ func _bg_colosseum() -> void:
 			var bob := 0.0
 			if look != "rain" and sin(t * 9.0 + i * 1.7 + row * 2.3) > 0.6:
 				bob = -1.0
+			bob -= roundf(absf(sin(t * 12.0 + i * 1.3 + row)) * 3.0 * roar)  # on their feet for a critical
 			var cy := 52.0 + row * 8.0 + bob
 			draw_rect(Rect2(cx - 2, cy + 2, 4, 4), shirts[(i * 7 + row * 3) % shirts.size()])
 			draw_rect(Rect2(cx - 1, cy, 2, 2), crowd[(i * 3 + row) % crowd.size()])
@@ -692,14 +709,16 @@ func _bg_castle() -> void:
 		draw_rect(Rect2(px - 10, 4, 20, 4), Color("#8a86a8"))
 		draw_rect(Rect2(px - 10, 96, 20, 6), Color("#8a86a8"))
 		draw_rect(Rect2(px - 10, 100, 20, 2), Color("#504c6a"))
-	# banners between the windows
+	var draught := _jolt(0.7, 6.0)
+	# banners between the windows, stirred by the draught a critical sends down the hall
 	for bx in [62.0, 194.0]:
-		_poly([Vector2(bx - 7, 14), Vector2(bx + 7, 14), Vector2(bx + 7, 50), Vector2(bx, 44), Vector2(bx - 7, 50)], Color("#8a2030"))
+		var bs := sin(t * 6.0 + bx) * 4.0 * draught
+		_poly([Vector2(bx - 7, 14), Vector2(bx + 7, 14), Vector2(bx + 7 + bs, 50), Vector2(bx + bs, 44), Vector2(bx - 7 + bs, 50)], Color("#8a2030"))
 		draw_rect(Rect2(bx - 8, 12, 16, 2), Color("#c8a040"))
 		_poly([Vector2(bx, 22), Vector2(bx + 4, 28), Vector2(bx, 34), Vector2(bx - 4, 28)], Color("#e0b848"))
 	# flickering torches on the pillars
 	for tx in [84.0, 172.0]:
-		var fl := sin(t * 23.0 + tx) * 0.6 + sin(t * 37.0) * 0.4
+		var fl := sin(t * 23.0 + tx) * 0.6 + sin(t * 37.0) * 0.4 + draught * 4.0
 		draw_circle(Vector2(tx, 56), 14.0 + fl, Color(1, 0.6, 0.2, 0.12))
 		draw_rect(Rect2(tx - 2, 60, 4, 6), Color("#3a2a20"))
 		draw_rect(Rect2(tx - 3, 59, 6, 2), Color("#6a5a50"))
@@ -766,12 +785,13 @@ func _bg_cave() -> void:
 	for r in [[40, 162], [214, 158], [124, 114], [70, 120]]:
 		draw_circle(Vector2(r[0], r[1]), 3.0, Color("#1e1830"))
 		draw_circle(Vector2(r[0] - 1, r[1] - 1), 2.0, Color("#4a4260"))
-	# glowing crystal clusters
+	var ring := _jolt(0.9, 5.0)
+	# glowing crystal clusters, ringing bright after a critical
 	var cr := [[28.0, 112.0, Color("#60e0f0")], [232.0, 118.0, Color("#c070f0")], [132.0, 104.0, Color("#60e0f0")], [190.0, 106.0, Color("#c070f0")]]
 	for i in cr.size():
 		var c: Array = cr[i]
 		var col: Color = c[2]
-		var gl := 0.14 + 0.08 * sin(t * 2.0 + i * 1.3)
+		var gl := 0.14 + 0.08 * sin(t * 2.0 + i * 1.3) + ring * 0.3
 		draw_circle(Vector2(c[0], c[1] - 4), 16.0, Color(col.r, col.g, col.b, gl))
 		_crystal(c[0] - 4, c[1], 7.0, col)
 		_crystal(c[0] + 3, c[1], 10.0, col)
@@ -791,6 +811,9 @@ func _bg_cave() -> void:
 				var sp := (dy - land) * 0.2
 				draw_rect(Rect2(tip.x - 1 - sp, land - sp * 0.5, 1, 1), Color(0.6, 0.8, 1.0, 0.6))
 				draw_rect(Rect2(tip.x + 1 + sp, land - sp * 0.5, 1, 1), Color(0.6, 0.8, 1.0, 0.6))
+	# a critical shakes grit and pebbles off the ceiling
+	_shed(10.0, 246.0, 22.0, 170.0, 22, Color("#6a5a74"), 1.0)
+	_shed(30.0, 226.0, 24.0, 170.0, 8, Color("#4a3e56"), 2.0)
 	draw_rect(Rect2(-8, GROUND - 3, W + 16, 7), Color(0.3, 0.5, 0.7, 0.12))
 
 
@@ -817,12 +840,13 @@ func _bg_volcano() -> void:
 			[Vector2(138, 31), Vector2(146, 48), Vector2(140, 62), Vector2(156, 82), Vector2(162, 100)]]:
 		draw_polyline(PackedVector2Array(fl), Color("#d84010"), 3.0)
 		draw_polyline(PackedVector2Array(fl), Color("#ffb030"), 1.0)
-	# eruption
-	for i in 18:
+	# eruption; a critical sets off a bigger burst
+	var surge := _jolt(0.6, 6.0)
+	for i in 18 + int(30.0 * surge):
 		var ph := fmod(t * 0.8 + i * 0.37, 1.6)
 		var vx := float((i * 37) % 21 - 10) * 18.0
 		var ex := 128.0 + vx * ph
-		var ey := 28.0 - ph * 70.0 + ph * ph * 52.0
+		var ey := 28.0 - ph * (70.0 + 50.0 * surge) + ph * ph * 52.0
 		if ey < 100.0:
 			var ec := Color("#ffe060").lerp(Color("#c02010"), ph / 1.6)
 			draw_rect(Rect2(roundf(ex), roundf(ey), 2, 2), ec)
@@ -929,6 +953,11 @@ func _bg_bridge() -> void:
 		var wf := 1.0 if sin(t * 10.0 + i * 2.0) > 0.0 else -1.0
 		draw_line(Vector2(bx - 3, by - wf), Vector2(bx, by), Color("#303848"), 1.0)
 		draw_line(Vector2(bx, by), Vector2(bx + 3, by - wf), Color("#303848"), 1.0)
+	# a critical flushes birds from the canyon and knocks stones off the cliff edges
+	if _fair():
+		_flush(Vector2(128, 96), 6, Color("#303848"))
+	_shed(6.0, 28.0, 40.0, 180.0, 6, Color("#5a4a3e"), 2.0)
+	_shed(228.0, 250.0, 46.0, 180.0, 6, Color("#4a3a30"), 2.0)
 
 
 # ---- swamp: murky water, dead trees with moss, fog, lily pads, fireflies
@@ -983,6 +1012,9 @@ func _bg_swamp() -> void:
 			var fy := 70.0 + float((i * 29) % 80) + cos(t * 1.1 + i) * 5.0
 			draw_circle(Vector2(fx2, fy), 2.5, _em(Color(0.8, 1.0, 0.4, 0.15 * on)))
 			draw_rect(Rect2(roundf(fx2), roundf(fy), 1, 1), _em(Color(0.9, 1.0, 0.5, on)))
+	# a critical sends crows up out of the dead trees
+	_flush(Vector2(24, 46), 4, Color("#1a1c16"))
+	_flush(Vector2(232, 48), 4, Color("#1a1c16"))
 	draw_rect(Rect2(-8, GROUND - 3, W + 16, 7), Color(0.2, 0.25, 0.1, 0.25))
 
 
@@ -1071,9 +1103,10 @@ func _bg_throne() -> void:
 	_poly([Vector2(112, 104), Vector2(144, 104), Vector2(164, 180), Vector2(92, 180)], Color("#8a2030"))
 	draw_line(Vector2(115, 104), Vector2(97, 180), Color("#d0a040"), 1.0)
 	draw_line(Vector2(141, 104), Vector2(159, 180), Color("#d0a040"), 1.0)
-	# chandeliers
+	# chandeliers, set swinging by a critical
+	var swing := _jolt(0.5, 8.0)
 	for cx in [40.0, 216.0]:
-		var sw := sin(t * 1.2 + cx) * 1.0
+		var sw := sin(t * 1.2 + cx) * 1.0 + sin(t * 3.0 + cx) * 6.0 * swing
 		draw_line(Vector2(cx, -8), Vector2(cx + sw, 18), Color("#5a4a30"), 1.0)
 		draw_rect(Rect2(cx + sw - 12, 18, 24, 2), Color("#c8a040"))
 		for k in 4:
@@ -1153,6 +1186,10 @@ func _bg_town() -> void:
 	draw_line(Vector2(140, 94), Vector2(150, 103), Color("#6a4c2c"), 1.0)
 	draw_line(Vector2(150, 94), Vector2(140, 103), Color("#6a4c2c"), 1.0)
 	_ledge_snow(140, 94, 10)
+	# a critical sends pigeons up off the roofs
+	if _fair():
+		_flush(Vector2(60, 40), 5, Color("#5a5a68"))
+		_flush(Vector2(196, 38), 5, Color("#5a5a68"))
 	draw_rect(Rect2(-8, GROUND - 3, W + 16, 7), Color(0.3, 0.25, 0.2, 0.15))
 
 
@@ -1212,7 +1249,7 @@ func _bg_beach() -> void:
 	# wet sand, then surf washing in and out
 	_floor([["#e6d098", 6], ["#ecd8a4", 8], ["#f0dcaa", 10], ["#ecd6a2", 12], ["#e6ce98", 14], ["#dec48e", 30]])
 	draw_rect(Rect2(-8, 92, W + 16, 14), Color("#c8b07a"))
-	var reach := 100.0 + sin(t * 0.9) * 4.0
+	var reach := 100.0 + sin(t * 0.9) * 4.0 + 16.0 * _jolt(0.7, 6.0) * minf(_since_crit() * 2.0, 1.0)  # a big wave after a critical
 	var pts: Array = [Vector2(-8, 90)]
 	for x in range(-8, W + 16, 8):
 		pts.append(Vector2(x, reach + sin(x * 0.07 + t * 1.3) * 1.5))
@@ -1284,6 +1321,61 @@ func _palm(x: float, base: float, lean: float) -> void:
 	draw_circle(top + Vector2(2, 4), 2.5, Color("#6a4a2a"))
 
 
+# ---- reactions to a critical, shared by the stages
+
+## How hard the stage is still reacting to the last critical: 1 as it lands, fading at rate k,
+## and 0 once span seconds have gone by.
+func _jolt(k: float = 0.8, span: float = 6.0) -> float:
+	var sc := _since_crit()
+	return exp(-sc * k) if sc < span else 0.0
+
+
+## Birds flushed by a critical: n of them burst up from p and fan out, flapping, gone in
+## about 3 seconds.
+func _flush(p: Vector2, n: int, col: Color) -> void:
+	var sc := _since_crit()
+	if sc > 3.2:
+		return
+	for i in n:
+		var a := -PI * 0.5 + (float(i) / maxf(n - 1, 1) - 0.5) * 2.0
+		var sp := 34.0 + float((i * 37) % 26)
+		var q := (p + Vector2(cos(a) * 1.4, sin(a)) * sp * sc + Vector2(0, -sc * sc * 4.0)).round()
+		var wf := 1.0 if sin(t * 16.0 + i * 2.1) > 0.0 else -1.0
+		_pen.draw_line(q + Vector2(-3, -wf), q, col, 1.0)
+		_pen.draw_line(q, q + Vector2(3, -wf), col, 1.0)
+
+
+## Bits shaken loose by a critical (dust, pebbles, leaves, snow): n of them fall from y0,
+## spread over x0 to x1, each a little after the last, until they pass ymax.
+func _shed(x0: float, x1: float, y0: float, ymax: float, n: int, col: Color, size: float = 1.0, drift: float = 0.0) -> void:
+	var sc := _since_crit()
+	if sc > 4.0:
+		return
+	for i in n:
+		var f := sc - float((i * 29) % 17) * 0.05
+		if f < 0.0:
+			continue
+		var y := y0 + f * f * (50.0 + (i % 3) * 14.0)
+		if y > ymax:
+			continue
+		var x := x0 + fmod(i * 53.7, maxf(x1 - x0, 1.0)) + sin(f * 3.0 + i) * drift * minf(f, 1.0)
+		_pen.draw_rect(Rect2(roundf(x), roundf(y), size, size), col)
+
+
+## A gust thrown up by a critical: n streaks (sand, grass, powder snow) sweeping across
+## between y0 and y1 in the direction of the hit, thinning out over 2 seconds.
+func _blow(y0: float, y1: float, n: int, col: Color) -> void:
+	var sc := _since_crit()
+	if sc > 2.0:
+		return
+	var fade := 1.0 - sc / 2.0
+	for i in n:
+		var y := y0 + fmod(i * 17.3, maxf(y1 - y0, 1.0))
+		var x := fmod(i * 61.0 + sc * (220.0 + (i % 4) * 40.0), W + 40.0) - 20.0
+		var ln := 6.0 + (i % 3) * 4.0
+		_pen.draw_rect(Rect2(roundf(x), roundf(y), ln, 1), Color(col.r, col.g, col.b, col.a * fade))
+
+
 func _gulls(col: Color) -> void:
 	if not _fair():
 		return
@@ -1301,7 +1393,7 @@ func _bg_ship() -> void:
 	_sky(["#3a6cb8", "#4678c0", "#5486c8", "#6494d0", "#76a2d8", "#8ab2de", "#9ec0e4", "#b2cee8"])
 	_clouds(Color("#f8faff"), Color("#cad8ee"))
 	# the horizon rises and falls as the ship rolls
-	var bob := sin(t * 0.9) * 4.0
+	var bob := sin(t * 0.9) * 4.0 + sin(_since_crit() * 4.0) * 8.0 * _jolt(0.6, 6.0)  # she lurches after a critical
 	_ocean(60.0, bob)
 	_light_path(61.0 + bob, 10)
 	var sx := fmod(200.0 - t * 2.0, W + 60.0) - 30.0
@@ -1412,7 +1504,8 @@ func _bg_garden() -> void:
 		var fx3 := float(i * 7) - 4.0
 		draw_rect(Rect2(fx3, 101.0 + float(i % 3), 2, 2), fc[i % 4])
 		draw_rect(Rect2(fx3 + 3, 158.0 + float((i * 2) % 4), 2, 2), fc[(i + 2) % 4])
-	# fountain behind the fighters
+	# fountain behind the fighters, spurting high after a critical
+	var spurt := _jolt(0.8, 5.0)
 	_ellipse(Vector2(128, 104), 22.0, 5.0, Color("#b8b4bc"))
 	_ellipse(Vector2(128, 103), 18.0, 3.5, Color("#5a94c8"))
 	draw_rect(Rect2(125, 82, 6, 21), Color("#c8c4cc"))
@@ -1421,9 +1514,9 @@ func _bg_garden() -> void:
 		var ph := fmod(t * 1.2 + k * 0.125, 1.0)
 		var side := -1.0 if k % 2 == 0 else 1.0
 		var jx := 128.0 + side * ph * 12.0
-		var jy := 76.0 - ph * 10.0 + ph * ph * 32.0
+		var jy := 76.0 - ph * (10.0 + 30.0 * spurt) + ph * ph * 32.0
 		draw_rect(Rect2(roundf(jx), roundf(jy), 1, 2), Color(0.85, 0.95, 1.0, 0.9))
-	draw_rect(Rect2(127, 72, 2, 10), Color(0.85, 0.95, 1.0, 0.8))
+	draw_rect(Rect2(127, 72 - 26.0 * spurt, 2, 10 + 26.0 * spurt), Color(0.85, 0.95, 1.0, 0.8))
 	if look == "night":
 		# lamps either side of the fountain
 		for lx: float in [100.0, 156.0]:
@@ -1525,13 +1618,14 @@ func _bg_foyer() -> void:
 	_poly([Vector2(128, 132), Vector2(140, 140), Vector2(128, 150), Vector2(116, 140)], Color("#2a3a6a"))
 	for x in range(46, 212, 4):
 		draw_rect(Rect2(x, 170, 1, 2), Color("#e8dcc0"))
-	# chandelier glow
+	# chandelier glow; a critical sets it swinging
 	var fl := sin(t * 18.0) * 0.5
-	draw_circle(Vector2(128, 10), 28.0 + fl, Color(1, 0.85, 0.5, 0.08))
-	draw_line(Vector2(128, -8), Vector2(128, 6), Color("#5a4a30"), 1.0)
-	_ellipse(Vector2(128, 8), 16.0, 3.0, Color("#c8a040"))
+	var cs := sin(t * 3.0) * 6.0 * _jolt(0.5, 8.0)
+	draw_circle(Vector2(128 + cs, 10), 28.0 + fl, Color(1, 0.85, 0.5, 0.08))
+	draw_line(Vector2(128, -8), Vector2(128 + cs, 6), Color("#5a4a30"), 1.0)
+	_ellipse(Vector2(128 + cs, 8), 16.0, 3.0, Color("#c8a040"))
 	for k in 5:
-		var kx := 116.0 + k * 6.0
+		var kx := 116.0 + k * 6.0 + cs
 		draw_rect(Rect2(kx, 2, 1, 4), Color("#f0ead8"))
 		draw_circle(Vector2(kx + 0.5, 1 - fl), 1.3, Color("#ffd060"))
 	draw_rect(Rect2(-8, GROUND - 3, W + 16, 7), Color(0.2, 0.1, 0.05, 0.15))
@@ -1676,6 +1770,9 @@ func _bg_graveyard() -> void:
 		draw_circle(Vector2(wx, wy), 5.0, Color(0.5, 1.0, 0.9, 0.12 * a + 0.05))
 		draw_circle(Vector2(wx, wy), 1.5, Color(0.7, 1.0, 0.95, 0.5 + 0.5 * a))
 	_gulls(Color("#0a0810"))
+	# a critical sends crows up out of the dead trees
+	_flush(Vector2(150, 56), 4, Color("#0a0810"))
+	_flush(Vector2(238, 66), 3, Color("#0a0810"))
 	draw_rect(Rect2(-8, GROUND - 3, W + 16, 7), Color(0.1, 0.1, 0.2, 0.2))
 
 
@@ -1739,6 +1836,11 @@ func _bg_ruins() -> void:
 		draw_rect(Rect2(r[0], r[1], 4, 1), Color("#d8ccb0"))
 	_falling(4, [Color("#6aa84a")], 175.0)
 	_fireflies()
+	# a critical shakes grit off the columns and sends birds up from the pyramid
+	_shed(10.0, 74.0, 30.0, 170.0, 12, Color("#c8bc9c"))
+	_shed(186.0, 246.0, 30.0, 170.0, 12, Color("#c8bc9c"))
+	if _fair():
+		_flush(Vector2(128, 30), 5, Color("#3a3a44"))
 	draw_rect(Rect2(-8, GROUND - 3, W + 16, 7), Color(0.4, 0.35, 0.2, 0.15))
 
 
@@ -1805,7 +1907,7 @@ func _bg_skyisle() -> void:
 	# a weathered waystone
 	draw_rect(Rect2(16, 86, 8, 18), Color("#8a8aa0"))
 	draw_rect(Rect2(16, 86, 2, 18), Color("#a8a8c0"))
-	var gl := 0.5 + 0.5 * sin(t * 2.0)
+	var gl := minf(0.5 + 0.5 * sin(t * 2.0) + _jolt(0.7, 6.0) * 2.0, 2.5)  # blazes after a critical
 	draw_rect(Rect2(19, 92, 2, 6), _em(Color(0.5, 0.9, 1.0, 0.5 + gl * 0.5)))
 	draw_circle(Vector2(20, 95), 6.0, _em(Color(0.5, 0.9, 1.0, 0.1 * gl)))
 	# wind streaks
@@ -1815,6 +1917,7 @@ func _bg_skyisle() -> void:
 		draw_line(Vector2(wx, wy), Vector2(wx + 14, wy), Color(1, 1, 1, 0.35), 1.0)
 	_fireflies(104.0)
 	_gulls(Color("#f4f4f4"))
+	_blow(20.0, 150.0, 18, Color(1, 1, 1, 0.6))
 	draw_rect(Rect2(-8, GROUND - 3, W + 16, 7), Color(0.3, 0.4, 0.2, 0.15))
 
 
@@ -1860,6 +1963,21 @@ func _bg_frozenlake() -> void:
 			var sy := 108.0 + float((i * 37) % 56)
 			draw_rect(Rect2(sx - 1, sy, 3, 1), Color.WHITE)
 			draw_rect(Rect2(sx, sy - 1, 1, 3), Color.WHITE)
+	# a critical cracks the ice: lines run out from between the fighters, then frost over
+	var csc := _since_crit()
+	if csc < 6.0:
+		var grow := minf(csc * 3.0, 1.0)
+		var fade := 1.0 - smoothstep(4.0, 6.0, csc)
+		for k in 7:
+			var a := k * TAU / 7.0 + 0.4
+			var p := Vector2(128, 152)
+			for j in 5:
+				if (j + 1) / 5.0 > grow:
+					break
+				var b := a + sin(k * 3.1 + j * 1.7) * 0.6
+				var q := p + Vector2(cos(b) * 13.0, sin(b) * 4.0)
+				draw_line(p, q, Color(0.94, 0.99, 1.0, 0.85 * fade), 1.0)
+				p = q
 	draw_rect(Rect2(-8, GROUND - 3, W + 16, 7), Color(0.2, 0.3, 0.45, 0.2))
 
 
@@ -1899,6 +2017,8 @@ func _bg_bamboo() -> void:
 		_bamboo(nb[0], 130.0, -8.0, nb[1], Color("#3e7a3a"), nb[0])
 	_fireflies()
 	_falling(0 if look == "snow" else 10, [Color("#9ab060"), Color("#c8c070")], 175.0)
+	# a critical shakes leaves down out of the grove
+	_shed(0.0, 256.0, 0.0, 170.0, 18, Color("#9ab060"), 2.0, 8.0)
 	draw_rect(Rect2(-8, GROUND - 3, W + 16, 7), Color(0.3, 0.3, 0.1, 0.15))
 
 
@@ -1961,6 +2081,9 @@ func _bg_sakura() -> void:
 	for tr in [[8.0, 118.0, 96.0], [250.0, 120.0, 90.0]]:
 		_leafytree(tr[0], tr[1], tr[2], Color("#3a2424"), pinks)
 	_falling(28, pinks, 170.0)
+	# a critical shakes a flurry of petals loose
+	_shed(0.0, 256.0, 20.0, 170.0, 26, Color("#f8cad8"), 2.0, 10.0)
+	_shed(0.0, 256.0, 30.0, 170.0, 14, Color("#e89ab4"), 1.0, 8.0)
 	draw_rect(Rect2(-8, GROUND - 3, W + 16, 7), Color(0.4, 0.3, 0.3, 0.12))
 
 
@@ -2003,6 +2126,9 @@ func _bg_autumn() -> void:
 	for tr in [[4.0, 120.0, 92.0], [252.0, 122.0, 88.0]]:
 		_leafytree(tr[0], tr[1], tr[2], Color("#3a2418"), warm)
 	_falling(20, warm, 170.0)
+	# a critical brings a shower of leaves down
+	_shed(0.0, 256.0, 20.0, 170.0, 18, Color("#e07030"), 2.0, 10.0)
+	_shed(0.0, 256.0, 26.0, 170.0, 14, Color("#f0b040"), 2.0, 8.0)
 	draw_rect(Rect2(-8, GROUND - 3, W + 16, 7), Color(0.35, 0.2, 0.1, 0.15))
 
 
@@ -2064,6 +2190,9 @@ func _bg_dungeon() -> void:
 	draw_rect(Rect2(rx, 100, 5, 2), Color("#5a5058"))
 	draw_rect(Rect2(rx + 5, 99, 2, 2), Color("#5a5058"))
 	draw_line(Vector2(rx, 101), Vector2(rx - 4, 100 + sin(t * 12.0)), Color("#7a6a70"), 1.0)
+	# a critical shakes dust and grit from the vault
+	_shed(0.0, 256.0, 0.0, 170.0, 24, Color("#7a7086"))
+	_shed(20.0, 236.0, 0.0, 170.0, 6, Color("#5a5466"), 2.0)
 	draw_rect(Rect2(-8, GROUND - 3, W + 16, 7), Color(0, 0, 0, 0.15))
 
 
@@ -2136,6 +2265,10 @@ func _bg_library() -> void:
 	draw_circle(Vector2(219, 80), 9.0, Color(1, 0.8, 0.4, 0.1))
 	_poly([Vector2(70, 114), Vector2(186, 114), Vector2(206, 166), Vector2(50, 166)], Color("#2a4a3a"))
 	_poly([Vector2(76, 118), Vector2(180, 118), Vector2(196, 162), Vector2(60, 162)], Color("#3a6a4a"))
+	# a critical jolts a few books off the shelves
+	_shed(10.0, 100.0, 20.0, 150.0, 4, Color("#8a2a2a"), 3.0)
+	_shed(160.0, 246.0, 34.0, 150.0, 4, Color("#2a4a7a"), 3.0)
+	_shed(0.0, 256.0, 4.0, 150.0, 18, Color(0.8, 0.75, 0.6, 0.7))
 	draw_rect(Rect2(-8, GROUND - 3, W + 16, 7), Color(0.2, 0.1, 0.05, 0.15))
 
 
@@ -2205,6 +2338,8 @@ func _bg_tavern() -> void:
 		draw_line(Vector2(128.0 + (xb - 128.0) * 0.45, 100), Vector2(xb, 180), Color("#4a2e18"), 1.0)
 	for k in 5:
 		draw_rect(Rect2(40 + k * 44, 112 + (k % 3) * 18, 4, 1), Color("#3a2010"))
+	# a critical knocks dust down from the rafters
+	_shed(0.0, 256.0, 0.0, 170.0, 22, Color("#a88860"))
 	draw_rect(Rect2(-8, GROUND - 3, W + 16, 7), Color(0.2, 0.1, 0.05, 0.15))
 
 
@@ -2263,6 +2398,9 @@ func _bg_mine() -> void:
 		var mx := float((i * 59) % W) + sin(t * 0.5 + i) * 6.0
 		var my := 40.0 + fmod(i * 23.0 + t * 2.0, 80.0)
 		draw_rect(Rect2(roundf(mx), roundf(my), 1, 1), Color(1, 0.9, 0.7, 0.25))
+	# a critical brings dust and stones down from the roof
+	_shed(0.0, 256.0, 0.0, 170.0, 24, Color("#8a7660"))
+	_shed(10.0, 246.0, 0.0, 170.0, 8, Color("#5a4636"), 2.0)
 	draw_rect(Rect2(-8, GROUND - 3, W + 16, 7), Color(0.1, 0.05, 0.0, 0.2))
 
 
@@ -2326,6 +2464,14 @@ func _bg_underwater() -> void:
 		var by := 170.0 - fmod(i * 37.0 + t * (16.0 + (i % 4) * 4.0), 175.0)
 		var bx := float((i * 53) % W) + sin(t * 2.0 + i) * 3.0
 		draw_arc(Vector2(bx, by), 1.0 + float(i % 3), 0.0, TAU, 8, Color(0.85, 0.95, 1.0, 0.7), 1.0)
+	# a critical sends a burst of bubbles up off the sand
+	var bsc := _since_crit()
+	if bsc < 3.0:
+		for i in 16:
+			var by := 150.0 - bsc * (40.0 + (i % 4) * 14.0)
+			var bx := 60.0 + float((i * 41) % 136) + sin(bsc * 4.0 + i) * 3.0
+			if by > 0.0:
+				draw_arc(Vector2(bx, by), 1.0 + float(i % 3), 0.0, TAU, 8, Color(0.85, 0.95, 1.0, 0.8 * (1.0 - bsc / 3.0)), 1.0)
 	draw_rect(Rect2(-8, GROUND - 3, W + 16, 7), Color(0.1, 0.2, 0.3, 0.15))
 
 
@@ -2391,9 +2537,10 @@ func _bg_airship() -> void:
 	# steam vent
 	draw_rect(Rect2(226, 88, 6, 16), Color("#6a6a74"))
 	draw_rect(Rect2(225, 86, 8, 3), Color("#c8a040"))
-	for k in 4:
-		var ph := fmod(t * 0.8 + k * 0.25, 1.0)
-		draw_circle(Vector2(229 - ph * 24.0, 84 - ph * 18.0), 2.0 + ph * 4.0, Color(1, 1, 1, 0.5 * (1.0 - ph)))
+	var blow := _jolt(0.7, 5.0)  # a critical makes it blow off hard
+	for k in 4 + int(10.0 * blow):
+		var ph := fmod(t * (0.8 + blow * 1.5) + k * 0.25, 1.0)
+		draw_circle(Vector2(229 - ph * (24.0 + 40.0 * blow), 84 - ph * (18.0 + 30.0 * blow)), 2.0 + ph * (4.0 + 6.0 * blow), Color(1, 1, 1, 0.5 * (1.0 - ph)))
 	draw_rect(Rect2(-8, GROUND - 3, W + 16, 7), Color(0.3, 0.2, 0.1, 0.15))
 
 
@@ -2402,7 +2549,7 @@ func _bg_airship() -> void:
 func _bg_crystal() -> void:
 	_sky(["#1a1036", "#1e1440", "#24184a", "#2a1c54", "#30205c", "#362464", "#3c286a", "#422c70"])
 	var cols := [Color("#e070c0"), Color("#60d0f0"), Color("#9a70f0")]
-	var pulse := 0.5 + 0.5 * sin(t * 1.5)
+	var pulse := 0.5 + 0.5 * sin(t * 1.5) + _jolt(0.8, 5.0) * 2.5  # rings bright after a critical
 	# big background crystals
 	for bc in [[24.0, 102.0, 12.0, 70.0, -6.0, 0], [70.0, 102.0, 8.0, 44.0, 4.0, 1], [128.0, 100.0, 14.0, 60.0, 0.0, 2],
 			[186.0, 102.0, 9.0, 50.0, -4.0, 0], [236.0, 102.0, 13.0, 76.0, 6.0, 1]]:
@@ -2449,6 +2596,8 @@ func _bg_crystal() -> void:
 		var mx := float((i * 53) % W) + sin(t + i) * 4.0
 		var c: Color = cols[i % 3]
 		draw_rect(Rect2(roundf(mx), roundf(my), 1, 1), Color(c.r, c.g, c.b, 0.8))
+	# a critical shakes shards off the hanging crystals
+	_shed(10.0, 246.0, 10.0, 170.0, 14, Color("#b0e8ff"))
 	draw_rect(Rect2(-8, GROUND - 3, W + 16, 7), Color(0.6, 0.4, 0.9, 0.12))
 
 

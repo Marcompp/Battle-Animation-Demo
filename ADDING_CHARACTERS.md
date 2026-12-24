@@ -350,7 +350,7 @@ function for every cast. The batch 8 casters (`komuso`, `maestro` and the rest) 
 `_ranged_crit()`. The batch 9 casters (`philosopher` to `nymph`) do the same with `_b9_cast`,
 whose orbs, wind, petals and flame streams are shared helpers in `crits.gd`. The batch 10 casters
 (`poltergeist`, `genie`, `ghoullorde`, `lich`) use `_b10_cast` and `_b10_bolt`, and the batch 13 ones
-(`kyubi`, `reptilian`, `gnomewitch`) `_b13_cast`, and the batch 18 ones (`painter`, `saint`) `_b18_cast`. Leave `spells` empty then, or the HUD's weapon name turns into a tome's.
+(`kyubi`, `reptilian`, `gnomewitch`) `_b13_cast`, and the batch 18 ones (`painter`, `saint`) `_b18_cast`; the batch 22 `willowisp` has its own `_b22_foxfire`. Leave `spells` empty then, or the HUD's weapon name turns into a tome's.
 
 Without a `"ranged"` entry, `CRITS` does **not** cover the criticals of these two weapon types.
 Both play `_crit_charge()` for you, so leave it out of your animation:

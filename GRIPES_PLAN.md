@@ -185,6 +185,20 @@ and a fighter overlaps it.
   lectern, karstriver lantern, avalon trees, witchhut cauldron and punishment fire pits (below the
   feet, no overlap).
 
+Reactive elements (started 2026-12-24): 155 stages had no reaction to a critical (no `crit_at` /
+`_since_crit`); snowglobe does react (through `_update_flakes`), so 154. Shared helpers in
+`stages.gd`: `_jolt(k, span)` (strength fading after a critical), `_flush` (birds burst from a spot),
+`_shed` (grit, leaves or snow falling), `_blow` (a gust of streaks). Going through them in
+STAGE_MODES order, about 10 to 20 at a time. Done: plains (birds, seed heads), desert (sand gust),
+snow (powder), forest (birds, leaves), colosseum (crowd on its feet, flags snap), castle (draught:
+torches flare, banners stir), cave (grit, crystals flare), volcano (bigger burst), bridge (birds,
+stones off the cliffs), swamp (crows). Batch 2: throne (chandeliers swing), town (pigeons), beach (a
+big wave), ship (lurches), garden (fountain spurts), foyer (chandelier swings), graveyard (crows),
+ruins (grit, birds), skyisle (waystone blazes, gust), frozenlake (cracks run across the ice), bamboo
+(leaves), sakura (petal flurry), autumn (leaf shower), dungeon (dust), library (books fall), tavern
+(dust), mine (dust, stones), underwater (bubble burst), airship (steam vent blows), crystal (crystals
+flare, shards). Next: wheat, pyramid, crossroads...
+
 ## Phase 7: redesigns
 
 Subjective; each one gets before/after screenshots for approval.

@@ -55,12 +55,14 @@ class Fight:
         p = f.skills[k]; g = s.R.getrandbits; r = g(7)  # ri(), inlined
         while r >= 100: r = g(7)
         if r < p: return True
-        if f.surged: return r < p * 3  # Surge: triple, in place of the doubles below
-        if r < p * 2 and (("favor" in f.skills and f.hp * 2 <= f.max) or ("bravado" in f.skills and f.hp >= f.max)):
-            s.proc(f, "favor" if "favor" in f.skills and f.hp * 2 <= f.max else "bravado"); return True
-        # Finisher (foe at half HP or less) / Awe (foe at full HP): the same, not on top of Favor or Bravado
-        if r < p * 2 and "finisher" in f.skills and s.foe(f).hp * 2 <= s.foe(f).max: s.proc(f, "finisher"); return True
-        if r < p * 2 and "awe" in f.skills and s.foe(f).hp >= s.foe(f).max: s.proc(f, "awe"); return True
+        # Favor (half HP or less) / Bravado (full HP) / Finisher (foe at half HP or less) / Awe (foe
+        # at full HP) each double the chance, and Surge triples it: all multiplied, up to 100
+        o = s.foe(f)
+        bs = [b for b, on in (("favor", "favor" in f.skills and f.hp * 2 <= f.max), ("bravado", "bravado" in f.skills and f.hp >= f.max),
+                              ("finisher", "finisher" in f.skills and o.hp * 2 <= o.max), ("awe", "awe" in f.skills and o.hp >= o.max)) if on]
+        if r < min(100, p * (3 if f.surged else 1) * 2 ** len(bs)):
+            for b in bs: s.proc(f, b)
+            return True
         return False
     # Revive: back at a quarter of max HP, once (skills are shared between fights, so replace, never edit)
     def revive(s, f):

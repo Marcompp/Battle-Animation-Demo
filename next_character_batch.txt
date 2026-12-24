@@ -420,7 +420,7 @@ The Sidekick - Valor's sidekick, wears a cape, domino mask, has
 The Longbowman
 Japanese Delinquent - coat strewn across back like a cape, fights with a Pipe, has Resolve, among other things
 
-Batch 22 - Undead
+Batch 22 - Undead DONE
 (ghosts) have the spirit death animation
 Will-o'-Wisp - fights with Fire spells, has Phase, Hex, Grudge maybe
 Wraith - a wrathful ghost that's darker and more ragged, has Phase, Wrath, and maybe other stuff
@@ -428,22 +428,23 @@ Specter - another ghost, has Phase, Abscond (uses the Ghost Mage's animation), a
 Shinigami - inspired by Yu Yu Hakusho, mainly. A ghostly woman who rides on an oar (see the old witch for reference). Has Phase, Silencer, and probably other things
 Pure One - a ghoul who's been purified from corruption, reborn as a humanoid spirit in the White City. Inspired by bleach shinigami somewhat. Pale immaculate skin, pale eyes. White kimono with blue trims, ink-black hair. Has Phase, Ward, Seal and Perfection. 
 (zombies)
-The Revenant - a more advanced version of a Zombie who keeps his own individuality and soul. Probably has Revive and other stuff.
+The Revenant - a more advanced version of a Zombie who keeps his own individuality and soul. Wears a brown leather coat. Probably has Revive and other stuff. Fights with a weapon (maybe a cleaver or axe)
 The Wight - a more advanced version of a Zombie, defined by having grown their own individuality, being a new being born of death. I'm thinking wears a ragged suit and a hat.
 (skeletons) have the skeleton death animation
 Skeleton Knight - skeleton in armor. 
 
 Batch 23 - Magic and elementals
 (magic)
-Dark Mage
-Warlock 
-Sorcerer
-Wizard - cycles through spells like the mage
+Dark Mage - 
+Warlock - uses Fel spells, has Grudge and other skill
+Sorcerer 
+Wizard - cycles through elemental spells like the mage
 The Mathemagician
 (elementals)
 The Sylph - the wind version of the Pyriad or Neriad, has bug wings and tornado hair
 The Sprite - take the old fairy (Lumi), and have it be constantly glowing red with fire magic and attack with fire magic
 The Snowman
+The Icelady - blue frostbitten skin, ice-pale blue hair, dress of ice, fights by casting ice spells like ice spires and snowstorms 
 
 Batch 24 - Folklore
 Kappa
@@ -484,13 +485,11 @@ The Fire Elf Mage - (see existing Fire Elf)
 The High Elf Magitek Archer - (bow fires lasers, magitek wpn type)
 
 Stages:
-Supermarket
-Underworld Abyss
-Avalon
-Guerrilla Tunnel
-Caravan
-Igloo
-Void between worlds
-Rookery
-Menagerie
-Gallows
+Botanical Nightmare Overgrowth (thorny overgrown vines, carnivorous plants, etc)
+Nightmare
+Hall of Fame
+Ozone Layer
+Helheim
+Royal Chamber
+Dollhouse
+Tabletop RPG

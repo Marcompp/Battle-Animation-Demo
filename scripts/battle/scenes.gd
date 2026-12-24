@@ -1878,7 +1878,8 @@ func _round_end() -> void:
 ##    FAVOR: at half HP or less, every %-chance skill rolls at double chance.
 ##    BRAVADO: the same, at full HP. FINISHER: the same, while the foe is at
 ##    half HP or less. AWE: the same, while the foe is at full HP. These four
-##    do not stack: double is the most a chance gets (SURGE below: triple).
+##    stack: each one that applies doubles the chance again, and SURGE (below)
+##    triples it on top, up to 100.
 ##    PURSUIT adds +30 HIT against a foe at half HP or less, ASSAY against a
 ##    foe at full HP. HIT bonuses stack: Lock-In + Pursuit is +60 HIT.
 ##    HEADSHOT rolls before all that, on any attack: the blow is a sure
@@ -2044,7 +2045,7 @@ func _round_end() -> void:
 ##    at a shown HIT of 100, Hype at a shown CRT of 100, Hex at a shown HIT of 0,
 ##    Disarm at a shown DMG of 1 or less.
 ##    SURGE: their %-chance skills roll at triple chance for the rest of the
-##    battle, in place of Favor and the like's double. It does not roll if they
+##    battle, on top of Favor and the like's doubles. It does not roll if they
 ##    have no other %-chance skill, or have already Surged.
 ##    DEATHMATCH: gives Spite to both fighters (one who is Disarmed just loses the
 ##    Disarm; one with Spite already gains nothing). It does not roll if both
@@ -3096,9 +3097,9 @@ func _awing(f: Fighter) -> bool:
 
 ## Rolls one of a fighter's %-chance skills (random battles only; scripted
 ## scenes force their procs). Favor (half HP or less), Bravado (full HP),
-## Finisher (foe at half HP or less) and Awe (foe at full HP) double the
-## chance (once, however many apply), and pop up when only the doubling made
-## it trigger. After a Surge the chance is tripled instead, whatever the others say.
+## Finisher (foe at half HP or less) and Awe (foe at full HP) each double the
+## chance, and a Surge triples it: they all multiply together, up to 100. When
+## only the boost made it trigger, every boost that applied pops up.
 func _proc(f: Fighter, k: String) -> bool:
 	if current != "random" or not f.skills.has(k):
 		return false
@@ -3106,30 +3107,31 @@ func _proc(f: Fighter, k: String) -> bool:
 	var r := battle_rng.randi_range(0, 99)
 	if r < p:
 		return true
+	var boosts: Array = []
 	if f.surged:
-		if r < p * 3:
-			_boost_pop(f, "surge")
-			return true
+		boosts.append("surge")
+	if _favored(f):
+		boosts.append("favor")
+	if _bravado(f):
+		boosts.append("bravado")
+	if _finishing(f):
+		boosts.append("finisher")
+	if _awing(f):
+		boosts.append("awe")
+	var mult := 1
+	for b in boosts:
+		mult *= 3 if b == "surge" else 2
+	if boosts.is_empty() or r >= mini(100, p * mult):
 		return false
-	if r < p * 2:
-		if _favored(f):
-			_boost_pop(f, "favor")
-			return true
-		if _bravado(f):
-			_boost_pop(f, "bravado")
-			return true
-		if _finishing(f):
-			_boost_pop(f, "finisher")
-			return true
-		if _awing(f):
-			_boost_pop(f, "awe")
-			return true
-	return false
+	for i in boosts.size():
+		_boost_pop(f, boosts[i], i)
+	return true
 
 
-func _boost_pop(f: Fighter, k: String) -> void:
+## A chance boost's label over `f`; `i` stacks several upward.
+func _boost_pop(f: Fighter, k: String, i := 0) -> void:
 	var label := k.to_upper()
-	_text_pop(label, f.position + Vector2(-label.length() * 2 + 1, -66), SKILL_COLORS[k])
+	_text_pop(label, f.position + Vector2(-label.length() * 2 + 1, -66 - 8 * i), SKILL_COLORS[k])
 
 
 ## True when an activation skill would do nothing for this blow, so it does
