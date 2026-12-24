@@ -108,7 +108,7 @@ func face() -> void:
 
 ## The axe: a knobbly bone haft bound with hide, a crescent head of rough iron.
 func weapon() -> void:
-	var n := Vector2(sw.y, -sw.x)
+	var n := Vector2(sw.y, -sw.x) * (-1.0 if p.get("upflip", false) else 1.0)  # (turned round on the upswing, so the edge leads)
 	ln(hand - sw * 2.4, hand + sw * 7.0, "bone", 1.2)
 	dot(hand - sw * 2.6, 0.9, "bone")
 	dln(hand + sw * 1.4, hand + sw * 2.6, "hide", 1.4)

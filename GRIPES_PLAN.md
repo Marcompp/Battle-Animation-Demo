@@ -91,6 +91,17 @@ One shared fix for both.
 - **Axe/scythe upswing:** flip the weapon on the upward slash so the blade leads. Done here because it
   touches the same pose code.
 
+Done (2026-12-24): no new poses needed; the existing "arm" and "sword" angles tilt the weapon.
+`_aim_point(d)` (the foe's middle, higher for a mount or big beast via `_tall`) and `_aim_deg(from, d)`
+in `animations.gd`. The generic bow shot tilts its bow and sends the arrow from the bow along the aim
+line (arrows and javelins now die below the ground). `_thrust` tilts spears and rapiers from the
+wound-up point and angles the streak. `_javelin` throws along the aim line. Fighters with their own
+custom shots or thrusts (crits, musket, crossbow, trooper and so on) are not aimed yet. Axe and scythe users get pose
+key "upflip" on "lowwind" and "slash_up", which turns the edge round in `fighter.gd` (axe, hatchet,
+headsman's axe, scythe, psychic axe) and in the one-edged look characters (goblinberserker,
+centaurknight, demonrider, pigman, gnoll, scarecrow). Clubs, hammers, double heads and chainsaws are
+left alone; the lumberjack keeps its own "flip".
+
 ## Phase 4: Silencer
 
 - The generic `anim_silencer` stays as it is: the Assassin's, and the default for everyone else.
@@ -107,8 +118,7 @@ One shared fix for both.
 - **Range:** close crits with short weapons (swords, daggers, fists, horns, claws) get a small extra
   range constant on the approach. Watch the screen edges and large fighters.
 - **Random variants:** e.g. 3-4 versions of Ninsun's tirade in Formal Complaint, and the Luchador
-  sometimes bouncing more than once. Visual-only variants roll on `rng`; anything that changes damage
-  or outcome (possibly the Luchador's bounces) rolls on `battle_rng`, so seeds stay reproducible.
+  sometimes bouncing more than once. Visual-only variants roll on `rng`; 
 - Check each batch in the preview tool.
 
 ## Phase 6: stage audit

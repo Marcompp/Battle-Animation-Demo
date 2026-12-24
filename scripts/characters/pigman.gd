@@ -83,7 +83,7 @@ func face() -> void:
 
 ## A butcher's cleaver: a broad square blade on a short handle.
 func weapon() -> void:
-	var n := Vector2(sw.y, -sw.x)
+	var n := Vector2(sw.y, -sw.x) * (-1.0 if p.get("upflip", false) else 1.0)  # (turned round on the upswing, so the edge leads)
 	ln(hand - sw * 1.6, hand + sw * 2.4, "grip", 1.3)
 	var b0 := hand + sw * 2.2
 	poly([b0 + n * 0.6, b0 + sw * 6.6 + n * 0.8, b0 + sw * 6.8 - n * 3.6, b0 - n * 3.4], "blade")

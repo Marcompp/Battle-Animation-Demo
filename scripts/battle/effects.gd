@@ -369,11 +369,11 @@ func _update_fx(delta: float) -> void:
 				e["life"] -= delta * 2.2
 			"arrow":
 				e["p"] += e["v"] * delta
-				if e["p"].x < -30 or e["p"].x > W + 30:
-					e["life"] = 0.0
+				if e["p"].x < -30 or e["p"].x > W + 30 or e["p"].y > GROUND + 2.0:
+					e["life"] = 0.0  # (one shot downward that misses goes into the ground)
 			"javelin":
 				e["p"] += e["v"] * delta
-				if e["p"].x < -30 or e["p"].x > W + 30:
+				if e["p"].x < -30 or e["p"].x > W + 30 or e["p"].y > GROUND + 2.0:
 					e["life"] = 0.0
 			"wave":
 				e["p"] += e["v"] * delta
@@ -482,9 +482,12 @@ func _draw_fx() -> void:
 				var p: Vector2 = e["p"]
 				var hl: float = e["len"] * 0.5
 				var th := 0.5 + 1.8 * life
-				L.draw_colored_polygon(PackedVector2Array([p + Vector2(-hl, 0), p + Vector2(0, -th), p + Vector2(hl, 0), p + Vector2(0, th)]),
+				var sdv: Vector2 = e.get("dir", Vector2.RIGHT)  # along the thrust (level unless aimed)
+				var sl := sdv * hl
+				var sq := sdv.orthogonal() * th
+				L.draw_colored_polygon(PackedVector2Array([p - sl, p + sq, p + sl, p - sq]),
 					Color(0.7, 0.85, 1.0, life))
-				L.draw_line(p + Vector2(-hl * 0.7, 0), p + Vector2(hl * 0.7, 0), Color(1, 1, 1, life), 1.0)
+				L.draw_line(p - sl * 0.7, p + sl * 0.7, Color(1, 1, 1, life), 1.0)
 			"spinaxe":
 				# a thrown axe wheeling end over end: haft and a crescent head
 				var sp8: Vector2 = e["p"]

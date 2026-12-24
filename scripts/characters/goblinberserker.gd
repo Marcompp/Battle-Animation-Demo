@@ -103,7 +103,7 @@ func face() -> void:
 func weapon() -> void:
 	if p.get("noweapon", false):
 		return
-	var n := Vector2(sw.y, -sw.x)
+	var n := Vector2(sw.y, -sw.x) * (-1.0 if p.get("upflip", false) else 1.0)  # (turned round on the upswing, so the edge leads)
 	var u := hand + sw * 12.0
 	ln(hand - sw * 7.5, u + sw * 3.0, "grip", 1.6)
 	dln(hand - sw * 7.0, hand - sw * 4.6, "wrap", 1.7)

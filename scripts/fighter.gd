@@ -1091,6 +1091,8 @@ func set_pose(n: String, extra: Dictionary = {}) -> void:
 	if elder and n in ["idle", "ready"]:
 		pose["lean"] = float(pose["lean"]) + 12.0  # stooped over the staff
 		pose["crouch"] = float(pose["crouch"]) + 1.0
+	if weapon_type in ["axe", "scythe"] and n in ["lowwind", "slash_up"]:
+		pose["upflip"] = true  # the edge turned round to lead the rising cut
 	if look != null:
 		pose.merge(look.poses().get(n, {}), true)
 	pose.merge(extra, true)
@@ -1391,6 +1393,7 @@ func _figure(p: Dictionary, off: Vector2, fc: int, col: Color, mono: bool) -> vo
 	if katar:
 		sw_d = arm_d  # the blade stands straight out from the fist
 	var perp := Vector2(-sw_d.y, sw_d.x)
+	var eperp := -perp if p.get("upflip", false) else perp  # an axe or scythe edge, turned round on the upswing
 	var back_hand := hand
 	if slinger:
 		back_hand = sh + fwd * 1.6 + Vector2(0, 5.4)  # the free hand dipping into the stone pouch at the hip
@@ -5400,7 +5403,7 @@ func _figure(p: Dictionary, off: Vector2, fc: int, col: Color, mono: bool) -> vo
 				_line(hand.lerp(fp, i / 3.0) + w4, hand.lerp(fp, (i + 0.6) / 3.0) - w4, pc, 0.8)
 			pc.a = col.a * 0.22
 			_circ(fp + sw_d * 11.0 + perp * 3.0, 5.5, pc)
-		_axe(fp, sw_d, perp, col, mono, int(p.get("echo", 0)))
+		_axe(fp, sw_d, eperp, col, mono, int(p.get("echo", 0)))
 	elif weapon_type == "axe" and judge:
 		_gavel(hand, sw_d, perp, col, mono, int(p.get("echo", 0)))
 	elif weapon_type == "axe" and blacksmith:
@@ -5412,19 +5415,19 @@ func _figure(p: Dictionary, off: Vector2, fc: int, col: Color, mono: bool) -> vo
 	elif weapon_type == "axe" and minoknight:
 		_warhammer(hand, sw_d, perp, col, mono, int(p.get("echo", 0)))
 	elif weapon_type == "axe" and saboteur:
-		_hatchet(hand, sw_d, perp, col, mono, int(p.get("echo", 0)))
+		_hatchet(hand, sw_d, eperp, col, mono, int(p.get("echo", 0)))
 	elif weapon_type == "axe" and miner:
 		_pickaxe(hand, sw_d, perp, col, mono, int(p.get("echo", 0)))
 	elif weapon_type == "axe" and gravedigger:
 		_spade(hand, sw_d, perp, col, mono, int(p.get("echo", 0)))
 	elif weapon_type == "axe" and executioner:
-		_headsman_axe(hand, sw_d, perp, col, mono, int(p.get("echo", 0)))
+		_headsman_axe(hand, sw_d, eperp, col, mono, int(p.get("echo", 0)))
 	elif weapon_type == "axe" and dogsoldier:
 		_gunstock_club(hand, sw_d, perp, col, mono, int(p.get("echo", 0)))
 	elif weapon_type == "axe" and centaur:
 		_labrys(hand, sw_d, perp, col, mono, int(p.get("echo", 0)))
 	elif weapon_type == "axe":
-		_axe(hand, sw_d, perp, col, mono, int(p.get("echo", 0)))
+		_axe(hand, sw_d, eperp, col, mono, int(p.get("echo", 0)))
 	elif diver:
 		_whale_iron(hand, sw_d, perp, hip, col, mono, int(p.get("echo", 0)))
 	elif caveelf:
@@ -5467,7 +5470,7 @@ func _figure(p: Dictionary, off: Vector2, fc: int, col: Color, mono: bool) -> vo
 	elif weapon_type == "whip":
 		_whip(hand, sw_d, p, col, mono, int(p.get("echo", 0)))
 	elif weapon_type == "scythe":
-		_scythe(hand, sw_d, perp, col, mono, int(p.get("echo", 0)))
+		_scythe(hand, sw_d, eperp, col, mono, int(p.get("echo", 0)))
 	elif weapon_type == "claw":
 		_talons(hand, sw_d, perp, col, mono, int(p.get("echo", 0)))
 	elif weapon_type == "katana":

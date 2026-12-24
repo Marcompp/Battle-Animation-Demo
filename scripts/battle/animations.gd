@@ -77,6 +77,19 @@ func _reach(a: Fighter, d: Fighter) -> float:
 	return a.reach + d.front_pad
 
 
+## Where a shot or a thrust aims at d: the middle of its body (higher on a mount or a big beast,
+## lower on a small one).
+func _aim_point(d: Fighter) -> Vector2:
+	return d.position + Vector2(0, -20.0 * d.size - _tall(d) * 0.6)
+
+
+## How far (degrees, down is +) a weapon held level at `from` must tilt to point at d's middle,
+## within lo..hi: riders, flyers and tall fighters aim down at average and short foes.
+func _aim_deg(from: Vector2, d: Fighter, lo := -20.0, hi := 35.0) -> float:
+	var t := _aim_point(d)
+	return clampf(rad_to_deg(atan2(t.y - from.y, maxf(absf(t.x - from.x), 12.0))), lo, hi)
+
+
 func _close_in(a: Fighter, d: Fighter) -> void:
 	if absf(d.position.x - a.position.x) <= _reach(a, d) + RUN_SLACK:
 		return
@@ -148,10 +161,23 @@ func _thrust(a: Fighter, d: Fighter, outcome: String) -> void:
 	if outcome == "miss":
 		_dodge(d, _away(a, d))
 	await wait(windup)
+	# the point drives at the foe's middle: down from a saddle or a height, up at someone tall
+	# (_tip is the wound-up point, drawn during the windup; a stale or missing one falls back to chest height)
+	var from := _whip_tip(a)
+	if a.position.distance_to(from) > 60.0 * a.size or from.y > a.position.y - 4.0:
+		from = a.position + Vector2(a.facing * 10.0, -17.0 * a.size - _tall(a) * 0.8)
 	a.set_pose("thrust")
+	var deg := _aim_deg(from, d, -15.0, 30.0)
+	var tilt := {"arm": float(a.pose.get("arm", 0.0)) + deg, "sword": float(a.pose.get("sword", 0.0)) + deg}
+	if absf(deg) > 2.0:
+		a.set_pose("thrust", tilt)
 	if absf(d.position.x - a.position.x) > _reach(a, d):
 		a.position.x += a.facing * 6.0  # lunge only when the target is past reach
-	_streak_fx(a.position + Vector2(a.facing * 26, -17), 30.0)
+	if absf(deg) > 2.0:
+		var sdir := Vector2(a.facing * cos(deg_to_rad(deg)), sin(deg_to_rad(deg)))
+		_streak_fx(Vector2(a.position.x + a.facing * 12.0, from.y) + sdir * 14.0, 30.0, sdir)
+	else:
+		_streak_fx(a.position + Vector2(a.facing * 26, -17), 30.0)
 	if outcome != "miss":
 		impact(a, d, false)
 	a.stance = "low"
@@ -361,8 +387,8 @@ func _nightlift(moon: Dictionary) -> void:
 	await _tween_dim(0.0, 12)
 
 
-func _streak_fx(p: Vector2, length: float) -> void:
-	fx.append({"type": "streak", "p": p, "len": length, "life": 1.0, "age": 0.0})
+func _streak_fx(p: Vector2, length: float, dir := Vector2.RIGHT) -> void:
+	fx.append({"type": "streak", "p": p, "len": length, "dir": dir.normalized(), "life": 1.0, "age": 0.0})
 
 
 func _upstrike(a: Fighter, d: Fighter, outcome: String) -> void:
@@ -1189,13 +1215,23 @@ func _shoot(a: Fighter, d: Fighter, outcome: String) -> void:
 			_dust(a.position)
 			await wait(10)
 	a.set_pose("aim", {"draw": 0.35})
-	await wait(6)
-	a.set_pose("aim")
+	await wait(1)  # (drawn once, so _tip is the nocked arrow's point, held level)
+	# tilt the bow at the foe's middle: down from a saddle or a height, up at someone tall
+	var deg := _aim_deg(_whip_tip(a), d)
+	var tilt := {"arm": float(a.pose.get("arm", 0.0)) + deg, "sword": float(a.pose.get("sword", 0.0)) + deg}
+	a.set_pose("aim", tilt.merged({"draw": 0.35}))
+	await wait(5)
+	a.set_pose("aim", tilt)
 	if crit:
 		a.glint = 1.0
 	await wait(40 if siege else (22 if crit else 10))
-	a.set_pose("aim", {"draw": 0.0, "nock": false})
-	var w := {"type": "arrow", "p": a.position + Vector2(a.facing * 18, -54.0 if a.birdmount else (-50.0 if a.cls == "harrier" else (-40.0 if a.wolfmount else -19.0))), "v": Vector2(a.facing * (600.0 if siege else (520.0 if crit else 420.0)), 0),
+	var from := _whip_tip(a)  # the arrow leaves from the bow, along the line to the foe
+	a.set_pose("aim", tilt.merged({"draw": 0.0, "nock": false}))
+	var speed := 600.0 if siege else (520.0 if crit else 420.0)
+	var line := (_aim_point(d) - from).normalized()
+	if line.x * a.facing < 0.2:
+		line = Vector2(a.facing, 0)  # (the foe right underneath: shoot level, as before)
+	var w := {"type": "arrow", "p": from, "v": line * speed, "dirv": line,
 		"facing": float(a.facing), "power": crit, "siege": siege, "pal": a.pal, "life": 1.0, "age": 0.0}
 	if a.orcarcher:
 		w["k"] = 1.5  # her arrows are half a spear
@@ -1208,7 +1244,7 @@ func _shoot(a: Fighter, d: Fighter, outcome: String) -> void:
 		create_tween().tween_property(a, "position:x", a.position.x - a.facing * 6.0, 0.15)
 	var target := d.position.x
 	var dodged := false
-	while (target - w["p"].x) * a.facing > 6.0:
+	while (target - w["p"].x) * a.facing > 6.0 and float(w["life"]) > 0.0:
 		if outcome == "miss" and not dodged and absf(target - w["p"].x) < 90.0:
 			_dodge(d, _away(a, d))
 			dodged = true
@@ -1503,12 +1539,17 @@ func _javelin(a: Fighter, d: Fighter, outcome: String) -> void:
 	await wait(12)
 	a.set_pose("thrust", {"noweapon": true})
 	a.stance = "low"
-	var w := {"type": "javelin", "p": a.position + Vector2(a.facing * 14, -20), "v": Vector2(a.facing * 360.0, 0),
+	# thrown at the foe's middle: down from a saddle or a height, up at someone tall
+	var from := a.position + Vector2(a.facing * 14, -20.0 - _tall(a) * 0.8)
+	var line := (_aim_point(d) - from).normalized()
+	if line.x * a.facing < 0.5:
+		line = Vector2(a.facing, 0)
+	var w := {"type": "javelin", "p": from, "v": line * 360.0, "ang": atan2(line.y, absf(line.x)),
 		"facing": float(a.facing), "pal": a.pal, "life": 1.0, "age": 0.0}
 	fx.append(w)
 	var target := d.position.x
 	var dodged := false
-	while (target - w["p"].x) * a.facing > 8.0:
+	while (target - w["p"].x) * a.facing > 8.0 and float(w["life"]) > 0.0:
 		if outcome == "miss" and not dodged and absf(target - w["p"].x) < 78.0:
 			_dodge(d, _away(a, d))
 			dodged = true

@@ -80,9 +80,10 @@ func face() -> void:
 func weapon() -> void:
 	var top := hand + sw * 12.0
 	ln(hand - sw * 10.0, top, "grip", 1.3)
-	var fd := Vector2(-sw.y, sw.x)
+	var fl := -1.0 if p.get("upflip", false) else 1.0  # turned round on the upswing, so the blade leads
+	var fd := Vector2(-sw.y, sw.x) * fl
 	ln(top - sw * 0.6, top + sw * 0.8, "gold", 1.6)
-	var tip := blade(top, fd, 11.0, 2.0, -3.4)
+	var tip := blade(top, fd, 11.0, 2.0, -3.4 * fl)
 	f._tip = f._tp(tip)
 
 

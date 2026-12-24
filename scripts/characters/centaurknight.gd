@@ -67,7 +67,7 @@ func face() -> void:
 
 
 func weapon() -> void:
-	var n := Vector2(sw.y, -sw.x)
+	var n := Vector2(sw.y, -sw.x) * (-1.0 if p.get("upflip", false) else 1.0)  # (turned round on the upswing, so the edge leads)
 	var e := int(p.get("echo", 0))
 	if e > 0 and not mono:
 		for i in range(1, e + 1):
