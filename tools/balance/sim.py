@@ -80,6 +80,9 @@ class Fight:
     def shown_hit(s, a, d):  # the HIT shown for a against d (Hex / Focus applied)
         ch = max(0, min(100, a.hit - (0 if d.frozen else d.eva)))
         return ch // 2 if a.hexed else min(100, ch * 2) if a.focused else ch
+    # Dull's condition: some CRT, or a sure critical or Luck's to take away (not Headshot)
+    def can_crit(s, u): return (100 if u.hyped else 0 if u.dulled else u.crt) > 0 or "wrath" in u.skills or "all-out" in u.skills \
+        or "bloodthirst" in u.skills or "shock" in u.skills or "luck" in u.skills
     def shown_dmg(s, a, d):  # the DMG shown for a against d (Disarm / Spite applied)
         v = s.hd(a, d)
         return max(1, v // 2) if a.disarmed and v > 0 else v * 2 if a.spited else v
@@ -110,12 +113,12 @@ class Fight:
             elif s.ch(a, "luck"): s.proc(a, "luck")
             else: return "miss"
         vet = "veteran" in d.skills
-        rc = s.ri(); crt = 100 if a.hyped else a.crt // 2 if a.dulled else a.crt  # Hype: CRT 100, Dull: half
+        rc = s.ri(); crt = 100 if a.hyped else 0 if a.dulled else a.crt  # Hype: CRT 100, Dull: 0
         if rc < crt // (2 if vet else 1):
             if s.ch(d, "luck"): s.proc(d, "luck"); return "hit"  # Luck: the crit is a plain hit
             return "crit"
         if vet and rc < crt: s.proc(d, "veteran")
-        elif s.ch(a, "luck"):  # Luck: a plain hit is a crit (Veteran may halve it)
+        elif not a.dulled and s.ch(a, "luck"):  # Luck: a plain hit is a crit (Veteran may halve it; never after a Dull)
             s.proc(a, "luck")
             if vet and s.ri() < 50: s.proc(d, "veteran"); return "hit"
             return "crit"
@@ -141,7 +144,7 @@ class Fight:
         if mods:
             if "eclipse" in mods: base = a.dmg + d.df
             if "ignis" in mods: base = IGNIS(a, d, base)
-            if "nox" in mods: base += 100 if a.hyped else a.crt // 2 if a.dulled else a.crt
+            if "nox" in mods: base += 100 if a.hyped else 0 if a.dulled else a.crt
             if "topple" in mods: base += abs(d.max - a.max)
             if "reversal" in mods: base += d.dmg
             if "karma" in mods: base += a.max - a.hp
@@ -253,7 +256,7 @@ class Fight:
             # Spite / Focus cancel Disarm / Hex (then neither); Hype: CRT 100
             if not d.spited and "spite" in d.skills and s.ch(d, "spite"): s.proc(d, "spite"); d.spited = not d.disarmed; d.disarmed = False
             if not d.focused and s.shown_hit(d, a) < 100 and "focus" in d.skills and s.ch(d, "focus"): s.proc(d, "focus"); d.focused = not d.hexed; d.hexed = False
-            if not d.hyped and (100 if d.hyped else d.crt // 2 if d.dulled else d.crt) < 100 and "hype" in d.skills and s.ch(d, "hype"): s.proc(d, "hype"); d.hyped = not d.dulled
+            if not d.hyped and (100 if d.hyped else 0 if d.dulled else d.crt) < 100 and "hype" in d.skills and s.ch(d, "hype"): s.proc(d, "hype"); d.hyped = not d.dulled
             # Hype and Dull cancel out (only a's Dull or either one's Chaos can have dulled d: named so rules_key drops it otherwise)
             if d.dulled and ("dull" in a.skills or "chaos" in a.skills or "chaos" in d.skills): d.dulled = False
             # Surge: chances x3, if there are any others. Deathmatch: Spite for both
@@ -274,9 +277,9 @@ class Fight:
                     r = s.ri()
                     if r < up and not u.focused and s.shown_hit(u, o) < 100: u.focused = not u.hexed; u.hexed = False
                     elif up <= r < 60 and not u.hexed and s.shown_hit(u, o) > 0: u.hexed = not u.focused; u.focused = False
-                    r = s.ri(); crt = 100 if u.hyped else u.crt // 2 if u.dulled else u.crt
+                    r = s.ri(); crt = 100 if u.hyped else 0 if u.dulled else u.crt
                     if r < up and not u.hyped and crt < 100: u.hyped = not u.dulled; u.dulled = False
-                    elif up <= r < 60 and not u.dulled and crt > 0: u.dulled = not u.hyped; u.hyped = False
+                    elif up <= r < 60 and not u.dulled and s.can_crit(u): u.dulled = not u.hyped; u.hyped = False
         # Freeze: every blow that lands may thaw
         if d.frozen and d.hp > 0 and s.ri() < 50: d.frozen = False
         if "hurrah" in d.skills and d.hp <= 0 and "silencer" not in mods: return s.hurrah(d, a)
@@ -289,11 +292,12 @@ class Fight:
         s.landed = False
         out = s.roll(a)
         sure = out == "hit"
-        if out == "hit" and "wrath" in a.skills and a.hp * 2 <= a.max: out = "crit"; s.proc(a, "wrath")
+        # (never for a Dulled attacker)
+        if out == "hit" and not a.dulled and "wrath" in a.skills and a.hp * 2 <= a.max: out = "crit"; s.proc(a, "wrath")
         # All-Out (own full HP) / Bloodthirst (foe at half HP or less) / Shock: the same, like Wrath
-        elif out == "hit" and "all-out" in a.skills and a.hp >= a.max: out = "crit"; s.proc(a, "all-out")
-        elif out == "hit" and "bloodthirst" in a.skills and d.hp * 2 <= d.max: out = "crit"; s.proc(a, "bloodthirst")
-        elif out == "hit" and "shock" in a.skills and d.hp >= d.max: out = "crit"; s.proc(a, "shock")  # foe at full HP
+        elif out == "hit" and not a.dulled and "all-out" in a.skills and a.hp >= a.max: out = "crit"; s.proc(a, "all-out")
+        elif out == "hit" and not a.dulled and "bloodthirst" in a.skills and d.hp * 2 <= d.max: out = "crit"; s.proc(a, "bloodthirst")
+        elif out == "hit" and not a.dulled and "shock" in a.skills and d.hp >= d.max: out = "crit"; s.proc(a, "shock")  # foe at full HP
         else: sure = False
         # Veteran halves those sure crits too
         if sure and "veteran" in d.skills and s.ri() < 50: out = "hit"; s.proc(d, "veteran")
@@ -308,7 +312,7 @@ class Fight:
                 if k == "roulette" and plain >= d.hp - 1: continue
                 if k == "sever" and plain >= d.max // 2: continue
                 if k == "topple" and d.max == a.max: continue
-                if k == "nox" and (a.crt // 2 if a.dulled else a.crt) <= 0 and not a.hyped: continue
+                if k == "nox" and (0 if a.dulled else a.crt) <= 0 and not a.hyped: continue
                 if k in ("grudge", "karma", "sol") and a.hp >= a.max: continue
                 red = ("ward" in d.skills and a.wt in ["tome","magic","magitek"]) or ("phase" in d.skills and out not in ("crit", "headshot") and not ("phase" in a.skills) and a.wt not in ["tome","magic","magitek"]) or ("grit" in d.skills and d.hp * 2 <= d.max) or ("dread" in d.skills and d.hp >= d.max) or ("zen" in d.skills and a.hp >= a.max) or ("dominate" in d.skills and a.hp * 2 <= a.max)
                 if k == "luna" and (d.df <= 0 or a.wt in ["tome","magic","magitek"]) and not red: continue
@@ -360,8 +364,8 @@ class Fight:
             s.proc(a, "hex")
             if "poise" in d.skills: s.proc(d, "poise")
             else: d.hexed = not d.focused; d.focused = False  # Hex and Focus cancel out
-        # Dull: CRT at half (cancels Hype); not at a shown CRT of 0
-        if s.landed and "dull" in a.skills and not d.dulled and (100 if d.hyped else d.crt) > 0 and s.ch(a, "dull"):
+        # Dull: no criticals at all but Headshot (cancels Hype); not on a foe who could not crit anyway
+        if s.landed and "dull" in a.skills and not d.dulled and s.can_crit(d) and s.ch(a, "dull"):
             s.proc(a, "dull")
             if "poise" in d.skills: s.proc(d, "poise")
             else: d.dulled = not d.hyped; d.hyped = False

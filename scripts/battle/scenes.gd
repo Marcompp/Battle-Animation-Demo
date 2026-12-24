@@ -1872,7 +1872,8 @@ func _round_end() -> void:
 ##    WRATH: at half HP or less, a hit that did not crit becomes a critical.
 ##    ALL-OUT: the same, at full HP. BLOODTHIRST: the same, against a foe at
 ##    half HP or less. SHOCK: the same, against a foe at full HP.
-##    Only the turn's first blow; not Again or follow-ups.
+##    Only the turn's first blow; not Again or follow-ups. Never for a Dulled
+##    attacker (see DULL).
 ##    VETERAN halves these sure criticals too: half the time, a plain hit.
 ##    HYPE's CRT 100 (see below) is halved by Veteran the same way.
 ##    FAVOR: at half HP or less, every %-chance skill rolls at double chance.
@@ -2068,9 +2069,10 @@ func _round_end() -> void:
 ##    Then DISARM may halve the defender's damage for the rest of the battle
 ##    (the whole blow, at least 1, before Aegis/Parry and the like), and
 ##    HEX may halve their hit chance (after evasion; Lock-In and the like
-##    still add their +30 on top), and DULL their CRT (not the sure criticals of
-##    Wrath and the like; it does not proc at a shown CRT of 0). Each sticks once
-##    and never rolls again.
+##    still add their +30 on top), and DULL may stop them landing criticals at all:
+##    their CRT is 0, and Wrath, All-Out, Bloodthirst, Shock and their own Luck
+##    make no criticals (Headshot still does). It does not proc on a foe with
+##    no CRT and none of those skills. Each sticks once and never rolls again.
 ##    Then FREEZE may freeze the defender (not one already frozen), and SAP
 ##    may take a quarter of the HP they have left (never below 4 HP, so it
 ##    never kills). Last, SEAL may gray out every skill the defender has left;
@@ -2187,22 +2189,23 @@ func _turn(s: Array) -> bool:
 		outcome = "headshot"
 	var skill: String = opts.get("skill", "")
 	# Wrath: at half HP or less, every hit becomes a critical
-	if outcome == "hit" and a.skills.has("wrath") and a.hp * 2 <= a.max_hp and (rolling or skill == "wrath"):
+	# (a Dulled attacker gets none of these sure criticals)
+	if outcome == "hit" and not a.dulled and a.skills.has("wrath") and a.hp * 2 <= a.max_hp and (rolling or skill == "wrath"):
 		await _skill_proc(a, "wrath")
 		outcome = "crit"
 		sure = true
 	# All-Out (at full HP), Bloodthirst (foe at half HP or less) and Shock (foe
 	# at full HP) do the same
 	# (scripted scenes force them with their opts above)
-	elif outcome == "hit" and rolling and _all_out(a):
+	elif outcome == "hit" and rolling and not a.dulled and _all_out(a):
 		await _skill_proc(a, "all-out")
 		outcome = "crit"
 		sure = true
-	elif outcome == "hit" and rolling and _bloodthirsty(a, d):
+	elif outcome == "hit" and rolling and not a.dulled and _bloodthirsty(a, d):
 		await _skill_proc(a, "bloodthirst")
 		outcome = "crit"
 		sure = true
-	elif outcome == "hit" and rolling and _shocking(a, d):
+	elif outcome == "hit" and rolling and not a.dulled and _shocking(a, d):
 		await _skill_proc(a, "shock")
 		outcome = "crit"
 		sure = true
@@ -2299,7 +2302,7 @@ func _turn(s: Array) -> bool:
 			d.hexed = not d.focused  # Hex and Focus cancel out
 			d.focused = false
 			await _debuff(a, d, "hex")
-	if landed and a.skills.has("dull") and not d.dulled and _crt(d) > 0 and (opts.get("dull", false)
+	if landed and a.skills.has("dull") and not d.dulled and _can_crit(d) and (opts.get("dull", false)
 			or _proc(a, "dull")):
 		if not await _poised(a, d, "dull"):
 			d.dulled = not d.hyped  # Dull and Hype cancel out
@@ -2349,7 +2352,7 @@ func _debuff(a: Fighter, d: Fighter, k: String) -> void:
 	_proc_label(a, k)
 	a.glint = 1.0
 	fx.append({"type": "circle", "p": d.position, "col": SKILL_COLORS[k], "life": 1.0, "age": 0.0})
-	var label: String = {"disarm": "DMG DOWN", "hex": "HIT DOWN", "dull": "CRT DOWN"}[k]
+	var label: String = {"disarm": "DMG DOWN", "hex": "HIT DOWN", "dull": "NO CRITS"}[k]
 	_text_pop(label, d.position + Vector2(-15, -58), Color(1.0, 0.35, 0.3))
 	d.flash = 0.6
 	match k:
@@ -2574,11 +2577,11 @@ func _chaos(a: Fighter, d: Fighter, rolls: Array = []) -> void:
 					x.hype_t = 1.0
 					pops.append(["CRT UP", true])
 			1:
-				if not x.dulled and _crt(x) > 0:
+				if not x.dulled and _can_crit(x):
 					x.dulled = not x.hyped
 					x.hyped = false
 					x.hype_t = 1.0
-					pops.append(["CRT DOWN", false])
+					pops.append(["NO CRITS" if x.dulled else "CRT DOWN", false])
 		if pops.is_empty():
 			continue
 		for i in pops.size():
@@ -3022,8 +3025,8 @@ func _attack_roll(a: Fighter, d: Fighter, allow_headshot := true) -> String:
 		return "crit"
 	if vet and rc < _crt(a):
 		await _veteran(d)
-	elif _proc(a, "luck"):
-		# Luck, the attacker's: a plain hit is a critical (Veteran may still halve it)
+	elif not a.dulled and _proc(a, "luck"):
+		# Luck, the attacker's: a plain hit is a critical (Veteran may still halve it; never after a Dull)
 		await _skill_proc(a, "luck")
 		if vet and battle_rng.randi_range(0, 99) < 50:
 			await _veteran(d)
@@ -3223,11 +3226,18 @@ func _status_dmg(a: Fighter, amount: int) -> int:
 	return amount
 
 
-## CRT as it stands: 100 once Hype has procced, half after a Dull.
+## CRT as it stands: 100 once Hype has procced, 0 after a Dull.
 func _crt(f: Fighter) -> int:
 	if f.hyped:
 		return 100
-	return f.crt / 2 if f.dulled else f.crt
+	return 0 if f.dulled else f.crt
+
+
+## True if `f` could still land a critical that Dull would take away: some CRT, or a sure
+## critical (Wrath, All-Out, Bloodthirst, Shock) or Luck's (Headshot is not Dull's to stop).
+func _can_crit(f: Fighter) -> bool:
+	return _crt(f) > 0 or f.skills.has("wrath") or f.skills.has("all-out") or f.skills.has("bloodthirst") \
+			or f.skills.has("shock") or f.skills.has("luck")
 
 
 ## Damage of a plain connecting hit after the defender's DEF (at least 1).

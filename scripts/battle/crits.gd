@@ -26615,3 +26615,1725 @@ func anim_loose_joints(a: Fighter, d: Fighter) -> void:
 	_sparks(_mid(d), dir, 10)
 	await _stay_hurt(d, 18, {"crouch": 8, "lean": 22, "nod": 18})
 	await _crit_end(a, d)
+
+
+# ==== batch 23: magic and elementals ====
+
+## A batch 23 caster's turn: its own spell for a plain hit or a miss, its critical for a crit
+## (the charge-up has already played). The wizard goes round four elements and the icelady
+## between two spells, counted in spell_i.
+func _b23_cast(a: Fighter, d: Fighter, outcome: String) -> void:
+	if outcome == "crit":
+		await _ranged_crit(a, d)
+		return
+	var col: Color = a.pal["glow"]
+	var el := a.spell_i % 4
+	var extra := {}
+	if a.cls == "wizard":
+		col = B23_ELEM[el]
+		extra = {"elem": el}
+		a.weapon = ["FIRE STAFF", "ICE STAFF", "THUNDER STAFF", "WIND STAFF"][el]
+	elif a.cls == "icelady":
+		a.weapon = ["ICE SPIRES", "SNOWSTORM"][el % 2]
+	a.spell_i += 1
+	a.set_pose("cast", extra)
+	fx.append({"type": "circle", "p": a.position, "col": col, "life": 1.0, "age": 0.0})
+	sfx("cast")
+	a.glint = 0.8
+	await wait(14)
+	a.set_pose("cast_up", extra)
+	await wait(1)
+	var tp := _mid(d)
+	var ground := d.position
+	if outcome == "miss":
+		_dodge(d, _away(a, d))
+	match a.cls:
+		"warlock":
+			await _b23_felbolt(a, tp)
+		"sorcerer":
+			await _b23_missiles(a, tp)
+		"wizard":
+			await _b23_element(a, ground, el)
+		"mathemagician":
+			await _b23_sums(a, tp)
+		"sylph":
+			await _b23_windblades(a, tp)
+		"sprite":
+			await _b23_firefly(a, tp)
+		"icelady":
+			if el % 2 == 0:
+				await _b23_spires(a, ground)
+			else:
+				await _b23_snowstorm(a, tp)
+		_:
+			await _b23_darkorb(a, tp)
+	if outcome != "miss":
+		impact(a, d, false)
+	await wait(14)
+	a.set_pose("ready")
+	await wait(4)
+
+
+const B23_ELEM := [Color(1.0, 0.48, 0.16), Color(0.54, 0.86, 1.0), Color(1.0, 0.91, 0.35), Color(0.55, 0.94, 0.55)]  ## fire, ice, lightning, wind
+const B23_VIOLET := Color(0.72, 0.36, 1.0)
+const B23_FEL := [Color(0.16, 0.62, 0.1), Color(0.45, 0.95, 0.2), Color(0.92, 1.0, 0.65)]
+const B23_RAINBOW := [Color(1.0, 0.28, 0.3), Color(1.0, 0.6, 0.2), Color(1.0, 0.92, 0.35), Color(0.4, 0.95, 0.45), Color(0.3, 0.85, 1.0), Color(0.4, 0.45, 1.0), Color(0.85, 0.4, 1.0)]
+
+
+## Puts a foe who was lifted back down on the ground over a few frames, in the hurt pose.
+func _b23_drop(d: Fighter, frames: int, extra: Dictionary) -> void:
+	var y0 := d.position.y
+	for i in frames:
+		var f := (i + 1.0) / frames
+		d.reacting = true
+		d.position.y = lerpf(y0, GROUND, f * f)
+		d.set_pose("hurt", extra)
+		await wait(1)
+	d.position.y = GROUND
+
+
+# ---- the dark mage ----
+
+## A ball of nothing at e.p, "r" across, with a rim of violet light and a flat ring of it
+## turning round the middle ("ring", 0 to 1), half behind the ball and half in front.
+func _draw_b23_void(L: CanvasItem, e: Dictionary) -> void:
+	var a := clampf(e["life"], 0.0, 1.0)
+	var r: float = e["r"]
+	if r < 0.5:
+		return
+	var p: Vector2 = e["p"]
+	var g: float = e["age"]
+	var k: float = e.get("ring", 0.0)
+	L.draw_circle(p, r * 1.7, Color(B23_VIOLET, 0.13 * a))
+	L.draw_circle(p, r * 1.3, Color(B23_VIOLET, 0.22 * a))
+	for half in 2:
+		if half == 1:
+			L.draw_circle(p, r + 1.0, Color(0.88, 0.62, 1.0, a))
+			L.draw_circle(p, r, Color(0.03, 0.01, 0.06, a))
+		if k > 0.0:
+			for o in 3:
+				var rr := r * (1.5 + o * 0.28) * k
+				var pts := PackedVector2Array()
+				for i in 13:
+					var t := PI * i / 12.0 + (PI if half == 0 else 0.0)
+					pts.append(p + Vector2(cos(t) * rr, sin(t) * rr * 0.26).rotated(-0.22))
+				L.draw_polyline(pts, Color([Color(1, 0.92, 1), Color(0.85, 0.5, 1.0), Color(0.5, 0.2, 0.85)][o], 0.85 * a), 1.4)
+	for i in 3:  # bright knots on the ring, going round
+		var t := g * 9.0 + i * TAU / 3.0
+		if k > 0.0 and sin(t) > 0.0:
+			L.draw_circle(p + Vector2(cos(t) * r * 1.6 * k, sin(t) * r * 0.42 * k).rotated(-0.22), 1.2, Color(1, 1, 1, a))
+
+
+## The dark mage's plain spell: a ball of dark off the page, that shuts on the foe.
+func _b23_darkorb(a: Fighter, tp: Vector2) -> void:
+	var from := _whip_tip(a)
+	sfx("dark", 1.2)
+	var e := _custom(_draw_b23_void, from, {"r": 1.0})
+	for i in 15:
+		var f := (i + 1) / 15.0
+		e["p"] = from.lerp(tp, f) + Vector2(0, -sin(f * PI) * 9.0)
+		e["r"] = minf(4.6, 1.0 + i * 0.6)
+		if i % 2 == 0:
+			_embers(e["p"], 1, 2.0, B23_VIOLET)
+		await wait(1)
+	for i in 4:
+		e["r"] = 8.0 - i * 2.0
+		await wait(1)
+	e["life"] = 0.0
+	_burst(tp, 12, B23_VIOLET, Color(0.2, 0.05, 0.35), 120.0)
+
+
+## Dark mage far critical: a black hole opens over the foe. Light and dust go round and down into
+## it, the foe comes up off their feet towards it, and it falls in on itself with them against it.
+func anim_event_horizon(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	a.set_pose("crit_ready")
+	sfx("dark", 0.7, 3.0)
+	await _tween_dim(0.8, 6)
+	var c := _mid(d) + Vector2(0, -24.0 - _tall(d) * 0.4)
+	var hole := _custom_back(_draw_b23_void, c, {"r": 0.0, "ring": 0.0})
+	var lift := 3.0 if _hefty(d) else 15.0
+	for i in 40:
+		var f := (i + 1) / 40.0
+		hole["r"] = 15.0 * smoothstep(0.0, 1.0, minf(1.0, f * 1.6)) + sin(i * 0.5) * 0.5
+		hole["ring"] = smoothstep(0.2, 0.8, f)
+		if i == 10:
+			a.set_pose("cast_up")
+		if i % 2 == 0:  # what is loose goes in
+			var v := Vector2.from_angle(rng.randf() * TAU)
+			var q := c + v * rng.randf_range(34, 52)
+			fx.append({"type": "spark", "p": q, "v": -v.rotated(0.7) * 190.0, "col": Color(0.85, 0.6, 1.0) if i % 4 == 0 else Color.WHITE, "life": 1.0, "age": 0.0})
+		if i > 8:
+			d.reacting = true
+			d.position.y = GROUND - lift * smoothstep(8.0, 34.0, float(i))
+			d.set_pose("hurt", {"lean": -14.0 + sin(i * 1.3) * 5.0, "arm": -70, "arm2": -110, "hair": -4})
+		if i == 18:
+			_light_hit(a, d)
+		await wait(1)
+	sfx("whoosh", 0.6, 3.0)
+	for i in 5:
+		hole["r"] = 15.0 * (1.0 - (i + 1) / 5.0) + 1.0
+		hole["ring"] = 1.0 + i * 0.3
+		await wait(1)
+	hole["life"] = 0.0
+	impact(a, d, true)
+	sfx("boom", 0.6, 4.0)
+	flash = 0.6
+	shake = 11.0
+	_burst(c, 28, B23_VIOLET, Color.WHITE, 220.0)
+	_ring_fx(c, 10.0)
+	_ring_fx(c, 4.0)
+	await _b23_drop(d, 6, {"lean": -24, "crouch": 3})
+	_dust(d.position)
+	await _skid(d, dir * (3.0 if _hefty(d) else 10.0), 10, {"lean": -26, "crouch": 5})
+	await _crit_end(a, d)
+
+
+## A page of a book as tall as a house, from the spine at e.p out to "x" (px to the side, signed),
+## its free edge nearer to us by "near" (0 to 1): black, with lines of violet writing, or its
+## cover ("cover": the board, with an eye on it) once it has turned over.
+func _draw_b23_leaf(L: CanvasItem, e: Dictionary) -> void:
+	var a := clampf(e["life"], 0.0, 1.0)
+	var p: Vector2 = e["p"]
+	var x: float = e["x"]
+	var h: float = e["h"]
+	var nr: float = e["near"]
+	if absf(x) < 1.0:
+		L.draw_line(p + Vector2(0, 4), p + Vector2(0, -h - 4), Color(0.3, 0.12, 0.45, a), 3.0)
+		return
+	var grow := h * 0.16 * nr
+	var q0 := p + Vector2(0, 3)
+	var q1 := p + Vector2(x, 3 + grow)
+	var q2 := p + Vector2(x, -h - grow)
+	var q3 := p + Vector2(0, -h)
+	var pts := PackedVector2Array([q0, q1, q2, q3])
+	_b10_poly(L, pts, Color(0.12, 0.07, 0.17, a) if e["cover"] else Color(0.17, 0.11, 0.24, a))
+	L.draw_polyline(PackedVector2Array([q0, q1, q2, q3, q0]), Color(0.78, 0.45, 1.0, a), 1.4)
+	if e["cover"]:
+		# metal corners, and the eye
+		for c: Array in [[q1, q0, q2], [q2, q3, q1]]:
+			_b10_poly(L, PackedVector2Array([c[0], Vector2(c[0]).lerp(c[1], 0.2), Vector2(c[0]).lerp(c[2], 0.13)]), Color(0.75, 0.62, 0.85, a))
+		var m := (q0 + q2) * 0.5
+		var w := absf(x) * 0.3
+		_b10_poly(L, PackedVector2Array([m + Vector2(-w, 0), m + Vector2(0, -7), m + Vector2(w, 0), m + Vector2(0, 7)]), Color(0.72, 0.36, 1.0, a))
+		L.draw_line(m + Vector2(0, -5), m + Vector2(0, 5), Color(0.06, 0.02, 0.1, a), maxf(1.0, w * 0.3))
+	else:
+		for i in 9:
+			var v := (i + 1.0) / 10.0
+			var u0 := q0.lerp(q3, v)
+			var u1 := q1.lerp(q2, v)
+			L.draw_line(u0.lerp(u1, 0.14), u0.lerp(u1, 0.86 - (i % 3) * 0.14), Color(0.8, 0.5, 1.0, 0.75 * a), 1.0)
+
+
+## Dark mage close critical: a book the size of a door stands open behind the foe, with them on
+## the right-hand page; she shuts her hand, and it shuts.
+func anim_closed_book(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	a.set_pose("cast", {"arm": 10})
+	sfx("dark", 0.9, 2.0)
+	var w := 34.0 + d.front_pad * 2.0 + (12.0 if _hefty(d) else 0.0)
+	var h := 54.0 + _tall(d)
+	var spine := Vector2(d.position.x - dir * w * 0.5, GROUND)
+	var page := _custom_back(_draw_b23_leaf, spine, {"x": 0.0, "h": h, "near": 0.0, "cover": false})
+	var leaf := _custom_back(_draw_b23_leaf, spine, {"x": 0.0, "h": h, "near": 0.0, "cover": false})
+	for i in 12:
+		var f := smoothstep(0.0, 1.0, (i + 1) / 12.0)
+		page["x"] = dir * w * f
+		leaf["x"] = -dir * w * f
+		await wait(1)
+	d.reacting = true
+	for i in 16:  # the writing has hold of them
+		d.set_pose("hurt", {"lean": -6.0 + (2.0 if i % 4 < 2 else -2.0)})
+		if i % 3 == 0:
+			_embers(_mid(d), 1, 10.0, B23_VIOLET)
+		await wait(1)
+	a.set_pose("slash", {"open": 1.0})
+	leaf["life"] = 0.0
+	var front := _custom(_draw_b23_leaf, spine, {"x": -dir * w, "h": h, "near": 0.0, "cover": false})
+	sfx("whoosh", 0.7, 3.0)
+	for i in 7:
+		var t := PI * (1.0 - pow((i + 1) / 7.0, 1.5))
+		front["x"] = dir * w * cos(t)
+		front["near"] = sin(t)
+		front["cover"] = cos(t) > 0.0
+		await wait(1)
+	a.set_pose("slash")
+	impact(a, d, true)
+	sfx("boom", 0.8, 3.0)
+	sfx("thud", 0.7, 3.0)
+	shake = 11.0
+	flash = 0.3
+	for i in 5:
+		_dust(Vector2(d.position.x + (i - 2) * w * 0.25, GROUND))
+	await _stay_hurt(d, 18, {"crouch": 4})
+	page["life"] = 0.0
+	front["fade"] = 5.0
+	sfx("dark", 1.4)
+	_burst(_mid(d), 24, B23_VIOLET, Color(0.95, 0.85, 1.0), 170.0)
+	await _skid(d, dir * (4.0 if _hefty(d) else 12.0), 12, {"lean": 18, "crouch": 7})
+	await wait(4)
+	await _crit_end(a, d)
+
+
+# ---- the warlock ----
+
+## Fel fire at e.p flying along "hd", "s" its size, with a skull in the front of it.
+func _draw_b23_felskull(L: CanvasItem, e: Dictionary) -> void:
+	var a := clampf(e["life"], 0.0, 1.0)
+	var p: Vector2 = e["p"]
+	var hd: Vector2 = e["hd"]
+	var s: float = e["s"]
+	var n := hd.orthogonal()
+	var g: float = e["age"]
+	L.draw_circle(p, 9.0 * s, Color(B23_FEL[1], 0.16 * a))
+	for o in 3:
+		var w: float = [5.0, 3.6, 2.4][o] * s
+		var ln_: float = [17.0, 12.0, 7.0][o] * s * (1.0 + 0.12 * sin(g * 30.0 + o * 2.0))
+		_b10_poly(L, PackedVector2Array([p + hd * w, p + n * w, p - hd * ln_ * 0.5 + n * w * 0.7, p - hd * ln_ + n * sin(g * 24.0 + o) * 2.0 * s, p - hd * ln_ * 0.4 - n * w * 0.8, p - n * w]), Color(B23_FEL[o], a))
+	var fw := 1.0 if hd.x >= 0.0 else -1.0
+	var ink := Color(0.05, 0.16, 0.04, a)
+	L.draw_circle(p + Vector2(fw * 1.8, -0.8) * s, 0.9 * s, ink)
+	L.draw_circle(p + Vector2(fw * -0.8, -0.8) * s, 0.9 * s, ink)
+	L.draw_line(p + Vector2(fw * -0.8, 1.9) * s, p + Vector2(fw * 2.2, 1.9) * s, ink, 0.9 * s)
+
+
+## The warlock's plain spell: a skull of green fire.
+func _b23_felbolt(a: Fighter, tp: Vector2) -> void:
+	var from := _whip_tip(a)
+	sfx("fire", 0.9)
+	var e := _custom(_draw_b23_felskull, from, {"hd": (tp - from).normalized(), "s": 0.8})
+	for i in 14:
+		var f := (i + 1) / 14.0
+		var q := from.lerp(tp, f) + Vector2(0, sin(f * TAU) * 4.0)
+		e["hd"] = (q - Vector2(e["p"])).normalized()
+		e["p"] = q
+		_embers(q, 1, 2.0, B23_FEL[i % 2])
+		await wait(1)
+	e["life"] = 0.0
+	_burst(tp, 14, B23_FEL[1], B23_FEL[2], 130.0)
+	_embers(tp, 5, 7.0, B23_FEL[1])
+
+
+## The infernal: a demon of black rock with fel fire in the cracks, standing at e.p and facing
+## "dir". "k" (0 to 1) how far it has got up out of its crater, "arm" (degrees, 0 straight ahead)
+## where the great fist is.
+func _draw_b23_infernal(L: CanvasItem, e: Dictionary) -> void:
+	var a := clampf(e["life"], 0.0, 1.0)
+	var k: float = e["k"]
+	if k <= 0.02:
+		return
+	var p: Vector2 = e["p"]
+	var dr: float = e["dir"]
+	var g: float = e["age"]
+	var s: float = e["s"]
+	var pt := func(x: float, y: float) -> Vector2: return p + Vector2(x * dr, y * k) * s
+	var ink := Color(0.05, 0.05, 0.07, a)
+	var rock := Color(0.24, 0.24, 0.29, a)
+	var lit := Color(0.38, 0.39, 0.45, a)
+	# fire off its back and shoulders
+	for i in 5:
+		var q: Vector2 = pt.call(-13.0 + i * 5.0, -40.0 - (i % 2) * 5.0)
+		var ht := (13.0 + 4.0 * sin(g * 19.0 + i * 1.7)) * k * s
+		_b10_poly(L, PackedVector2Array([q + Vector2(-4.5, 5) * s, q + Vector2(sin(g * 13.0 + i) * 2.0 - dr * 3.0, -ht), q + Vector2(4.5, 5) * s]), Color(B23_FEL[1 if i % 2 == 0 else 0], 0.9 * a))
+	var ang := deg_to_rad(float(e["arm"]))
+	var sh_: Vector2 = pt.call(9.0, -38.0)
+	var ad := Vector2(cos(ang) * dr, sin(ang)) * s
+	var elbow := sh_ + ad * 12.0 + Vector2(0, 2.0)
+	var fist := sh_ + ad * 24.0
+	var blocks: Array = [
+		[pt.call(-8, -8), 6.4], [pt.call(-9, -1), 5.4], [pt.call(7, -8), 6.4], [pt.call(8, -1), 5.4],  # legs
+		[pt.call(-15, -30), 6.2], [pt.call(-18, -20), 5.4], [pt.call(-19, -11), 6.4],  # the far arm
+		[pt.call(-1, -19), 9.0], [pt.call(0, -32), 13.0], [pt.call(9, -47), 7.0],  # belly, chest, head
+		[sh_, 7.4], [elbow, 5.8], [fist, 8.4]]
+	for pass_ in 3:
+		for i in blocks.size():
+			var c: Vector2 = blocks[i][0]
+			var r: float = float(blocks[i][1]) * s
+			var pts := PackedVector2Array()
+			for j in 7:
+				pts.append(c + Vector2.from_angle(j * TAU / 7.0 + i * 0.9) * (r * (1.0 + 0.13 * sin(j * 2.3 + i)) + (1.3 if pass_ == 0 else 0.0)) * (0.62 if pass_ == 2 else 1.0) - (Vector2(1.2, 1.8) * s if pass_ == 2 else Vector2.ZERO))
+			L.draw_colored_polygon(pts, [ink, rock, lit][pass_])
+	# the cracks, and what is behind them
+	var glow := Color(B23_FEL[1].lerp(B23_FEL[2], 0.5 + 0.5 * sin(g * 12.0)), a)
+	for c: Array in [[-6, -38, 0, -31], [0, -31, 6, -35], [0, -31, -1, -20], [-1, -20, 3, -15], [-8, -10, -7, -3], [7, -10, 8, -3], [-16, -29, -18, -20]]:
+		L.draw_line(pt.call(c[0], c[1]), pt.call(c[2], c[3]), glow, 1.6)
+	L.draw_line(elbow - ad * 3.0, fist + ad * 3.0, glow, 1.6)
+	for x: float in [8.5, 13.0]:
+		L.draw_circle(pt.call(x, -48), 1.7 * s, glow)
+	L.draw_line(pt.call(7.5, -43.5), pt.call(13.5, -43.0), glow, 1.6)
+
+
+## Warlock far critical: a green star falls on the foe. The crater gets up: it is an infernal, and
+## it brings its fist down on what is left standing.
+func anim_infernal(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	a.set_pose("crit_ready")
+	sfx("fire", 0.6, 4.0)
+	fx.append({"type": "circle", "p": d.position, "col": B23_FEL[1], "life": 1.0, "age": 0.0})
+	await wait(10)
+	a.set_pose("cast_up", {"arm": 20})
+	var to := Vector2(d.position.x, GROUND - 14.0)
+	var from := Vector2(d.position.x - dir * 84.0, -24.0)
+	var star := _custom(_draw_b23_felskull, from, {"hd": (to - from).normalized(), "s": 2.3})
+	sfx("whoosh", 0.6, 4.0)
+	for i in 17:
+		star["p"] = from.lerp(to, (i + 1) / 17.0)
+		_embers(star["p"], 2, 6.0, B23_FEL[i % 2])
+		await wait(1)
+	star["life"] = 0.0
+	sfx("boom", 0.7, 3.0)
+	_light_hit(a, d)
+	shake = 8.0
+	flash = 0.5
+	_burst(to, 22, B23_FEL[1], B23_FEL[2], 190.0)
+	d.reacting = true
+	d.set_pose("hurt", {"lean": -22, "crouch": 5})
+	# it gets up on the far side of them, or on the near side if there is no room
+	var x := _far_side(d, dir, 30.0 + d.front_pad)
+	var side := 1.0 if x < d.position.x else -1.0
+	var inf := _custom(_draw_b23_infernal, Vector2(x, GROUND + 2.0), {"k": 0.0, "arm": 40.0, "dir": side, "s": 1.0 + minf(0.3, _tall(d) / 60.0)})
+	for i in 16:
+		inf["k"] = smoothstep(0.0, 1.0, (i + 1) / 16.0)
+		if i % 4 == 0:
+			_dust(Vector2(x + rng.randf_range(-12, 12), GROUND))
+			shake = maxf(shake, 2.0)
+		d.set_pose("hurt", {"lean": -16, "crouch": 5})
+		await wait(1)
+	sfx("roar", 0.6, 3.0)
+	for i in 10:
+		inf["arm"] = lerpf(40.0, -115.0, smoothstep(0.0, 1.0, (i + 1) / 10.0))
+		await wait(1)
+	await wait(6)
+	for i in 4:
+		inf["arm"] = lerpf(-115.0, 48.0, (i + 1) / 4.0)
+		await wait(1)
+	impact(a, d, true)
+	sfx("boom", 0.5, 5.0)
+	shake = 13.0
+	flash = 0.4
+	_burst(_mid(d), 20, B23_FEL[1], B23_FEL[2], 190.0)
+	for i in 3:
+		_dust(d.position + Vector2((i - 1) * 12.0, 0))
+	await _stay_hurt(d, 20, {"crouch": 9, "lean": 14})
+	inf["fade"] = 2.6
+	sfx("thud", 0.7)
+	for i in 8:
+		_embers(Vector2(x, GROUND - 24.0), 2, 14.0, B23_FEL[i % 2])
+		await wait(1)
+	a.set_pose("ready")
+	await _crit_end(a, d)
+
+
+## A contract at e.p (the middle of its top): "k" (0 to 1) how far it has unrolled, "sign" how much
+## of the signature is on it, "burn" how much has gone up in green fire from the bottom.
+func _draw_b23_contract(L: CanvasItem, e: Dictionary) -> void:
+	var a := clampf(e["life"], 0.0, 1.0)
+	var p: Vector2 = e["p"]
+	var w: float = e["w"]
+	var h: float = float(e["h"]) * float(e["k"])
+	var g: float = e["age"]
+	var burn: float = e["burn"]
+	var lo := h * (1.0 - burn)
+	if lo < 2.0:
+		return
+	L.draw_rect(Rect2(p + Vector2(-w - 1, 0), Vector2(w * 2 + 2, lo + 1)), Color(0.16, 0.1, 0.06, a))
+	L.draw_rect(Rect2(p + Vector2(-w, 0), Vector2(w * 2, lo)), Color(0.93, 0.85, 0.66, a))
+	L.draw_rect(Rect2(p + Vector2(w - 4, 0), Vector2(4, lo)), Color(0.8, 0.69, 0.48, a))
+	# the heading, large; the terms, very small indeed
+	var y := 7.0
+	var i := 0
+	while y < minf(lo - 2.0, float(e["h"]) * 0.74):
+		if i == 0:
+			L.draw_line(p + Vector2(-w * 0.55, y), p + Vector2(w * 0.45, y), Color(0.35, 0.08, 0.08, a), 2.4)
+			y += 5.0
+		else:
+			var x := -w + 3.0
+			while x < w - 5.0:
+				var ln_ := 2.0 + fposmod(sin(x * 12.9 + i * 7.7) * 43.0, 1.0) * 3.0
+				L.draw_line(p + Vector2(x, y), p + Vector2(minf(x + ln_, w - 4.0), y), Color(0.3, 0.22, 0.18, 0.85 * a), 1.0)
+				x += ln_ + 1.5
+			y += 2.5
+		i += 1
+	# signed on the line, in green
+	var sy := float(e["h"]) * 0.88
+	if lo > sy + 2.0:
+		L.draw_line(p + Vector2(-w + 4, sy + 2), p + Vector2(w - 6, sy + 2), Color(0.3, 0.22, 0.18, a), 1.0)
+		var pts := PackedVector2Array()
+		var n := int(24 * float(e["sign"]))
+		for j in n + 1:
+			var u := j / 24.0
+			pts.append(p + Vector2(lerpf(-w + 5, w - 7, u), sy - 1.0 + sin(u * 24.0) * 3.6 * (1.0 - u * 0.5)))
+		if pts.size() > 1:
+			L.draw_polyline(pts, Color(B23_FEL[1], 0.5 * a), 4.0)
+			L.draw_polyline(pts, Color(0.12, 0.6, 0.08, a), 1.6)
+	for s: float in ([0.0, h] if burn <= 0.0 else [0.0]):  # the rollers
+		L.draw_line(p + Vector2(-w - 3, s), p + Vector2(w + 3, s), Color(0.16, 0.1, 0.06, a), 5.0)
+		L.draw_line(p + Vector2(-w - 2, s), p + Vector2(w + 2, s), Color(0.86, 0.76, 0.55, a), 3.0)
+	if burn > 0.0:
+		for j in 7:
+			var q := p + Vector2(lerpf(-w, w, j / 6.0), lo + 1.0)
+			for o in 3:
+				var ht: float = [13.0, 9.0, 5.0][o] * (1.0 + 0.3 * sin(g * 21.0 + j * 1.9 + o))
+				var fw: float = [4.4, 3.0, 1.6][o]
+				_b10_poly(L, PackedVector2Array([q + Vector2(-fw, 1), q + Vector2(sin(g * 15.0 + j) * 2.0, -ht), q + Vector2(fw, 1), q + Vector2(0, 3)]), Color(B23_FEL[o], a))
+
+
+## Warlock close critical: he shakes out a contract as tall as the foe, signs for them with one
+## burning finger, and it takes effect at once.
+func anim_fine_print(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _b8_step_in(a, d, 26.0, 8)
+	a.set_pose("windup", {"arm": -70})
+	var w := 14.0 + d.front_pad * 0.6 + (5.0 if _hefty(d) else 0.0)
+	var h := 48.0 + _tall(d)
+	var paper := _custom(_draw_b23_contract, Vector2(d.position.x + dir * 1.0, GROUND - h - 3.0), {"w": w, "h": h, "k": 0.0, "sign": 0.0, "burn": 0.0})
+	sfx("throw", 0.8)
+	for i in 9:
+		paper["k"] = smoothstep(0.0, 1.0, (i + 1) / 9.0)
+		await wait(1)
+	_light_hit(a, d)
+	d.reacting = true
+	d.set_pose("hurt", {"lean": -4})
+	await wait(12)
+	sfx("fire", 1.6, -2.0)
+	for i in 16:
+		var f := (i + 1) / 16.0
+		paper["sign"] = f
+		a.set_pose("thrust", {"arm": 24.0 + sin(f * 20.0) * 8.0, "ext": 1.0, "lean": 20, "crouch": 4})
+		_embers(Vector2(d.position.x + dir * lerpf(-w, w, f) * 0.7, GROUND - h * 0.14), 1, 2.0, B23_FEL[1])
+		await wait(1)
+	a.set_pose("crit_ready", {"arm": -30})
+	a.glint = 1.0
+	sfx("click", 0.8, 4.0)  # snap
+	await wait(8)
+	impact(a, d, true)
+	sfx("fire", 0.5, 6.0)
+	sfx("boom", 0.8)
+	flash = 0.5
+	shake = 10.0
+	_burst(_mid(d), 22, B23_FEL[1], B23_FEL[2], 180.0)
+	for i in 20:
+		paper["burn"] = (i + 1) / 20.0
+		_embers(d.position + Vector2(0, -h * i / 20.0), 2, w, B23_FEL[i % 2])
+		d.reacting = true
+		d.set_pose("hurt", {"lean": -20.0 + (3.0 if i % 4 < 2 else -3.0), "crouch": 3})
+		await wait(1)
+	paper["life"] = 0.0
+	await _skid(d, dir * (4.0 if _hefty(d) else 12.0), 10, {"lean": -24, "crouch": 5})
+	a.set_pose("ready")
+	await _crit_end(a, d)
+
+
+# ---- the sorcerer ----
+
+## A dart of raw magic at e.p with the path it has flown behind it ("trail", its last points).
+func _draw_b23_missile(L: CanvasItem, e: Dictionary) -> void:
+	var a := clampf(e["life"], 0.0, 1.0)
+	var c: Color = e["col"]
+	var tr: Array = e["trail"]
+	for i in tr.size() - 1:
+		var u := float(i + 1) / tr.size()
+		L.draw_line(tr[i], tr[i + 1], Color(c, 0.75 * u * a), 1.0 + 2.6 * u)
+	L.draw_circle(e["p"], 4.0, Color(c, 0.4 * a))
+	L.draw_circle(e["p"], 2.0, Color(1, 1, 1, a))
+
+
+## The sorcerer's plain spell: three darts of three colours, on three wild curves, that all
+## remember where they were going in the end.
+func _b23_missiles(a: Fighter, tp: Vector2) -> void:
+	var from := _whip_tip(a)
+	var es: Array = []
+	for k in 3:
+		es.append(_custom(_draw_b23_missile, from, {"col": a.pal[["glow", "hair", "gold"][k]], "trail": []}))
+	sfx("shine", 0.9)
+	for i in 22:
+		for k in 3:
+			var f := clampf((i + 1.0 - k * 2.0) / 18.0, 0.0, 1.0)
+			var side: float = [-34.0, 22.0, -14.0][k]
+			var q := from.lerp(tp, f) + Vector2(sin(f * TAU) * (k - 1) * 10.0, sin(f * PI) * side + sin(f * TAU * 1.5) * 5.0)
+			var tr: Array = es[k]["trail"]
+			tr.append(q)
+			if tr.size() > 7:
+				tr.pop_front()
+			es[k]["p"] = q
+			if f >= 1.0 and es[k]["life"] > 0.0:
+				es[k]["life"] = 0.0
+				_burst(tp, 5, es[k]["col"], Color.WHITE, 110.0)
+				sfx("light", 1.2 + k * 0.15, -4.0)
+		await wait(1)
+	for e: Dictionary in es:
+		e["life"] = 0.0
+	_ring_fx(tp, 4.0)
+
+
+## Seven rays of seven colours from e.p: "n" of them lit so far, fanned out by "fan" (1 wide open, 0
+## all on the target "q"), "w" their width.
+func _draw_b23_prism(L: CanvasItem, e: Dictionary) -> void:
+	var a := clampf(e["life"], 0.0, 1.0)
+	var p: Vector2 = e["p"]
+	var way: Vector2 = Vector2(e["q"]) - p
+	var fan: float = e["fan"]
+	var w: float = e["w"]
+	for pass_ in 2:
+		for i in mini(7, int(e["n"])):
+			var v := way.normalized().rotated((i - 3) * 0.17 * fan) * lerpf(way.length(), 260.0, minf(1.0, fan * 2.0))
+			if pass_ == 0:
+				L.draw_line(p, p + v, Color(B23_RAINBOW[i], 0.4 * a), w * 2.6)
+			else:
+				L.draw_line(p + v.normalized().orthogonal() * (i - 3) * 0.5, p + v + v.normalized().orthogonal() * (i - 3) * (1.0 - fan) * 1.4, Color(B23_RAINBOW[i], a), w)
+	if fan < 0.1:
+		L.draw_line(p, p + way, Color(1, 1, 1, a), w * 1.4)
+	L.draw_circle(p, 3.0 + w, Color(1, 1, 1, 0.9 * a))
+
+
+## Sorcerer far critical: a ray leaps from the hand, and another, seven in all, every colour there
+## is and pointing every way; then the hand closes and all seven swing onto the foe.
+func anim_prismatic_spray(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	a.set_pose("cast_up", {"charge": 1.0})
+	await wait(2)
+	var rays := _custom(_draw_b23_prism, _whip_tip(a), {"q": _mid(d), "n": 0, "fan": 1.0, "w": 1.4})
+	for i in 7:
+		rays["n"] = i + 1
+		sfx("shine", 0.7 + i * 0.12, -2.0)
+		_burst(rays["p"], 4, B23_RAINBOW[i], Color.WHITE, 90.0)
+		for j in 4:
+			rays["p"] = _whip_tip(a)
+			rays["w"] = 1.4 + (0.6 if j < 2 else 0.0)
+			await wait(1)
+	a.set_pose("thrust", {"charge": 1.0})
+	sfx("whoosh", 1.0, 3.0)
+	for i in 8:
+		var f := (i + 1) / 8.0
+		rays["p"] = _whip_tip(a)
+		rays["fan"] = 1.0 - f * f
+		if i == 5:
+			_light_hit(a, d)
+		await wait(1)
+	rays["w"] = 3.0
+	d.reacting = true
+	impact(a, d, true)
+	sfx("boom", 0.9, 2.0)
+	sfx("shine", 0.6, 4.0)
+	flash = 0.6
+	shake = 10.0
+	for i in 7:
+		_burst(_mid(d), 5, B23_RAINBOW[i], Color.WHITE, 210.0)
+	var x0 := d.position.x
+	for i in 16:
+		var f := (i + 1) / 16.0
+		d.reacting = true
+		d.position.x = clampf(x0 + dir * (6.0 if _hefty(d) else 22.0) * f, 20.0, W - 20.0)
+		d.set_pose("hurt", {"lean": -28})
+		rays["q"] = _mid(d)
+		rays["w"] = 3.0 * (1.0 - f * 0.7) + sin(i * 2.0) * 0.4
+		await wait(1)
+	rays["fade"] = 6.0
+	await wait(10)
+	await _crit_end(a, d)
+
+
+## Raw magic getting out, at e.p: a white-hot middle "k" (0 to 1) grown, with spikes of every colour
+## jumping out of it, "s" its size.
+func _draw_b23_surge(L: CanvasItem, e: Dictionary) -> void:
+	var a := clampf(e["life"], 0.0, 1.0)
+	var p: Vector2 = e["p"]
+	var k: float = e["k"]
+	var s: float = e["s"]
+	var g: float = e["age"]
+	for i in 14:
+		var t := i * TAU / 14.0 + sin(g * 3.0 + i) * 0.2
+		var v := Vector2.from_angle(t)
+		var r := (14.0 + 20.0 * absf(sin(g * 15.0 + i * 2.4))) * k * s
+		_b10_poly(L, PackedVector2Array([p + v.rotated(0.9) * 5.0 * k * s, p + v * r, p + v.rotated(-0.9) * 5.0 * k * s]), Color(B23_RAINBOW[i % 7], 0.85 * a))
+	L.draw_circle(p, 11.0 * k * s, Color(1, 1, 1, 0.4 * a))
+	L.draw_circle(p, 7.5 * k * s, Color(1, 1, 1, a))
+
+
+## Sorcerer close critical: he gets hold of the foe and stops holding everything else back. It
+## comes out through his hands, his hair, the cracks of light in his skin, and throws them apart.
+func anim_wild_surge(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _b8_step_in(a, d, 20.0, 9)
+	a.set_pose("thrust", {"charge": 0.4, "arm2": 10})
+	sfx("thud", 1.2)
+	_light_hit(a, d)
+	d.reacting = true
+	var c := a.position.lerp(d.position, 0.6) + Vector2(0, -22.0 - _tall(d) * 0.4)
+	var ball := _custom(_draw_b23_surge, c, {"k": 0.0, "s": 1.0 + _tall(d) / 50.0})
+	for i in 32:
+		var f := (i + 1) / 32.0
+		var jit := 2.0 if i % 4 < 2 else -2.0
+		a.set_pose("thrust", {"charge": f, "arm2": 10, "lean": 16.0 + jit * f, "nod": -14.0 * f, "hair": 3.0 * f})
+		d.set_pose("hurt", {"lean": -8.0 - jit * 1.4})
+		ball["k"] = f * f * 0.9
+		if i % 5 == 0:
+			sfx("shine", 0.7 + f * 0.9, -3.0)
+			_burst(a.position + Vector2(rng.randf_range(-6, 6), -rng.randf_range(10, 36)), 4, B23_RAINBOW[i % 7], Color.WHITE, 90.0)
+			shake = maxf(shake, 1.0 + f * 2.0)
+		await wait(1)
+	ball["k"] = 1.7
+	ball["fade"] = 3.2
+	impact(a, d, true)
+	sfx("boom", 0.6, 5.0)
+	flash = 0.8
+	shake = 13.0
+	for i in 7:
+		_burst(c, 6, B23_RAINBOW[i], Color.WHITE, 240.0)
+	_ring_fx(c, 14.0)
+	var ax := a.position.x
+	var dx := d.position.x
+	for i in 16:
+		var f := 1.0 - pow(1.0 - (i + 1) / 16.0, 2.0)
+		a.position.x = clampf(ax - dir * 16.0 * f, 16.0, W - 16.0)
+		a.set_pose("dodge", {"charge": 1.0 - f})
+		d.reacting = true
+		d.position.x = clampf(dx + dir * (6.0 if _hefty(d) else 26.0) * f, 20.0, W - 20.0)
+		d.set_pose("hurt", {"lean": -32})
+		if i % 4 == 0:
+			_dust(a.position)
+			_dust(d.position)
+		await wait(1)
+	a.set_pose("ready")
+	await wait(4)
+	await _crit_end(a, d)
+
+
+# ---- the wizard ----
+
+## The wizard's plain spell, by element: the mage's fire, spikes of ice, the mage's lightning, or a
+## wind that stands up under the foe.
+func _b23_element(a: Fighter, ground: Vector2, el: int) -> void:
+	match el:
+		0:
+			sfx("fire")
+			await _spell_fire(ground, false)
+		1:
+			sfx("ward")
+			for i in 3:
+				fx.append({"type": "rockspike", "x": ground.x + [-8.0, 8.0, 0.0][i], "h": [20.0, 24.0, 36.0][i], "w": 8.0, "lean": [-4.0, 4.0, 0.0][i], "col": Color(0.55, 0.84, 1.0) if i < 2 else Color(0.78, 0.94, 1.0), "life": 1.0, "age": 0.0})
+				_snow(ground)
+				await wait(4)
+		2:
+			await _spell_thunder(ground, false)
+		_:
+			sfx("wind")
+			await _spell_wind(ground, a.facing, false)
+
+
+## Wizard far critical: all four, one on the heels of the other. Fire comes up under the foe, ice
+## shuts on them, the wind has them off their feet, and the lightning finds them there.
+func anim_four_elements(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	var g := d.position
+	a.set_pose("cast_up", {"elem": 0})
+	sfx("fire", 0.8, 3.0)
+	for i in 3:
+		fx.append({"type": "hellfire", "x": g.x + (i - 1) * 9.0, "h": 34.0 + _tall(d) * 0.6 - absf(i - 1) * 10.0, "w": 7.0, "life": 0.8, "age": 0.0})
+	d.reacting = true
+	d.set_pose("hurt", {"lean": -18})
+	_light_hit(a, d)
+	_embers(_mid(d), 6, 8.0)
+	await wait(13)
+	a.set_pose("slash_up", {"elem": 1, "lit": 1.0})
+	sfx("ward", 0.9, 3.0)
+	for i in 4:
+		var side := -1.0 if i % 2 == 0 else 1.0
+		fx.append({"type": "rockspike", "x": g.x + side * (8.0 + (i / 2) * 9.0), "h": 38.0 - (i / 2) * 14.0 + _tall(d) * 0.5, "w": 9.0, "lean": -side * 7.0, "col": Color(0.55, 0.84, 1.0) if i < 2 else Color(0.78, 0.94, 1.0), "life": 1.0, "age": 0.0})
+	_snow(g)
+	_light_hit(a, d)
+	d.set_pose("hurt", {"lean": 6, "crouch": 3})
+	await wait(13)
+	a.set_pose("cast", {"elem": 3, "lit": 1.0})
+	sfx("wind", 0.8, 3.0)
+	var tw := _custom(_draw_b9_whirl, Vector2(g.x, GROUND), {"k": 0.2, "h": 58.0 + _tall(d)})
+	var lift := 3.0 if _hefty(d) else 22.0
+	for i in 16:
+		var f := (i + 1) / 16.0
+		tw["k"] = minf(1.0, 0.2 + f * 1.2)
+		d.position.y = GROUND - lift * smoothstep(0.0, 1.0, f)
+		d.set_pose("hurt", {"lean": sin(i * 0.8) * 20.0, "arm": -60, "arm2": -120})
+		if i == 7:
+			_light_hit(a, d)
+		await wait(1)
+	a.set_pose("slash", {"elem": 2, "lit": 1.0})
+	var top := _mid(d)
+	for k in 3:
+		_b9_zap(top + Vector2((k - 1) * 4.0, 0), B23_ELEM[2])
+	impact(a, d, true)
+	sfx("thunder", 0.8, 3.0)
+	flash = 0.8
+	shake = 12.0
+	tw["fade"] = 4.0
+	for k in 4:
+		_burst(top, 7, B23_ELEM[k], Color.WHITE, 200.0)
+	await _b23_drop(d, 7, {"lean": -26})
+	_dust(d.position)
+	shake = maxf(shake, 4.0)
+	await _skid(d, dir * (3.0 if _hefty(d) else 12.0), 12, {"lean": -20, "crouch": 7})
+	await wait(4)
+	await _crit_end(a, d)
+
+
+## A wall of white light standing on the ground at e.p, bowed out towards "dir" by "r", "h" high.
+func _draw_b23_wall(L: CanvasItem, e: Dictionary) -> void:
+	var a := clampf(e["life"], 0.0, 1.0)
+	var p: Vector2 = e["p"]
+	var r: float = e["r"]
+	var dr: float = e["dir"]
+	if r < 1.0:
+		return
+	for o in 3:
+		var rr := r - o * 5.0
+		if rr < 1.0:
+			break
+		var pts := PackedVector2Array([p])
+		for i in 13:
+			var t := PI * 0.5 * i / 12.0
+			pts.append(p + Vector2(cos(t) * rr * dr, -sin(t) * float(e["h"]) * rr / r))
+		if o == 0:
+			_b10_poly(L, pts, Color(0.85, 0.93, 1.0, 0.22 * a))
+		pts.remove_at(0)
+		L.draw_polyline(pts, Color(1, 1, 1, (1.0 - o * 0.3) * a), 3.0 - o)
+
+
+## Wizard close critical: the staff under the chin, both hands on it, up; and he plants it. A wall of
+## light goes out from the foot of it, and the foe goes with it.
+func anim_no_further(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _b8_step_in(a, d, 26.0, 9)
+	a.set_pose("windup", {"arm": 110, "sword": 120, "crouch": 4, "lean": 10})
+	await wait(6)
+	a.set_pose("slash_up", {"lit": 0.4})
+	_arc(a, 70, -80, 26, Color.WHITE)
+	_light_hit(a, d)
+	d.reacting = true
+	d.set_pose("hurt", {"lean": -20, "nod": -20})
+	await wait(12)
+	a.set_pose("crit_ready", {"arm": -70, "sword": -90, "arm2": -60, "lean": -4})
+	a.glint = 1.0
+	sfx("charge", 1.3)
+	await wait(18)
+	a.set_pose("ready", {"arm": 34, "sword": -90, "crouch": 5, "lean": 12, "lit": 1.0})
+	var foot := Vector2(a.position.x + dir * 10.0, GROUND + 1.0)
+	impact(a, d, true)
+	sfx("thud", 0.5, 5.0)
+	sfx("purge", 1.0, 3.0)
+	flash = 0.7
+	shake = 11.0
+	_dust(foot)
+	var wall := _custom(_draw_b23_wall, foot, {"r": 6.0, "dir": float(dir), "h": 58.0 + _tall(d)})
+	for i in 4:
+		fx.append({"type": "rockspike", "x": foot.x + dir * (6.0 + i * 8.0), "h": 5.0 + i * 1.6, "w": 5.0, "lean": dir * 3.0, "life": 0.7, "age": 0.0})
+	var x0 := d.position.x
+	for i in 18:
+		var f := 1.0 - pow(1.0 - (i + 1) / 18.0, 2.0)
+		d.reacting = true
+		d.position.x = clampf(x0 + dir * (8.0 if _hefty(d) else 34.0) * f, 20.0, W - 20.0)
+		d.set_pose("hurt", {"lean": -32, "arm": -20})
+		wall["r"] = 6.0 + (absf(d.position.x - foot.x) - 4.0) * minf(1.0, f * 1.4)
+		if i % 3 == 0:
+			_dust(d.position)
+			_burst(_mid(d), 3, Color.WHITE, Color(0.7, 0.85, 1.0), 110.0)
+		await wait(1)
+	wall["fade"] = 3.0
+	await wait(14)
+	await _crit_end(a, d)
+
+
+# ---- the mathemagician ----
+
+## The figure or sign "s" in the pixel font, "sc" px a dot, centred on e.p and turned by "rot":
+## gold, with a dark edge.
+func _draw_b23_figure(L: CanvasItem, e: Dictionary) -> void:
+	var a := clampf(e["life"], 0.0, 1.0)
+	var sc: float = e["sc"]
+	var c: Color = e["col"]
+	L.draw_set_transform(e["p"], float(e.get("rot", 0.0)), Vector2.ONE)
+	var g: String = FONT.get(e["s"], "")
+	var o: Vector2 = Vector2(-1.5, -2.5) * sc + Vector2(e.get("off", Vector2.ZERO)) * sc
+	for pass_ in 2:
+		for i in g.length():
+			if g[i] == "1":
+				var r := Rect2(o + Vector2(i % 3, i / 3) * sc, Vector2(sc, sc))
+				L.draw_rect(r.grow(1.4) if pass_ == 0 else r, Color(0.1, 0.06, 0.1, a) if pass_ == 0 else Color(c, a))
+	if sc >= 4.0:
+		for i in g.length():
+			if g[i] == "1":
+				L.draw_rect(Rect2(o + Vector2(i % 3, i / 3) * sc, Vector2(sc, 1.4)), Color(c.lightened(0.6), a))
+	L.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## The mathemagician's plain spell: a sum, sent over one figure at a time.
+func _b23_sums(a: Fighter, tp: Vector2) -> void:
+	var from := _whip_tip(a)
+	var es: Array = []
+	for k in 6:
+		es.append(_custom(_draw_b23_figure, from, {"s": str(rng.randi_range(0, 9)), "sc": 2.0, "col": a.pal["glow"] if k % 2 == 0 else Color.WHITE, "life": 0.0001}))
+	for i in 22:
+		for k in 6:
+			var f := (i + 1.0 - k * 2.0) / 12.0
+			var e: Dictionary = es[k]
+			if f <= 0.0 or f > 1.0:
+				continue
+			if e["life"] < 0.5:
+				e["life"] = 1.0
+				sfx("click", 1.2 + k * 0.12, -4.0)
+			e["p"] = from.lerp(tp, f) + Vector2(0, sin(f * PI) * (-12.0 if k % 2 == 0 else 8.0))
+			if f >= 1.0:
+				e["life"] = 0.0
+				_burst(tp, 3, a.pal["glow"], Color.WHITE, 90.0)
+		await wait(1)
+	for e: Dictionary in es:
+		e["life"] = 0.0
+	_ring_fx(tp, 4.0)
+
+
+## The sign for division, coming together round e.p: "top" and "low" (0 to 1), its two dots, falling
+## and rising into place; "bar" (0 to 1), how far its line has been drawn, "w" to each side.
+func _draw_b23_obelus(L: CanvasItem, e: Dictionary) -> void:
+	var a := clampf(e["life"], 0.0, 1.0)
+	var p: Vector2 = e["p"]
+	var c: Color = e["col"]
+	var gap: float = e["gap"]
+	var w: float = e["w"]
+	var dr: float = e["dir"]
+	for i in 2:
+		var k: float = e["top" if i == 0 else "low"]
+		if k > 0.0:
+			var q := p + Vector2(0, (-1.0 if i == 0 else 1.0) * (gap + (1.0 - k) * 60.0))
+			L.draw_circle(q, 9.0, Color(c, 0.3 * a))
+			L.draw_circle(q, 6.6, Color(0.1, 0.06, 0.1, a))
+			L.draw_circle(q, 5.4, Color(c, a))
+			L.draw_circle(q + Vector2(-1.4, -1.6), 1.8, Color(1, 1, 1, a))
+	var b: float = e["bar"]
+	if b > 0.0:
+		var u := p + Vector2(-dr * w, 0)
+		var v := u + Vector2(dr * w * 2.0 * b, 0)
+		L.draw_line(u, v, Color(c, 0.35 * a), 15.0)
+		L.draw_line(u, v, Color(0.1, 0.06, 0.1, a), 9.0)
+		L.draw_line(u, v, Color(c, a), 6.6)
+		L.draw_line(u, v, Color(1, 1, 1, a), 2.4)
+
+
+## Mathemagician far critical: a dot comes down on the foe's head. A dot comes up under their feet.
+## Then she draws the line between, straight through the middle of them.
+func anim_long_division(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	var gap := 23.0 + _tall(d) * 0.6
+	var sign_ := _custom(_draw_b23_obelus, _mid(d), {"col": a.pal["gold"], "top": 0.0, "low": 0.0, "bar": 0.0, "gap": gap, "w": 40.0 + d.front_pad, "dir": float(dir)})
+	d.reacting = true
+	for i in 2:
+		a.set_pose("windup" if i == 0 else "lowwind", {"sums": 1.0} if i == 0 else {"sums": 1.0, "sword": 100, "arm": 80})
+		await wait(4)
+		a.set_pose("slash" if i == 0 else "slash_up", {"sums": 1.0})
+		sfx("whoosh", 1.3 + i * 0.2)
+		for j in 6:
+			sign_["top" if i == 0 else "low"] = pow((j + 1) / 6.0, 2.0)
+			await wait(1)
+		sfx("click", 0.8 + i * 0.3, 4.0)
+		_light_hit(a, d)
+		d.set_pose("hurt", {"crouch": 6, "lean": 4, "nod": 16} if i == 0 else {"lean": -10, "crouch": 0, "nod": -16})
+		_burst(_mid(d) + Vector2(0, -gap if i == 0 else gap), 8, a.pal["gold"], Color.WHITE, 110.0)
+		await wait(8)
+	a.set_pose("crit_ready")
+	a.glint = 1.0
+	await wait(8)
+	a.set_pose("thrust", {"sums": 1.0})
+	sfx("shine", 1.4, 4.0)
+	for i in 4:
+		sign_["bar"] = (i + 1) / 4.0
+		await wait(1)
+	impact(a, d, true)
+	sfx("boom", 1.0, 2.0)
+	flash = 0.6
+	shake = 10.0
+	# the working, thrown out in all directions
+	for i in 10:
+		var v := Vector2.from_angle(i * TAU / 10.0)
+		_custom(_draw_b23_figure, _mid(d), {"s": str(rng.randi_range(0, 9)), "sc": 2.0, "col": a.pal["glow"], "v": v * rng.randf_range(70, 120), "fade": 1.8})
+	await _stay_hurt(d, 20, {"lean": -20, "crouch": 2})
+	sign_["fade"] = 4.0
+	await _skid(d, dir * (4.0 if _hefty(d) else 14.0), 12, {"lean": -26, "crouch": 3})
+	await wait(4)
+	await _crit_end(a, d)
+
+
+## Mathemagician close critical: a jab with the compasses, and then she carries the one: it is
+## taller than she is, it is made of gold, and it comes down like a felled tree.
+func anim_carry_the_one(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _b8_step_in(a, d, 30.0, 8)
+	a.set_pose("thrust")
+	sfx("swing", 1.4)
+	_light_hit(a, d)
+	d.reacting = true
+	d.set_pose("hurt", {"lean": -12})
+	await wait(9)
+	# the foot of the figure is in her hands; it swings about that
+	var one := _custom(_draw_b23_figure, a.position, {"s": "1", "sc": 1.0, "col": a.pal["gold"], "rot": 0.0, "off": Vector2(0, -2.5)})
+	sfx("shine", 0.7, 3.0)
+	var big := 10.0 + _tall(d) * 0.12
+	for i in 20:
+		var f := smoothstep(0.0, 1.0, (i + 1) / 20.0)
+		a.set_pose("windup", {"arm": -100, "sword": -100, "arm2": -80, "lean": -14.0 * f, "crouch": 3.0 * f, "sums": 1.0})
+		one["sc"] = big * f
+		one["rot"] = -dir * 0.75 * f
+		one["p"] = a.position + Vector2(-dir * 2.0, -40.0)
+		if i % 6 == 0:
+			_dust(a.position)
+		await wait(1)
+	a.glint = 1.0
+	await wait(5)
+	sfx("swing4", 0.6, 5.0)
+	for i in 6:
+		var f := pow((i + 1) / 6.0, 1.7)
+		a.set_pose("slash", {"arm": lerpf(-90.0, 30.0, f), "arm2": lerpf(-70.0, 40.0, f), "lean": 24.0 * f, "crouch": 4.0 * f})
+		one["rot"] = dir * lerpf(-0.75, 1.42, f)
+		one["p"] = a.position + Vector2(dir * lerpf(-2.0, 9.0, f), lerpf(-40.0, -12.0, f))
+		await wait(1)
+	impact(a, d, true)
+	sfx("boom", 0.6, 5.0)
+	sfx("coin", 0.6, 3.0)
+	flash = 0.4
+	shake = 13.0
+	for i in 5:
+		_dust(d.position + Vector2((i - 2) * 9.0, 0))
+	_burst(_mid(d), 18, a.pal["gold"], Color.WHITE, 180.0)
+	await _stay_hurt(d, 20, {"crouch": 10, "lean": 16, "nod": 16})
+	one["fade"] = 4.0
+	await _stay_hurt(d, 10, {"crouch": 8, "lean": 14})
+	a.set_pose("ready")
+	await _crit_end(a, d)
+
+
+# ---- the sylph ----
+
+## A blade of wind at e.p, a thin pale crescent bowed the way it flies ("hd"), "r" tall.
+func _draw_b23_windblade(L: CanvasItem, e: Dictionary) -> void:
+	var a := clampf(e["life"], 0.0, 1.0)
+	var p: Vector2 = e["p"]
+	var hd: Vector2 = e["hd"]
+	var r: float = e["r"]
+	var n := hd.orthogonal()
+	var outer := PackedVector2Array()
+	var inner := PackedVector2Array()
+	for i in 11:
+		var t := lerpf(-1.3, 1.3, i / 10.0)
+		outer.append(p + hd * cos(t) * r * 0.62 + n * sin(t) * r)
+		inner.insert(0, p + hd * (cos(t) * r * 0.62 - r * 0.34 * cos(t)) + n * sin(t) * r * 0.9)
+	_b10_poly(L, outer + inner, Color(0.62, 1.0, 0.82, 0.6 * a))
+	L.draw_polyline(outer, Color(1, 1, 1, a), 1.5)
+	for i in 2:
+		var q := p - hd * (r * 0.3 + i * 4.0) + n * (i * 8.0 - 4.0)
+		L.draw_line(q, q - hd * 11.0, Color(1, 1, 1, 0.45 * a), 1.0)
+
+
+## The sylph's plain spell: two blades of wind, one after the other.
+func _b23_windblades(a: Fighter, tp: Vector2) -> void:
+	var from := _whip_tip(a)
+	var hd := (tp - from).normalized()
+	var es: Array = []
+	for k in 2:
+		es.append(_custom(_draw_b23_windblade, from, {"hd": hd, "r": 0.5}))
+	sfx("wind", 1.4)
+	for i in 17:
+		for k in 2:
+			var f := clampf((i + 1.0 - k * 4.0) / 13.0, 0.0, 1.0)
+			es[k]["p"] = from.lerp(tp, f) + Vector2(0, (k * 2 - 1) * 4.0 * sin(f * PI))
+			es[k]["r"] = minf(11.0, 0.5 + f * 24.0)
+			if f >= 1.0 and es[k]["life"] >= 1.0:
+				es[k]["fade"] = 8.0
+				es[k]["life"] = 0.99
+				_burst(tp, 6, Color.WHITE, Color(0.6, 1.0, 0.8), 120.0)
+		await wait(1)
+	for e: Dictionary in es:
+		e["fade"] = 8.0
+
+
+## Sylph far critical: the air itself turns on the foe: blades of it from in front, from behind,
+## from above, crossing where they stand. She comes through last, faster than any of them.
+func anim_wind_shear(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	a.set_pose("cast_up", {"twist": 0.6})
+	sfx("wind", 0.8, 3.0)
+	d.reacting = true
+	var c := _mid(d)
+	for k in 5:
+		var ang := deg_to_rad([0.0, 205.0, 60.0, 150.0, 25.0][k])
+		var v := Vector2(cos(ang) * dir, sin(ang))
+		var e := _custom(_draw_b23_windblade, c - v * 62.0, {"hd": v, "r": 13.0 + _tall(d) * 0.2})
+		a.set_pose("slash" if k % 2 == 0 else "windup", {"twist": 0.6})
+		sfx("swing", 1.3 + k * 0.08, -2.0)
+		for i in 7:
+			e["p"] = c - v * 62.0 + v * 62.0 * (i + 1) / 7.0
+			await wait(1)
+		_light_hit(a, d)
+		_hanging_cut(c, rad_to_deg(v.angle()) + 90.0, 44.0 + _tall(d), Color(0.6, 1.0, 0.8))["fade"] = 2.6
+		d.set_pose("hurt", {"lean": -18.0 if k % 2 == 0 else 14.0})
+		e["v"] = v * 260.0
+		e["fade"] = 4.0
+	a.set_pose("crit_ready", {"twist": 1.0, "lean": -18})
+	a.glint = 1.0
+	await wait(8)
+	var x0 := a.position.x
+	var x1 := _far_side(d, dir, 40.0 + d.front_pad)
+	sfx("whoosh", 1.4, 4.0)
+	a.trail = true
+	for i in 6:
+		a.position.x = lerpf(x0, x1, (i + 1) / 6.0)
+		a.set_pose("thrust", {"lean": 50, "hair": 6})
+		_b9_wind(a.position + Vector2(0, -rng.randf_range(8, 36)), dir, 200.0, 26.0, 3.0)
+		await wait(1)
+	a.trail = false
+	a.facing = 1 if d.position.x > a.position.x else -1
+	a.set_pose("cast_up", {"twist": 0.4})
+	impact(a, d, true)
+	sfx("wind", 0.6, 5.0)
+	shake = 9.0
+	flash = 0.4
+	_custom(_draw_beamline, Vector2(x0, c.y), {"q": Vector2(x1, c.y), "w": 1.6, "col": Color(0.6, 1.0, 0.8), "fade": 2.4})
+	_burst(c, 24, Color.WHITE, Color(0.6, 1.0, 0.8), 200.0)
+	await _stay_hurt(d, 20, {"lean": 22, "crouch": 5})
+	await _crit_end(a, d)
+
+
+## Sylph close critical: she lets her hair down. The tornado goes over the foe, up they go with it,
+## round and round; and she is waiting at the top, feet first.
+func anim_updraft(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	a.set_pose("crit_ready", {"twist": 1.0})
+	sfx("wind", 0.7, 4.0)
+	var h := 74.0 + _tall(d)
+	var x0 := a.position.x
+	var tw := _custom(_draw_b9_whirl, Vector2(x0, GROUND), {"k": 0.2, "h": h})
+	for i in 14:
+		var f := (i + 1) / 14.0
+		tw["p"] = Vector2(lerpf(x0 + dir * 8.0, d.position.x, f), GROUND)
+		tw["k"] = 0.2 + f * 0.8
+		a.set_pose("slash", {"twist": 1.0 - f, "nod": 20.0 * (1.0 - f)})
+		if i % 4 == 0:
+			_dust(tw["p"])
+		await wait(1)
+	d.reacting = true
+	var lift := 5.0 if _hefty(d) else 46.0
+	var fc := d.facing
+	var ay := maxf(26.0, GROUND - lift - 40.0 - _tall(d))  # never off the top of the screen
+	for i in 28:
+		var f := (i + 1) / 28.0
+		d.position.y = GROUND - lift * smoothstep(0.0, 1.0, f)
+		if lift > 10.0:
+			d.facing = fc if (i / 4) % 2 == 0 else -fc
+		d.set_pose("hurt", {"lean": -24.0 + sin(i * 0.7) * 10.0, "arm": -60, "arm2": -130})
+		if i == 8 or i == 18:
+			_light_hit(a, d)
+		# she goes up the outside of it
+		a.position = Vector2(lerpf(x0, d.position.x - dir * 4.0, smoothstep(0.3, 1.0, f)), lerpf(GROUND, ay, smoothstep(0.1, 1.0, f)))
+		a.set_pose("jump")
+		await wait(1)
+	d.facing = fc
+	a.z_index = 1
+	a.set_pose("plunge", {"lean": -10, "arm": -60, "arm2": -120})
+	a.glint = 1.0
+	await wait(5)
+	sfx("whoosh", 0.8, 4.0)
+	var dy0 := d.position.y
+	for i in 5:
+		var f := (i + 1) / 5.0
+		d.position.y = lerpf(dy0, GROUND, f * f)
+		d.set_pose("hurt", {"lean": 14, "crouch": 6.0 * f})
+		a.position.y = lerpf(ay, GROUND - 30.0 - _tall(d) - (0.0 if _hefty(d) else 2.0), f * f)
+		await wait(1)
+	d.position.y = GROUND
+	impact(a, d, true)
+	sfx("thud", 0.6, 4.0)
+	shake = 12.0
+	flash = 0.3
+	tw["fade"] = 4.0
+	for i in 8:  # the air she brought down with her goes out along the ground
+		var s := 1 if i % 2 == 0 else -1
+		_b9_wind(d.position + Vector2(s * 8.0, -rng.randf_range(1, 10)), s, rng.randf_range(160, 260), 22.0, 2.0)
+	for i in 4:
+		_dust(d.position + Vector2((i - 1.5) * 12.0, 0))
+	await _stay_hurt(d, 6, {"crouch": 10, "lean": 16})
+	var p0 := a.position
+	var x1 := clampf(d.position.x - dir * (30.0 + d.front_pad), 20.0, W - 20.0)
+	for i in 14:
+		var f := (i + 1) / 14.0
+		a.position = Vector2(lerpf(p0.x, x1, f), lerpf(p0.y, GROUND, f * f) - sin(f * PI) * 14.0)
+		a.set_pose("jump")
+		d.reacting = true
+		d.set_pose("hurt", {"crouch": 9, "lean": 16})
+		await wait(1)
+	a.position = Vector2(x1, GROUND)
+	a.z_index = 0
+	a.set_pose("ready")
+	await _crit_end(a, d)
+
+
+# ---- the sprite ----
+
+## A ball of fire at e.p with a tail back along the way it came ("trail", its last points), "s" its
+## size: the sprite, going too fast to see.
+func _draw_b23_fireball(L: CanvasItem, e: Dictionary) -> void:
+	var a := clampf(e["life"], 0.0, 1.0)
+	var s: float = e["s"]
+	var tr: Array = e["trail"]
+	for o in 2:
+		for i in tr.size() - 1:
+			var u := float(i + 1) / tr.size()
+			L.draw_line(tr[i], tr[i + 1], Color(B9_FIRE[o], (0.45 + 0.4 * o) * u * a), (7.0 - o * 4.0) * u * s)
+	L.draw_circle(e["p"], 7.0 * s, Color(B9_FIRE[0], 0.35 * a))
+	L.draw_circle(e["p"], 4.4 * s, Color(B9_FIRE[1], a))
+	L.draw_circle(e["p"], 2.4 * s, Color(1, 1, 0.9, a))
+
+
+## The sprite's plain spell: a flick of the match, and a spark that corkscrews over to the foe.
+func _b23_firefly(a: Fighter, tp: Vector2) -> void:
+	var from := _whip_tip(a)
+	var e := _custom(_draw_b23_fireball, from, {"s": 0.6, "trail": []})
+	sfx("fire", 1.5)
+	for i in 18:
+		var f := (i + 1) / 18.0
+		var q := from.lerp(tp, f) + Vector2(cos(f * TAU * 2.5), sin(f * TAU * 2.5)) * 8.0 * sin(f * PI)
+		e["p"] = q
+		e["trail"].append(q)
+		if e["trail"].size() > 9:
+			e["trail"].pop_front()
+		if i % 2 == 0:
+			_embers(q, 1, 2.0, B9_FIRE[0])
+		await wait(1)
+	e["life"] = 0.0
+	_burst(tp, 12, B9_FIRE[0], B9_FIRE[2], 130.0)
+	_embers(tp, 6, 7.0)
+
+
+## The sprite's path drawn in fire through the points in "pts", each burning down with "life".
+func _draw_b23_firepath(L: CanvasItem, e: Dictionary) -> void:
+	var a := clampf(e["life"], 0.0, 1.0)
+	var pts: Array = e["pts"]
+	if pts.size() < 2:
+		return
+	var line := PackedVector2Array(pts)
+	L.draw_polyline(line, Color(B9_FIRE[0], 0.4 * a), 6.0)
+	L.draw_polyline(line, Color(B9_FIRE[1], 0.9 * a), 2.6)
+	L.draw_polyline(line, Color(B9_FIRE[2], a), 1.0)
+
+
+## Sprite far critical: she claps herself into a ball of fire and goes through the foe, and through
+## them again, bouncing off nothing, the whole zigzag hanging in the air behind her; the last time is
+## straight down.
+func anim_flash_fire(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	a.set_pose("crit_ready")
+	sfx("fire", 1.2, 2.0)
+	for i in 6:
+		_embers(_mid(a), 2, 8.0, B9_FIRE[i % 3])
+		await wait(1)
+	var p0 := a.position + Vector2(0, -26.0)
+	a.alpha = 0.0
+	_burst(p0, 14, B9_FIRE[0], B9_FIRE[2], 130.0)
+	var c := _mid(d)
+	var t := _tall(d) * 0.5
+	var spots: Array = [p0, c + Vector2(dir * 40, -14 - t), c + Vector2(-dir * 38, 10), c + Vector2(dir * 38, 12), c + Vector2(-dir * 34, -26 - t), c + Vector2(0, -66 - t)]
+	for i in spots.size():
+		spots[i] = Vector2(clampf(spots[i].x, 6.0, W - 6.0), maxf(12.0, spots[i].y))
+	var ball := _custom(_draw_b23_fireball, p0, {"s": 0.9, "trail": []})
+	var path := _custom(_draw_b23_firepath, p0, {"pts": [p0]})
+	d.reacting = true
+	for s in 5:
+		sfx("whoosh", 1.2 + s * 0.12)
+		for i in 6:
+			var q := Vector2(spots[s]).lerp(spots[s + 1], (i + 1) / 6.0)
+			ball["p"] = q
+			ball["trail"].append(q)
+			if ball["trail"].size() > 6:
+				ball["trail"].pop_front()
+			_embers(q, 1, 2.0, B9_FIRE[i % 2])
+			if i == 3 and s < 4:
+				_light_hit(a, d)
+				d.set_pose("hurt", {"lean": -18.0 if s % 2 == 0 else 16.0, "crouch": s})
+			await wait(1)
+		path["pts"].append(spots[s + 1])
+	sfx("shine", 1.6)
+	await wait(5)
+	var land := Vector2(d.position.x, c.y)
+	for i in 4:
+		ball["p"] = Vector2(spots[5]).lerp(land, (i + 1) / 4.0)
+		ball["trail"].append(ball["p"])
+		ball["s"] = 1.3
+		await wait(1)
+	path["pts"].append(land)
+	path["fade"] = 2.0
+	ball["life"] = 0.0
+	impact(a, d, true)
+	sfx("boom", 1.0, 3.0)
+	sfx("fire", 0.6, 5.0)
+	flash = 0.6
+	shake = 11.0
+	_burst(land, 26, B9_FIRE[0], B9_FIRE[2], 200.0)
+	for k in 5:
+		fx.append({"type": "hellfire", "x": d.position.x + (k - 2) * 9.0, "h": 40.0 + _tall(d) * 0.6 - absf(k - 2) * 9.0, "w": 6.0, "life": 1.0, "age": 0.0})
+	await _stay_hurt(d, 10, {"crouch": 8, "lean": 12})
+	# and out she steps
+	a.position.x = clampf(d.position.x - dir * (34.0 + d.front_pad), 20.0, W - 20.0)
+	_burst(_mid(a), 10, B9_FIRE[1], B9_FIRE[2], 110.0)
+	for i in 8:
+		a.alpha = (i + 1) / 8.0
+		a.set_pose("cast", {"blaze": 1.0 - i / 8.0})
+		d.reacting = true
+		d.set_pose("hurt", {"crouch": 7, "lean": 12})
+		await wait(1)
+	a.set_pose("ready")
+	await _crit_end(a, d)
+
+
+## Sprite close critical: the match has gone out. She strikes it on the foe, all the way up them;
+## it catches; so do they. She shakes it out.
+func anim_strike_a_light(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _b8_step_in(a, d, 18.0, 9, "run", {"out": true})
+	a.set_pose("lowwind", {"out": true, "arm": 70, "wand": 20})
+	await wait(9)
+	sfx("swing", 1.6)
+	d.reacting = true
+	var lo := Vector2(d.position.x - dir * 4.0, GROUND - 5.0)
+	var hi := Vector2(d.position.x + dir * 2.0, GROUND - 34.0 - _tall(d))
+	var scratch := _custom(_draw_b23_firepath, lo, {"pts": [lo]})
+	_light_hit(a, d)
+	for i in 8:
+		var f := (i + 1) / 8.0
+		var q := lo.lerp(hi, f)
+		a.position.y = GROUND - 16.0 * f
+		a.set_pose("slash_up", {"out": f < 0.7, "arm": 40.0 - 80.0 * f, "blaze": f})
+		scratch["pts"].append(q)
+		_burst(q, 4, B9_FIRE[1], B9_FIRE[2], 110.0)
+		d.set_pose("hurt", {"lean": -14, "nod": -16.0 * f})
+		if i % 3 == 0:
+			sfx("click", 1.4 + f * 0.6)
+		await wait(1)
+	scratch["fade"] = 2.0
+	# lit: she looks at it, she looks at them
+	a.set_pose("cast", {"blaze": 1.0, "arm": -30})
+	a.glint = 1.0
+	sfx("fire", 1.7)
+	await wait(16)
+	a.set_pose("thrust", {"blaze": 1.0})
+	await wait(3)
+	impact(a, d, true)
+	sfx("fire", 0.5, 6.0)
+	sfx("boom", 0.9, 2.0)
+	flash = 0.6
+	shake = 10.0
+	_burst(_mid(d), 24, B9_FIRE[0], B9_FIRE[2], 190.0)
+	fx.append({"type": "hellfire", "x": d.position.x, "h": 62.0 + _tall(d), "w": 15.0 + d.front_pad * 0.4, "life": 1.0, "age": 0.0})
+	for i in 3:
+		fx.append({"type": "puff", "p": _mid(d) + Vector2((i - 1) * 8.0, -22.0), "v": Vector2((i - 1) * 8.0, -26), "r": 4.0, "life": 0.7, "age": 0.0})
+	var y0 := a.position.y
+	var x0 := a.position.x
+	for i in 14:  # blown back a little, and out it goes: one shake, two
+		var f := (i + 1) / 14.0
+		a.position = Vector2(clampf(x0 - dir * 12.0 * f, 20.0, W - 20.0), lerpf(y0, GROUND, f))
+		a.set_pose("ready", {"wand": -50.0 + (24.0 if i % 6 < 3 else -24.0), "out": f > 0.6})
+		d.reacting = true
+		d.set_pose("hurt", {"lean": -26.0 + (3.0 if i % 4 < 2 else -3.0)})
+		_embers(_mid(d), 1, 9.0)
+		await wait(1)
+	a.position.y = GROUND
+	await _skid(d, dir * (3.0 if _hefty(d) else 10.0), 10, {"lean": -22, "crouch": 5})
+	await _crit_end(a, d)
+
+
+# ---- the snowman ----
+
+## The snowman's plain blow: a swipe with one branch, down and then, following on, up. Snow comes
+## off on both of them.
+func _b23_branch(a: Fighter, d: Fighter, outcome: String) -> void:
+	var low := a.stance == "low"
+	a.set_pose("lowwind" if low else "windup")
+	if outcome == "miss":
+		_dodge(d, _away(a, d))
+	await wait(6 if low else {"neutral": 9, "dodged": 7, "high": 5}.get(a.stance, 9))
+	a.set_pose("slash_up" if low else "slash")
+	_arc(a, 80 if low else -110, -80 if low else 70, 25, Color(0.85, 0.94, 1.0))
+	if outcome != "miss":
+		impact(a, d, false)
+		_snow_burst(_mid(d), 9)
+	a.stance = "high" if low else "low"
+	await wait(14)
+
+
+## A ball of snow rolling along the ground, standing on e.p, "r" across, turned by "rot", with
+## what it has picked up stuck in it.
+func _draw_b23_snowball(L: CanvasItem, e: Dictionary) -> void:
+	var a := clampf(e["life"], 0.0, 1.0)
+	var r: float = e["r"]
+	var c: Vector2 = Vector2(e["p"]) + Vector2(0, -r)
+	var rot: float = e["rot"]
+	L.draw_circle(c, r + 1.2, Color(0.07, 0.04, 0.1, a))
+	L.draw_circle(c, r, Color(0.72, 0.83, 0.96, a))
+	L.draw_circle(c + Vector2(-0.12, -0.14) * r, r * 0.84, Color(0.95, 0.98, 1.0, a))
+	for i in 5:  # the dents, going round with it
+		var v := Vector2.from_angle(rot + i * TAU / 5.0) * r * 0.58
+		L.draw_arc(c + v, r * 0.24, rot + i, rot + i + 2.2, 6, Color(0.7, 0.81, 0.94, a), maxf(1.0, r * 0.08))
+	if r > 9.0:  # a stick, a boot, a tuft of grass
+		var u := Vector2.from_angle(rot + 0.4)
+		L.draw_line(c + u * r * 0.7, c + u * r * 1.35, Color(0.36, 0.23, 0.14, a), 2.0)
+		L.draw_line(c + u * r * 1.05, c + u.rotated(0.2) * r * 1.3, Color(0.36, 0.23, 0.14, a), 1.4)
+		var w := Vector2.from_angle(rot + 2.7)
+		L.draw_line(c + w * r * 0.85, c + w * r * 1.16, Color(0.45, 0.26, 0.16, a), r * 0.22)
+		L.draw_line(c + w * r * 1.16, c + w.rotated(0.22) * r * 1.16, Color(0.45, 0.26, 0.16, a), r * 0.2)
+		var t := Vector2.from_angle(rot + 4.4)
+		for j in 3:
+			L.draw_line(c + t * r * 0.9, c + t.rotated((j - 1) * 0.12) * r * 1.2, Color(0.35, 0.62, 0.3, a), 1.4)
+
+
+## Snowman far critical: one small snowball, set down and given a push. By the time it reaches the
+## foe it is bigger than they are.
+func anim_snowball_effect(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	a.set_pose("lowwind", {"lean": 30, "crouch": 5, "arm": 60, "arm2": 70})
+	_snow(a.position + Vector2(dir * 14.0, 0))
+	var x0 := a.position.x + dir * 20.0
+	var ball := _custom(_draw_b23_snowball, Vector2(x0, GROUND + 1.0), {"r": 3.0, "rot": 0.0})
+	sfx("thud", 1.6)
+	await wait(12)
+	a.set_pose("thrust", {"lean": 28})
+	sfx("whoosh", 1.0)
+	var stop := d.position.x - dir * (6.0 + d.front_pad * 0.5)
+	var full := 21.0 + _tall(d) * 0.4
+	var x := x0
+	var path := maxf(absf(stop - x0), 60.0)
+	var start := stop - dir * path  # from a short way off, it grows faster
+	var n := 30
+	for i in n:
+		var f := (i + 1.0) / n
+		var nx := lerpf(x0, stop, pow(f, 1.6))
+		ball["r"] = lerpf(3.0, full, clampf(absf(lerpf(start, stop, pow(f, 1.6)) - start) / path, 0.0, 1.0))
+		ball["rot"] = float(ball["rot"]) + dir * maxf(absf(nx - x), 2.0) / float(ball["r"]) * 1.4
+		x = nx
+		ball["p"] = Vector2(x, GROUND + 1.0)
+		if i % 2 == 0:
+			_snow_burst(Vector2(x, GROUND - 2.0), 3)
+		if i % 6 == 0:
+			sfx("thud", 1.5 - f, -8.0 + f * 8.0)
+			shake = maxf(shake, 1.0 + f * 3.0)
+		if i == 14:
+			a.set_pose("crit_ready", {"gape": 0.0, "arm": -50, "arm2": -130})  # hands in the air
+		await wait(1)
+	impact(a, d, true)
+	sfx("boom", 0.7, 4.0)
+	shake = 12.0
+	flash = 0.3
+	d.reacting = true
+	for i in 7:  # over them it goes
+		ball["p"] = Vector2(x + dir * i * 2.6, GROUND + 1.0 - sin((i + 1) / 7.0 * PI * 0.5) * 7.0)
+		ball["rot"] = float(ball["rot"]) + dir * 0.22
+		d.set_pose("hurt", {"crouch": 10, "lean": -20})
+		await wait(1)
+	ball["life"] = 0.0
+	for k in 4:
+		_snow_burst(Vector2(ball["p"]) + Vector2(rng.randf_range(-14, 14), -rng.randf_range(4, 38)), 16)
+	_snow(d.position)
+	_snow(d.position)
+	await _stay_hurt(d, 22, {"crouch": 9, "lean": 14})
+	await _crit_end(a, d)
+
+
+## Where the point q on screen is for the snowman's drawing (its pose key "held").
+func _b23_held(a: Fighter, q: Vector2) -> Vector2:
+	return Vector2((q.x - a.position.x) * a.facing, q.y - a.position.y) / (Fighter.S * a.size * (a.look.K if a.look != null else 1.0))
+
+
+## Snowman close critical: it takes its own head off its shoulders and lays about the foe with it, to
+## one side, to the other, and down on top with both hands; it bounces, and it lands back where it
+## belongs.
+func anim_keep_a_cool_head(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	await _close_in(a, d)
+	var neck := Vector2(0.6, -24.4)
+	var up_ := Vector2(5.0, -34.0)
+	for i in 8:
+		var f := smoothstep(0.0, 1.0, (i + 1) / 8.0)
+		a.set_pose("ready", {"headless": true, "held": neck.lerp(up_, f), "arm": -66, "arm2": -50, "gape": f})
+		await wait(1)
+	sfx("click", 0.7)
+	await wait(6)
+	var top := _b23_held(a, d.position + Vector2(-dir * 4.0, -34.0 * d.size - _tall(d)))
+	d.reacting = true
+	for k in 2:
+		var from := up_ if k == 0 else top + Vector2(3.0, 4.0)
+		var to := top + (Vector2(0.0, 2.0) if k == 0 else Vector2(-4.0, 6.0))
+		if k == 1:  # wound up again from low
+			for i in 6:
+				from = from.lerp(Vector2(4.0, -8.0), 0.4)
+				a.set_pose("lowwind", {"headless": true, "held": from, "arm": 60, "arm2": 70, "gape": 1.0, "spin": 0.4})
+				await wait(1)
+		for i in 4:
+			var f := (i + 1) / 4.0
+			var q := from.lerp(to, f)
+			a.set_pose("slash" if k == 0 else "slash_up", {"headless": true, "held": q, "arm": rad_to_deg((q - Vector2(4, -17)).angle()), "arm2": rad_to_deg((q - Vector2(-4, -17)).angle()), "gape": 1.0, "spin": f * (1.2 if k == 0 else -1.2)})
+			await wait(1)
+		sfx("thud", 1.3 + k * 0.2)
+		_light_hit(a, d)
+		_snow_burst(d.position + Vector2(-dir * 4.0, -32.0 - _tall(d)), 8)
+		d.set_pose("hurt", {"lean": 8, "crouch": 4, "nod": 24} if k == 0 else {"lean": -20, "nod": -24})
+		await wait(6)
+	# up it hops, both hands over its (missing) head
+	var y := 0.0
+	for i in 10:
+		y = sin((i + 1) / 10.0 * PI * 0.5) * 20.0
+		a.position.y = GROUND - y
+		a.set_pose("jump", {"headless": true, "held": Vector2(1.0, -38.0), "arm": -80, "arm2": -100, "gape": 1.0})
+		await wait(1)
+	a.glint = 1.0
+	await wait(4)
+	for i in 4:
+		var f := (i + 1) / 4.0
+		a.position.y = GROUND - 20.0 * (1.0 - f * f)
+		top = _b23_held(a, d.position + Vector2(-dir * 2.0, -32.0 * d.size - _tall(d)))
+		a.set_pose("slash", {"headless": true, "held": Vector2(1.0, -38.0).lerp(top, f), "arm": lerpf(-80.0, 0.0, f), "arm2": lerpf(-100.0, -20.0, f), "gape": 1.0})
+		await wait(1)
+	a.position.y = GROUND
+	impact(a, d, true)
+	sfx("thud", 0.6, 5.0)
+	shake = 11.0
+	flash = 0.4
+	_snow_burst(d.position + Vector2(0, -32.0 - _tall(d)), 22)
+	for i in 18:  # and it comes down on its own neck
+		var f := (i + 1) / 18.0
+		var q := top.lerp(neck, f) - Vector2(0, sin(f * PI) * 20.0)
+		a.set_pose("ready", {"headless": true, "held": q, "spin": -TAU * f, "arm": -30, "arm2": -140, "lean": 0})
+		d.reacting = true
+		d.set_pose("hurt", {"crouch": 9, "lean": 14, "nod": 20})
+		await wait(1)
+	sfx("click", 1.0)
+	a.set_pose("ready", {"crouch": 3})
+	_snow_burst(a.position + Vector2(0, -32), 5)
+	await _stay_hurt(d, 6, {"crouch": 8, "lean": 12})
+	a.set_pose("ready")
+	await _crit_end(a, d)
+
+
+# ---- the icelady ----
+
+## The icelady's first spell: a row of thin spires, close together, running up to the foe and
+## standing tallest under them.
+func _b23_spires(a: Fighter, ground: Vector2) -> void:
+	var x0 := a.position.x + a.facing * 18.0
+	sfx("ward", 1.1)
+	var n := clampi(int(absf(ground.x - x0) / 9.0), 3, 14)
+	for i in n + 1:
+		var f := float(i) / n
+		var x := lerpf(x0, ground.x, f)
+		var ht := 10.0 + 12.0 * f + (26.0 if i == n else 0.0)
+		_custom(_draw_b23_spire, Vector2(x, GROUND + 2.0), {"h": ht, "w": 3.0 + 3.0 * f + (3.0 if i == n else 0.0), "lean": a.facing * (2.0 if i < n else 0.0), "fade": 1.5})
+		if i % 3 == 0:
+			_snow(Vector2(x, GROUND))
+		await wait(1)
+	for side: float in [-1.0, 1.0]:
+		_custom(_draw_b23_spire, ground + Vector2(side * 9.0, 2.0), {"h": 30.0, "w": 6.0, "lean": side * 7.0, "fade": 1.5})
+	shake = maxf(shake, 2.0)
+	await wait(2)
+
+
+## The icelady's second spell: a snowstorm, flat out along the ground from behind her hand.
+func _b23_snowstorm(a: Fighter, tp: Vector2) -> void:
+	sfx("wind", 0.8)
+	var from := _whip_tip(a)
+	for i in 18:
+		_b23_blizzard(a.facing, minf(from.x, tp.x) - 10.0, maxf(from.x, tp.x) + 10.0, 5)
+		if i % 6 == 2:
+			_frost_bits(tp, 5, a.facing)
+		await wait(1)
+	_burst(tp, 12, Color.WHITE, FROST_COL, 120.0)
+
+
+## One frame of driving snow between x0 and x1: n flakes and a streak or two of wind.
+func _b23_blizzard(dir: int, x0: float, x1: float, n: int) -> void:
+	for k in n:
+		fx.append({"type": "spark", "p": Vector2(rng.randf_range(x0, x1), GROUND - rng.randf_range(2, 62)), "v": Vector2(dir * rng.randf_range(200, 340), rng.randf_range(10, 60)),
+			"col": Color.WHITE if k % 3 else FROST_COL, "life": 1.0, "age": 0.0})
+	_b9_wind(Vector2(rng.randf_range(x0, x1), GROUND - rng.randf_range(4, 60)), dir, 260.0, rng.randf_range(14, 30), 4.0)
+
+
+## A spire of clear ice standing on e.p, "h" tall and "w" wide, leaning "lean" px at the tip. It shoots
+## up as it appears. With "hang" it points down from e.p instead.
+func _draw_b23_spire(L: CanvasItem, e: Dictionary) -> void:
+	var a := clampf(float(e["life"]) * 1.6, 0.0, 1.0)
+	var p: Vector2 = e["p"]
+	var h: float = float(e["h"]) * minf(1.0, 0.25 + float(e["age"]) / 0.07 if not e.has("k") else float(e["k"]))
+	var w: float = e["w"]
+	var up_ := 1.0 if e.get("hang", false) else -1.0
+	var tip := p + Vector2(e.get("lean", 0.0), up_ * h)
+	var l := p + Vector2(-w * 0.5, 0)
+	var r := p + Vector2(w * 0.5, 0)
+	var ml := l.lerp(tip, 0.55) + Vector2(-w * 0.12, 0)
+	var mr := r.lerp(tip, 0.4) + Vector2(w * 0.16, 0)
+	_b10_poly(L, PackedVector2Array([l, ml, tip, mr, r]), Color(0.42, 0.72, 0.95, 0.92 * a))
+	_b10_poly(L, PackedVector2Array([l, ml, tip, p + Vector2(w * 0.05, 0)]), Color(0.78, 0.94, 1.0, 0.95 * a))
+	L.draw_polyline(PackedVector2Array([l, ml, tip, mr, r]), Color(1, 1, 1, a), 1.0)
+	L.draw_line(p + Vector2(w * 0.05, 0), tip, Color(0.3, 0.55, 0.85, 0.7 * a), 1.0)
+
+
+## Icelady far critical: the storm comes in behind her, and over the foe the snow in it hangs and
+## freezes into icicles as long as lances. Two drop to either side of them. The third is not a lance:
+## it is a steeple.
+func anim_icefall(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	a.set_pose("crit_ready")
+	sfx("wind", 0.6, 4.0)
+	var spears: Array = []
+	var top := 8.0
+	var t := _tall(d)
+	for k in 3:
+		var off: float = [-dir * (13.0 + d.front_pad * 0.5), dir * (13.0 + d.front_pad * 0.5), 0.0][k]
+		spears.append(_custom(_draw_b23_spire, Vector2(clampf(d.position.x + off, 6.0, W - 6.0), top), {"h": 40.0 if k < 2 else 74.0, "w": 11.0 if k < 2 else 26.0 + d.front_pad * 0.3, "k": 0.0, "hang": true}))
+	d.reacting = true
+	for i in 26:
+		var f := (i + 1) / 26.0
+		_b23_blizzard(dir, 0.0, W, 4)
+		for k in 3:
+			spears[k]["k"] = smoothstep(0.0, 1.0, clampf(f * 1.8 - k * 0.3, 0.0, 1.0))
+		d.set_pose("hurt", {"lean": -10, "crouch": 2, "arm": 20})
+		await wait(1)
+	a.set_pose("slash", {"arm": 40})
+	for k in 2:
+		sfx("whoosh", 1.2 + k * 0.1)
+		var y1 := GROUND - 38.0
+		for i in 5:
+			spears[k]["p"].y = lerpf(top, y1, pow((i + 1) / 5.0, 2.0))
+			await wait(1)
+		sfx("ward", 1.2 + k * 0.1, 2.0)
+		_light_hit(a, d)
+		_snow(Vector2(spears[k]["p"].x, GROUND))
+		shake = 5.0
+		d.set_pose("hurt", {"lean": -16 if k == 0 else 12, "crouch": 3})
+		_b23_blizzard(dir, 0.0, W, 6)
+		await wait(5)
+	a.set_pose("windup")
+	a.glint = 1.0
+	for i in 7:
+		_b23_blizzard(dir, 0.0, W, 4)
+		await wait(1)
+	a.set_pose("slash", {"crouch": 4})
+	sfx("whoosh", 0.6, 4.0)
+	for i in 6:
+		spears[2]["p"].y = lerpf(top, GROUND - 72.0, pow((i + 1) / 6.0, 2.0))
+		await wait(1)
+	impact(a, d, true)
+	sfx("ward", 0.6, 5.0)
+	sfx("boom", 0.8, 3.0)
+	shake = 13.0
+	flash = 0.6
+	_burst(_mid(d), 22, Color.WHITE, FROST_COL, 200.0)
+	_snow(d.position)
+	await _stay_hurt(d, 14, {"crouch": 9, "lean": 10})
+	# all three go at once
+	sfx("ward", 1.5, 3.0)
+	for s: Dictionary in spears:
+		s["life"] = 0.0
+		for i in 6:
+			var v := Vector2.from_angle(rng.randf_range(PI, TAU))
+			_custom(_draw_shard, Vector2(s["p"]) + Vector2(rng.randf_range(-6, 6), rng.randf_range(10, float(s["h"]))), {"v": v * rng.randf_range(60, 150), "ang": v.angle(), "len": rng.randf_range(7, 15), "fade": 2.2})
+	for i in 12:
+		_b23_blizzard(dir, 0.0, W, 3 - i / 5)
+		d.reacting = true
+		d.set_pose("hurt", {"crouch": 8, "lean": 12})
+		await wait(1)
+	await _crit_end(a, d)
+
+
+## A star of ice bursting out of the middle of someone at e.p, "k" (0 to 1) grown, "s" its size: long
+## points every way, the dark in the heart of it.
+func _draw_b23_icestar(L: CanvasItem, e: Dictionary) -> void:
+	var a := clampf(float(e["life"]) * 1.4, 0.0, 1.0)
+	var p: Vector2 = e["p"]
+	var k: float = e["k"]
+	var s: float = e["s"]
+	for i in 13:
+		var ang := i * TAU / 13.0 + 0.2 + sin(i * 4.1) * 0.12
+		var v := Vector2.from_angle(ang)
+		var n := v.orthogonal()
+		var ln_ := (22.0 + 14.0 * absf(sin(i * 2.7))) * k * s
+		var tip := p + v * ln_
+		if tip.y > GROUND + 3.0:
+			tip = p + v * (GROUND + 3.0 - p.y) / maxf(v.y, 0.1)
+		var w := 3.4 * s
+		_b10_poly(L, PackedVector2Array([p + n * w, tip, p - n * w]), Color(0.3, 0.42, 0.72, 0.95 * a))
+		_b10_poly(L, PackedVector2Array([p + n * w, tip, p]), Color(0.7, 0.9, 1.0, 0.95 * a))
+		L.draw_line(p, tip, Color(1, 1, 1, a), 1.0)
+	L.draw_circle(p, 4.6 * s * k, Color(0.12, 0.13, 0.32, 0.9 * a))
+
+
+## Black frost creeping over someone from e.p: dark branching lines, "k" (0 to 1) how far, "s" their
+## size, each tipped in white.
+func _draw_b23_creep(L: CanvasItem, e: Dictionary) -> void:
+	var a := clampf(e["life"], 0.0, 1.0)
+	var k: float = e["k"]
+	var s: float = e["s"]
+	for i in 9:
+		var ang := i * TAU / 9.0 + 0.3
+		var q: Vector2 = e["p"]
+		var n := 5
+		for j in n:
+			var u := clampf(k * n - j, 0.0, 1.0)
+			if u <= 0.0:
+				break
+			var v := Vector2.from_angle(ang + sin(i * 3.3 + j * 2.1) * 0.7)
+			var to := q + Vector2(v.x * 2.6, v.y * 4.2) * s * u
+			L.draw_line(q, to, Color(0.13, 0.15, 0.4, a), 2.2)
+			L.draw_line(q, to, Color(0.55, 0.78, 1.0, 0.8 * a), 0.8)
+			if j == 2:
+				L.draw_line(to, to + v.rotated(0.9) * 4.0 * s * u, Color(0.13, 0.15, 0.4, a), 1.6)
+			q = to
+		if k < 1.0:
+			L.draw_circle(q, 0.9, Color(1, 1, 1, a))
+
+
+## Icelady close critical: she lays one hand on them, quite gently. The frostbite goes out from it,
+## black, to the ends of them. She closes the hand, and the ice comes out.
+func anim_black_frost(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _b8_step_in(a, d, 21.0, 12)
+	a.set_pose("thrust", {"lean": 8})
+	sfx("ward", 1.5)
+	_light_hit(a, d)
+	d.reacting = true
+	var c := _mid(d)
+	var s := 1.0 + _tall(d) / 34.0
+	var creep := _custom(_draw_b23_creep, c + Vector2(-dir * 3.0, -2.0), {"k": 0.0, "s": s})
+	for i in 30:
+		var f := (i + 1) / 30.0
+		creep["k"] = f
+		d.set_pose("hurt", {"lean": -8.0 + (1.4 if i % 4 < 2 else -1.4) * (1.0 - f), "crouch": 1, "nod": -14.0 * f})
+		if i % 5 == 0:
+			_frost_bits(c, 3, 0)
+			sfx("click", 0.8 + f * 0.8, -5.0)
+		await wait(1)
+	await wait(6)
+	a.set_pose("cast_up", {"arm": -10, "lean": -4})
+	a.glint = 1.0
+	await wait(3)
+	var star := _custom(_draw_b23_icestar, c, {"k": 0.0, "s": s})
+	for i in 3:
+		star["k"] = (i + 1) / 3.0
+		await wait(1)
+	impact(a, d, true)
+	sfx("ward", 0.6, 6.0)
+	sfx("crit", 0.9)
+	flash = 0.6
+	shake = 11.0
+	_burst(c, 20, Color.WHITE, FROST_COL, 200.0)
+	await _stay_hurt(d, 22, {"lean": -14, "arm": -30, "arm2": -150})
+	star["life"] = 0.0
+	creep["life"] = 0.0
+	sfx("ward", 1.6, 3.0)
+	for i in 14:
+		var v := Vector2.from_angle(i * TAU / 14.0)
+		_custom(_draw_shard, c + v * 14.0 * s, {"v": v * rng.randf_range(70, 150), "ang": v.angle(), "len": rng.randf_range(7, 14), "fade": 2.4})
+	await _skid(d, dir * (3.0 if _hefty(d) else 10.0), 12, {"lean": 16, "crouch": 8})
+	await wait(4)
+	await _crit_end(a, d)

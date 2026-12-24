@@ -47,7 +47,7 @@ const SKILL_INFO := {
 	"deathmatch": "BOTH FIGHTERS GET SPITE", "encore": "A BLOW MAY LAND TWICE",
 	"hurrah": "ONE LAST ATTACK WHEN SLAIN", "roulette": "A 0-9 NUMBER DECIDES THE BLOW",
 	"abscond": "CORNERED: FLEES FOR A DRAW", "detonate": "CORNERED: 2X BLAST AND FALLS",
-	"chaos": "RANDOM BUFFS AND DEBUFFS", "dull": "FOE'S CRT HALVED FOR GOOD",
+	"chaos": "RANDOM BUFFS AND DEBUFFS", "dull": "FOE CAN NO LONGER CRIT",
 	"omen": "TAKES 1/8 OF FOE'S MAX HP", "blight": "BOTH LOSE 1/8 MAX HP AT START",
 }
 

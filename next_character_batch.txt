@@ -433,7 +433,7 @@ The Wight - a more advanced version of a Zombie, defined by having grown their o
 (skeletons) have the skeleton death animation
 Skeleton Knight - skeleton in armor. 
 
-Batch 23 - Magic and elementals
+Batch 23 - Magic and elementals DONE
 (magic)
 Dark Mage - 
 Warlock - uses Fel spells, has Grudge and other skill
@@ -463,6 +463,7 @@ Centipede
 Giant Beetle 
 Giant Moth - probably reference the old Fairy Lady's wings
 A Fairy Beetle rider - a fairy that uses the giant beetle as a mount
+The Beegirl queen - like the existing Bee Girl, but Ogre-sized, with much bigger stinger, two pairs of arms, and hair covering whole head
 
 Batch 26 - mounts & beasts
 Kelpie rider (fights with trident?)
@@ -483,6 +484,16 @@ The Triton cultist - lovecraftian cultist (see: deepcaller nhala) tentacle mage,
 The Low Elf Guitarrist - probably has Echo, Encore and Hurrah
 The Fire Elf Mage - (see existing Fire Elf)
 The High Elf Magitek Archer - (bow fires lasers, magitek wpn type)
+The Incubus - a demon with Dominate among other skills
+
+Batch 28 - world-warriors with more characteristic animations
+The Carnaval Dancer - fruit hat, scantly clad, trailing plumed - has Grace, Hype, and maybe other things - fights by casting
+The Sailor - white old-timey sailor uniform, fights with a sword
+The Tap Dancer - fights with a cane
+The Pintado
+The Roman Emperor - gray hair, red cape, laurel crown, fights with a gladius, skills include Awe, 
+The Keshig
+
 
 Stages:
 Botanical Nightmare Overgrowth (thorny overgrown vines, carnivorous plants, etc)
