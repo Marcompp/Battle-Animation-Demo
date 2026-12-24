@@ -142,6 +142,9 @@ class Fight:
             if "nox" in mods: base += 100 if a.hyped else a.crt // 2 if a.dulled else a.crt
             if "topple" in mods: base += abs(d.max - a.max)
             if "reversal" in mods: base += d.dmg
+            if "karma" in mods: base += a.max - a.hp
+            if "grudge" in mods: base += (a.max - a.hp) // 2
+            if "terra" in mods: base += a.hp // 2
         amt = base * 2 if out == "crit" else base
         if "meteor" in mods: amt = amt * 3 // 2
         if "detonate" in mods: amt *= 2
@@ -152,9 +155,6 @@ class Fight:
         if "crush" in a.skills and d.hp * 2 <= d.max: amt = amt * 3 // 2; s.proc(a, "crush")
         if "rattle" in a.skills and full: amt = amt * 3 // 2; s.proc(a, "rattle")
         if "pendulum" in a.skills and a.hits % 2 == 1: amt = amt * 3 // 2; s.proc(a, "pendulum")
-        if "karma" in mods and amt > 0: amt += a.max - a.hp
-        if "grudge" in mods and amt > 0: amt += (a.max - a.hp) // 2
-        if "terra" in mods and amt > 0: amt += a.hp // 2
         if amt > 0 and a.hits and "momentum" in a.skills: amt += MOMENTUM * a.hits; s.proc(a, "momentum")
         # Disarm: the whole blow at half (at least 1), before Aegis/Parry and the like
         if amt > 0 and a.disarmed: amt = max(1, amt // 2)

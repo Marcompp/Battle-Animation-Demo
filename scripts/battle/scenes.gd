@@ -1923,6 +1923,8 @@ func _round_end() -> void:
 ##      KARMA: adds all of the attacker's missing HP to the damage.
 ##      GRUDGE: the same, but only half the missing HP.
 ##      TERRA: the opposite of Grudge: adds half the attacker's current HP.
+##      Ignis, Nox, Topple, Reversal, Karma, Grudge and Terra add to the blow
+##      before a critical doubles it and Meteor and the 1.5x bonuses multiply it.
 ##      SOL:   heals the attacker by the damage dealt.
 ##      SILENCER: the blow is simply fatal. Only a dodge, Aegis, Absorb or Reflect
 ##             stops it. Absorb heals, and Reflect throws back, what the blow would
@@ -3300,6 +3302,12 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 			base += _topple_bonus(a, d)
 		if mods.has("reversal"):
 			base += d.dmg  # the foe's own strength turned against them
+		if mods.has("karma"):
+			base += a.max_hp - a.hp
+		if mods.has("grudge"):
+			base += (a.max_hp - a.hp) / 2
+		if mods.has("terra"):
+			base += a.hp / 2
 		amount = base * 2 if outcome == "crit" else base
 		if mods.has("meteor"):
 			amount = amount * 3 / 2
@@ -3323,12 +3331,6 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 			amount = amount * 3 / 2  # every second blow landed
 			boosts.append("pendulum")
 	var wheel_set := wheel in [1, 7] and amount > 0  # Roulette: the damage is the number itself
-	if mods.has("karma") and amount > 0:
-		amount += a.max_hp - a.hp
-	if mods.has("grudge") and amount > 0:
-		amount += (a.max_hp - a.hp) / 2
-	if mods.has("terra") and amount > 0:
-		amount += a.hp / 2
 	# Momentum: +2 for every blow already landed this battle
 	# (scripted scenes only show it when the plan forces it)
 	if amount > 0 and a.hits_landed > 0 and a.skills.has("momentum") and (current == "random" or mods.has("momentum")):
