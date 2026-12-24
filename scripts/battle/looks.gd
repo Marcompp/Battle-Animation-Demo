@@ -146,6 +146,11 @@ const STAGE_LOOKS := {
 	"windmill": {"looks": ["dusk", "night", "rain", "snow", "fog"], "moon": Vector2(196, 26), "dusk": Vector2(180, 58)},
 	"dam": {"looks": ["dusk", "night", "rain", "fog"], "moon": Vector2(128, 8), "dusk": Vector2(128, 12), "wet": Vector2(106, 168)},
 	"kowloon": {"looks": ["dusk", "night", "rain"], "moon": Vector2(96, 6), "dusk": Vector2(140, 8), "wet": Vector2(106, 168)},
+	"avalon": {"looks": ["dusk", "night", "rain", "fog"], "moon": Vector2(196, 30), "dusk": Vector2(196, 60), "wet": Vector2(104, 168)},
+	"caravan": {"looks": ["dusk", "night"], "moon": Vector2(54, 22), "dusk": Vector2(54, 60)},
+	"rookery": {"looks": ["dusk", "night", "rain", "snow", "fog"], "moon": Vector2(70, 26), "dusk": Vector2(120, 70)},
+	"menagerie": {"looks": ["dusk", "night", "rain", "snow"], "moon": Vector2(214, 18), "dusk": Vector2(214, 30)},
+	"gallows": {"looks": ["dusk", "night", "rain", "snow", "fog"], "moon": Vector2(60, 16), "dusk": Vector2(90, 40)},
 	"burrows": {"looks": ["dusk", "night", "rain", "snow", "fog"], "moon": Vector2(46, 24), "dusk": Vector2(100, 52)},
 }
 
