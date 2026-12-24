@@ -10,6 +10,8 @@ import datetime, json, os, subprocess, sys, webbrowser
 from pathlib import Path
 
 sys.dont_write_bytecode = True  # __pycache__ is tracked by git here
+# before numpy loads: on many cores its threads get in each other's way and make the Elo fits 25 times slower
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 import numpy as np
 import skill_matchups
 import stats_page

@@ -6972,7 +6972,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 		"coat": Color("#f4f6fa"), "arm": Color("#f4f6fa"), "arm2": Color("#ccd4e2"), "pants": Color("#eef1f7"), "boots": Color("#d8dce4"),
 		"belt": Color("#3a6ac8"), "gold": Color("#a8b8d0"), "grip": Color("#3a6ac8"), "blade": Color("#d8e4f4"), "blade_hi": Color("#ffffff"),
 		"band": Color("#3a6ac8"), "eye": Color("#86b0dc"), "saya": Color("#e4e8f0"), "mask": Color("#ffffff"), "glow": Color("#a0c8ff")})
-	hakuren.weapon_type = "katana"
+	hakuren.weapon_type = "magic"
 	hakuren.long_hair = false
 	hakuren.cape = false
 	hakuren.reach = 36.0

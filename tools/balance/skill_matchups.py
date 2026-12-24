@@ -2,9 +2,10 @@
 
 sim.py tests a skill by removing it from each holder and re-fighting the whole roster. results.json only
 keeps the average over all opponents, but sim_cache.pickle still has every pairing. This reads them back
-from there; it never fights anything. The answer is kept in out/skill_matchups.json until the next sim.
+from there; it never fights anything. The answer is kept in out/skill_matchups.json until the next sim
+(or, if the cache lacked any of the fights, until the cache or the sim's code changes).
 """
-import copy, json, os, zlib
+import copy, gc, json, os, zlib
 from multiprocessing import Pool
 from pathlib import Path
 
@@ -14,6 +15,16 @@ HERE = Path(__file__).resolve().parent
 KEPT = HERE / "out" / "skill_matchups.json"
 # 95% two-sided t values for 1, 2, 3... degrees of freedom: small groups need a wider margin
 T95 = [12.71, 4.30, 3.18, 2.78, 2.57, 2.45, 2.36, 2.31, 2.26, 2.23, 2.20, 2.18, 2.16, 2.14, 2.13]
+
+
+class _LazyPool:
+    """Stands in for a Pool in sim.job_keys(), starting processes only if there is work for them: usually
+    the sim has already saved every rule digest."""
+    def map(self, f, items, chunksize):
+        if not items:
+            return []
+        with Pool() as pool:
+            return pool.map(f, items, chunksize=chunksize)
 
 
 def _pair_values(R):
@@ -37,8 +48,10 @@ def _pair_values(R):
                 if y != k:
                     jobs.append((v, C[y], n, zlib.crc32(f"{k}|{y}|2".encode()), False))
                     where.append((k, s, j))
-    with Pool() as pool:
-        job_keys = sim.job_keys(pool, jobs)
+    # a changed rule or skill usually shows in a small sample, which saves working out a million keys
+    if any(key not in cache for key in sim.job_keys(_LazyPool(), jobs[::199])):
+        return None
+    job_keys = sim.job_keys(_LazyPool(), jobs)
     won = {}
     for (k, s, j), key in zip(where, job_keys):
         if key not in cache:
@@ -86,6 +99,12 @@ def _cells(A, values, skills):
     return grid
 
 
+def _cache_stamp():
+    """Changes whenever a lookup that failed might succeed: a new cache, or other rules."""
+    files = [HERE / f for f in ("sim_cache.pickle", "sim.py", "rules_key.py")]
+    return [f.stat().st_mtime_ns if f.exists() else 0 for f in files]
+
+
 def grid(A, skills):
     """The skill grid, rows and columns in the order of `skills`; None if the cache no longer has the
     last simulation's fights (sim.py was changed, or the cache deleted, since it ran)."""
@@ -93,13 +112,16 @@ def grid(A, skills):
     stamp = [res.stat().st_mtime_ns, Path(__file__).stat().st_mtime_ns, skills]
     if KEPT.exists():
         kept = json.loads(KEPT.read_text())
-        if kept["stamp"] == stamp:
+        if kept["stamp"] == stamp and (kept["grid"] is not None or kept.get("cache") == _cache_stamp()):
             return kept["grid"]
     print("Reading skill matchups from the sim's cache...", flush=True)
-    values = _pair_values(json.loads(res.read_text()))
-    if values is None:
-        return None
-    cells = _cells(A, values, skills)
+    cache_stamp = _cache_stamp()  # before reading, in case a sim finishes meanwhile
+    gc.disable()  # millions of small objects and no cycles: collecting only slows this down
+    try:
+        values = _pair_values(json.loads(res.read_text()))
+    finally:
+        gc.enable()
+    cells = None if values is None else _cells(A, values, skills)
     KEPT.parent.mkdir(exist_ok=True)
-    KEPT.write_text(json.dumps({"stamp": stamp, "grid": cells}))
+    KEPT.write_text(json.dumps({"stamp": stamp, "cache": cache_stamp, "grid": cells}))
     return cells

@@ -12,6 +12,14 @@ func _init() -> void:
 	chest = 3.0
 
 
+## The sword is a katana but strikes as magic (weapon_type "magic"), so the sheathed rest pose that
+## the "katana" type would give is set here.
+func poses() -> Dictionary:
+	var r: Dictionary = super()
+	r["idle"].merge({"sword": -20, "sheathed": true}, true)
+	return r
+
+
 func behind() -> void:
 	# the hair, a straight black fall down the back
 	var s := sin(f.t * 1.8) * 0.5
