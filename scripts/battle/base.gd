@@ -79,9 +79,10 @@ const SKILL_COLORS := {
 	"abscond": Color(0.75, 0.85, 0.95), "detonate": Color(1.0, 0.5, 0.15),
 	"chaos": Color(0.95, 0.45, 0.95), "dull": Color(0.6, 0.6, 0.55),
 	"omen": Color(0.55, 0.35, 0.75), "blight": Color(0.55, 0.7, 0.3),
+	"mirror": Color(0.8, 0.95, 1.0),
 }
 
-const SCENES := ["chain", "dodge", "crit", "counter", "ranged", "random", "aftercut", "again", "skills", "skills2", "skills3", "skills4", "skills5", "skills6", "skills7", "skills8", "skills9", "skills10", "skills11", "skills12", "skills13", "skills14", "skills15", "skills16", "skills17", "skills18", "skills19", "skills20", "skills21", "skills22", "skills23", "skills24", "skills25", "skills26", "skills27", "skills28", "skills29", "skills30", "skills31", "skills32", "skills33", "skills34", "skills35", "skills36", "skills37", "skills38", "skills39"]
+const SCENES := ["chain", "dodge", "crit", "counter", "ranged", "random", "aftercut", "again", "skills", "skills2", "skills3", "skills4", "skills5", "skills6", "skills7", "skills8", "skills9", "skills10", "skills11", "skills12", "skills13", "skills14", "skills15", "skills16", "skills17", "skills18", "skills19", "skills20", "skills21", "skills22", "skills23", "skills24", "skills25", "skills26", "skills27", "skills28", "skills29", "skills30", "skills31", "skills32", "skills33", "skills34", "skills35", "skills36", "skills37", "skills38", "skills39", "skills40"]
 const TITLES := {
 	"chain": "1 HIT CHAIN",
 	"dodge": "2 DODGE AND RUN-UP",
@@ -130,6 +131,7 @@ const TITLES := {
 	"skills37": "9 SKILLS - ABSCOND",
 	"skills38": "9 SKILLS - DULL CHAOS",
 	"skills39": "9 SKILLS - OMEN BLIGHT",
+	"skills40": "9 SKILLS - MIRROR",
 }
 
 ## Random-only mode: loop random battles forever and skip the scripted demos.

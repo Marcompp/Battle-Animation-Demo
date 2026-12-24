@@ -11,10 +11,10 @@ const SKILL_INFO := {
 	"miracle": "A KILLING BLOW LEAVES 1 HP", "silencer": "THE BLOW IS SIMPLY FATAL",
 	"ignis": "ADDS YOUR DEF TO DAMAGE", "leech": "HEALS 1/4 OF DAMAGE DEALT",
 	"bane": "LEAVES THE FOE ON 1 HP", "triforce": "3 STRIKES IN A ROW",
-	"resolve": "HALF HP: DODGES HALF THE BLOWS", "cancel": "FOE LOSES THEIR NEXT TURN",
+	"resolve": "HALF HP: DODGE 2X FOE'S MISS", "cancel": "FOE LOSES THEIR NEXT TURN",
 	"ward": "HALVES MAGIC DAMAGE", "phase": "PHYSICAL BLOWS DO 1/3 LESS",
 	"sever": "BLOW TAKES HALF FOE MAX HP", "deadeye": "MISSES CAN STILL CONNECT",
-	"grace": "FULL HP: DODGES HALF THE BLOWS", "meteor": "BLOW DOES 1.5X DAMAGE",
+	"grace": "FULL HP: DODGE 2X FOE'S MISS", "meteor": "BLOW DOES 1.5X DAMAGE",
 	"eclipse": "LUNA PLUS THE FOE'S DEF", "counter": "HURT: THE SAME DAMAGE BACK",
 	"lock-in": "HALF HP: 30 MORE HIT", "endure": "FULL HP: SURVIVES ON 1 HP",
 	"favor": "HALF HP: SKILLS ROLL DOUBLE", "luck": "FOUR SMALL LUCKY ROLLS",
@@ -41,7 +41,7 @@ const SKILL_INFO := {
 	"assay": "FOE FULL HP: 30 MORE HIT", "rattle": "FOE FULL HP: BLOWS DO 1.5X",
 	"awe": "FOE FULL HP: SKILLS DOUBLE", "mimic": "TAKES THE FOE'S SHAPE",
 	"pendulum": "EVERY 2ND BLOW DOES 1.5X", "zen": "FOE FULL HP: BLOWS DO HALF",
-	"alert": "FOE FULL HP: DODGES HALF", "predator": "FOE AT HALF: DODGES HALF",
+	"alert": "FOE FULL HP: DODGE 2X MISS", "predator": "FOE AT HALF: DODGE 2X MISS",
 	"dominate": "FOE AT HALF: BLOWS DO HALF", "revive": "BACK AT 1/4 HP, ONCE",
 	"seal": "GRAYS OUT THE FOE'S SKILLS", "surge": "SKILLS ROLL AT TRIPLE CHANCE",
 	"deathmatch": "BOTH FIGHTERS GET SPITE", "encore": "A BLOW MAY LAND TWICE",
@@ -49,6 +49,7 @@ const SKILL_INFO := {
 	"abscond": "CORNERED: FLEES FOR A DRAW", "detonate": "CORNERED: 2X BLAST AND FALLS",
 	"chaos": "RANDOM BUFFS AND DEBUFFS", "dull": "FOE CAN NO LONGER CRIT",
 	"omen": "TAKES 1/8 OF FOE'S MAX HP", "blight": "BOTH LOSE 1/8 MAX HP AT START",
+	"mirror": "FOE'S SKILL EFFECTS GO BACK",
 }
 
 

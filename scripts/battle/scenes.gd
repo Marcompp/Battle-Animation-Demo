@@ -619,6 +619,15 @@ func run_scene(sc: String) -> void:
 			plan = [[player, enemy, "melee", "hit"],
 				[enemy, player, "melee", "hit"],
 				[player, enemy, "melee", "crit"]]
+		"skills40":
+			# Corin carries Mirror: the foe's Omen, Echo and Hex, then Thorn, all come back at
+			# them, and at last their Petrify does too
+			player.skills = {"mirror": 0}
+			enemy.skills = {"omen": 0, "echo": 0, "hex": 20, "thorn": 0, "petrify": 5}
+			await _omen_start()
+			plan = [[enemy, player, "melee", "hit", {"echo": true, "hex": true}],
+				[player, enemy, "melee", "hit", {"thorn": true}],
+				[enemy, player, "melee", "hit", {"skill": "petrify"}]]
 		"random":
 			# trade blows until someone falls (the loop below stops on a death)
 			await _mimic_start()
@@ -1946,7 +1955,7 @@ func _round_end() -> void:
 ##             Both out: a draw.
 ##      PETRIFY: no blow at all: the foe turns to stone where they stand and
 ##               the battle ends, won, with them still alive. No dodge,
-##               Aegis or Miracle stops it, and it overrides Freeze.
+##               Aegis or Miracle stops it, and it overrides Freeze. Mirror turns it back.
 ##    LEECH is passive: every blow that deals damage heals the
 ##    attacker by a quarter of it (at least 1), Astra and Again strikes too.
 ##    ECHO is passive too: every blow that deals damage is followed by an
@@ -1980,7 +1989,25 @@ func _round_end() -> void:
 ##    Thorn, Reflect and Riposte do no damage to them (a Reflected blow is still
 ##    stopped, a Riposted one still halved), Sap does nothing, Equality does
 ##    not lower them, and Cancel, Disarm, Hex, Freeze and Seal do not stick.
-##    Petrify still works.
+##    Petrify still works. (Mirror, below, does stop it.)
+##    MIRROR, passive: the foe's skill effects bounce back at them, for what the owner
+##    would have lost. Two Mirrors cancel out: everything works as if neither had it.
+##      Echo, Encore, Counter, Thorn, Reflect and Riposte hurt the foe instead (their Reflect
+##      still blocks the blow, their Riposte still halves it). Any of them can kill, and the
+##      foe's Revive and Hurrah answer as usual.
+##      Cancel, Disarm, Hex, Dull, Freeze and Seal land on the foe, and do not roll if they
+##      would do nothing there. A Freeze off a Mirror ends the foe's turn at once (a draw if
+##      both are now frozen). Sap costs the foe a quarter of the owner's HP, so it can kill.
+##      Equality: the foe takes the damage the owner would have. If they survive, they then
+##      rise to the owner's HP, as against Poise.
+##      Chaos (the foe's): the owner's results, still rolled at the odds for a Chaos owner's
+##      foe, land on the Chaos owner after their own. They go by that fighter's own HP; an
+##      Equality among them meets the Mirror as above.
+##      Petrify: the Petrify user turns to stone, and loses.
+##      Omen and Blight: the foe loses 1/8 of the owner's max HP (never the last HP).
+##    The foe's Poise stops all of that but Petrify. The owner's own skills are never turned:
+##    not their Chaos, Blight or a Roulette 0. Deathmatch works as usual too. With
+##    Poise as well, Mirror comes first.
 ##    AEGIS belongs to the defender: it can nullify any connecting blow
 ##    (rolled per strike, so also inside Astra and Again).
 ##    ABSORB, the defender's: like Aegis (rolled after it), and they heal
@@ -2009,9 +2036,13 @@ func _round_end() -> void:
 ##    a Counter, Thorn, Reflect or Riposte that hurts them ends it at once,
 ##    and so does a Roulette 0.
 ##    DRAW: a battle that ends with both fighters out (at 0 HP or petrified) has
-##    no winner. A Hurrah or a Detonate can do that; an Abscond is a draw too.
-##    RESOLVE, the defender's too: at half HP or less, half the blows that
-##    would connect are dodged instead (rolled per strike).
+##    no winner. A Hurrah or a Detonate can do that; an Abscond is a draw too, and
+##    so is both fighters frozen (see FROZEN).
+##    RESOLVE, the defender's too: at half HP or less, some of the blows that
+##    would connect are dodged instead (rolled per strike). The chance is double
+##    the attacker's chance to miss, at most 50%: their shown hit plus 30 for each
+##    Lock-In, Perfection, Pursuit or Assay that applies (at most 100), so a sure
+##    hit is never dodged this way. Boosters do not raise it.
 ##    GRACE: the same, but only while the defender is at full HP.
 ##    ALERT: the same, but only while the attacker is at full HP.
 ##    PREDATOR: the same, but only while the attacker is at half HP or less.
@@ -2060,13 +2091,22 @@ func _round_end() -> void:
 ##    owner these are 2/5, 1/5 and 2/5; for the foe, 1/5, 2/5 and 2/5. A result
 ##    goes on as the skill would put it on: the opposite one cancels it out, one
 ##    already there stays, and one that could not proc (Hype at a shown CRT of
-##    100 and the like) does nothing. A fighter with Poise rolls nothing. It can
-##    proc any number of times in a battle.
+##    100 and the like) does nothing. Then, for each fighter alike, Surge/Seal/
+##    nothing rolls 4/9, 2/9, 3/9 (a Surge gives back their grayed-out skills, a
+##    Seal ends a Surge; one that could not proc does nothing), then an HP roll:
+##    Sap (a quarter of their HP, at 4 HP or more) / full heal / Equality (only
+##    for the one with less HP) / Bane (down to 1 HP) / nothing, 4:4:4:1:8 for
+##    the owner and 10:2:1:2:8 for the foe (one that could not apply does
+##    nothing; none of them touches a fighter at 0 HP), and Freeze/nothing
+##    1/10, 9/10 (not on one already frozen). A fighter with Poise rolls nothing. It
+##    can proc any number of times in a battle. A Chaos Freeze on the attacker ends
+##    their turn at once: no more strikes, no Again, no Cancel and the rest.
 ##    FROZEN units (see Freeze) skip their turns and cannot dodge: every attack on
 ##    them hits, with no hit roll at all (so Lock-In, Deadeye and the like never
 ##    pop), and no Resolve, Grace, Alert, Predator, Sidestep or Luck. Every blow that
-##    lands on them (not a miss), after all the procs above, thaws them
-##    half the time. A unit that dies frozen shatters first.
+##    lands on a unit already frozen as it began (not a miss), after all the procs
+##    above, thaws them half the time. A unit that dies frozen shatters first. If
+##    both fighters are frozen after that thaw roll, nobody can act again: a draw.
 ## 2. Afterwards AGAIN may grant one immediate extra attack (no re-proc).
 ## 3. Finally, if any blow of the turn connected, CANCEL may seal the
 ##    defender's next attack: that turn is skipped. One pending Cancel at most.
@@ -2130,7 +2170,10 @@ func _round_end() -> void:
 ##   {"encore": true}, {"leech": true}, {"skill": "roulette", "roulette": number},
 ##   {"skill": "abscond"} / {"skill": "detonate"} (still need the attacker cornered),
 ##   {"dull": true}, {"chaos": true} (its results are rolled, unless "chaos_rolls" gives six:
-##   0 buff, 1 debuff, 2 nothing, the owner's Spite/Focus/Hype pairs then the foe's; put it on
+##   0 buff, 1 debuff, 2 nothing, the owner's Spite/Focus/Hype pairs then the foe's; then up to four
+##   more, the owner's Surge/Seal (0 Surge, 1 Seal, 2 nothing) and Freeze (0 Freeze, 1 nothing), then
+##   the foe's, then the owner's HP roll and the foe's (0 Sap, 1 full heal, 2 Equality, 3 Bane,
+##   4 nothing); left out, those do nothing; put it on
 ##   the foe's turn, as Chaos procs when its owner survives a blow). A scripted Hurrah needs no forcing, and is a plain hit (Wrath applies).
 func _turn(s: Array) -> bool:
 	var a: Fighter = s[0]
@@ -2255,6 +2298,9 @@ func _turn(s: Array) -> bool:
 		# not a blow: the foe turns to stone where they stand (no dodge, no
 		# Aegis or Miracle), and the battle is over with them still alive
 		active = a
+		if _mirrored(d, a):
+			await anim_petrify(a, d, true)
+			return true
 		d.frozen = false  # stone overrides ice
 		d.ice = 0.0
 		await anim_petrify(a, d)
@@ -2277,6 +2323,8 @@ func _turn(s: Array) -> bool:
 		died = await exchange(a, d, kind, outcome, mods)
 	if died:
 		return true
+	if a.frozen:
+		return false  # frozen mid-turn (the foe's Chaos): the turn ends here, no Again or Cancel and the rest
 	var again: bool = opts.has("again") or _proc(a, "again")
 	if again:
 		await _skill_proc(a, "again")
@@ -2289,43 +2337,57 @@ func _turn(s: Array) -> bool:
 			return true
 	if a.hp <= 0:
 		return false  # a Hurrah that did not save them: they are about to fall
-	if landed and a.skills.has("cancel") and not cancelled.has(d) and (opts.get("cancel", false)
+	if a.frozen:
+		return false  # frozen by the foe's Chaos during Again: no Cancel and the rest
+	# A foe with Mirror turns all of these back on the attacker: t is whoever they land on, o the other
+	var t: Fighter = a if _mirrored(d, a) else d
+	var o: Fighter = d if t == a else a
+	var straight := t == d  # (a bounced skill has already shown its label)
+	if landed and a.skills.has("cancel") and not cancelled.has(t) and (opts.get("cancel", false)
 			or _proc(a, "cancel")):
-		if not await _poised(a, d, "cancel"):
-			await _cancel_seal(a, d)
-			cancelled[d] = true
-	if landed and a.skills.has("disarm") and not d.disarmed and _status_dmg(d, _hit_dmg(d, a)) > 1 and (opts.get("disarm", false)
+		if not await _repelled(a, d, t, "cancel"):
+			await _cancel_seal(a, t, straight)
+			cancelled[t] = true
+	if landed and a.skills.has("disarm") and not t.disarmed and _status_dmg(t, _hit_dmg(t, o)) > 1 and (opts.get("disarm", false)
 			or _proc(a, "disarm")):
-		if not await _poised(a, d, "disarm"):
-			d.disarmed = not d.spited  # Disarm and Spite cancel out
-			d.spited = false
-			await _debuff(a, d, "disarm")
-	if landed and a.skills.has("hex") and not d.hexed and _hit_chance(d, a) > 0 and (opts.get("hex", false)
+		if not await _repelled(a, d, t, "disarm"):
+			t.disarmed = not t.spited  # Disarm and Spite cancel out
+			t.spited = false
+			await _debuff(a, t, "disarm", straight)
+	if landed and a.skills.has("hex") and not t.hexed and _hit_chance(t, o) > 0 and (opts.get("hex", false)
 			or _proc(a, "hex")):
-		if not await _poised(a, d, "hex"):
-			d.hexed = not d.focused  # Hex and Focus cancel out
-			d.focused = false
-			await _debuff(a, d, "hex")
-	if landed and a.skills.has("dull") and not d.dulled and _can_crit(d) and (opts.get("dull", false)
+		if not await _repelled(a, d, t, "hex"):
+			t.hexed = not t.focused  # Hex and Focus cancel out
+			t.focused = false
+			await _debuff(a, t, "hex", straight)
+	if landed and a.skills.has("dull") and not t.dulled and _can_crit(t) and (opts.get("dull", false)
 			or _proc(a, "dull")):
-		if not await _poised(a, d, "dull"):
-			d.dulled = not d.hyped  # Dull and Hype cancel out
-			d.hyped = false
-			await _debuff(a, d, "dull")
-	if landed and a.skills.has("freeze") and not d.frozen and (opts.get("freeze", false)
+		if not await _repelled(a, d, t, "dull"):
+			t.dulled = not t.hyped  # Dull and Hype cancel out
+			t.hyped = false
+			await _debuff(a, t, "dull", straight)
+	if landed and a.skills.has("freeze") and not t.frozen and (opts.get("freeze", false)
 			or _proc(a, "freeze")):
-		if not await _poised(a, d, "freeze"):
-			await _freeze(a, d)
-	# Sap: a quarter of what the foe has left (never on a foe below 4 HP, where it would do nothing)
+		if not await _repelled(a, d, t, "freeze"):
+			await _freeze(a, t, straight)
+			if t == a:  # frozen by their own Freeze: the turn ends here
+				if d.frozen:
+					await _ice_draw()
+					return true
+				return false
+	# Sap: a quarter of what the foe has left (never on a foe below 4 HP, where it would do nothing).
+	# Off a Mirror the attacker loses that same amount, and it can kill
 	if landed and a.skills.has("sap") and d.hp >= 4 and (opts.get("sap", false)
 			or _proc(a, "sap")):
-		if not await _poised(a, d, "sap"):
-			await _sap(a, d, d.hp / 4)
+		if not await _repelled(a, d, t, "sap"):
+			await _sap(a, t, d.hp / 4, straight)
+			if a.hp <= 0 and not await _revive(a) and await _fall(a, d):
+				return true
 	# Seal: grays out all the skills the foe still has
-	if landed and a.skills.has("seal") and not d.skills.is_empty() and (opts.get("seal", false)
+	if landed and a.skills.has("seal") and not t.skills.is_empty() and (opts.get("seal", false)
 			or _proc(a, "seal")):
-		if not await _poised(a, d, "seal"):
-			await _seal(a, d)
+		if not await _repelled(a, d, t, "seal"):
+			await _seal(a, t, straight)
 	return false
 
 
@@ -2337,24 +2399,35 @@ func _poise(f: Fighter) -> void:
 	await wait(22)
 
 
-## True if the defender's Poise stops the Cancel / Disarm / Hex / Freeze / Sap / Seal that just
-## procced: the attacker's label pops, then Poise answers it.
-func _poised(a: Fighter, d: Fighter, k: String) -> bool:
-	if not d.skills.has("poise"):
+## True while f's Mirror turns o's skill effects back on them (two Mirrors cancel out).
+func _mirrored(f: Fighter, o: Fighter) -> bool:
+	return f.skills.has("mirror") and not o.skills.has("mirror")
+
+
+## Shows what meets the Cancel / Disarm / Hex / Dull / Freeze / Sap / Seal that `a` just procced on d:
+## the attacker's label pops, then d's Mirror (if t, whoever it lands on, is `a` themselves), then
+## t's Poise. True if that Poise stops it; if neither has a say, nothing is shown.
+func _repelled(a: Fighter, d: Fighter, t: Fighter, k: String) -> bool:
+	if t == d and not d.skills.has("poise"):
 		return false
 	_proc_label(a, k)
 	a.glint = 1.0
 	await wait(10)
-	await _poise(d)
+	if t == a:
+		await _mirror(d, a)
+		if not a.skills.has("poise"):
+			return false
+	await _poise(t)
 	return true
 
 
 ## Disarm / Hex / Dull procs: a ring closes on the defender and their HUD number
 ## (DMG / HIT / CRT) flashes as it drops to half, then stays red (unless the
 ## debuff only cancelled a Spite, Focus or Hype: then the number is plain again).
-func _debuff(a: Fighter, d: Fighter, k: String) -> void:
-	_proc_label(a, k)
-	a.glint = 1.0
+func _debuff(a: Fighter, d: Fighter, k: String, named := true) -> void:
+	if named:  # (one bounced off a Mirror has shown its label already)
+		_proc_label(a, k)
+		a.glint = 1.0
 	fx.append({"type": "circle", "p": d.position, "col": SKILL_COLORS[k], "life": 1.0, "age": 0.0})
 	var label: String = {"disarm": "DMG DOWN", "hex": "HIT DOWN", "dull": "NO CRITS"}[k]
 	_text_pop(label, d.position + Vector2(-15, -58), Color(1.0, 0.35, 0.3))
@@ -2397,16 +2470,24 @@ func _buff(f: Fighter, k: String) -> void:
 ## Equality: the survivor with less HP than their attacker pulls both to the
 ## average of the two, capped at the lower max HP. Against Poise the attacker
 ## loses nothing, and the survivor rises to the attacker's HP instead (capped
-## at their own max HP).
-func _equality(o: Fighter, f: Fighter) -> void:
-	_proc_label(o, "equality")
-	o.glint = 1.0
+## at their own max HP). Against Mirror (unless `own`: f's own Chaos did it) the
+## survivor takes the damage the attacker would have; if they live, they rise as
+## against Poise. Returns true if that ended the battle.
+func _equality(o: Fighter, f: Fighter, label := true, own := false) -> bool:
+	if label:  # (Chaos evens HP without the Equality skill's label)
+		_proc_label(o, "equality")
+		o.glint = 1.0
 	var col: Color = SKILL_COLORS["equality"]
 	for x in [o, f]:
 		fx.append({"type": "circle", "p": x.position, "col": col, "life": 1.0, "age": 0.0})
 	await wait(16)
 	var to := mini((o.hp + f.hp) / 2, mini(o.max_hp, f.max_hp))
-	if f.skills.has("poise"):
+	if not own and _mirrored(f, o):
+		await _mirror(f, o)
+		if await _take_back(o, f, f.hp - to):
+			return true
+		to = mini(f.hp, o.max_hp)
+	elif f.skills.has("poise"):
 		await _poise(f)
 		to = mini(f.hp, o.max_hp)
 	elif f.hp > to:
@@ -2425,13 +2506,15 @@ func _equality(o: Fighter, f: Fighter) -> void:
 	if to > o.hp:
 		await _heal(o, to - o.hp, col)
 	await wait(8)
+	return false
 
 
 ## Freeze procs: a cold ring closes on the defender, and ice creeps up over
 ## them until they stand still, pale blue.
-func _freeze(a: Fighter, d: Fighter) -> void:
-	_proc_label(a, "freeze")
-	a.glint = 1.0
+func _freeze(a: Fighter, d: Fighter, label := true) -> void:
+	if label:  # (Chaos freezes without the Freeze skill's label)
+		_proc_label(a, "freeze")
+		a.glint = 1.0
 	var col: Color = SKILL_COLORS["freeze"]
 	fx.append({"type": "circle", "p": d.position, "col": col, "life": 1.0, "age": 0.0})
 	sfx("armor", 1.4, -4.0)
@@ -2472,9 +2555,10 @@ func _thaw(d: Fighter) -> void:
 
 ## Sap procs: a cloud of sickly smoke (the plague doctor's miasma, in Sap's colour) billows
 ## up round the foe and drains a quarter of the HP they have left (so it never kills).
-func _sap(a: Fighter, d: Fighter, amount: int) -> void:
-	_proc_label(a, "sap")
-	a.glint = 1.0
+func _sap(a: Fighter, d: Fighter, amount: int, label := true) -> void:
+	if label:  # (Chaos saps without the Sap skill's label)
+		_proc_label(a, "sap")
+		a.glint = 1.0
 	var col: Color = SKILL_COLORS["sap"]
 	var smoke := col.darkened(0.35)
 	var top := 30.0 + _tall(d)
@@ -2487,7 +2571,7 @@ func _sap(a: Fighter, d: Fighter, amount: int) -> void:
 					"v": Vector2(-sd * rng.randf_range(3, 12), -rng.randf_range(3, 12)), "r": rng.randf_range(3.5, 6.0),
 					"col": smoke if i % 4 == 0 else col.darkened(0.15), "life": 1.0, "age": 0.0})
 		await wait(1)
-	d.hp -= amount
+	d.hp = maxi(0, d.hp - amount)  # (only one off a Mirror can go that low)
 	d.pending_dmg = amount
 	d.pending_crit = false
 	d.flash = 0.6
@@ -2520,9 +2604,10 @@ func _restore_skills(f: Fighter) -> void:
 
 
 ## Seal: two rings close on the defender and every skill they have left grays out.
-func _seal(a: Fighter, d: Fighter) -> void:
-	_proc_label(a, "seal")
-	a.glint = 1.0
+func _seal(a: Fighter, d: Fighter, named := true) -> void:
+	if named:
+		_proc_label(a, "seal")
+		a.glint = 1.0
 	var col: Color = SKILL_COLORS["seal"]
 	fx.append({"type": "circle", "p": d.position, "col": col, "life": 1.0, "age": 0.0})
 	await wait(10)
@@ -2542,7 +2627,9 @@ func _seal(a: Fighter, d: Fighter) -> void:
 ## out, one already there stays, one that could not proc does nothing. Only what changed
 ## pops up, green for up and red for down. A scripted scene can fix the rolls: six of
 ## 0 (buff), 1 (debuff) or 2 (nothing), the owner's three pairs then the foe's.
-func _chaos(a: Fighter, d: Fighter, rolls: Array = []) -> void:
+## If the foe has Mirror, their results (still at the foe's odds) land on the owner too, on top
+## of the owner's own. Returns true if an Equality off that Mirror ended the battle.
+func _chaos(a: Fighter, d: Fighter, rolls: Array = []) -> bool:
 	_proc_label(a, "chaos")
 	a.glint = 1.0
 	var col: Color = SKILL_COLORS["chaos"]
@@ -2554,14 +2641,19 @@ func _chaos(a: Fighter, d: Fighter, rolls: Array = []) -> void:
 			fx.append({"type": "spark", "p": x.position + Vector2(cos(ang) * 12.0, -16.0 + sin(ang) * 8.0),
 				"v": Vector2(-sin(ang), cos(ang)) * 60.0, "col": [col, Color(0.45, 1.0, 0.5), Color(1.0, 0.35, 0.3)][i % 3], "life": 1.0, "age": 0.0})
 	await wait(16)
-	for x: Fighter in [a, d]:
+	for side in 2:
+		var owns := side == 0  # the owner's set of rolls, then the foe's
+		var x: Fighter = a if owns else d
+		if not owns and _mirrored(d, a):
+			await _mirror(d, a)
+			x = a
 		if x.skills.has("poise"):
 			await _poise(x)
 			continue
 		var o: Fighter = d if x == a else a
 		var pops: Array = []  # [label, raised]
-		var base := 0 if x == a else 3
-		var roll := func(i: int) -> int: return int(rolls[base + i]) if base + i < rolls.size() else _chaos_odds(x == a)
+		var base := 0 if owns else 3
+		var roll := func(i: int) -> int: return int(rolls[base + i]) if base + i < rolls.size() else _chaos_odds(owns)
 		match roll.call(0):
 			0:
 				if not x.spited:
@@ -2601,14 +2693,39 @@ func _chaos(a: Fighter, d: Fighter, rolls: Array = []) -> void:
 					x.hyped = false
 					x.hype_t = 1.0
 					pops.append(["NO CRITS" if x.dulled else "CRT DOWN", false])
-		if pops.is_empty():
-			continue
-		for i in pops.size():
-			var label: String = pops[i][0]
-			_text_pop(label, x.position + Vector2(-label.length() * 2, -58 - i * 10), Color(0.45, 1.0, 0.5) if pops[i][1] else Color(1.0, 0.35, 0.3))
-		x.flash = 0.5
-		await wait(24)
+		# Surge / Seal / nothing, 4:2:3 for either fighter (scripted: rolls 6 and 8, 0 Surge, 1 Seal, 2 nothing)
+		var extra := 6 if owns else 8
+		var ss: int = int(rolls[extra]) if extra < rolls.size() else (2 if not rolls.is_empty() else _chaos_pick([4, 2, 3]))
+		if ss == 0 and not x.surged and _has_chances(x):
+			x.surged = true
+			pops.append(["SURGE", true])
+			if not x.grayed.is_empty():  # a Surge gives back every grayed-out skill
+				for k in x.grayed:
+					x.skills[k] = x.grayed[k]
+				x.grayed.clear()
+				pops.append(["SKILLS BACK", true])
+		elif ss == 1 and not x.skills.is_empty():
+			_gray_out(x, x.skills.keys())
+			x.surged = false  # a Seal ends a Surge too
+			pops.append(["SEALED", false])
+		# HP: Sap / full heal / Equality / Bane / nothing, 4:4:4:1:8 for the owner and 10:2:1:2:8 for
+		# the foe (scripted: rolls 10 and 11, 0 to 4 in that order)
+		var hi := 10 if owns else 11
+		var hr: int = int(rolls[hi]) if hi < rolls.size() else (4 if not rolls.is_empty() else _chaos_pick([4, 4, 4, 1, 8] if owns else [10, 2, 1, 2, 8]))
+		# Freeze / nothing, 1:9 for either fighter (scripted: rolls 7 and 9, 0 Freeze, 1 nothing)
+		var fz: int = int(rolls[extra + 1]) if extra + 1 < rolls.size() else (1 if not rolls.is_empty() else _chaos_pick([1, 9]))
+		if not pops.is_empty():
+			for i in pops.size():
+				var label: String = pops[i][0]
+				_text_pop(label, x.position + Vector2(-label.length() * 2, -58 - i * 10), Color(0.45, 1.0, 0.5) if pops[i][1] else Color(1.0, 0.35, 0.3))
+			x.flash = 0.5
+			await wait(24)
+		if await _chaos_hp(a, x, o, hr):
+			return true
+		if fz == 0 and not x.frozen:
+			await _freeze(a, x, false)
 	await wait(6)
+	return false
 
 
 ## One Chaos roll: 0 (buff), 1 (debuff) or 2 (nothing), weighted 2/5, 1/5, 2/5 for the
@@ -2620,6 +2737,53 @@ func _chaos_odds(owner: bool) -> int:
 	return 1 if r < 3 else 2
 
 
+## Chaos's HP result `r` for fighter x (o is the other one; a owns the Chaos): 0 Sap (a quarter of
+## their HP, at 4 HP or more), 1 full heal, 2 Equality (only if x has less HP than o), 3 Bane (down
+## to 1 HP), 4 nothing. One that could not apply does nothing, and none of them touches a fighter
+## at 0 HP (a Hurrah). Returns true if an Equality off o's Mirror ended the battle.
+func _chaos_hp(a: Fighter, x: Fighter, o: Fighter, r: int) -> bool:
+	if x.hp <= 0 or o.hp <= 0:
+		return false
+	var at := x.position + Vector2(0, -58)
+	match r:
+		0:
+			if x.hp >= 4:
+				_text_pop("SAPPED", at + Vector2(-12, 0), Color(1.0, 0.35, 0.3))
+				await _sap(a, x, x.hp / 4, false)
+		1:
+			if x.hp < x.max_hp:
+				_text_pop("FULL HP", at + Vector2(-14, 0), Color(0.45, 1.0, 0.5))
+				await _heal(x, x.max_hp - x.hp, SKILL_COLORS["chaos"])
+		2:
+			if x.hp < o.hp:
+				_text_pop("EQUAL HP", at + Vector2(-16, 0), Color(0.45, 1.0, 0.5))
+				return await _equality(x, o, false, o == a)
+		3:
+			if x.hp > 1:
+				_text_pop("1 HP", at + Vector2(-8, 0), Color(1.0, 0.35, 0.3))
+				x.pending_dmg = x.hp - 1
+				x.pending_crit = false
+				x.hp = 1
+				x.flash = 0.7
+				shake = 1.5
+				await _drain(x)
+				await wait(8)
+	return false
+
+
+## A weighted Chaos roll: the index of the result picked, each as likely as its weight.
+func _chaos_pick(weights: Array) -> int:
+	var total := 0
+	for w in weights:
+		total += int(w)
+	var r := battle_rng.randi_range(0, total - 1)
+	for i in weights.size():
+		r -= int(weights[i])
+		if r < 0:
+			return i
+	return weights.size() - 1
+
+
 ## Demo setup for Abscond and Detonate: f at half HP or less and below the foe's shown DMG
 ## (at least 1 HP), so they are cornered.
 func _corner(f: Fighter, foe: Fighter) -> void:
@@ -2629,7 +2793,8 @@ func _corner(f: Fighter, foe: Fighter) -> void:
 
 ## OMEN and BLIGHT as a random battle starts, after Mimic and before Vantage: every copy
 ## goes off, the player's first. Omen takes 1/8 of the foe's max HP, Blight 1/8 of both
-## fighters' (at least 1 each, never the last HP). Poise turns it aside.
+## fighters' (at least 1 each, never the last HP). Poise turns it aside, and Mirror sends
+## what its owner would have lost to the foe.
 func _omen_start() -> void:
 	for o: Fighter in [player, enemy]:
 		for k in ["omen", "blight"]:
@@ -2650,11 +2815,18 @@ func _omen(o: Fighter, k: String) -> void:
 			fx.append({"type": "spark", "p": x.position + Vector2(rng.randf_range(-10, 10), rng.randf_range(-50, -36)),
 				"v": Vector2(rng.randf_range(-6, 6), rng.randf_range(40, 80)), "col": col, "life": 1.0, "age": 0.0})
 	await wait(18)
+	var loss := {}  # fighter: HP to lose
 	for x: Fighter in hit:
+		var t := x
+		if x != o and _mirrored(x, o):
+			await _mirror(x, o)
+			t = o
+		loss[t] = loss.get(t, 0) + maxi(1, x.max_hp / 8)
+	for x: Fighter in loss:
 		if x.skills.has("poise"):
 			await _poise(x)
 			continue
-		var amount := maxi(1, x.max_hp / 8)
+		var amount: int = loss[x]
 		x.pending_dmg = amount
 		x.pending_crit = false
 		x.hp = maxi(1, x.hp - amount)
@@ -2794,7 +2966,7 @@ func _fall(f: Fighter, by: Fighter) -> bool:
 		active = by
 		if f.hp > 0 and by.hp > 0 and by.stone <= 0.0:
 			return false
-	if f.hp <= 0 and f.alpha > 0.0:
+	if f.hp <= 0 and f.alpha > 0.0 and f.stone <= 0.0:  # (a Hurrah's Petrify off a Mirror left them stone)
 		await die(f)
 	return true
 
@@ -2877,9 +3049,10 @@ func _vantage_first() -> Fighter:
 
 
 ## Cancel procs: a seal closes around the defender.
-func _cancel_seal(a: Fighter, d: Fighter) -> void:
-	_proc_label(a, "cancel")
-	a.glint = 1.0
+func _cancel_seal(a: Fighter, d: Fighter, named := true) -> void:
+	if named:
+		_proc_label(a, "cancel")
+		a.glint = 1.0
 	fx.append({"type": "circle", "p": d.position, "col": SKILL_COLORS["cancel"], "life": 1.0, "age": 0.0})
 	d.flash = 0.6
 	await wait(30)
@@ -2932,6 +3105,8 @@ func _astra(a: Fighter, d: Fighter, kind: String, first: String, plan: Array, co
 		if await exchange(a, d, kind, out):
 			a.trail = false
 			return true
+		if a.frozen:
+			break  # frozen mid-turn (the foe's Chaos): no more strikes
 	a.trail = false
 	return false
 
@@ -2943,6 +3118,9 @@ func _aether(a: Fighter, d: Fighter, kind: String, first: String, plan: Array) -
 	if await exchange(a, d, kind, first, {"sol": true}):
 		a.trail = false
 		return true
+	if a.frozen:
+		a.trail = false
+		return false  # frozen mid-turn (the foe's Chaos): no Luna strike
 	var out := "hit"
 	if plan.size() > 1:
 		out = String(plan[1])
@@ -3014,15 +3192,7 @@ func _attack_roll(a: Fighter, d: Fighter, allow_headshot := true) -> String:
 	var chance := 100 if d.frozen else _hit_chance(a, d)
 	if r >= chance:
 		# +30 HIT from each of Lock-In, Perfection, Pursuit and Assay that applies
-		var aims: Array = []
-		if _locked_in(a):
-			aims.append("lock-in")
-		if _perfect(a):
-			aims.append("perfection")
-		if _pursuing(a, d):
-			aims.append("pursuit")
-		if _assaying(a, d):
-			aims.append("assay")
+		var aims := _aims(a, d)
 		if r < chance + 30 * aims.size():
 			await _multi_proc(a, aims)
 		elif _proc(a, "deadeye"):
@@ -3073,6 +3243,27 @@ func _pursuing(a: Fighter, d: Fighter) -> bool:
 
 func _bloodthirsty(a: Fighter, d: Fighter) -> bool:
 	return a.skills.has("bloodthirst") and d.hp * 2 <= d.max_hp
+
+
+## The +30 HIT skills that apply to this blow: Lock-In, Perfection, Pursuit, Assay.
+func _aims(a: Fighter, d: Fighter) -> Array:
+	var aims: Array = []
+	if _locked_in(a):
+		aims.append("lock-in")
+	if _perfect(a):
+		aims.append("perfection")
+	if _pursuing(a, d):
+		aims.append("pursuit")
+	if _assaying(a, d):
+		aims.append("assay")
+	return aims
+
+
+## Resolve, Grace, Alert and Predator's dodge chance: double the attacker's chance to
+## miss (the shown hit plus 30 per +30 HIT skill, at most 100), at most 50.
+func _dodge_chance(a: Fighter, d: Fighter) -> int:
+	var hit := mini(100, _hit_chance(a, d) + 30 * _aims(a, d).size())
+	return mini(50, 2 * (100 - hit))
 
 
 ## The foe is at full HP (Assay, Shock).
@@ -3273,6 +3464,7 @@ func _hit_dmg(a: Fighter, d: Fighter) -> int:
 func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dictionary = {}) -> bool:
 	active = a
 	dodge_far = false
+	var was_frozen := d.frozen  # only ice that was there as the blow began can thaw from it
 	a.lance_broken = false  # a hussar who broke his lance last strike has a fresh one
 	if outcome == "headshot":
 		# a sure critical that no dodge skill avoids
@@ -3280,22 +3472,23 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 		mods = mods.duplicate()
 		mods["headshot"] = true
 	# Resolve (half HP or less) / Grace (full HP) / Alert (foe at full HP) /
-	# Predator (foe at half HP or less): the defender dodges half the blows that land, unless the attacker's Deadeye answers it
-	# (Sidestep: a %-chance dodge at any HP)
+	# Predator (foe at half HP or less): the defender dodges some of the blows that land (see _dodge_chance),
+	# unless the attacker's Deadeye answers it (Sidestep: a %-chance dodge at any HP)
 	var full := d.hp >= d.max_hp  # for Grace and Endure: full HP as the blow begins
 	var evade := ""
 	if outcome != "miss":
+		var dc := _dodge_chance(a, d)
 		if d.skills.has("resolve") and d.hp * 2 <= d.max_hp and (mods.has("resolve")
-				or (current == "random" and battle_rng.randi_range(0, 99) < 50)):
+				or (current == "random" and battle_rng.randi_range(0, 99) < dc)):
 			evade = "resolve"
 		elif d.skills.has("grace") and full and (mods.has("grace")
-				or (current == "random" and battle_rng.randi_range(0, 99) < 50)):
+				or (current == "random" and battle_rng.randi_range(0, 99) < dc)):
 			evade = "grace"
 		elif d.skills.has("alert") and a.hp >= a.max_hp and (mods.has("alert")
-				or (current == "random" and battle_rng.randi_range(0, 99) < 50)):
+				or (current == "random" and battle_rng.randi_range(0, 99) < dc)):
 			evade = "alert"
 		elif d.skills.has("predator") and a.hp * 2 <= a.max_hp and (mods.has("predator")
-				or (current == "random" and battle_rng.randi_range(0, 99) < 50)):
+				or (current == "random" and battle_rng.randi_range(0, 99) < dc)):
 			evade = "predator"
 		elif d.skills.has("sidestep") and (mods.has("sidestep") or _proc(d, "sidestep")):
 			evade = "sidestep"
@@ -4723,9 +4916,11 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 	# Echo is passive: an aftershock of a quarter of the blow; it can kill
 	# Encore: the whole blow again, in place of the Echo
 	if dealt > 0 and d.hp > 0 and a.skills.has("encore") and (mods.has("encore") or _proc(a, "encore")):
-		await _echo(a, d, blow, "encore")
+		if await _echo(a, d, blow, "encore"):
+			return true
 	elif a.skills.has("echo") and dealt > 0 and d.hp > 0 and (current == "random" or mods.has("echo")):
-		await _echo(a, d, maxi(1, blow / 4))
+		if await _echo(a, d, maxi(1, blow / 4)):
+			return true
 	if dealt > 0 and d.hp > 0 and d.skills.has("counter") and (mods.has("counter") or _proc(d, "counter")):
 		if await _counter(d, a, blow):
 			return true
@@ -4734,10 +4929,12 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 		_proc_label(d, "regen")
 		await _heal(d, d.max_hp - d.hp, SKILL_COLORS["regen"])
 	if dealt > 0 and d.hp > 0:
-		await _survive_procs(d, a, mods)
-	# Freeze: every blow that lands may thaw the defender, after the procs above
+		if await _survive_procs(d, a, mods):
+			return true
+	# Freeze: every blow that lands may thaw a defender who was frozen as it began, after the
+	# procs above (one their own Chaos froze just now stays frozen)
 	if d.frozen and d.hp > 0 and outcome != "miss" and (mods.has("thaw")
-			or (current == "random" and battle_rng.randi_range(0, 99) < 50)):
+			or (was_frozen and current == "random" and battle_rng.randi_range(0, 99) < 50)):
 		await _thaw(d)
 	if d.hp <= 0:
 		if mods.has("silencer"):
@@ -4745,16 +4942,30 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 			return true
 		if await _fall(d, a):
 			return true
+	if a.frozen and d.frozen and a.hp > 0 and d.hp > 0:
+		await _ice_draw()  # nobody can move again: a draw
+		return true
 	await wait(6)
 	return false
 
 
+## Both fighters frozen (Chaos can do it): neither can ever act again, so the battle is a draw.
+func _ice_draw() -> void:
+	sfx("armor", 0.8, -4.0)
+	flash = 0.3
+	await wait(30)
+	banner = _round_result(null)
+	banner_t = 2.2
+	await wait(40)
+
+
 ## A survivor's procs after the blow that hurt them: Equality (when they have
 ## less HP than the attacker), then the Spite / Focus / Hype / Surge / Deathmatch buffs,
-## then Chaos.
-func _survive_procs(d: Fighter, a: Fighter, mods: Dictionary) -> void:
+## then Chaos. Returns true if the attacker's Mirror turned one of them into the end of the battle.
+func _survive_procs(d: Fighter, a: Fighter, mods: Dictionary) -> bool:
 	if d.hp < a.hp and d.skills.has("equality") and (mods.has("equality") or _proc(d, "equality")):
-		await _equality(d, a)
+		if await _equality(d, a):
+			return true
 	if not d.spited and d.skills.has("spite") and (mods.has("spite") or _proc(d, "spite")):
 		d.spited = not d.disarmed  # Spite and Disarm cancel out
 		d.disarmed = false
@@ -4774,7 +4985,8 @@ func _survive_procs(d: Fighter, a: Fighter, mods: Dictionary) -> void:
 	if not (d.spited and a.spited) and d.skills.has("deathmatch") and (mods.has("deathmatch") or _proc(d, "deathmatch")):
 		await _deathmatch(d, a)
 	if d.skills.has("chaos") and (mods.has("chaos") or _proc(d, "chaos")):
-		await _chaos(d, a, mods.get("chaos_rolls", []))
+		return await _chaos(d, a, mods.get("chaos_rolls", []))
+	return false
 
 
 ## True if a fighter has a %-chance skill for Surge to work on, besides Surge itself.
@@ -4806,8 +5018,9 @@ func _deathmatch(o: Fighter, f: Fighter) -> void:
 
 
 ## Echo: a pale ring and a second, smaller impact on the defender. Encore uses it
-## too, with a second ring and an impact as solid as the first.
-func _echo(a: Fighter, d: Fighter, amount: int, skill := "echo") -> void:
+## too, with a second ring and an impact as solid as the first. Off the defender's Mirror
+## it hits the attacker instead; returns true if that ends the battle.
+func _echo(a: Fighter, d: Fighter, amount: int, skill := "echo") -> bool:
 	var col: Color = SKILL_COLORS[skill]
 	var full := skill == "encore"
 	_proc_label(a, skill)
@@ -4820,9 +5033,12 @@ func _echo(a: Fighter, d: Fighter, amount: int, skill := "echo") -> void:
 		fx.append({"type": "spark", "p": d.position + Vector2(rng.randf_range(-6, 6), rng.randf_range(-26, -6)),
 			"v": Vector2(rng.randf_range(-50, 50), rng.randf_range(-50, 20)), "col": col,
 			"life": 1.0, "age": 0.0})
+	if _mirrored(d, a):
+		await _mirror(d, a)
+		return await _take_back(a, d, amount)
 	if d.skills.has("poise"):
 		await _poise(d)
-		return
+		return false
 	var dealt := mini(amount, d.hp)
 	d.hp -= dealt
 	d.pending_dmg = amount  # full blow, even if clamped by HP
@@ -4838,12 +5054,14 @@ func _echo(a: Fighter, d: Fighter, amount: int, skill := "echo") -> void:
 	await _drain(d)
 	await _revive(d)
 	await wait(6)
+	return false
 
 
 ## Counter: the defender throws the blow's damage straight back. Returns true
 ## if that kills the attacker. Reflect and Riposte use it too (their labels were
 ## already shown on the block, so it only changes the color), and so do Thorn and
-## a Roulette that backfires.
+## a Roulette that backfires. The attacker's Mirror throws it at the defender again (but
+## not their own Roulette): then it returns true if that kills the defender.
 func _counter(d: Fighter, a: Fighter, amount: int, skill := "counter") -> bool:
 	if skill in ["counter", "thorn"]:
 		_proc_label(d, skill)
@@ -4856,6 +5074,15 @@ func _counter(d: Fighter, a: Fighter, amount: int, skill := "counter") -> bool:
 		fx.append({"type": "spark", "p": p, "v": (to - p) * 6.0 + Vector2(0, rng.randf_range(-30, 30)),
 			"col": SKILL_COLORS[skill], "life": 1.0, "age": 0.0})
 	await wait(14)
+	if skill != "roulette" and _mirrored(a, d):
+		await _mirror(a, d)
+		return await _take_back(d, a, amount)
+	return await _take_back(a, d, amount)
+
+
+## Damage that is not a blow (a Counter, or something off a Mirror) reaches `a`, from d: their
+## Poise stops it, and Revive and Hurrah can answer it. Returns true if the battle is over.
+func _take_back(a: Fighter, d: Fighter, amount: int) -> bool:
 	if a.skills.has("poise"):
 		await _poise(a)
 		return false
@@ -4866,11 +5093,13 @@ func _counter(d: Fighter, a: Fighter, amount: int, skill := "counter") -> bool:
 	a.flash = 1.0
 	flash = 0.3
 	shake = 2.0
-	a.set_pose("hurt")
+	if not a.frozen:
+		a.set_pose("hurt")
 	await _drain(a)
 	if a.hp <= 0 and not await _revive(a) and await _fall(a, d):
 		return true
 	await wait(10)
-	a.set_pose("ready")
+	if not a.frozen:
+		a.set_pose("ready")
 	await wait(6)
 	return false

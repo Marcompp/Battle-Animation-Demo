@@ -6967,7 +6967,7 @@ func _roster(x: float, fc: int) -> Dictionary:
 	hotaru.skills = {"phase": 0, "silencer": 9, "karma": 15, "poise": 0}
 	hotaru.def = 0
 	hotaru.eva = 15
-	var hakuren := _make("HAKUREN", "WHITE BLADE", 29, 15, 82, 12, x, fc, Color(0.7, 0.85, 1.0), {
+	var hakuren := _make("HAKUREN", "WHITE BLADE", 29, 14, 82, 12, x, fc, Color(0.7, 0.85, 1.0), {
 		"hair": Color("#14141c"), "hair2": Color("#3a3c50"), "skin": Color("#fbfaf8"), "tunic": Color("#f4f6fa"), "tunic2": Color("#b8c4d8"),
 		"coat": Color("#f4f6fa"), "arm": Color("#f4f6fa"), "arm2": Color("#ccd4e2"), "pants": Color("#eef1f7"), "boots": Color("#d8dce4"),
 		"belt": Color("#3a6ac8"), "gold": Color("#a8b8d0"), "grip": Color("#3a6ac8"), "blade": Color("#d8e4f4"), "blade_hi": Color("#ffffff"),
@@ -7042,14 +7042,14 @@ func _roster(x: float, fc: int) -> Dictionary:
 	kazimir.skills = {"grudge": 20, "blight": 0, "omen": 0, "sap": 35}
 	kazimir.def = 3
 	kazimir.eva = 0
-	var caspian := _make("CASPIAN", "WILD MAGIC", 27, 17, 80, 12, x, fc, Color(0.5, 0.95, 1.0), {
+	var caspian := _make("CASPIAN", "WILD MAGIC", 27, 17, 80, 17, x, fc, Color(0.5, 0.95, 1.0), {
 		"hair": Color("#d83c9c"), "hair2": Color("#f87cc4"), "skin": Color("#d8a078"), "tunic": Color("#f0ece4"), "tunic2": Color("#c8c4d0"), "coat": Color("#f4f0e8"), "coat2": Color("#bcb8cc"),
 		"pants": Color("#2c3468"), "boots": Color("#4a3040"), "belt": Color("#6a3a2a"), "gold": Color("#e8b83c"), "grip": Color("#6a3a2a"), "blade": Color("#80f0ff"), "blade_hi": Color("#ffffff"),
 		"band": Color("#d83c9c"), "eye": Color("#80f0ff"), "glow": Color("#60e8ff")})
 	caspian.weapon_type = "tome"
 	caspian.long_hair = false
 	caspian.cape = false
-	caspian.skills = {"surge": 25, "chaos": 15, "meteor": 12, "nox": 12}
+	caspian.skills = {"surge": 50, "chaos": 35, "meteor": 12, "nox": 12}
 	caspian.def = 2
 	caspian.eva = 8
 	var eldred := _make("ELDRED", "GNARLED STAFF", 30, 16, 84, 8, x, fc, Color(0.85, 0.9, 1.0), {

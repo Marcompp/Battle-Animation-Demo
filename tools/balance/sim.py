@@ -13,7 +13,7 @@ KNOWN = set(ORDER) | {"ward", "phase", "leech", "wrath", "again", "aegis", "parr
                       "hype", "equality", "luck",
                       "crush", "finisher", "shock", "assay", "rattle", "awe", "pendulum", "zen",
                       "alert", "predator", "dominate", "revive", "seal", "surge", "deathmatch", "encore", "hurrah", "mimic",
-                      "abscond", "chaos", "dull", "omen", "blight"}
+                      "abscond", "chaos", "dull", "omen", "blight", "mirror"}
 
 IGNIS = lambda a, d, base: base + a.df
 # Momentum: + this much damage per hit it has landed so far this fight (never resets)
@@ -93,6 +93,55 @@ class Fight:
     def omen(s, t):
         if "poise" in t.skills: s.proc(t, "poise")
         else: t.hp = max(1, t.hp - max(1, t.max // 8))
+    # Mirror: t's sends the Omen / Blight loss to its caster o
+    def omen_back(s, o, t):
+        s.proc(t, "mirror")
+        if "poise" in o.skills: s.proc(o, "poise")
+        else: o.hp = max(1, o.hp - max(1, t.max // 8))
+    # Mirror: n damage bounces off o's onto u (Poise stops it; Revive, Hurrah answer). True if the fight is over
+    def back(s, u, o, n):
+        s.proc(o, "mirror")
+        if "poise" in u.skills: s.proc(u, "poise"); return False
+        u.hp -= min(n, u.hp)
+        if "hurrah" in u.skills and u.hp <= 0 and "revive" not in u.skills and s.hurrah(u, o): return True
+        return u.hp <= 0 and not ("revive" in u.skills and s.revive(u))
+    # Mirror: Equality by u against o's. u takes what o would have lost, then rises to o's HP if they live
+    def equal_back(s, u, o):
+        if s.back(u, o, o.hp - min((u.hp + o.hp) // 2, u.max, o.max)): return True
+        u.hp = max(u.hp, min(o.hp, u.max)); return False
+    # Mirror: a's Cancel, Disarm and the rest, after a turn against d's, land on a. True if the fight is over
+    def bounce(s, a, d):
+        if not s.landed: return False
+        if "cancel" in a.skills and a not in s.cancelled and s.ch(a, "cancel"):
+            s.proc(a, "cancel"); s.proc(d, "mirror")
+            if "poise" in a.skills: s.proc(a, "poise")
+            else: s.cancelled.add(a)
+        if "disarm" in a.skills and not a.disarmed and s.shown_dmg(a, d) > 1 and s.ch(a, "disarm"):
+            s.proc(a, "disarm"); s.proc(d, "mirror")
+            if "poise" in a.skills: s.proc(a, "poise")
+            else: a.disarmed = not a.spited; a.spited = False
+        if "hex" in a.skills and not a.hexed and s.shown_hit(a, d) > 0 and s.ch(a, "hex"):
+            s.proc(a, "hex"); s.proc(d, "mirror")
+            if "poise" in a.skills: s.proc(a, "poise")
+            else: a.hexed = not a.focused; a.focused = False
+        if "dull" in a.skills and not a.dulled and s.can_crit(a) and s.ch(a, "dull"):
+            s.proc(a, "dull"); s.proc(d, "mirror")
+            if "poise" in a.skills: s.proc(a, "poise")
+            else: a.dulled = not a.hyped; a.hyped = False
+        if "freeze" in a.skills and not a.frozen and s.ch(a, "freeze"):
+            s.proc(a, "freeze"); s.proc(d, "mirror")
+            if "poise" in a.skills: s.proc(a, "poise")
+            else:  # the turn ends at once; both frozen is a draw
+                a.frozen = True; s.drawn = d.frozen
+                return d.frozen
+        if "sap" in a.skills and d.hp >= 4 and s.ch(a, "sap"):
+            s.proc(a, "sap")
+            if s.back(a, d, d.hp // 4): return True
+        if "seal" in a.skills and s.ch(a, "seal"):
+            s.proc(a, "seal"); s.proc(d, "mirror")
+            if "poise" in a.skills: s.proc(a, "poise")
+            else: a.skills = {}; a.order = []; a.shields = []; a.surged = False
+        return False
     # _attack_roll: Headshot (a sure crit past hit, dodges and Veteran) only on a turn's
     # opening blow or Again's, not on Astra/Triforce follow-ups
     def roll(s, a, hs=True):
@@ -123,16 +172,24 @@ class Fight:
             if vet and s.ri() < 50: s.proc(d, "veteran"); return "hit"
             return "crit"
         return "hit"
+    # Resolve / Grace / Alert / Predator: double a's chance to miss d (shown hit plus 30 per +30 HIT skill, at most 100), at most 50
+    def dodge(s, a, d):
+        ch = max(0, min(100, a.hit - d.eva))
+        if a.hexed: ch //= 2
+        elif a.focused: ch = min(100, ch * 2)
+        ch += 30 * (("lock-in" in a.skills and a.hp * 2 <= a.max) + ("perfection" in a.skills and a.hp >= a.max)
+                    + ("pursuit" in a.skills and d.hp * 2 <= d.max) + ("assay" in a.skills and d.hp >= d.max))
+        return min(50, 2 * (100 - min(100, ch)))
     # returns True if someone died
     def exchange(s, a, d, out, mods):
         hs = out == "headshot"
         if hs: out = "crit"
-        full = d.hp >= d.max; ev = ""
+        full = d.hp >= d.max; ev = ""; was_fz = d.frozen
         if out != "miss" and not hs and not d.frozen:  # frozen: no dodging
-            if "resolve" in d.skills and d.hp * 2 <= d.max and s.ri() < 50: ev = "resolve"
-            elif "grace" in d.skills and full and s.ri() < 50: ev = "grace"
-            elif "alert" in d.skills and a.hp >= a.max and s.ri() < 50: ev = "alert"
-            elif "predator" in d.skills and a.hp * 2 <= a.max and s.ri() < 50: ev = "predator"
+            if "resolve" in d.skills and d.hp * 2 <= d.max and s.ri() < s.dodge(a, d): ev = "resolve"
+            elif "grace" in d.skills and full and s.ri() < s.dodge(a, d): ev = "grace"
+            elif "alert" in d.skills and a.hp >= a.max and s.ri() < s.dodge(a, d): ev = "alert"
+            elif "predator" in d.skills and a.hp * 2 <= a.max and s.ri() < s.dodge(a, d): ev = "predator"
             elif "sidestep" in d.skills and s.ch(d, "sidestep"): ev = "sidestep"
             elif s.ch(d, "luck"): ev = "luck"
         if ev:
@@ -196,6 +253,8 @@ class Fight:
         if "revive" in d.skills and d.hp <= 0 and "silencer" not in mods: s.revive(d)
         if "detonate" in mods: return True  # nothing answers it: turn() fells the attacker
         if shield == "absorb": d.hp = min(d.max, d.hp + blocked)
+        elif shield == "reflect" and "mirror" in a.skills and "mirror" not in d.skills:
+            if s.back(d, a, blocked): return True
         # Poise: no damage from Reflect, Echo or Counter
         elif shield == "reflect" and "poise" in a.skills: s.proc(a, "poise")
         elif shield == "reflect":
@@ -203,7 +262,9 @@ class Fight:
             if "hurrah" in a.skills and a.hp <= 0 and "revive" not in a.skills and s.hurrah(a, d): return True
             if a.hp <= 0 and not ("revive" in a.skills and s.revive(a)): return True
         if rip and d.hp > 0:
-            if "poise" in a.skills: s.proc(a, "poise")
+            if "mirror" in a.skills and "mirror" not in d.skills:
+                if s.back(d, a, rip): return True
+            elif "poise" in a.skills: s.proc(a, "poise")
             else:
                 a.hp -= min(rip, a.hp)
                 if "hurrah" in a.skills and a.hp <= 0 and "revive" not in a.skills and s.hurrah(a, d): return True
@@ -223,7 +284,9 @@ class Fight:
         # Thorn: a survivor throws a quarter back
         if "thorn" in d.skills and dealt > 0 and d.hp > 0:
             s.proc(d, "thorn")
-            if "poise" in a.skills: s.proc(a, "poise")
+            if "mirror" in a.skills and "mirror" not in d.skills:
+                if s.back(d, a, max(1, blow // 4)): return True
+            elif "poise" in a.skills: s.proc(a, "poise")
             else:
                 a.hp -= min(max(1, blow // 4), a.hp)
                 if "hurrah" in a.skills and a.hp <= 0 and "revive" not in a.skills and s.hurrah(a, d): return True
@@ -232,17 +295,23 @@ class Fight:
         encored = False
         if "encore" in a.skills and dealt > 0 and d.hp > 0 and s.ch(a, "encore"):
             encored = True; s.proc(a, "encore")
-            if "poise" in d.skills: s.proc(d, "poise")
+            if "mirror" in d.skills and "mirror" not in a.skills:
+                if s.back(a, d, blow): return True
+            elif "poise" in d.skills: s.proc(d, "poise")
             else: d.hp -= min(blow, d.hp)
             if "revive" in d.skills and d.hp <= 0: s.revive(d)
         if "echo" in a.skills and dealt > 0 and d.hp > 0 and not encored:
             s.proc(a, "echo")
-            if "poise" in d.skills: s.proc(d, "poise")
+            if "mirror" in d.skills and "mirror" not in a.skills:
+                if s.back(a, d, max(1, blow // 4)): return True
+            elif "poise" in d.skills: s.proc(d, "poise")
             else: d.hp -= min(max(1, blow // 4), d.hp)
             if "revive" in d.skills and d.hp <= 0: s.revive(d)
         if dealt > 0 and d.hp > 0 and "counter" in d.skills and s.ch(d, "counter"):
             s.proc(d, "counter")
-            if "poise" in a.skills: s.proc(a, "poise")
+            if "mirror" in a.skills and "mirror" not in d.skills:
+                if s.back(d, a, blow): return True
+            elif "poise" in a.skills: s.proc(a, "poise")
             else: a.hp -= min(blow, a.hp)
             if "hurrah" in a.skills and a.hp <= 0 and "revive" not in a.skills and s.hurrah(a, d): return True
             if a.hp <= 0 and not ("revive" in a.skills and s.revive(a)): return True
@@ -251,7 +320,9 @@ class Fight:
             # Equality: both to the average, capped at the lower max (Poise: only the survivor moves, up to the attacker)
             if d.hp < a.hp and "equality" in d.skills and s.ch(d, "equality"):
                 s.proc(d, "equality")
-                if "poise" in a.skills: s.proc(a, "poise"); d.hp = min(a.hp, d.max)
+                if "mirror" in a.skills and "mirror" not in d.skills:
+                    if s.equal_back(d, a): return True
+                elif "poise" in a.skills: s.proc(a, "poise"); d.hp = min(a.hp, d.max)
                 else: d.hp = a.hp = min((d.hp + a.hp) // 2, d.max, a.max)
             # Spite / Focus cancel Disarm / Hex (then neither); Hype: CRT 100
             if not d.spited and "spite" in d.skills and s.ch(d, "spite"): s.proc(d, "spite"); d.spited = not d.disarmed; d.disarmed = False
@@ -271,10 +342,12 @@ class Fight:
             # Chaos, last: for each fighter (not one with Poise), each pair rolls buff / debuff / nothing,
             # 2/5, 1/5, 2/5 for the owner (d) and 1/5, 2/5, 2/5 for the foe
             if "chaos" in d.skills and s.ch(d, "chaos"):
-                s.proc(d, "chaos")
+                s.proc(d, "chaos"); flip = False
                 for u in (d, a):
+                    # Mirror: a's results, still at the foe's odds, land on the Chaos owner
+                    if u is a and "mirror" in a.skills and "mirror" not in d.skills: s.proc(a, "mirror"); u = d; flip = True
                     if "poise" in u.skills: s.proc(u, "poise"); continue
-                    o = s.foe(u); up = 40 if u is d else 20
+                    o = s.foe(u); up = 40 if u is d and not flip else 20
                     r = s.ri()
                     if r < up and not u.spited: u.spited = not u.disarmed; u.disarmed = False
                     elif up <= r < 60 and not u.disarmed and s.shown_dmg(u, o) > 1: u.disarmed = not u.spited; u.spited = False
@@ -284,9 +357,35 @@ class Fight:
                     r = s.ri(); crt = 100 if u.hyped else 0 if u.dulled else u.crt
                     if r < up and not u.hyped and crt < 100: u.hyped = not u.dulled; u.dulled = False
                     elif up <= r < 60 and not u.dulled and s.can_crit(u): u.dulled = not u.hyped; u.hyped = False
-        # Freeze: every blow that lands may thaw
-        if d.frozen and d.hp > 0 and s.ri() < 50: d.frozen = False
+                    # Surge / Seal / nothing 4:2:3, then Freeze / nothing 1:9, the same for either fighter
+                    r = s.R.randrange(9)
+                    if r < 4:
+                        if not u.surged and any(v for k, v in u.skills.items() if k != "surge"):
+                            u.surged = True
+                            if len(u.skills) < len(u.orig):  # a Surge gives back every grayed-out skill
+                                u.skills = u.orig; u.order = [k for k in ORDER if k in u.orig]; u.shields = [k for k in ("aegis", "absorb", "reflect") if k in u.orig]
+                    elif r < 6 and u.skills: u.skills = {}; u.order = []; u.shields = []; u.surged = False  # Seal, which ends a Surge
+                    # HP: Sap / full heal / Equality / Bane / nothing, 4:4:4:1:8 for the owner, 10:2:1:2:8 for the foe;
+                    # one that could not apply does nothing, and none touches a fighter at 0 HP (a Hurrah)
+                    w = (4, 4, 4, 1, 8) if u is d and not flip else (10, 2, 1, 2, 8)
+                    r = s.R.randrange(sum(w)); hr = 0
+                    while r >= w[hr]: r -= w[hr]; hr += 1
+                    if u.hp > 0 and o.hp > 0:
+                        if hr == 0 and u.hp >= 4: u.hp -= u.hp // 4
+                        elif hr == 1: u.hp = u.max
+                        elif hr == 2 and u.hp < o.hp and u is d and "mirror" in a.skills and "mirror" not in d.skills:
+                            if s.equal_back(u, o): return True
+                        elif hr == 2 and u.hp < o.hp:  # Equality, as _equality does it
+                            to = min((u.hp + o.hp) // 2, u.max, o.max)
+                            if "poise" in o.skills: u.hp = max(u.hp, min(o.hp, u.max))
+                            else: o.hp = min(o.hp, to); u.hp = max(u.hp, to)
+                        elif hr == 3 and u.hp > 1: u.hp = 1
+                    if s.R.randrange(10) == 0 and not u.frozen: u.frozen = True
+        # Freeze: every blow that lands may thaw a defender frozen as it began (not one their Chaos just froze)
+        if d.frozen and was_fz and d.hp > 0 and s.ri() < 50: d.frozen = False
         if "hurrah" in d.skills and d.hp <= 0 and "silencer" not in mods: return s.hurrah(d, a)
+        # both frozen (only Chaos can do it): nobody can act again, a draw
+        if a.frozen and d.frozen and a.hp > 0 and d.hp > 0: s.drawn = True; return True
         return d.hp <= 0
     def turn(s, a, d):
         if a.frozen: return False  # Freeze: the turn is lost (a pending Cancel waits)
@@ -335,6 +434,7 @@ class Fight:
             elif a.spin == 9: skill = "bane"
         # Petrify: no blow at all; the foe turns to stone and the fight is won
         # (marked by zeroing their HP, which is what run() reads)
+        if skill == "petrify" and "mirror" in d.skills and "mirror" not in a.skills: s.proc(d, "mirror"); a.hp = 0; return True  # Mirror: a is the statue
         if skill == "petrify": d.hp = 0; return True
         # Detonate: never a crit; the blow (dodged or not), then the attacker is gone; both out is a draw
         if skill == "detonate":
@@ -346,15 +446,19 @@ class Fight:
                 o = out if i == 0 else s.roll(a, False)
                 if o == "crit": o = "hit"  # an opening Headshot stays a sure crit
                 if s.exchange(a, d, o, set()): return True
+                if a.frozen: break  # frozen mid-turn by the foe's Chaos: no more strikes
         elif skill == "aether":
             # _aether: a Sol strike that heals, then a freshly rolled Luna strike
             if s.exchange(a, d, out, {"sol"}): return True
-            if s.exchange(a, d, s.roll(a, False), {"luna"}): return True
+            if not a.frozen and s.exchange(a, d, s.roll(a, False), {"luna"}): return True
         elif s.exchange(a, d, out, {skill} if skill else set()): return True
+        if a.frozen: return False  # frozen mid-turn by the foe's Chaos: no Again, Cancel or the rest
         if "again" in a.skills and s.ch(a, "again"):
             s.proc(a, "again")
             if s.exchange(a, d, s.roll(a), set()): return True
         if a.last and a.hp <= 0: return False  # a Hurrah that did not save them
+        if a.frozen: return False  # frozen during Again
+        if "mirror" in d.skills and "mirror" not in a.skills: return s.bounce(a, d)  # Mirror: all of these land on a instead
         if s.landed and "cancel" in a.skills and d not in s.cancelled and s.ch(a, "cancel"):
             s.proc(a, "cancel")
             if "poise" in d.skills: s.proc(d, "poise")  # Poise: Cancel, Disarm and Hex do not stick
@@ -394,10 +498,10 @@ class Fight:
         if "mimic" in p.skills and "mimic" not in e.skills: p.dmg, p.hit, p.crt, p.df, p.eva, p.wt = e.dmg, e.hit, e.crt, e.df, e.eva, e.wt; s.proc(p, "mimic")
         elif "mimic" in e.skills and "mimic" not in p.skills: e.dmg, e.hit, e.crt, e.df, e.eva, e.wt = p.dmg, p.hit, p.crt, p.df, p.eva, p.wt; s.proc(e, "mimic")
         # Omen (1/8 off the foe) / Blight (1/8 off both): every copy, the player's first
-        if "omen" in p.skills: s.proc(p, "omen"); s.omen(e)
-        if "blight" in p.skills: s.proc(p, "blight"); s.omen(p); s.omen(e)
-        if "omen" in e.skills: s.proc(e, "omen"); s.omen(p)
-        if "blight" in e.skills: s.proc(e, "blight"); s.omen(e); s.omen(p)
+        if "omen" in p.skills: s.proc(p, "omen"); s.omen_back(p, e) if "mirror" in e.skills and "mirror" not in p.skills else s.omen(e)
+        if "blight" in p.skills: s.proc(p, "blight"); s.omen(p); s.omen_back(p, e) if "mirror" in e.skills and "mirror" not in p.skills else s.omen(e)
+        if "omen" in e.skills: s.proc(e, "omen"); s.omen_back(e, p) if "mirror" in p.skills and "mirror" not in e.skills else s.omen(p)
+        if "blight" in e.skills: s.proc(e, "blight"); s.omen(e); s.omen_back(e, p) if "mirror" in p.skills and "mirror" not in e.skills else s.omen(p)
         # Vantage: its owner opens, unless both have it
         if "vantage" in e.skills and "vantage" not in p.skills: p, e = e, p; s.proc(p, "vantage")
         elif "vantage" in p.skills and "vantage" not in e.skills: s.proc(p, "vantage")

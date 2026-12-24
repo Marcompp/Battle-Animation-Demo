@@ -11998,7 +11998,8 @@ func _splash(p: Vector2, n: int, dir: int = 0) -> void:
 ## Petrify: the attacker's eyes flare and a pale glare washes over the foe,
 ## who turns to stone from the feet up and freezes where they stand. It is
 ## not a kill (they are still alive), but the battle is over.
-func anim_petrify(a: Fighter, d: Fighter) -> void:
+## `bounced`: the foe's Mirror throws the glare back, and the attacker turns to stone instead.
+func anim_petrify(a: Fighter, d: Fighter, bounced := false) -> void:
 	var dir := _away(a, d)
 	await _face(a, d)
 	await _tween_dim(0.6, 10)
@@ -12014,29 +12015,67 @@ func anim_petrify(a: Fighter, d: Fighter) -> void:
 	for i in 6:
 		bm["b"] = from.lerp(to, (i + 1) / 6.0)
 		await wait(1)
-	d.reacting = true
-	d.set_pose("hurt")
-	d.flash = 0.6
+	var v := d  # whoever turns to stone
+	var bm2 := {}  # the glare on its way back
+	if bounced:
+		v = a
+		to = d.position + Vector2(-dir * 12.0, -28.0 if d.mounted else -20.0)
+		bm["b"] = to
+		await _mirror(d, a)
+		var back := a.position + Vector2(dir * 2.0, -14.0)
+		bm2 = {"type": "beam", "a": to, "b": to, "w": 3.0, "col": gc.lightened(0.4), "hold": true, "life": 1.0, "age": 0.0}
+		fx.append(bm2)
+		sfx("shine", 0.8)
+		for i in 6:
+			bm2["b"] = to.lerp(back, (i + 1) / 6.0)
+			await wait(1)
+	v.reacting = true
+	v.set_pose("hurt")
+	v.flash = 0.6
 	var n := 42
 	for i in n:
-		d.stone = float(i + 1) / n
+		v.stone = float(i + 1) / n
+		if bounced:
+			bm2["w"] = 3.0 + sin(i * 1.4) * 0.8
+			if i == 8:
+				bm["hold"] = false  # their own glare dies as the stone takes them
 		bm["w"] = 2.0 + sin(i * 1.4) * 0.6
 		if i % 2 == 0:
-			var gy := -2.0 - float(i) / n * (40.0 if d.mounted else 32.0)
-			fx.append({"type": "spark", "p": d.position + Vector2(rng.randf_range(-8, 8), gy),
+			var gy := -2.0 - float(i) / n * (40.0 if v.mounted else 32.0)
+			fx.append({"type": "spark", "p": v.position + Vector2(rng.randf_range(-8, 8), gy),
 				"v": Vector2(rng.randf_range(-30, 30), -rng.randf_range(10, 40)), "col": Color(0.72, 0.7, 0.64), "life": 1.0, "age": 0.0})
 		if i % 10 == 0:
 			sfx("armor", 0.6 + i * 0.01, -6.0)
 		await wait(1)
 	bm["hold"] = false
+	if bounced:
+		bm2["hold"] = false
 	sfx("block", 0.7)
 	shake = 3.0
 	flash = 0.4
-	_text_pop("PETRIFIED", Vector2(clampf(d.position.x - 36.0, 4.0, W - 76.0), d.position.y - 60.0), SKILL_COLORS["petrify"])
+	_text_pop("PETRIFIED", Vector2(clampf(v.position.x - 36.0, 4.0, W - 76.0), v.position.y - 60.0), SKILL_COLORS["petrify"])
 	await wait(26)
-	a.set_pose("ready")
+	var w := d if bounced else a
+	if not w.frozen:
+		w.set_pose("ready")
 	await _tween_dim(0.0, 12)
-	await _end_banner(a)
+	await _end_banner(w)
+
+
+## Mirror: a pane of light flashes up between f and their foe o, and throws the foe's skill back.
+func _mirror(f: Fighter, o: Fighter) -> void:
+	_proc_label(f, "mirror")
+	sfx("shine", 1.2)
+	f.glint = 1.0
+	var col: Color = SKILL_COLORS["mirror"]
+	var dir := _away(f, o)
+	var top := -44.0 if f.mounted else -34.0
+	var foot := f.position + Vector2(dir * 12.0, 0)
+	fx.append({"type": "beam", "a": foot, "b": foot + Vector2(0, top), "w": 3.0, "col": col, "life": 1.0, "age": 0.0})
+	for i in 12:
+		fx.append({"type": "spark", "p": foot + Vector2(0, rng.randf_range(top, 0)),
+			"v": Vector2(dir * rng.randf_range(20, 90), rng.randf_range(-30, 30)), "col": col, "life": 1.0, "age": 0.0})
+	await wait(18)
 
 
 ## Kitsune dodge: the blow falls on an illusion, which flickers and goes up
