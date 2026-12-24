@@ -1,0 +1,42 @@
+Long term goal for this project:
+Make this a tool to make Youtube shorts that show the battles, inspired by channels like @medievalspheres
+This means a new screen mode with vertical phone dimensions, where each unit's short skill explanations are show in the bottom, under the character cards, and some explanatory text like the current match (using class names) and round, above the battle frame
+(might include a redesign of the character cards for mobile version)
+Plus a way to directly capture the output as a video
+
+
+Missing features:
+Animation demo:
+* Need buttom to skip a fight (ie: press it, and the battle skips to the end where the winner is shown)
+* Need Button to hide the header
+
+1) Way to save and view each character's W-L-D record in random battles
+2) A title screen of some kind -> 
+
+Ability to save and load rng seeds for battles
+
+A title screen of some kind, where different gamemodes,  screens and settings can be assessed:
+
+Missing gamemodes:
+King of the Hill : the winner of a battle stays, while the loser is replaced. The last winner always attacks first (Vantage aside) by defaut, even if they are the foe. Characters should not repeat. (would probably involve setting a number of rounds) 
+Team Battle: characters are distributed in teams of 2/3/4/5, and fight. I see several possible modes it could work:
+ - 1) Each team's first character fights, then second character fights, then third and so on, until all have fought, and the one with the most wins wins. Would probably have team 1 go first, then team 2, then team 1, or maybe have the team that lost go first in each round
+ - 2) King of the Hill style, the character that won stays and fights against the foe team's next character, who probably gets to attack first, until one team runs out of characters
+ - 3) Battle continuation: Similar to 2, but the winning character isn't healed between rounds.
+ - (specially for 2 and 3, it'd be awesome if debris from the previous rounds persisted in the stage, such as bones from the skeleton death animation, or petrified characters)
+ - Would include a team preview/view between rounds or in the UI
+ - Would be awesome to be able to assemble teams based on tags
+Round Robin Tournament:
+ - The selected characters fight sequentially in every possible combination, before a winner is decided by score. 
+ - Would include a matchup table and/or score table between rounds
+ - Would involve deciding whether fights happen once, or twice (so both have the chance to start)
+Elimination Bracket Tournament:
+ - Single elimination tournaments 
+ - Would involve viewing the tournament braquet between rounds
+ - Could be held between 4, 8, 16, 32, 64, 128, 256, etc, or every character
+ - Would include the ability to auto-seed fighters using the sim results, or do no-seed tournaments, or manually set the Bracket
+
+For the tournaments especially, would be awesome to have the ability to bulk include/exclude / filter fighters based on tags and things
+Would be necessary to be able to save and probably export the current state and settings of the game mode, to resume later
+Plus would be awesome to have a way to look back on previous tournaments (see the bracket, and stats, replay the fights with the right seed)
+For tournaments, their config would include how many rounds each fight has, whether it's a team tournament or not, etc

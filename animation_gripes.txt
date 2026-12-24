@@ -1,0 +1,57 @@
+Dodge animations -> the default dodge animation currently includes returning to an idle stance right away - it should not do this. It should leave the character in the dodge stance, which can flow into a second dodge animation in which the character steps further back (and leaves the character in a stance where a subsequent dodge will re-use dodge 1). Like after attacking, they should hold their stance until their next action.
+(this will also fix an issue where slower magic casts hits the character after the dodge ends)
+
+Axe / Scythe attacks -> the upward slash should flip the weapon, so they attack with the blade
+
+Spear attacks -> Flying or Riding or tall (ie:Centaurs) characters often stab the air above their foe -> they should angle the stab downward against average/short enemies
+
+Bow/projectile attacks -> many taller / riding / flying characters shoot straight ahead, only for the projectile to appear much further down than it should, they should angle their bows against average/short enemies if possible, and the projectiles should adapt
+
+Some characters are missing Silencer animations (the default should be owned by the Assassin)
+
+Some crits (wrongly) have characters return home unnecessarily
+
+Many crits (wrongly) don't have the attacker hold their attack stance
+
+Some crits take too long to get to the point / are overly wordy
+
+Some crits could have randomized elements (ie: Ninsun's tirade in Formal Complaint could have 3~4 variants, the Luchador could sometimes bounce more than once like it did in previous commit, etc)
+
+The Sap skill could gain a more distinct animation (I'm thinking like a smoke cloud similar to that in one of the Plague Doctor's crits)
+
+A lot of close crits should probably get a bit more range than regular attacks (maybe add a constant or small multiplier to range when the character has a low-range weapon, like a sword, dagger, fists, or things like horns, claws, etc)
+
+Several of the newer spear characters wrongly keep their spears when throwing for the ranged attack, making it look like the spear is cloned
+
+Some newer characters, like Thagomiser users don't have their basic attacks flow correctly (they don't have two attacks)
+
+-Specific critiques:
+The Balrog's roar in the close crit comes from its whip
+The outline of the Centurion's shield is inconsistent af
+The Kraken's tentacle attacks could be animated like whips
+The Fusiler should fire his gun for ranged fights
+The Magitek gunman's projectiles go through their targets weirdly
+
+The Hekatonkere's arms are probably too much. Three pairs was probably enough
+Kurobo The Akuso's weapons on his backs blend together badly, and are probably too much
+Agonos The God of Battle's Hagoromo looks bad, I'd like to experiment with having it be made out of clouds or blue/green fire (similar to the Asura's)
+Agonos The God of Battle's crits look kind of bad. The design of the weapons it summons should match his hagoromo (post change), and they should cut across the foe flashily
+
+
+-Stage gripes?
+
+Older stages lack reactive elements
+Some stages have foreground elements that don't properly go in front of the fighters
+The now look crit reaction looks a bit glitchy
+
+Is there a layering error in the Ship mast?
+Is there a strip of sand missing from the horizon in Pyramids?
+Is there a layering error in the Clock Tower pendulum?
+The rock arch in Pirate Cove could use some work (specifically in how it connects to the bigger rock on the right)
+The perspective in the Hospital is funky, with the walls, door and floor all having different perspectives
+
+UI Nitpicks/wishlist:
+* V - the mix option doesn't show mix, or sort, or random, making it hard to know when it's active
+* The flashing text in the middle of the screen should have some horizont padding, so it doesn't quite go to the very edges of the screen
+* Need buttom to skip a fight (ie: press it, and the battle skips to the end where the winner is shown) X
+* Need Button to hide the header X

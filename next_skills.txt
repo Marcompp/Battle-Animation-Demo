@@ -1,0 +1,6 @@
+
+
+Cheer - recover 1/4 of damage taken after surviving damage?
+Momentum - +2 Damage for every hit in a roll?
+??? - reverse of Momentum -2 damage taken for every hit in a roll
+
