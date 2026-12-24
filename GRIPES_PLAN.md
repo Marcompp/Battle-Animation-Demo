@@ -123,3 +123,9 @@ Subjective; each one gets before/after screenshots for approval.
 - **Centurion:** consistent shield outline.
 - **Kraken:** tentacle attacks animated like whips.
 - **Hospital:** redraw walls, door and floor to one shared perspective.
+
+Later changes (2026-12-23): the sandworm and sea serpent dodges are back to how they were before the
+rework (down and up again where they were, ending in the ready stance, no dodge 2). Against a shot or
+a spell (`dodge_far`), the default, spirit and flyer dodges step farther (`DODGE1_FAR_STEP` 12,
+`DODGE2_FAR_STEP` 20), the clown and phantom thief play dodge 1 again, and the Banshee uses the spirit
+dodge.

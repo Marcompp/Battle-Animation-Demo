@@ -16974,31 +16974,24 @@ func _b14_burrow_in(a: Fighter, x: float) -> void:
 	a.set_pose("ready")
 
 
-## The sandworm's dodge: down into the sand and up again where it was. The second (while
-## holding the first): it comes up again further back.
+## The sandworm's dodge: down into the sand and up again where it was, back in its ready stance.
 func _b14_sink_dodge(d: Fighter, away: int) -> void:
 	await _sink_dodge(d, away, func(p: Vector2) -> void: _dirt_bits(p, 6, 90.0))
 
 
-## A dodge down into the ground (or water) and back up, for the sandworm and the sea serpent:
-## where it was the first time, and further back the second (while holding the first).
-## `burst` throws up the sand or spray at a point.
-func _sink_dodge(d: Fighter, away: int, burst: Callable) -> void:
-	var second := d.dodge_held == 1
-	var n := "dodge2" if second else "dodge"
+## A dodge down into the ground (or water) and back up where it was, for the sandworm and the
+## sea serpent. It ends in the ready stance, with no second dodge. `burst` throws up the sand or
+## spray at a point.
+func _sink_dodge(d: Fighter, _away: int, burst: Callable) -> void:
 	for i in 6:
-		d.set_pose(n, {"dive": 0.3 + (i + 1) / 6.0 * 0.6})
+		d.set_pose("dodge", {"dive": 0.3 + (i + 1) / 6.0 * 0.6})
 		await wait(1)
 	burst.call(d.position)
 	await wait(10)
-	if second:
-		d.position.x = clampf(d.position.x + away * DODGE2_STEP, 20.0, W - 20.0)
-		burst.call(d.position)
 	for i in 8:
-		d.set_pose(n, {"dive": 0.9 - (i + 1) / 8.0 * 0.9})
+		d.set_pose("ready", {"dive": 0.9 - (i + 1) / 8.0 * 0.9})
 		await wait(1)
-	d.set_pose(n)
-	d.dodge_held = 2 if second else 1
+	d.set_pose("ready")
 
 
 ## Sandworm far critical: it sinks, a ridge of sand races under the foe, and the worm bursts up
@@ -22708,8 +22701,7 @@ func _b19_swim_in(a: Fighter, x: float) -> void:
 	a.set_pose("ready")
 
 
-## The sea serpent's dodge: down under the water and up again where it was. The second (while
-## holding the first): it comes up again further back.
+## The sea serpent's dodge: down under the water and up again where it was, back in its ready stance.
 func _b19_dive_dodge(d: Fighter, away: int) -> void:
 	await _sink_dodge(d, away, func(p: Vector2) -> void: _splash(p + Vector2(0, -2), 6, 0))
 
