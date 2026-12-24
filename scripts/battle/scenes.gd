@@ -148,6 +148,7 @@ func reset() -> void:
 		f.dulled = false
 		f.surged = false
 		f.skill_row = []
+		f.grayed = {}
 		f.frozen = false
 		f.disarm_t = 0.0
 		f.hex_t = 0.0
@@ -1996,7 +1997,8 @@ func _round_end() -> void:
 ##    Endure and Miracle, so it is not wasted, and works on any death: also Echo,
 ##    Counter, Thorn, Reflect and Riposte, but not Silencer or Petrify. The turn
 ##    goes on, and a revived defender counts as having survived the blow.
-##    Grayed-out skills (see SEAL too) do nothing for the rest of the battle.
+##    Grayed-out skills (see SEAL too) do nothing for the rest of the battle,
+##    unless a SURGE gives them back.
 ##    HURRAH, passive, once a battle: a fighter who drops to 0 HP gets one last
 ##    attack before they fall, and the skill grays out. It is a turn of its own,
 ##    with all its rolls, Wrath, activation skills and Again (but not Cancel
@@ -2047,7 +2049,9 @@ func _round_end() -> void:
 ##    Disarm at a shown DMG of 1 or less.
 ##    SURGE: their %-chance skills roll at triple chance for the rest of the
 ##    battle, on top of Favor and the like's doubles. It does not roll if they
-##    have no other %-chance skill, or have already Surged.
+##    have no other %-chance skill, or have already Surged. Becoming Surged also
+##    gives back every grayed-out skill (Sealed ones, a spent Revive or Hurrah),
+##    each at its own chance, and so lifts a Seal.
 ##    DEATHMATCH: gives Spite to both fighters (one who is Disarmed just loses the
 ##    Disarm; one with Spite already gains nothing). It does not roll if both
 ##    have Spite. The foe's Poise does not stop it.
@@ -2076,8 +2080,8 @@ func _round_end() -> void:
 ##    Then FREEZE may freeze the defender (not one already frozen), and SAP
 ##    may take a quarter of the HP they have left (never below 4 HP, so it
 ##    never kills). Last, SEAL may gray out every skill the defender has left;
-##    it does not roll if there are none. What those skills already did (Spite,
-##    Focus, Hype, Surge, a pending Cancel, Disarm...) stays.
+##    it does not roll if there are none. It also ends a Surge. What those skills
+##    already did (Spite, Focus, Hype, a pending Cancel, Disarm...) stays.
 ## OMEN (passive) and BLIGHT (passive) are not part of a turn: as a random
 ## battle starts, after Mimic and before Vantage, Omen takes 1/8 of the foe's max HP and
 ## Blight 1/8 of both fighters' (at least 1 each, never the last HP). Every copy
@@ -2498,7 +2502,21 @@ func _gray_out(f: Fighter, ks: Array) -> void:
 	if f.skill_row.is_empty():
 		f.skill_row = f.skills.keys()
 	for k in ks:
+		if f.skills.has(k):
+			f.grayed[k] = f.skills[k]
 		f.skills.erase(k)
+
+
+## Surge's other half: every grayed-out skill (Sealed, or a spent Revive or Hurrah) comes
+## back with its own chance, and lights up on the HUD again.
+func _restore_skills(f: Fighter) -> void:
+	if f.grayed.is_empty():
+		return
+	for k in f.grayed:
+		f.skills[k] = f.grayed[k]
+	f.grayed.clear()
+	_text_pop("SKILLS BACK", f.position + Vector2(-22, -58), SKILL_COLORS["surge"])
+	await wait(24)
 
 
 ## Seal: two rings close on the defender and every skill they have left grays out.
@@ -2513,6 +2531,7 @@ func _seal(a: Fighter, d: Fighter) -> void:
 	_text_pop("SKILLS SEALED", d.position + Vector2(-26, -58), Color(1.0, 0.35, 0.3))
 	d.flash = 0.6
 	_gray_out(d, d.skills.keys())
+	d.surged = false  # a Seal ends a Surge too
 	await wait(30)
 
 
@@ -4751,6 +4770,7 @@ func _survive_procs(d: Fighter, a: Fighter, mods: Dictionary) -> void:
 	if not d.surged and _has_chances(d) and d.skills.has("surge") and (mods.has("surge") or _proc(d, "surge")):
 		d.surged = true
 		await _buff(d, "surge")
+		await _restore_skills(d)
 	if not (d.spited and a.spited) and d.skills.has("deathmatch") and (mods.has("deathmatch") or _proc(d, "deathmatch")):
 		await _deathmatch(d, a)
 	if d.skills.has("chaos") and (mods.has("chaos") or _proc(d, "chaos")):

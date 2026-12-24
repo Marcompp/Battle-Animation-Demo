@@ -38,7 +38,7 @@ def load(paths):
     return {k: F[v] for k, v in cls.items()}
 
 class U:
-    def __init__(s, d): s.__dict__.update(d); s.max = d["hp"]; s.hits = 0; s.disarmed = s.hexed = False; s.spited = s.focused = s.hyped = s.dulled = s.frozen = s.surged = s.last = False; s.spin = 0
+    def __init__(s, d): s.__dict__.update(d); s.orig = d["skills"]; s.max = d["hp"]; s.hits = 0; s.disarmed = s.hexed = False; s.spited = s.focused = s.hyped = s.dulled = s.frozen = s.surged = s.last = False; s.spin = 0
 
 class Fight:
     def __init__(s, p, e, R, procs): s.p, s.e = U(p), U(e); s.cancelled = set(); s.landed = False; s.R = R; s.procs = procs; s.drawn = False
@@ -260,7 +260,11 @@ class Fight:
             # Hype and Dull cancel out (only a's Dull or either one's Chaos can have dulled d: named so rules_key drops it otherwise)
             if d.dulled and ("dull" in a.skills or "chaos" in a.skills or "chaos" in d.skills): d.dulled = False
             # Surge: chances x3, if there are any others. Deathmatch: Spite for both
-            if "surge" in d.skills and not d.surged and any(v for k, v in d.skills.items() if k != "surge") and s.ch(d, "surge"): s.proc(d, "surge"); d.surged = True
+            if "surge" in d.skills and not d.surged and any(v for k, v in d.skills.items() if k != "surge") and s.ch(d, "surge"):
+                s.proc(d, "surge"); d.surged = True
+                # and every grayed-out skill (Sealed, a spent Revive or Hurrah) comes back
+                if len(d.skills) < len(d.orig):
+                    d.skills = d.orig; d.order = [k for k in ORDER if k in d.orig]; d.shields = [k for k in ("aegis", "absorb", "reflect") if k in d.orig]
             if "deathmatch" in d.skills and not (d.spited and a.spited) and s.ch(d, "deathmatch"):
                 s.proc(d, "deathmatch")
                 for u in (d, a): u.spited = u.spited or not u.disarmed; u.disarmed = False
@@ -382,7 +386,7 @@ class Fight:
         if "seal" in a.skills and s.landed and d.skills and s.ch(a, "seal"):
             s.proc(a, "seal")
             if "poise" in d.skills: s.proc(d, "poise")
-            else: d.skills = {}; d.order = []; d.shields = []
+            else: d.skills = {}; d.order = []; d.shields = []; d.surged = False  # a Seal ends a Surge too
         return False
     def run(s):
         p, e = s.p, s.e

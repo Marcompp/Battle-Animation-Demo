@@ -63,6 +63,7 @@ var hit := 80
 var crt := 10
 var skills: Dictionary = {}  # skill name -> proc chance %
 var skill_row: Array = []  # the HUD's skill order once some are grayed out: those are gone from `skills` (see _gray_out)
+var grayed: Dictionary = {}  # grayed-out skills and their chances, for a Surge to give back
 var base_skills: Dictionary = {}  # restored on every reset (demo scenes may add skills)
 var shielded := false  # Aegis (or Absorb / Reflect) is blocking the current blow
 var shield_skill := ""  # ...which one: "aegis", "absorb" or "reflect"
@@ -910,7 +911,7 @@ func load_look() -> void:
 ## skills, side) and everything the battle changes as it goes. The rest, every flag of the
 ## figure, the weapon and the stats, is the foe's. "_" members are drawing scratch.
 const MIMIC_KEEP := ["facing", "home_facing", "home_x", "ground_y", "buried", "pose", "pal", "display_name", "class_title",
-	"max_hp", "hp", "shown_hp", "pending_dmg", "pending_crit", "skills", "skill_row", "base_skills", "shielded",
+	"max_hp", "hp", "shown_hp", "pending_dmg", "pending_crit", "skills", "skill_row", "grayed", "base_skills", "shielded",
 	"shield_skill", "warded", "phased", "gritted", "dreaded", "zenned", "dominating", "parried", "riposted", "miracled",
 	"endured", "hits_landed", "disarmed", "hexed", "spited", "focused", "hyped", "dulled", "surged", "frozen", "disarm_t", "hex_t",
 	"hype_t", "proc_name", "clones", "parrot_away", "lance_broken", "musket_away", "spy_cloak", "stone", "ice", "spell_i",
