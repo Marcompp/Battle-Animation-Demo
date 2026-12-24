@@ -493,7 +493,7 @@ The Tap Dancer - fights with a cane
 The Pintado
 The Roman Emperor - gray hair, red cape, laurel crown, fights with a gladius, skills include Awe, 
 The Keshig
-
+The Impaler - think vlad the impaler, fights with a stake
 
 Stages:
 Botanical Nightmare Overgrowth (thorny overgrown vines, carnivorous plants, etc)
@@ -504,3 +504,5 @@ Helheim
 Royal Chamber
 Dollhouse
 Tabletop RPG
+Ossuary
+Forest of Corpses outside Transilvania

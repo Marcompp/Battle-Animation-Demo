@@ -17856,7 +17856,8 @@ func _draw_goopool(L: CanvasItem, e: Dictionary) -> void:
 ## the Dark Elf's is in Your Own Shadow). The doppelganger folds its wings round itself and
 ## opens them as the foe, in other colours. The slime shifter slumps into a puddle and pulls
 ## itself up out of it in the foe's shape, in goo. The apparition thins away into mist, and
-## the mist draws together into the foe's shape, gone pale and cold. Anyone else (Corin in the demo) just fades
+## the mist draws together into the foe's shape, gone pale and cold. The master of disguise drops a smoke
+## pellet, and by the time the cloud has cleared he is in costume. Anyone else (Corin in the demo) just fades
 ## through. Then the HUD's numbers flicker over to the foe's.
 func _b15_shift(m: Fighter, foe: Fighter) -> void:
 	var kind := m.cls
@@ -17868,6 +17869,8 @@ func _b15_shift(m: Fighter, foe: Fighter) -> void:
 		colours = _b18_ghost_colors(colours)
 	elif kind == "imposter":
 		colours = _b19_false_colors(colours)
+	elif kind == "disguisemaster":
+		colours = _b24_costume_colors(colours)
 	else:
 		colours = _alt_colors(colours, true)
 	var at := Vector2(m.position.x, GROUND)
@@ -17887,6 +17890,8 @@ func _b15_shift(m: Fighter, foe: Fighter) -> void:
 			sfx("water", 0.8)
 		"doppelganger":
 			sfx("wind", 1.2)
+		"disguisemaster":
+			pool = await _b24_smoke_bomb(m)
 		"apparition":
 			sfx("ward", 0.7)
 			sfx("dark", 1.0, -3.0)
@@ -17910,6 +17915,10 @@ func _b15_shift(m: Fighter, foe: Fighter) -> void:
 				pool["r"] = 18.0 * f
 				m.set_pose("idle", {"down": f})
 				m.alpha = 1.0 - f * f
+			"disguisemaster":
+				pool["k"] = f
+				m.set_pose("crit_ready", {"lean": -2.0 + f * 10.0, "crouch": f * 4.0})
+				m.alpha = 1.0 if f < 0.7 else 0.0
 			"doppelganger":
 				m.set_pose("idle", {"wrap": minf(1.0, f * 1.4), "lean": 0})
 				m.flash = maxf(0.0, (f - 0.6) * 2.5)
@@ -17930,6 +17939,8 @@ func _b15_shift(m: Fighter, foe: Fighter) -> void:
 		sfx("shine", 0.9)
 	elif kind == "slimeshifter":
 		sfx("water", 1.2)
+	elif kind == "disguisemaster":
+		await _b24_costume_change(m, pool)
 	# and the foe's shape comes
 	for i in 16:
 		var f := (i + 1) / 16.0
@@ -17949,6 +17960,9 @@ func _b15_shift(m: Fighter, foe: Fighter) -> void:
 				pool["r"] = 18.0 * (1.0 - f * 0.8)
 				if i % 3 == 0:
 					_burst(m.position + Vector2(rng.randf_range(-8, 8), -12.0 * g), 3, GOO_COL, Color(0.95, 0.85, 1.0), 50.0)
+			"disguisemaster":
+				m.alpha = 1.0
+				pool["k"] = 1.0 - g
 			"doppelganger":
 				m.flash = 1.0 - f
 			"apparition":
@@ -28336,4 +28350,982 @@ func anim_black_frost(a: Fighter, d: Fighter) -> void:
 		_custom(_draw_shard, c + v * 14.0 * s, {"v": v * rng.randf_range(70, 150), "ang": v.angle(), "len": rng.randf_range(7, 14), "fade": 2.4})
 	await _skid(d, dir * (3.0 if _hefty(d) else 10.0), 12, {"lean": 16, "crouch": 8})
 	await wait(4)
+	await _crit_end(a, d)
+
+
+# ==== batch 24: mirrors and disguises ====
+
+const B24_GLASS := [Color(0.42, 0.54, 0.76), Color(0.8, 0.92, 1.0), Color(1.0, 1.0, 1.0)]  ## the shade, the glass, its light
+const B24_CHROME := [Color(0.33, 0.39, 0.54), Color(0.86, 0.91, 0.97), Color(0.61, 0.75, 0.9), Color(0.71, 0.74, 0.82)]  ## dark, sky, blue, ground
+
+
+## A long splinter of mirror at e.p, "len" long, pointing along "ang".
+func _draw_b24_shard(L: CanvasItem, e: Dictionary) -> void:
+	var a := clampf(float(e["life"]) * 1.6, 0.0, 1.0)
+	var p: Vector2 = e["p"]
+	var v := Vector2.from_angle(e["ang"])
+	var n := v.orthogonal()
+	var l: float = e["len"]
+	var w := 1.6 + l * 0.13
+	L.draw_colored_polygon(PackedVector2Array([p + v * (l * 0.6 + 1.5), p + n * (w + 1.0), p - v * (l * 0.4 + 1.0), p - n * (w * 0.6 + 1.0)]), Color(0.1, 0.12, 0.25, a))
+	L.draw_colored_polygon(PackedVector2Array([p + v * l * 0.6, p + n * w, p - v * l * 0.4, p - n * w * 0.6]), Color(B24_GLASS[1], a))
+	L.draw_colored_polygon(PackedVector2Array([p + v * l * 0.6, p + n * w, p + v * l * 0.05]), Color(B24_GLASS[0], a))
+	L.draw_line(p + v * l * 0.5, p - v * l * 0.3, Color(1, 1, 1, a * (0.6 + 0.4 * sin(float(e["age"]) * 20.0 + p.x))), 1.0)
+
+
+## Glass breaking at p: n splinters thrown out from it, spinning no further than they fly.
+func _b24_shatter(p: Vector2, n: int, r := 6.0) -> void:
+	sfx("ward", 1.6, 3.0)
+	for i in n:
+		var v := Vector2.from_angle(i * TAU / n + rng.randf_range(-0.2, 0.2))
+		_custom(_draw_b24_shard, p + v * rng.randf_range(0.0, r), {"v": v * rng.randf_range(50, 140), "ang": v.angle(), "len": rng.randf_range(5, 11), "fade": 2.6})
+	_burst(p, n, B24_GLASS[2], B24_GLASS[1], 140.0)
+
+
+## A beam of light from e.p to e.q, "w" wide where it lands, "k" (0 to 1) how strong.
+func _draw_b24_beam(L: CanvasItem, e: Dictionary) -> void:
+	var a := clampf(e["life"], 0.0, 1.0) * float(e["k"])
+	if a <= 0.01:
+		return
+	var p: Vector2 = e["p"]
+	var q: Vector2 = e["q"]
+	var n := (q - p).normalized().orthogonal()
+	var w: float = e["w"]
+	for o in 3:
+		var s: float = [1.5, 1.0, 0.45][o]
+		L.draw_colored_polygon(PackedVector2Array([p + n * 2.4 * s, q + n * w * s, q - n * w * s, p - n * 2.4 * s]), Color([Color(0.6, 0.85, 1.0), Color(0.85, 0.96, 1.0), Color.WHITE][o], a * [0.25, 0.45, 0.9][o]))
+	for i in 4:  # the star where it starts
+		var v := Vector2.from_angle(i * PI / 2.0 + 0.4) * (9.0 if i % 2 == 0 else 6.0)
+		L.draw_line(p, p + v, Color(1, 1, 1, a), 1.4)
+
+
+# ---- the living mirror ----
+
+## The middle of the living mirror's glass, on screen.
+func _b24_glass_pt(a: Fighter) -> Vector2:
+	return a.position + Vector2(a.facing * 1.5, -20.0) * Fighter.S * a.size
+
+
+## The living mirror's turn: the light gathers in the glass and is thrown at the foe; a critical is
+## handed on (the charge-up has already played).
+func _b24_cast(a: Fighter, d: Fighter, outcome: String) -> void:
+	if outcome == "crit":
+		await _ranged_crit(a, d)
+		return
+	a.set_pose("cast")
+	fx.append({"type": "circle", "p": a.position, "col": a.pal["glow"], "life": 1.0, "age": 0.0})
+	sfx("cast")
+	await wait(14)
+	a.set_pose("cast_up")
+	await wait(2)
+	var tp := _mid(d)
+	var from := _b24_glass_pt(a)
+	if outcome == "miss":
+		_dodge(d, _away(a, d))
+		tp += (tp - from).normalized() * 60.0  # it goes past them
+	sfx("shine", 1.1, 2.0)
+	var ray := _custom(_draw_b24_beam, from, {"q": from, "w": 4.0, "k": 1.0})
+	for i in 7:
+		ray["q"] = from.lerp(tp, (i + 1) / 7.0)
+		await wait(1)
+	if outcome != "miss":
+		impact(a, d, false)
+		_burst(tp, 12, Color.WHITE, a.pal["glow"], 120.0)
+	await wait(6)
+	ray["fade"] = 6.0
+	await wait(10)
+	a.set_pose("ready")
+	await wait(4)
+
+
+## Living mirror far critical: seven years. The glass bursts out of its frame in seven long
+## splinters, they hang in the air a moment, and then they go for the foe one after another,
+## the longest last. The pieces fly home and the glass is whole again.
+func anim_seven_years(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	a.set_pose("crit_ready", {"mouth": 1.0, "glow": 1.0, "crack": 0.8})
+	sfx("ward", 0.7, 3.0)
+	await wait(8)
+	a.set_pose("cast_up", {"hollow": true, "tilt": -8, "lunge": 0})
+	var c := _b24_glass_pt(a)
+	_b24_shatter(c, 8)
+	flash = 0.5
+	shake = 4.0
+	var es: Array = []
+	var hang: Array = []
+	for k in 7:
+		es.append(_custom(_draw_b24_shard, c, {"ang": 0.0, "len": 13.0 if k < 6 else 25.0}))
+		var at := c + Vector2.from_angle(deg_to_rad(-168.0 + k * 26.0)) * Vector2(dir * 36.0, 31.0)
+		if k == 6:
+			at = c + Vector2(dir * 4.0, -44.0)
+		hang.append(Vector2(clampf(at.x, 8.0, W - 8.0), at.y))
+	for i in 12:
+		var f := 1.0 - pow(1.0 - (i + 1) / 12.0, 3.0)
+		for k in 7:
+			es[k]["p"] = c.lerp(hang[k], f)
+			es[k]["ang"] = lerp_angle(f * 9.0, (_mid(d) - Vector2(hang[k])).angle(), f)
+		await wait(1)
+	await wait(6)
+	var last := 6 * 5 + 6
+	for i in last + 7:
+		for k in 7:
+			var t0 := k * 5 if k < 6 else last
+			if i < t0 or es[k]["life"] <= 0.0:
+				continue
+			var tp := _mid(d) + Vector2(0, (k % 3 - 1) * 7.0 if k < 6 else 0.0)
+			var f := (i - t0 + 1) / 7.0
+			es[k]["p"] = Vector2(hang[k]).lerp(tp, f)
+			es[k]["ang"] = (tp - Vector2(hang[k])).angle()
+			if i == t0:
+				sfx("throw", 1.3)
+			if f >= 1.0:
+				es[k]["life"] = 0.0
+				_b24_shatter(tp, 4 if k < 6 else 12, 3.0)
+				d.reacting = true
+				if k < 6:
+					_light_hit(a, d)
+					d.set_pose("hurt", {"lean": -14 + (k % 2) * 20, "crouch": 3})
+				else:
+					impact(a, d, true)
+					flash = 0.4
+					shake = 10.0
+		await wait(1)
+	# the pieces go home while the foe is still sliding
+	for k in 7:
+		es[k] = _custom(_draw_b24_shard, _mid(d), {"ang": 0.0, "len": 9.0})
+	var from := _mid(d)
+	_skid(d, dir * (4.0 if _hefty(d) else 16.0), 14, {"lean": -28})
+	for i in 14:
+		for k in 7:
+			var f := smoothstep(0.0, 1.0, clampf((i + 1 - k) / 7.0, 0.0, 1.0))
+			es[k]["p"] = from.lerp(c, f) + Vector2(0, sin(f * PI) * (k - 3) * 9.0)
+			es[k]["ang"] = f * 8.0 + k
+		await wait(1)
+	for e: Dictionary in es:
+		e["life"] = 0.0
+	sfx("shine", 1.2)
+	a.set_pose("ready", {"glow": 1.0})
+	await wait(5)
+	a.set_pose("ready")
+	await _crit_end(a, d)
+
+
+## Living mirror close critical: looking glass. The foe's own reflection climbs out of the glass,
+## silvered over and the wrong way round, and gives them two of their own blows. Then it breaks.
+func anim_looking_glass(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	# it needs room in front of it: up to that distance, or a few hops back to it
+	var xa := clampf(d.position.x - dir * (64.0 + d.front_pad * 1.5), 16.0, W - 16.0)
+	var xs := a.position.x
+	var n := clampi(int(absf(xa - xs) / 5.0), 1, 12)
+	for i in n:
+		a.position.x = lerpf(xs, xa, (i + 1.0) / n)
+		a.set_pose("run", {"tilt": 6 if (xa - xs) * dir > 0.0 else -8})
+		await wait(1)
+	a.set_pose("cast", {"glow": 1.0, "noface": true})
+	sfx("ward", 0.8, 3.0)
+	var c := _b24_glass_pt(a)
+	_ring_fx(c, 8.0)
+	var x1 := d.position.x - dir * (30.0 + d.front_pad * 1.5)
+	var img := {"pos": a.position, "pose": _pose_for(d, "run"), "facing": dir, "a": 0.0}
+	var sheen := img.duplicate()
+	sheen["tint"] = Color(0.8, 0.94, 1.0)
+	d.clones = [img, sheen]
+	var show_ := func(n: String, extra: Dictionary) -> void:
+		img["pose"] = _pose_for(d, n, extra)
+		sheen["pose"] = img["pose"]
+	for i in 14:
+		var f := smoothstep(0.0, 1.0, (i + 1) / 14.0)
+		img["pos"] = Vector2(lerpf(a.position.x, x1, f), GROUND)
+		sheen["pos"] = img["pos"]
+		img["a"] = minf(1.0, f * 1.5)
+		sheen["a"] = 0.85 - f * 0.45
+		if i % 7 == 0:
+			show_.call("run" if i == 0 else "run2", {})
+		await wait(1)
+	a.set_pose("ready", {"noface": true})
+	show_.call("windup", {})
+	await wait(9)
+	show_.call("slash", {})
+	_streak_fx(_mid(d) - Vector2(dir * 8.0, 0), 30.0)
+	_light_hit(a, d)
+	d.reacting = true
+	d.set_pose("hurt", {"lean": 12, "crouch": 5})
+	await wait(9)
+	show_.call("lowwind", {})
+	await wait(6)
+	show_.call("slash_up", {})
+	_hanging_cut(_mid(d), -60.0 * dir, 60.0, Color(0.7, 0.9, 1.0))["fade"] = 2.4
+	impact(a, d, true)
+	shake = 9.0
+	flash = 0.4
+	await _stay_hurt(d, 12, {"lean": -26})
+	d.clones = []
+	_b24_shatter(Vector2(x1, _mid(d).y), 16, 12.0)
+	a.set_pose("ready")
+	await _skid(d, dir * (3.0 if _hefty(d) else 12.0), 12, {"lean": -24})
+	await _crit_end(a, d)
+
+
+# ---- the mirror knight ----
+
+## A tall pane of mirror standing on the ground at e.p, "k" (0 to 1) of the way up, "lit" (0 to 1)
+## how much light is in it.
+func _draw_b24_pane(L: CanvasItem, e: Dictionary) -> void:
+	var a := clampf(e["life"], 0.0, 1.0)
+	var k: float = e["k"]
+	if k <= 0.02:
+		return
+	var p: Vector2 = e["p"]
+	var w := 11.5
+	var h := 62.0 * k
+	var sl := 5.0 * k  # it leans away along its top
+	var pts := func(o: float) -> PackedVector2Array: return PackedVector2Array([p + Vector2(-w - o, 2 + o), p + Vector2(-w - o + sl * 0.4, -h - o), p + Vector2(0, -h - o - sl), p + Vector2(w + o - sl * 0.4, -h - o), p + Vector2(w + o, 2 + o)])
+	L.draw_colored_polygon(pts.call(2.6), Color(0.1, 0.1, 0.24, a))
+	L.draw_colored_polygon(pts.call(1.6), Color(0.95, 0.98, 1.0, a))
+	L.draw_colored_polygon(pts.call(0.0), Color(Color(0.5, 0.68, 1.0).lerp(Color(1.0, 1.0, 1.0), float(e["lit"])), 0.88 * a))
+	for i in 2:
+		var x := -10.0 + i * 7.0
+		L.draw_colored_polygon(PackedVector2Array([p + Vector2(x, -h * 0.3), p + Vector2(x + 9.0, -h * 0.92), p + Vector2(x + 12.0 - i * 2.0, -h * 0.92), p + Vector2(x + 3.0 - i * 2.0, -h * 0.3)]), Color(1, 1, 1, 0.45 * a))
+
+
+## Mirror knight far critical: hall of mirrors. Three tall panes rise out of the ground on the way to
+## the foe. He walks into the first of them; his reflection goes from one to the next; and he
+## comes out through the last one, axe first.
+func anim_hall_of_mirrors(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	var x0 := a.position.x
+	var x2 := clampf(d.position.x - dir * (_reach(a, d) - 2.0), 16.0, W - 16.0)
+	var xs: Array = [lerpf(x0, x2, 0.2), lerpf(x0, x2, 0.6), x2]
+	var panes: Array = []
+	for x: float in xs:
+		panes.append(_custom_back(_draw_b24_pane, Vector2(x, GROUND), {"k": 0.0, "lit": 0.0}))
+	sfx("ward", 0.6, 3.0)
+	for i in 16:
+		for j in 3:
+			panes[j]["k"] = smoothstep(0.0, 1.0, clampf((i + 1 - j * 3) / 10.0, 0.0, 1.0))
+		a.set_pose("ready", {"shine": 0.5})
+		await wait(1)
+	# in
+	for i in 7:
+		var f := (i + 1) / 7.0
+		a.position.x = lerpf(x0, xs[0], f)
+		a.set_pose("run")
+		a.alpha = 1.0 - f
+		panes[0]["lit"] = f
+		await wait(1)
+	sfx("shine", 0.9)
+	# along the hall: only ever seen in the glass
+	var img := {"pos": a.position, "pose": _pose_for(a, "run"), "facing": dir, "a": 0.0}
+	a.clones = [img]
+	for i in 18:
+		var x := lerpf(xs[0], x2, (i + 1) / 18.0)
+		img["pos"] = Vector2(x, GROUND - 2.0)
+		img["pose"] = _pose_for(a, "run" if i % 8 < 4 else "run2")
+		var near := 0.0
+		for j in 3:
+			var q := clampf(1.0 - (absf(x - float(xs[j])) - 7.0) / 9.0, 0.0, 1.0)
+			panes[j]["lit"] = q * 0.35
+			near = maxf(near, q)
+		img["a"] = near * 0.8
+		if i in [8, 16]:
+			sfx("shine", 1.1 + i * 0.02, -3.0)
+		await wait(1)
+	# out
+	a.clones = []
+	a.position.x = x2
+	a.alpha = 1.0
+	a.set_pose("windup", {"shine": 1.0})
+	panes[2]["life"] = 0.0
+	_b24_shatter(Vector2(x2, GROUND - 30.0), 18, 16.0)
+	flash = 0.4
+	await wait(5)
+	a.set_pose("slash", {"echo": 3})
+	_arc(a, -130, 80, 30, B24_GLASS[1])
+	impact(a, d, true)
+	shake = 11.0
+	_dust(d.position)
+	for j in 2:
+		panes[j]["life"] = 0.0
+		_b24_shatter(Vector2(xs[j], GROUND - 30.0), 8, 14.0)
+	await _skid(d, dir * (4.0 if _hefty(d) else 16.0), 16, {"lean": -26, "crouch": 4})
+	await wait(6)
+	await _crit_end(a, d)
+
+
+## Mirror knight close critical: blinding polish. Up comes the round mirror, full of light, and all of
+## it goes into the foe's face. They never see the axe: a cut going up, and the great one coming down.
+func anim_blinding_polish(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	await _b8_step_in(a, d, a.reach - 4.0, 8)
+	sfx("ward", 1.2, 2.0)
+	for i in 10:
+		a.set_pose("ready", {"guard": 1.0, "shine": (i + 1) / 10.0, "arm": 110, "sword": 150, "lean": 0})
+		await wait(1)
+	var from := a.position + Vector2(dir * 9.0, -17.0 * Fighter.S)
+	var to := Vector2(d.position.x, d.position.y - 24.0 * Fighter.S * d.size - _tall(d) * 0.5)
+	var ray := _custom(_draw_b24_beam, from, {"q": to, "w": 11.0, "k": 1.0})
+	sfx("shine", 0.8, 4.0)
+	_light_hit(a, d)
+	flash = 0.9
+	d.reacting = true
+	await _stay_hurt(d, 14, {"lean": -24, "arm": -40, "crouch": 2})
+	ray["fade"] = 5.0
+	a.set_pose("lowwind", {"shine": 0.4})
+	await wait(4)
+	a.set_pose("slash_up", {"echo": 2})
+	_arc(a, 80, -95, 28, B24_GLASS[1])
+	_light_hit(a, d)
+	d.set_pose("hurt", {"lean": -30})
+	await wait(9)
+	a.set_pose("windup", {"shine": 0.8, "lean": -12})
+	a.glint = 1.0
+	await wait(9)
+	a.set_pose("slash", {"echo": 3, "crouch": 7})
+	_arc(a, -135, 85, 31, Color.WHITE)
+	_hanging_cut(_mid(d), 90.0 - 8.0 * dir, 78.0, Color(0.7, 0.88, 1.0))["fade"] = 2.0
+	impact(a, d, true)
+	shake = 12.0
+	flash = 0.4
+	_dust(d.position)
+	await _stay_hurt(d, 24, {"lean": 18, "crouch": 9})
+	await _crit_end(a, d)
+
+
+# ---- the mirror slime ----
+
+## A blob of chrome at p, rx by ry: dark round the edge, sky over the top, a pale floor, a highlight.
+func _b24_chrome(L: CanvasItem, p: Vector2, rx: float, ry: float, a: float) -> void:
+	var el := func(cx: float, cy: float, x: float, y: float, c: Color) -> void:
+		var pts := PackedVector2Array()
+		for i in 18:
+			pts.append(p + Vector2(cx + cos(i * TAU / 18.0) * x, cy + sin(i * TAU / 18.0) * y))
+		L.draw_colored_polygon(pts, Color(c, a))
+	el.call(0.0, 0.0, rx + 1.0, ry + 1.0, Color(0.08, 0.06, 0.14))
+	el.call(0.0, 0.0, rx, ry, B24_CHROME[0])
+	el.call(0.0, -ry * 0.34, rx * 0.8, ry * 0.52, B24_CHROME[2])
+	el.call(0.0, -ry * 0.44, rx * 0.68, ry * 0.4, B24_CHROME[1])
+	el.call(0.0, ry * 0.66, rx * 0.56, ry * 0.18, B24_CHROME[3])
+	el.call(-rx * 0.34, -ry * 0.5, rx * 0.2, ry * 0.14, Color.WHITE)
+
+
+## A run of quicksilver along the ground, its head at e.p and its tail at "tail" (an x), with a pool "r"
+## wide under the head.
+func _draw_b24_run(L: CanvasItem, e: Dictionary) -> void:
+	var a := clampf(e["life"], 0.0, 1.0)
+	var p: Vector2 = e["p"]
+	var tx: float = e["tail"]
+	var r: float = e["r"]
+	var g: float = e["age"]
+	for o in 3:
+		var pts := PackedVector2Array()
+		var w: float = [3.6, 2.6, 1.0][o]
+		for i in 13:
+			var u := i / 12.0
+			pts.append(Vector2(lerpf(tx, p.x, u), p.y - w * u - sin(g * 22.0 + u * 9.0) * 0.9 * u))
+		for i in range(12, -1, -1):
+			var u := i / 12.0
+			pts.append(Vector2(lerpf(tx, p.x, u), p.y + w * 0.6 * u + 0.3))
+		if absf(tx - p.x) > 2.0:
+			_b10_poly(L, pts, Color([Color(0.08, 0.06, 0.14), B24_CHROME[1], Color.WHITE][o], a))
+	if r > 1.0:
+		_b24_chrome(L, p, r, maxf(2.0, r * 0.26), a)
+
+
+## A spout of quicksilver out of the ground at e.p, "h" high and "w" wide at its fullest; it goes up,
+## stands, and drops back by its own age.
+func _draw_b24_spout(L: CanvasItem, e: Dictionary) -> void:
+	var g: float = e["age"]
+	var k := clampf(g * 9.0, 0.0, 1.0) * clampf((0.62 - g) * 3.6, 0.0, 1.0)
+	if k <= 0.02:
+		return
+	var p: Vector2 = e["p"]
+	var h := float(e["h"]) * k
+	var w := float(e["w"]) * (0.55 + 0.45 * k)
+	for o in 4:
+		var pts := PackedVector2Array()
+		var s: float = [1.0, 0.86, 0.5, 0.16][o]
+		var grow := 1.2 if o == 0 else 0.0
+		for side: float in [-1.0, 1.0]:
+			for j in 9:
+				var u := (j if side < 0.0 else 8 - j) / 8.0
+				var ww := w * s * (1.0 - 0.55 * sin(u * PI * 0.8)) + sin(g * 30.0 + u * 8.0 + side) * 1.2 + grow
+				pts.append(p + Vector2(side * ww - (w * 0.24 if o == 3 else 0.0), -h * u * (1.0 if o == 0 else 0.97)))
+		_b10_poly(L, pts, [Color(0.08, 0.06, 0.14), B24_CHROME[0], B24_CHROME[2], Color.WHITE][o])
+	_b24_chrome(L, p + Vector2(0, -h), w * 0.95, 7.0 * k + 1.0, 1.0)
+	for i in 6:  # drops thrown off the top
+		var v := Vector2.from_angle(-PI * (i + 0.5) / 6.0)
+		_b24_chrome(L, p + Vector2(0, -h) + v * (12.0 + 60.0 * g) + Vector2(0, 130.0 * g * g), 2.2, 2.2, 1.0)
+
+
+## Mirror slime far critical: quicksilver. It melts flat, runs across the ground in one bright line,
+## and comes up under the foe as a spout.
+func anim_quicksilver(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	var g0 := a.position + Vector2(0, 1.0)
+	var run := _custom(_draw_b24_run, g0, {"tail": g0.x, "r": 0.0})
+	sfx("water", 1.3)
+	for i in 9:
+		var f := (i + 1) / 9.0
+		a.set_pose("idle", {"down": f})
+		a.alpha = 1.0 - f * f
+		run["r"] = 13.0 * f
+		await wait(1)
+	a.alpha = 0.0
+	sfx("whoosh", 1.4)
+	while absf(d.position.x - float(run["p"].x)) > 0.5:
+		run["p"].x = move_toward(float(run["p"].x), d.position.x, 9.0)
+		run["tail"] = move_toward(float(run["tail"]), float(run["p"].x) - dir * 46.0, 12.0) if absf(float(run["p"].x) - float(run["tail"])) > 46.0 else run["tail"]
+		run["r"] = maxf(6.0, float(run["r"]) - 1.4)
+		if rng.randf() < 0.5:
+			_burst(run["p"], 1, Color.WHITE, B24_CHROME[2], 60.0)
+		await wait(1)
+	var wide := 15.0 + d.front_pad
+	for i in 9:  # it gathers under them
+		run["tail"] = lerpf(float(run["tail"]), float(run["p"].x), 0.4)
+		run["r"] = lerpf(6.0, wide, (i + 1) / 9.0)
+		await wait(1)
+	_custom(_draw_b24_spout, d.position + Vector2(0, 2.0), {"h": 66.0 + _tall(d), "w": 11.0 + d.front_pad * 0.5, "fade": 1.4})
+	sfx("water", 0.7, 5.0)
+	sfx("boom", 1.3)
+	impact(a, d, true)
+	shake = 11.0
+	flash = 0.3
+	_burst(d.position + Vector2(0, -20), 20, Color.WHITE, B24_CHROME[2], 190.0)
+	run["fade"] = 3.0
+	_b12_fling(d, 34.0, 24)
+	await wait(12)
+	# and it stands up again in front of them
+	var x1 := clampf(d.position.x - dir * _reach(a, d), 16.0, W - 16.0)
+	a.position = Vector2(x1, GROUND)
+	for i in 14:
+		var f := (i + 1) / 14.0
+		a.set_pose("ready", {"down": 1.0 - f, "rise": sin(f * PI) * 0.6})
+		a.alpha = minf(1.0, f * 2.5)
+		await wait(1)
+	a.set_pose("ready")
+	await wait(8)
+	await _crit_end(a, d)
+
+
+## The mirror slime wound up into a ball, with the last places it has been behind it.
+func _draw_b24_ball(L: CanvasItem, e: Dictionary) -> void:
+	var a := clampf(e["life"], 0.0, 1.0)
+	var tr: Array = e["trail"]
+	var r: float = e["r"]
+	for i in tr.size():
+		L.draw_circle(tr[i], r * (0.4 + 0.5 * i / tr.size()), Color(0.75, 0.88, 1.0, 0.1 + 0.25 * a * i / tr.size()))
+	_b24_chrome(L, e["p"], r, r, a)
+
+
+## Moves the ball to q over n frames, along an arc "high" px up.
+func _b24_ball_to(e: Dictionary, q: Vector2, n: int, high := 0.0) -> void:
+	var p0: Vector2 = e["p"]
+	for i in n:
+		var f := (i + 1.0) / n
+		e["trail"].append(e["p"])
+		if e["trail"].size() > 6:
+			e["trail"].pop_front()
+		e["p"] = p0.lerp(q, f) - Vector2(0, sin(f * PI) * high)
+		await wait(1)
+
+
+## Mirror slime close critical: silver ball. It snaps up into a hard bright ball and goes round the foe
+## like a pinball, low, high and from behind, then straight up, and straight down on their head.
+func anim_silver_ball(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	for i in 6:
+		a.set_pose("ready", {"dip": (i + 1) / 6.0})
+		await wait(1)
+	var r := 9.5
+	var ball := _custom(_draw_b24_ball, a.position + Vector2(0, -r), {"r": r, "trail": []})
+	a.alpha = 0.0
+	sfx("block", 1.6)
+	var top := GROUND - 36.0 - _tall(d) * 1.4
+	var side := 9.0 + d.front_pad * 0.6
+	var hits: Array = [Vector2(d.position.x - dir * side, _mid(d).y + 6.0), Vector2(d.position.x - dir * 2.0, top), Vector2(d.position.x + dir * side, _mid(d).y)]
+	var outs: Array = [Vector2(clampf(d.position.x - dir * 48.0, 14.0, W - 14.0), GROUND - 84.0), Vector2(clampf(d.position.x + dir * 44.0, 14.0, W - 14.0), GROUND - 34.0), Vector2(d.position.x, 26.0)]
+	for k in 3:
+		await _b24_ball_to(ball, hits[k], 6 if k > 0 else 5)
+		_light_hit(a, d)
+		sfx("block", 1.3 + k * 0.2, -2.0)
+		_burst(hits[k], 7, Color.WHITE, B24_CHROME[2], 130.0)
+		d.reacting = true
+		d.set_pose("hurt", {"lean": [-22, 6, 24][k], "crouch": [2, 8, 3][k]})
+		await _b24_ball_to(ball, outs[k], 7, 4.0)
+		sfx("click", 1.0 + k * 0.2)
+	# it hangs up there, long enough to be seen
+	ball["trail"] = []
+	_burst(ball["p"], 6, Color.WHITE, B24_CHROME[2], 70.0)
+	sfx("shine", 1.5)
+	await wait(9)
+	await _b24_ball_to(ball, Vector2(d.position.x, top), 5)
+	impact(a, d, true)
+	shake = 12.0
+	flash = 0.4
+	_dust(d.position)
+	_burst(Vector2(d.position.x, top), 18, Color.WHITE, B24_CHROME[2], 180.0)
+	d.set_pose("hurt", {"lean": 8, "crouch": 11})
+	var x1 := clampf(d.position.x - dir * _reach(a, d), 16.0, W - 16.0)
+	await _b24_ball_to(ball, Vector2(x1, GROUND - r), 13, 20.0)
+	ball["life"] = 0.0
+	a.position = Vector2(x1, GROUND)
+	a.alpha = 1.0
+	_dust(a.position)
+	for i in 8:
+		a.set_pose("ready", {"dip": 1.0 - (i + 1) / 8.0})
+		await wait(1)
+	await wait(6)
+	await _crit_end(a, d)
+
+
+# ---- the thespian ----
+
+## A skull tumbling through the air at e.p.
+func _draw_b24_yorick(L: CanvasItem, e: Dictionary) -> void:
+	var a := clampf(e["life"], 0.0, 1.0)
+	var p: Vector2 = e["p"]
+	var r: float = e["rot"]
+	var w: float = e["dir"]
+	var pt := func(x: float, y: float) -> Vector2: return p + Vector2(x * w, y).rotated(r)
+	var bone := Color(0.93, 0.89, 0.78, a)
+	var ink := Color(0.12, 0.07, 0.1, a)
+	L.draw_circle(p, 5.0, ink)
+	L.draw_circle(p, 4.0, bone)
+	L.draw_colored_polygon(PackedVector2Array([pt.call(-1.0, 2.0), pt.call(4.4, 1.6), pt.call(3.8, 6.2), pt.call(-0.4, 6.2)]), ink)
+	L.draw_colored_polygon(PackedVector2Array([pt.call(-0.4, 2.0), pt.call(3.8, 1.8), pt.call(3.2, 5.4), pt.call(0.2, 5.4)]), bone)
+	L.draw_circle(pt.call(1.8, 0.2), 1.4, ink)
+	L.draw_line(pt.call(0.4, 4.0), pt.call(3.4, 4.0), ink, 0.8)
+
+
+## The thespian's throw: poor Yorick, out and back.
+func _b24_alas(a: Fighter, d: Fighter, outcome: String) -> void:
+	await _there_and_back(a, d, outcome, _draw_b24_yorick, {"noskull": true}, 16.0)
+
+
+## A spotlight from the flies down onto e.p, "col" its light, "k" (0 to 1) how bright.
+func _draw_b24_spot(L: CanvasItem, e: Dictionary) -> void:
+	var a := clampf(e["life"], 0.0, 1.0) * float(e["k"])
+	var p: Vector2 = e["p"]
+	var c: Color = e["col"]
+	var top := Vector2(p.x * 0.5 + W * 0.25, -8.0)
+	L.draw_colored_polygon(PackedVector2Array([top + Vector2(-5, 0), top + Vector2(5, 0), p + Vector2(26, 1), p + Vector2(-26, 1)]), Color(c, 0.5 * a))
+	var pts := PackedVector2Array()
+	for i in 20:
+		pts.append(p + Vector2(cos(i * TAU / 20.0) * 26.0, sin(i * TAU / 20.0) * 6.0))
+	L.draw_colored_polygon(pts, Color(c, 0.7 * a))
+
+
+## A curtain cord from e.p, up in the flies, to "q", with a gold tassel on the end.
+func _draw_b24_cord(L: CanvasItem, e: Dictionary) -> void:
+	var a := clampf(e["life"], 0.0, 1.0)
+	var q: Vector2 = e["q"]
+	L.draw_line(e["p"], q, Color(0.25, 0.08, 0.1, a), 3.0)
+	L.draw_line(e["p"], q, Color(0.9, 0.7, 0.3, a), 1.4)
+	L.draw_colored_polygon(PackedVector2Array([q + Vector2(0, -2), q + Vector2(3, 7), q + Vector2(-3, 7)]), Color(0.9, 0.7, 0.3, a))
+
+
+## Thespian far critical: grand entrance. The spotlight finds the thespian, who takes hold of a curtain
+## cord and swings in on it, boots first, drops off in front of the foe and runs them through. The
+## gallery throws roses.
+func anim_grand_entrance(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	var spot := _custom_back(_draw_b24_spot, a.position, {"col": Color(1.0, 0.9, 0.6), "k": 1.0})
+	sfx("click", 0.7, 3.0)
+	var gap := _reach(a, d)
+	var xh := clampf(d.position.x - dir * (gap - 14.0), 16.0, W - 16.0)
+	var piv := Vector2(xh, -76.0)
+	var rad := GROUND - 16.0 - piv.y
+	var th0 := asin(clampf((a.position.x - dir * 6.0 - xh) / rad, -0.9, 0.9))
+	var start := piv + Vector2(sin(th0), cos(th0)) * rad
+	start.y = minf(start.y, GROUND - 24.0)
+	var hold := {"arm": 14, "sword": -8, "arm2": -84, "noskull": true}
+	var cord := _custom(_draw_b24_cord, piv, {"q": a.position + Vector2(0, -52.0)})
+	var p0 := a.position
+	for i in 10:
+		var f := smoothstep(0.0, 1.0, (i + 1) / 10.0)
+		a.position = p0.lerp(start, f)
+		a.set_pose("jump", hold)
+		cord["q"] = a.position + Vector2(-dir * 2.0, -23.0 * Fighter.S)
+		spot["p"] = Vector2(a.position.x, GROUND)
+		await wait(1)
+	sfx("whoosh", 0.8, 3.0)
+	a.trail = true
+	hold.merge({"kick": 1.0, "kang": -4.0, "lean": -28}, true)
+	for i in 15:
+		var f := (i + 1) / 15.0
+		var th := th0 * cos(f * PI * 0.5)
+		var q := piv + Vector2(sin(th), cos(th)) * rad
+		a.position = Vector2(q.x, minf(q.y, lerpf(start.y, GROUND - 16.0, f)))
+		a.set_pose("jump", hold)
+		cord["q"] = a.position + Vector2(-dir * 5.0, -22.0 * Fighter.S)
+		spot["p"] = Vector2(a.position.x, GROUND)
+		await wait(1)
+	a.trail = false
+	_light_hit(a, d)
+	sfx("thud", 0.9, 3.0)
+	shake = 6.0
+	d.reacting = true
+	d.set_pose("hurt", {"lean": -30})
+	cord["fade"] = 3.0
+	var y0 := a.position.y
+	for i in 6:
+		a.position.y = lerpf(y0, GROUND, pow((i + 1) / 6.0, 2.0))
+		a.set_pose("jump", {"noskull": true})
+		await wait(1)
+	_dust(a.position)
+	a.set_pose("thrust_wind", {"noskull": true})
+	a.glint = 1.0
+	await wait(7)
+	a.position.x = clampf(d.position.x - dir * (gap - 3.0), 16.0, W - 16.0)
+	a.set_pose("thrust", {"noskull": true, "echo": 2})
+	_streak_fx(_mid(d), 52.0)
+	impact(a, d, true)
+	shake = 9.0
+	spot["p"] = Vector2((a.position.x + d.position.x) * 0.5, GROUND)
+	for i in 3:
+		_rose_petals(Vector2(a.position.x + (i - 1) * 16.0, 66.0), 5)
+	await _skid(d, dir * (3.0 if _hefty(d) else 12.0), 14, {"lean": -24})
+	await wait(12)
+	spot["fade"] = 4.0
+	await _crit_end(a, d)
+
+
+## A great playhouse mask in the air at e.p. "sad" (0 or 1) is which face it has, "turn" (0 to 1) how
+## square on it is, "k" (0 to 1) how much of it is there.
+func _draw_b24_playmask(L: CanvasItem, e: Dictionary) -> void:
+	var a := clampf(e["life"], 0.0, 1.0) * float(e["k"])
+	var p: Vector2 = e["p"]
+	var tx := maxf(0.06, float(e["turn"]))
+	var sad: bool = float(e["sad"]) > 0.5
+	var face_ := Color(0.62, 0.74, 1.0, a) if sad else Color(1.0, 0.86, 0.42, a)
+	var ink := Color(0.12, 0.06, 0.16, a)
+	var pt := func(x: float, y: float) -> Vector2: return p + Vector2(x * tx, y)
+	var shape := func(o: float) -> PackedVector2Array:
+		var s := 1.0 + o / 26.0
+		return PackedVector2Array([pt.call(-24 * s, -22 * s), pt.call(-10 * s, -25 * s), pt.call(10 * s, -25 * s), pt.call(24 * s, -22 * s), pt.call(25 * s, -4 * s), pt.call(19 * s, 14 * s), pt.call(0, 27 * s), pt.call(-19 * s, 14 * s), pt.call(-25 * s, -4 * s)])
+	L.draw_colored_polygon(shape.call(5.0), Color(face_, 0.25 * a))
+	L.draw_colored_polygon(shape.call(1.8), ink)
+	L.draw_colored_polygon(shape.call(0.0), face_)
+	L.draw_colored_polygon(PackedVector2Array([pt.call(-24, -22), pt.call(-14, -24), pt.call(-14, 17), pt.call(-19, 14), pt.call(-25, -4)]), face_.darkened(0.2))
+	for s: float in [-1.0, 1.0]:
+		# the eyes: laughing arches, or slanting down at the outside
+		var eye := PackedVector2Array()
+		for i in 7:
+			var u := i / 6.0
+			eye.append(pt.call(s * (4.0 + u * 13.0), -6.0 - sin(u * PI) * 6.0 + (u * 6.0 if sad else 0.0)))
+		for i in range(6, -1, -1):
+			var u := i / 6.0
+			eye.append(pt.call(s * (4.0 + u * 13.0), -5.0 - sin(u * PI) * (1.0 if not sad else -2.0) + (u * 6.0 if sad else 0.0)))
+		if tx > 0.2:
+			_b10_poly(L, eye, ink)
+		L.draw_line(pt.call(s * 4.0, -16.0 if not sad else -18.0), pt.call(s * 18.0, -17.0 if not sad else -10.0), ink, 2.0)
+	var mouth := PackedVector2Array()
+	for i in 9:
+		var u := i / 8.0
+		mouth.append(pt.call(-13.0 + u * 26.0, (5.0 + sin(u * PI) * 3.0) if not sad else (17.0 - sin(u * PI) * 12.0)))
+	for i in range(8, -1, -1):
+		var u := i / 8.0
+		mouth.append(pt.call(-13.0 + u * 26.0, (6.0 + sin(u * PI) * 13.0) if not sad else (18.0 - sin(u * PI) * 4.0)))
+	if tx > 0.2:
+		_b10_poly(L, mouth, ink)
+	if sad:
+		L.draw_circle(pt.call(-12.0, 6.0 + fmod(float(e["age"]) * 9.0, 7.0)), 2.2, Color(0.9, 0.97, 1.0, a))
+
+
+## Thespian close critical: comedy and tragedy. Under the laughing mask, three light cuts, all wrist.
+## The mask turns round, the light goes blue, and the last thrust is meant.
+func anim_comedy_and_tragedy(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	await _b8_step_in(a, d, a.reach - 4.0, 7)
+	var c := Vector2(clampf((a.position.x + d.position.x) * 0.5, 40.0, W - 40.0), GROUND - 92.0)
+	var mask := _custom(_draw_b24_playmask, c, {"sad": 0.0, "turn": 1.0, "k": 0.0})
+	sfx("song", 1.3)
+	for i in 8:
+		mask["k"] = (i + 1) / 8.0
+		await wait(1)
+	var cuts := [["slash_up", 60.0, -80.0, -18], ["slash", -110.0, 60.0, 14], ["slash_up", 70.0, -90.0, -22]]
+	for k in 3:
+		a.set_pose(String(cuts[k][0]), {"echo": 1})
+		_arc(a, cuts[k][1], cuts[k][2], 27, Color(1.0, 0.9, 0.5))
+		_light_hit(a, d)
+		d.reacting = true
+		d.set_pose("hurt", {"lean": cuts[k][3], "crouch": 3})
+		mask["p"] = c + Vector2(0, -3.0)
+		await wait(4)
+		mask["p"] = c
+		await wait(4)
+	a.set_pose("thrust_wind", {"lean": -14, "nod": 12})
+	sfx("dark", 1.1, 2.0)
+	for i in 12:
+		var f := (i + 1) / 12.0
+		mask["turn"] = absf(cos(f * PI))
+		mask["sad"] = 1.0 if f > 0.5 else 0.0
+		dim = lerpf(0.6, 0.85, f)
+		await wait(1)
+	a.glint = 1.0
+	await wait(9)
+	a.set_pose("thrust", {"echo": 3, "lean": 30})
+	_streak_fx(_mid(d), 64.0)
+	_hanging_cut(_mid(d), 0.0, 90.0, Color(0.55, 0.7, 1.0))["fade"] = 1.8
+	impact(a, d, true)
+	shake = 9.0
+	flash = 0.4
+	await _stay_hurt(d, 26, {"lean": 20, "crouch": 7})
+	mask["fade"] = 3.0
+	await _crit_end(a, d)
+
+
+# ---- the master of disguise ----
+
+## A thick bank of smoke standing on the ground at e.p, "r" wide and "h" high, "k" (0 to 1) how much
+## of it there is.
+func _draw_b24_cloud(L: CanvasItem, e: Dictionary) -> void:
+	var a := clampf(e["life"], 0.0, 1.0)
+	var k: float = e["k"]
+	if k <= 0.02:
+		return
+	var p: Vector2 = e["p"]
+	var g: float = e["age"]
+	for pass_ in 3:
+		for i in 17:
+			var u := fposmod(i * 0.5698, 1.0)
+			var y := fposmod(i * 0.7549 + 0.1, 1.0)
+			var w := 1.0 - 0.45 * y
+			var q := p + Vector2((u * 2.0 - 1.0) * float(e["r"]) * w * (0.6 + 0.4 * k) + sin(g * 3.0 + i) * 1.6, -y * float(e["h"]) * (0.5 + 0.5 * k) - 3.0)
+			var r := (7.0 + 4.0 * fposmod(i * 0.77, 1.0)) * (0.35 + 0.65 * k)
+			var c: Color = [Color(0.36, 0.34, 0.44), Color(0.68, 0.67, 0.76), Color(0.9, 0.9, 0.95)][pass_]
+			L.draw_circle(q + Vector2(-1.6, -2.0) * pass_, r - pass_ * 2.4 + (1.0 if pass_ == 0 else 0.0), Color(c, a * minf(1.0, k * 1.6)))
+
+
+## A smoke cloud over f, that swells up for n frames and then goes on its own. Returns it.
+func _b24_poof(f: Fighter, n := 3) -> Dictionary:
+	var cloud := _custom(_draw_b24_cloud, Vector2(f.position.x, GROUND), {"k": 0.0, "r": 15.0 + f.front_pad * 0.7, "h": 34.0 + _tall(f)})
+	sfx("boom", 1.8, -4.0)
+	for i in n:
+		cloud["k"] = (i + 1.0) / n
+		await wait(1)
+	return cloud
+
+
+## The first half of the master's Mimic: the arm goes up, and a pellet goes down at his feet. Returns
+## the cloud, for _b15_shift() to fill.
+func _b24_smoke_bomb(m: Fighter) -> Dictionary:
+	m.set_pose("windup")
+	await wait(8)
+	m.set_pose("slash", {"arm": 74, "crouch": 5})
+	sfx("throw", 1.3)
+	await wait(4)
+	sfx("boom", 1.5)
+	flash = 0.3
+	var foe := _foe_of(m)
+	return _custom(_draw_b24_cloud, m.position, {"k": 0.0, "r": 21.0 + foe.front_pad, "h": 42.0 + _tall(foe)})
+
+
+## The other fighter of the two (scenes.gd's _foe() comes later in the chain).
+func _foe_of(f: Fighter) -> Fighter:
+	return enemy if f == player else player
+
+
+## The other half: he is somewhere in the smoke, in a great hurry. Cloth flies out of it.
+func _b24_costume_change(m: Fighter, cloud: Dictionary) -> void:
+	m.alpha = 0.0
+	var cols := [Color("#1c7474"), Color("#e4a838"), Color("#b83048"), Color("#f0ecdc")]
+	for k in 3:
+		sfx("click", 0.9 + k * 0.25, 3.0)
+		cloud["k"] = 1.08
+		cloud["p"] = Vector2(m.position.x + (k % 2) * 4.0 - 2.0, GROUND)
+		for i in 4:
+			fx.append({"type": "confetti", "p": _mid(m) + Vector2(rng.randf_range(-12, 12), rng.randf_range(-14, 4)),
+				"v": Vector2(rng.randf_range(-70, 70), -rng.randf_range(50, 130)), "col": cols[(i + k) % 4], "spin": rng.randf_range(5, 11), "life": 1.0, "age": 0.0})
+		await wait(3)
+		cloud["k"] = 1.0
+		await wait(4)
+	cloud["p"] = m.position
+	sfx("shine", 1.2)
+
+
+## pal as a costume run up in a hurry: the right clothes, a shade too drab and teal in every seam.
+func _b24_costume_colors(pal: Dictionary) -> Dictionary:
+	var out := pal.duplicate()
+	for k in out:
+		if out[k] is Color and not k in ["eye", "mouth", "blade_hi"]:
+			var c: Color = out[k]
+			out[k] = c.lerp(Color(0.16, 0.42, 0.42, c.a), 0.24)
+	return out
+
+
+## Someone else from the cast, for the master of disguise to be for a moment: stood within reach of d,
+## in the pose given. Hide them again when done.
+func _b24_dress(a: Fighter, d: Fighter, id: String, n: String, extra: Dictionary = {}) -> Fighter:
+	var c: Fighter = (allies if a == player else foes)[id]
+	c.position = Vector2(clampf(d.position.x - a.facing * (_reach(c, d) - 5.0), 16.0, W - 16.0), GROUND)
+	c.facing = a.facing
+	c.alpha = 1.0
+	c.visible = true
+	c.set_pose(n, extra)
+	return c
+
+
+## Master of disguise far critical: quick change. A knight runs at the foe out of the smoke and cuts
+## them; puff, it is a boxer, with an uppercut; puff, a sumo, with the flat of his hand; puff, and
+## it is the master himself, behind them, with the dagger.
+func anim_quick_change(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	var cloud := await _b24_poof(a, 5)
+	a.alpha = 0.0
+	var x0 := a.position.x
+	var w := _b24_dress(a, d, "knight", "run")
+	var x1 := w.position.x
+	w.position.x = x0
+	cloud["fade"] = 3.0
+	var k := 0
+	while absf(x1 - w.position.x) > 0.5:
+		w.position.x = move_toward(w.position.x, x1, 8.0)
+		w.set_pose("run" if k % 8 < 4 else "run2")
+		if k % 4 == 0:
+			_dust(w.position)
+		k += 1
+		await wait(1)
+	var acts := [["knight", "slash", 14], ["boxer", "slash_up", -26], ["sumo", "thrust", -18]]
+	for i in 3:
+		if i > 0:
+			cloud = await _b24_poof(w)
+			w.visible = false
+			w = _b24_dress(a, d, acts[i][0], acts[i][1])
+			cloud["fade"] = 9.0
+		w.set_pose(acts[i][1])
+		if i == 0:
+			_arc(w, -120, 75, 26, Color(0.85, 0.95, 1.0))
+		else:
+			_streak_fx(_mid(d), 22.0, Vector2(dir, -1.5 if i == 1 else 0.0))
+		_light_hit(a, d)
+		d.reacting = true
+		d.set_pose("hurt", {"lean": acts[i][2], "crouch": 3})
+		await wait(13)
+	cloud = await _b24_poof(w)
+	w.visible = false
+	w.set_pose("idle")
+	w.position.x = w.home_x
+	cloud["fade"] = 8.0
+	# the man himself
+	a.position.x = _far_side(d, dir, _reach(a, d) - 4.0)
+	a.facing = 1 if d.position.x > a.position.x else -1
+	var puff := await _b24_poof(a)
+	a.alpha = 1.0
+	a.set_pose("windup", {"swirl": 1.0})
+	puff["fade"] = 8.0
+	a.glint = 1.0
+	await wait(5)
+	a.set_pose("thrust", {"echo": 2, "swirl": 1.0})
+	_streak_fx(_mid(d), 40.0)
+	impact(a, d, true)
+	shake = 9.0
+	flash = 0.3
+	await _skid(d, a.facing * (3.0 if _hefty(d) else 12.0), 14, {"lean": 24, "crouch": 5})
+	await wait(8)
+	await _crit_end(a, d)
+
+
+## The master's coat, and his hat, on whoever is at e.p: "k" (0 to 1) how far it has come down over
+## them, "w" and "h" their size, "poke" (-1 to 1) a bulge in one side of it.
+func _draw_b24_coat(L: CanvasItem, e: Dictionary) -> void:
+	var a := clampf(e["life"], 0.0, 1.0)
+	var p: Vector2 = e["p"]
+	var k: float = e["k"]
+	var w: float = e["w"]
+	var h: float = e["h"]
+	var s := sin(float(e["age"]) * 16.0) * 1.4
+	var lo := lerpf(-h * 0.55, -h * 0.14, k)
+	var pk: float = float(e["poke"]) * 5.0
+	var ink := Color(0.07, 0.04, 0.1, a)
+	var body := func(o: float) -> PackedVector2Array: return PackedVector2Array([p + Vector2(-w * 0.42 - o, -h - o), p + Vector2(w * 0.42 + o, -h - o), p + Vector2(w * 0.86 + o + maxf(0.0, pk), -h * 0.6), p + Vector2(w * 1.05 + o + s, lo + o), p + Vector2(w * 0.4, lo - 3.0 + o), p + Vector2(0, lo + 2.0 + o + s), p + Vector2(-w * 0.5, lo - 3.0 + o), p + Vector2(-w * 1.05 - o + s, lo + o), p + Vector2(-w * 0.86 - o + minf(0.0, pk), -h * 0.6)])
+	_b10_poly(L, body.call(1.2), ink)
+	_b10_poly(L, body.call(0.0), Color(0.11, 0.45, 0.45, a))
+	_b10_poly(L, PackedVector2Array([p + Vector2(-w * 0.16, -h), p + Vector2(w * 0.16, -h), p + Vector2(w * 0.3, lo - 2.0), p + Vector2(-w * 0.1, lo)]), Color(0.89, 0.66, 0.22, a))
+	if lo > -h * 0.4:
+		L.draw_line(p + Vector2(-w * 0.8, -h * 0.42), p + Vector2(w * 0.8, -h * 0.42), Color(0.3, 0.17, 0.11, a), 2.4)
+	L.draw_rect(Rect2(p + Vector2(-w * 0.62, -h * 0.72), Vector2(5, 5)), Color(0.72, 0.19, 0.28, a))
+	# the hat, pulled well down
+	var t := p + Vector2(0, -h - 1.0 - (1.0 - k) * 14.0)
+	for o: float in [1.2, 0.0]:
+		var c := ink if o > 0.0 else Color(0.82, 0.61, 0.19, a)
+		L.draw_colored_polygon(PackedVector2Array([t + Vector2(-6 - o, 1 + o), t + Vector2(-5 - o, -10 - o), t + Vector2(5 + o, -10 - o), t + Vector2(6 + o, 1 + o)]), c)
+		L.draw_line(t + Vector2(-10 - o, 1), t + Vector2(10 + o, 1), c, 2.6 + o * 2.0)
+	L.draw_line(t + Vector2(-5.6, -2), t + Vector2(5.6, -2), Color(0.72, 0.19, 0.28, a), 2.4)
+
+
+## Master of disguise close critical: try this on. Off come his coat and hat and down they go over the
+## foe, who cannot see a thing in there. He slips round behind: two stabs through the cloth, and a
+## third to the hilt that brings the coat back with it.
+func anim_try_this_on(a: Fighter, d: Fighter) -> void:
+	var dir := a.facing
+	await _crit_charge(a)
+	await _b8_step_in(a, d, 34.0, 7)
+	a.set_pose("windup", {"swirl": 1.0})
+	await wait(6)
+	var bare := {"nocoat": true, "nohat": true}
+	a.set_pose("slash", bare)
+	sfx("throw", 0.8, 3.0)
+	var h := 27.0 * Fighter.S * d.size + _tall(d)
+	var from := a.position + Vector2(dir * 8.0, -10.0)
+	var coat := _custom(_draw_b24_coat, from, {"k": 0.0, "w": 13.0 + d.front_pad * 0.8, "h": h, "poke": 0.0})
+	for i in 9:
+		var f := (i + 1) / 9.0
+		coat["p"] = from.lerp(d.position, f) - Vector2(0, sin(f * PI) * 26.0)
+		coat["k"] = maxf(0.0, f * 2.0 - 1.0)
+		await wait(1)
+	sfx("thud", 1.3)
+	d.reacting = true
+	d.set_pose("hurt", {"lean": 0, "crouch": 1})
+	# round behind, while the coat blunders about
+	var x0 := a.position.x
+	var x1 := _far_side(d, dir, _reach(a, d) - 4.0)
+	for i in 12:
+		a.position.x = lerpf(x0, x1, smoothstep(0.0, 1.0, (i + 1) / 12.0))
+		a.set_pose("run" if i % 8 < 4 else "run2", bare)
+		coat["p"] = d.position + Vector2(sin(i * 0.9) * 2.0, 0)
+		await wait(1)
+	a.facing = 1 if d.position.x > a.position.x else -1
+	for k in 2:
+		a.set_pose("thrust_wind", bare)
+		await wait(4)
+		a.set_pose("thrust", {"nocoat": true, "nohat": true, "arm": 16 - k * 22, "sword": 6 - k * 12})
+		_light_hit(a, d)
+		sfx("knife", 0.9 + k * 0.2, 2.0)
+		coat["poke"] = float(a.facing)
+		await wait(5)
+		coat["poke"] = 0.0
+	a.set_pose("windup", bare)
+	a.glint = 1.0
+	await wait(9)
+	a.set_pose("thrust", {"nocoat": true, "nohat": true, "echo": 3, "lean": 32})
+	coat["poke"] = float(a.facing)
+	_streak_fx(_mid(d), 46.0)
+	impact(a, d, true)
+	shake = 9.0
+	flash = 0.3
+	await _stay_hurt(d, 12, {"lean": 22, "crouch": 5})
+	# and he has his coat back
+	_skid(d, a.facing * (3.0 if _hefty(d) else 14.0), 12, {"lean": 24, "crouch": 5})
+	var c0: Vector2 = coat["p"]
+	for i in 10:
+		var f := (i + 1) / 10.0
+		coat["p"] = c0.lerp(a.position, f) - Vector2(0, sin(f * PI) * 24.0)
+		coat["k"] = 1.0 - f * 0.5
+		coat["w"] = lerpf(coat["w"], 10.0, 0.3)
+		coat["h"] = lerpf(coat["h"], 27.0 * Fighter.S, 0.3)
+		a.set_pose("slash_up", bare)
+		await wait(1)
+	coat["life"] = 0.0
+	sfx("swing1", 1.2)
+	a.set_pose("ready", {"swirl": 1.0})
+	await wait(8)
 	await _crit_end(a, d)

@@ -2,12 +2,28 @@ extends "res://scripts/battle/effects.gd"
 ## Attack animations: the shared melee/ranged/crit moves and every class's special.
 
 
-func _proc_label(f: Fighter, skill: String, row := 0) -> void:
+## A skill borrowed with Emulate gets an EMULATE label too, above the `stack` labels popping together.
+func _proc_label(f: Fighter, skill: String, row := 0, stack := 1) -> void:
 	var label := skill.to_upper()
 	sfx("skill")
 	f.proc_t = 1.2
 	f.proc_name = skill
 	_text_pop(label, f.position + Vector2(-label.length() * 4 + 1, -58 - row * 10), SKILL_COLORS.get(skill, Color(1, 0.85, 0.3)))
+	# how its roll went, if it was one: [boost labels already up, whether the roll was borrowed]
+	var key := "%d %s" % [f.get_instance_id(), skill]
+	var roll: Array = proc_rolls.get(key, [0, false])
+	proc_rolls.erase(key)
+	if f.skills.has("emulate") and (roll[1] or not f.skills.has(skill)):
+		_emulate_pop(f, stack * 10 + int(roll[0]) * 8)
+
+
+## The EMULATE label, `up` pixels above where a skill's own label goes.
+func _emulate_pop(f: Fighter, up: int) -> void:
+	_text_pop("EMULATE", f.position + Vector2(-27, -58 - up), SKILL_COLORS["emulate"])
+
+
+## The last successful roll of each skill until its label pops (see _proc_label), by fighter and skill.
+var proc_rolls := {}
 
 
 
@@ -18923,27 +18939,28 @@ func impact(a: Fighter, d: Fighter, heavy: bool) -> void:
 	if a.weapon_type == "holystaff" and not d.shielded:
 		_holy_sparks(d.position + Vector2(0, -18), 12 if heavy else 6)
 	var zen_row := 1 if d.gritted or d.dreaded or d.warded or d.phased else 0  # above another skill's label
+	var rows := 1 + (zen_row if d.zenned or d.dominating else 0)
 	if d.gritted:
 		d.gritted = false
-		_proc_label(d, "grit")
+		_proc_label(d, "grit", 0, rows)
 		d.glint = 1.0
 	if d.dreaded:
 		d.dreaded = false
-		_proc_label(d, "dread")
+		_proc_label(d, "dread", 0, rows)
 		d.glint = 1.0
 	if d.zenned:
 		d.zenned = false
-		_proc_label(d, "zen", zen_row)
+		_proc_label(d, "zen", zen_row, rows)
 		d.glint = 1.0
 	if d.dominating:
 		d.dominating = false
-		_proc_label(d, "dominate", zen_row)  # never with Zen: the foe is at full HP or at half
+		_proc_label(d, "dominate", zen_row, rows)  # never with Zen: the foe is at full HP or at half
 		d.glint = 1.0
 	if d.warded:
 		# Ward: a seal of runes flares up in front and the spell breaks on it;
 		# half of it still gets through (the hit itself plays on below)
 		d.warded = false
-		_proc_label(d, "ward")
+		_proc_label(d, "ward", 0, rows)
 		sfx("ward")
 		d.glint = 1.0
 		fx.append({"type": "wardsigil", "p": d.position + Vector2(-_away(a, d) * 9, -32 if d.mounted else -22), "r": 9.0,
@@ -18955,7 +18972,7 @@ func impact(a: Fighter, d: Fighter, heavy: bool) -> void:
 		# Phase: the body thins to mist around the blow, and a third of it finds
 		# nothing to hit; pale wisps drift up from where it went through
 		d.phased = false
-		_proc_label(d, "phase")
+		_proc_label(d, "phase", 0, rows)
 		sfx("ward", 1.4)
 		d.glint = 1.0
 		fx.append({"type": "circle", "p": d.position, "col": SKILL_COLORS["phase"], "life": 1.0, "age": 0.0})

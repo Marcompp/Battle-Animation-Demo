@@ -636,7 +636,6 @@ func run_scene(sc: String) -> void:
 			player.hp = mini(player.hp, 5)
 			player.shown_hp = player.hp
 			enemy.hp = enemy.max_hp
-			await _emulate_start()
 			plan = [[player, enemy, "melee", "hit", {"skill": "triforce", "triforce": ["hit", "miss", "miss"]}],
 				[enemy, player, "melee", "hit"],
 				[player, enemy, "melee", "hit", {"again": "hit"}]]
@@ -663,7 +662,6 @@ func run_scene(sc: String) -> void:
 				[player, enemy, "melee", "hit"]]
 		"random":
 			# trade blows until someone falls (the loop below stops on a death)
-			await _emulate_start()
 			await _mimic_start()
 			await _omen_start()
 			var first := _vantage_first()
@@ -2047,6 +2045,7 @@ func _round_end() -> void:
 ##    and all of them are if Emulate itself is Sealed. "Has a skill" anywhere in these rules
 ##    includes borrowing it, so where both having one cancels it out (Mimic, Vantage, Phase,
 ##    Mirror), Emulate cancels it.
+##      An EMULATE label pops above a borrowed skill's own whenever one comes into play.
 ##      A %-chance skill rolls at the foe's chance, with the owner's own boosts (borrowed ones too).
 ##      One both have rolls twice, the owner's chance then the foe's, and procs once at most.
 ##      Passive and conditional skills do not stack with the owner's own copy.
@@ -2494,7 +2493,7 @@ func _debuff(a: Fighter, d: Fighter, k: String, named := true) -> void:
 ## buff only cancelled a Disarm or Hex: then the number is plain again).
 ## Surge has no number: the names of the skills it boosts turn green.
 func _buff(f: Fighter, k: String) -> void:
-	_proc_label(f, k)
+	_proc_label(f, k, 0, 2)  # (the second row is DMG UP and the like)
 	f.glint = 1.0
 	f.flash = 0.5
 	var col: Color = SKILL_COLORS[k]
@@ -3073,14 +3072,6 @@ func _spin(a: Fighter, n: int) -> void:
 
 ## Vantage: who opens a random battle. The player does, unless only the
 ## enemy has Vantage (both or neither: the usual order).
-## EMULATE at the start of a battle: its owner's label pops if the foe has any skills to borrow.
-func _emulate_start() -> void:
-	for f: Fighter in [player, enemy]:
-		if f.skills.has("emulate") and not _foe(f).skills.is_empty():
-			fx.append({"type": "circle", "p": _foe(f).position, "col": SKILL_COLORS["emulate"], "life": 1.0, "age": 0.0})
-			await _skill_proc(f, "emulate")
-
-
 ## MIMIC at the start of a battle: the one fighter of the two who has it takes the other's
 ## shape (_b15_shift). Two mimics stay as they are.
 func _mimic_start() -> void:
@@ -3290,6 +3281,8 @@ func _multi_proc(a: Fighter, names: Array) -> void:
 	for i in names.size():
 		var label: String = String(names[i]).to_upper()
 		_text_pop(label, a.position + Vector2(-label.length() * 4 + 1, -58 - i * 10), SKILL_COLORS[names[i]])
+	if a.skills.has("emulate") and names.any(func(k: String) -> bool: return not a.skills.has(k)):
+		_emulate_pop(a, names.size() * 10)
 	a.proc_t = 1.2
 	a.proc_name = names[0]
 	a.glint = 1.0
@@ -3380,7 +3373,7 @@ func _proc(f: Fighter, k: String) -> bool:
 		return false
 	if f.skills.has(k) and _proc_roll(f, k, int(f.skills[k])):
 		return true
-	return f.skills.has("emulate") and _foe(f).skills.has(k) and _proc_roll(f, k, int(_foe(f).skills[k]))
+	return f.skills.has("emulate") and _foe(f).skills.has(k) and _proc_roll(f, k, int(_foe(f).skills[k]), true)
 
 
 ## True if f has a skill, or borrows it with Emulate: the foe has it, not grayed out. Every
@@ -3389,10 +3382,12 @@ func _has(f: Fighter, k: String) -> bool:
 	return f.skills.has(k) or (f.skills.has("emulate") and _foe(f).skills.has(k))
 
 
-## One roll of f's skill k at p %, with whatever boosts f has.
-func _proc_roll(f: Fighter, k: String, p: int) -> bool:
+## One roll of f's skill k at p %, with whatever boosts f has. `lent`: it is the foe's copy, by Emulate.
+func _proc_roll(f: Fighter, k: String, p: int, lent := false) -> bool:
 	var r := battle_rng.randi_range(0, 99)
+	var key := "%d %s" % [f.get_instance_id(), k]
 	if r < p:
+		proc_rolls[key] = [0, lent]
 		return true
 	var boosts: Array = []
 	if f.surged:
@@ -3412,6 +3407,9 @@ func _proc_roll(f: Fighter, k: String, p: int) -> bool:
 		return false
 	for i in boosts.size():
 		_boost_pop(f, boosts[i], i)
+		if boosts[i] != "surge" and not f.skills.has(boosts[i]):
+			lent = true  # a borrowed boost made it trigger
+	proc_rolls[key] = [boosts.size(), lent]
 	return true
 
 
@@ -3637,7 +3635,7 @@ func exchange(a: Fighter, d: Fighter, kind: String, outcome: String, mods: Dicti
 	if wheel_set:
 		boosts.clear()  # they change nothing
 	for i in boosts.size():
-		_proc_label(a, boosts[i], i)
+		_proc_label(a, boosts[i], i, boosts.size())
 	# Disarm (half) / Spite (double): the whole blow, before the defender's
 	# Aegis, Parry etc. (so Absorb heals, and Reflect throws back, that blow)
 	amount = _status_dmg(a, amount)
@@ -5079,7 +5077,7 @@ func _has_chances(f: Fighter) -> bool:
 ## Deathmatch: both fighters get Spite's double damage (or lose their Disarm
 ## instead), each with a red ring and a flashing DMG on the HUD.
 func _deathmatch(o: Fighter, f: Fighter) -> void:
-	_proc_label(o, "deathmatch")
+	_proc_label(o, "deathmatch", 0, 2)  # (the second row is DMG UP)
 	o.glint = 1.0
 	flash = 0.3
 	for x: Fighter in [o, f]:
